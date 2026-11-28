@@ -368,7 +368,7 @@ public final class H3CellPhysicsAndStateHelper {
         }
         double baseArea = getAvgHexagonAreaKm2(res);
         double friction = cell.getMovementFrictionOr(1.0);
-        double excessFriction = SmoothMath.softplus(friction, 1.0, 0.20);
+        double excessFriction = SmoothMath.softplus(friction, 1.0, 5.0);
         double slopeFactor3D = Math.sqrt(1.0 + 0.15 * Math.pow(excessFriction, 1.8));
         return baseArea * slopeFactor3D;
     }

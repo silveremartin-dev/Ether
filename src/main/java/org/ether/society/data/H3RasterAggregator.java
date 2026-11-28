@@ -203,9 +203,7 @@ public final class H3RasterAggregator {
                     if (returnMean) {
                         out[i] = meanRho;
                     } else {
-                        double areaKm2 = c.getCellAreaKm2() > 0.0
-                                ? c.getCellAreaKm2()
-                                : org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
+                        double areaKm2 = H3Cell.getAvgHexagonAreaKm2(Math.clamp(topo.h3Res() >= 0 ? topo.h3Res() : 4, 0, 15));
                         out[i] = meanRho * areaKm2;
                     }
                 }
@@ -215,6 +213,7 @@ public final class H3RasterAggregator {
 
         // Fine resolution / synthetic grid fallback: 7-point bilinear cubature over 2D planar spherical footprint
         int res = Math.max(0, Math.min(10, topo.h3Res() >= 0 ? topo.h3Res() : 4));
+        double hexPlanarAreaKm2 = H3Cell.getAvgHexagonAreaKm2(res);
         for (int i = 0; i < cells.size(); i++) {
             H3Cell c = cells.get(i);
             if (c == null || c.getLatitude() == null || c.getLongitude() == null) continue;
@@ -223,10 +222,7 @@ public final class H3RasterAggregator {
             if (returnMean) {
                 out[i] = meanRho;
             } else {
-                double areaKm2 = c.getCellAreaKm2() > 0.0
-                        ? c.getCellAreaKm2()
-                        : org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
-                out[i] = meanRho * areaKm2;
+                out[i] = meanRho * hexPlanarAreaKm2;
             }
         }
         return out;

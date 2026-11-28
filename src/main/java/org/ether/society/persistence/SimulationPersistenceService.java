@@ -149,25 +149,29 @@ public class SimulationPersistenceService {
             Path currentSnapPath = snapshotsDir.resolve(currentSnapFileName);
             Files.copy(statePath, currentSnapPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 
-            // Persist all recorded world replay snapshots if present
-            if (engine.getHistoryManager() != null && !engine.getHistoryManager().getWorldSnapshots().isEmpty()) {
-                for (Map.Entry<Long, List<H3Cell>> entry : engine.getHistoryManager().getWorldSnapshots().entrySet()) {
-                    long snapTick = entry.getKey();
+            // Persist all recorded world replay snapshots if not already written on disk
+            if (engine.getHistoryManager() != null && engine.getHistoryManager().getSnapshotCount() > 0) {
+                for (Long snapTickObj : new java.util.ArrayList<>(engine.getHistoryManager().getWorldSnapshots().keySet())) {
+                    if (snapTickObj == null) continue;
+                    long snapTick = snapTickObj;
                     String snapFileName = String.format("snapshot_tick_%010d.bin.gz", snapTick);
                     Path snapPath = snapshotsDir.resolve(snapFileName);
                     if (!Files.exists(snapPath)) {
-                        List<H3Cell> snapCells = entry.getValue();
-                        WorldBuffer snapBuffer = new WorldBuffer(snapCells.size());
-                        org.ether.society.data.DODDataGenerator.populateWorldBuffer(snapCells, snapBuffer);
-                        byte[] snapBytes = WorldBufferWireCodec.encodeChunk(snapBuffer, 0, snapBuffer.getCapacity(), snapTick);
-                        SimulationSaveIOHelper.writeGzipBytes(snapPath, snapBytes);
+                        List<H3Cell> snapCells = engine.getHistoryManager().getWorldSnapshot(snapTick);
+                        if (snapCells != null && !snapCells.isEmpty()) {
+                            WorldBuffer snapBuffer = new WorldBuffer(snapCells.size());
+                            org.ether.society.data.DODDataGenerator.populateWorldBuffer(snapCells, snapBuffer);
+                            byte[] snapBytes = WorldBufferWireCodec.encodeChunk(snapBuffer, 0, snapBuffer.getCapacity(), snapTick);
+                            SimulationSaveIOHelper.writeGzipBytes(snapPath, snapBytes);
+                        }
                     }
                 }
             }
 
-            // 3. Save Scenario Configuration (scenario.json) atomically
-            if (engine.getCurrentScenario() != null) {
-                EtherJsonHelper.writePrettyAtomic(savePath.resolve(SCENARIO_FILE), engine.getCurrentScenario());
+            // 3. Save static Scenario Configuration (scenario.json) once per save directory
+            Path scenarioFilePath = savePath.resolve(SCENARIO_FILE);
+            if (!Files.exists(scenarioFilePath) && engine.getCurrentScenario() != null) {
+                EtherJsonHelper.writePrettyAtomic(scenarioFilePath, engine.getCurrentScenario());
             }
 
             // 4. Save Historical Telemetry & Analytics (history.json) atomically
