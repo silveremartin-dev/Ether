@@ -428,6 +428,60 @@ public class LocalTriScenarioAuditTest {
     }
 
     @Test
+    @DisplayName("Execute Cycle 5 High-Resolution Audit (Roman Empire Res 6, Late Antique Ice Age Res 6, World Wars Global Res 4)")
+    public void testExecuteCycle5HighResolutionAudit() throws IOException {
+        System.out.println("================================================================================");
+        System.out.println("🚀 CYCLE 5 HIGH-RESOLUTION AUDIT (WINDOWED RES >= 6 & GLOBAL RES >= 4, >= 20 YRS, DT <= 30D)");
+        System.out.println("================================================================================");
+
+        List<ScenarioAuditResult> results = new ArrayList<>();
+
+        // 1. Classical Antiquity Pax Romana: Roman Empire (0 -> 20 CE, 20 years, Windowed Mediterranean H3 Res 6, dt = 30d monthly)
+        results.add(executeHighResScenarioRun(
+                "roman_empire",
+                0, 20,
+                1500,
+                6,
+                30.0,
+                "data/maps/ether/earth/20/earth_20_density.png"
+        ));
+
+        // 2. Late Antiquity Climate & Epidemic Shock: Late Antique Little Ice Age (536 -> 556 CE, 20 years, Global H3 Res 4, dt = 30d monthly)
+        results.add(executeHighResScenarioRun(
+                "late_antique_ice_age",
+                536, 556,
+                1500,
+                4,
+                30.0,
+                "data/maps/ether/earth/560/earth_560_density.png"
+        ));
+
+        // 3. Contemporary Industrial Total War: World Wars (1914 -> 1934 CE, 20 years, Global H3 Res 4, dt = 30d monthly)
+        results.add(executeHighResScenarioRun(
+                "world_wars_totalitarian_1914",
+                1914, 1934,
+                10000,
+                4,
+                30.0,
+                "data/maps/ether/earth/1940/earth_1940_density.png"
+        ));
+
+        assertEquals(3, results.size());
+        for (ScenarioAuditResult r : results) {
+            assertNotNull(r);
+            assertTrue(r.endYear() - r.startYear() >= 20, "Horizon must be >= 20 years for " + r.key());
+            assertTrue(r.snapshotsCount() > 0, "Scenario " + r.key() + " must produce telemetry snapshots");
+            assertTrue(r.endPopulation() > 0, "Scenario " + r.key() + " population must remain positive");
+            assertFalse(Double.isNaN(r.endPopulation()), "Population must not be NaN");
+            assertFalse(Double.isInfinite(r.endPopulation()), "Population must not be Infinite");
+            assertTrue(r.categoryAAnomalies().isEmpty(), "No Category A code bugs or crashes allowed in " + r.key());
+        }
+
+        generateTriScenarioAuditReport(results, "LOCAL_CYCLE5_HIGH_RES_AUDIT_REPORT.md",
+                "3 High-Resolution Multi-Decadal Scenarios (Roman Empire 0->20 [Res 6], Late Antique Ice Age 536->556 [Res 6], World Wars 1914->1934 [Global Res 4])");
+    }
+
+    @Test
     @DisplayName("Execute Tri-Scenario Local Physical Audit Group 2 (Fertile Crescent, Late Antique Ice Age, Industrial Revolution)")
     public void testExecuteTriScenarioAuditGroup2() throws IOException {
         System.out.println("================================================================================");
@@ -704,6 +758,13 @@ public class LocalTriScenarioAuditTest {
                 "Step integration (dt = %d day(s), %s cadence over %d-year horizon) smooths sub-step weather and epidemic transients",
                 stepDaysInt, tickCadence, horizonYears));
         catC.add("HYDE 3.4 & Maddison datasets are reconstructed historical estimates with ±25% inherent antiquity/medieval variance");
+
+        // Free heavyweight memory structures before returning to prevent heap accumulation across consecutive runs
+        if (record.getSpatialSnapshots() != null) {
+            record.getSpatialSnapshots().clear();
+        }
+        SimulationRunRepository.getInstance().clear();
+        System.gc();
 
         return new ScenarioAuditResult(
                 presetKey, scenario.getName(), startYear, endYear, tickCadence,
