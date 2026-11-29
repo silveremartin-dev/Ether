@@ -91,6 +91,8 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
   * `black_death_1347` (1347–1367 CE, Global Res 4, 20 yrs): Pandemic demographic shock triggers severe revenue loss and elite succession friction across European and Steppe polities: `politicalStressIndex` MAPE 49.9% ($r = +0.760$), `sociopoliticalInstability` MAPE 93.4%, `sovereignDebtBurden` MAPE 157.4% ($r = +0.932$, Theil $U^M = 98.0\%$).
   * `roman_empire` (0–20 CE, Windowed Res 6, 20 yrs): Pax Romana territorial stabilization; diplomatic crystallization with Parthia (`roman empire:parthian empire` $\to 51.0$), `politicalStressIndex` MAPE 25.3% ($r = +0.930$), `sociopoliticalInstability` MAPE 81.8% ($r = +0.578$, $U^M = 65.1\%$).
   * `late_antique_ice_age` (536–556 CE, Global Res 4, 20 yrs): Volcanic winter & Justinian plague catastrophe; severe sovereign debt explosion (`sovereignDebtBurden` MAPE 689.1%, $r = +0.898$, $U^M = 96.0\%$; `politicalStressIndex` MAPE 93.8%, `sociopoliticalInstability` MAPE 114.1%).
+  * `islamic_expansion_632` (632–652 CE, Global Res 4, 20 yrs): Early caliphal expansion and frontier integration; emergent frontier dyads (`umayyad:byzantine` $\to 51.7$, `umayyad:frankish` $\to 51.3$), `sovereignDebtBurden` MAPE 590.1% ($r = +0.948$, $U^M = 95.9\%$), `sociopoliticalInstability` MAPE 136.6%.
+  * `mongol_conquest_1206` (1206–1226 CE, Global Res 4, 20 yrs): Nomadic kinetic shock across Eurasia; acute geopolitical ruptures emerge (`golden horde:mamluks` $\to 0.7$, `golden horde:france` $\to 0.7$), while imperial tribute stabilizes administrative stress (`politicalStressIndex` $r = +0.996$, `sociopoliticalInstability` MAPE 15.0%).
   * `world_wars_totalitarian_1914` (1914–1934 CE, Global Res 4, 20 yrs): WWI total war mobilization and postwar breakdown; 12 emergent conflicting/allied dyads (`french republic:german empire` $\to 15.0$, `british empire:german empire` $\to 100.0$, `british empire:russian/soviet` $\to 0.7$). Elite overproduction and instability ratchet persist through the Great Depression (`sociopoliticalInstability` MAPE 32.8%, `eliteOverproductionIndex` MAPE 42.7%).
 
 #### 1. Mathematical Formulation & Root Cause
@@ -136,6 +138,7 @@ Every Gigajoule of fossil energy strictly debits `resourceCoal` ($24\,\text{GJ/t
 * **Empirical Datasets**: HYDE 3.4 land use; FAO production data; Denevan, W. M. (2001).
 * **Validated High-Res Production Runs**:
   * `mali_empire` (1324–1345 CE, Windowed Res 6, 21 yrs): In the Sahelian ecumene, pearl millet (*Pennisetum glaucum*) and sorghum exhibit C4 photosynthetic resilience, yielding agricultural EROEI MAPE of 10.5% ($r = +0.982$). However, topsoil erosion baseline shows higher drawdown (MAPE 68.7%, $r = +0.985$, $U^M = 99.1\%$).
+  * `americas_1491` (1491–1511 CE, Americas Res 5, 20 yrs, 254k cells): Mesoamerican and Andean agroecosystems (*milpa* polyculture, *chinampas*, Andean terracing) without large draft animals; agricultural EROEI MAPE 12.8%, topsoil erosion baseline MAPE 57.8% ($r = +0.999$), life expectancy aligned at MAPE 8.2% ($r = +0.998$).
 
 #### 1. Mathematical Formulation & Root Cause
 1. **Polyculture Symbiosis**: Amerindian *milpa* (maize-beans-squash) replenishes nitrogen through legume rhizobia, whereas standard macro-Liebig stoichiometry models bulk cereal continuous cropping drawdown.
@@ -231,6 +234,12 @@ Total individuals are strictly conserved ($S + E + I + R + D = N_0$). The dampen
   * `late_antique_ice_age` (536–556 CE, Global Res 4, 20 yrs):
     * Gross World Product: Raw MAPE 131.9%, but Theil $U^M = 95.7\%$, Pearson $r = +0.936$.
     * Urbanization Rate: Raw MAPE 41.8%, Theil $U^M = 75.4\%$, Pearson $r = +0.994$.
+  * `islamic_expansion_632` (632–652 CE, Global Res 4, 20 yrs):
+    * Gross World Product: Raw MAPE 147.5%, but Theil $U^M = 92.6\%$, Pearson $r = \mathbf{+1.000}$!
+    * Urbanization Rate: Raw MAPE 23.4%, Theil $U^M = 75.5\%$, Pearson $r = +0.982$.
+  * `mongol_conquest_1206` (1206–1226 CE, Global Res 4, 20 yrs):
+    * Gross World Product: Raw MAPE 26.7%, Theil $U^M = 89.2\%$, Pearson $r = \mathbf{+0.995}$!
+    * Primary Energy: Raw MAPE 11.4%, Theil $U^M = 83.2\%$, Pearson $r = +0.959$.
   * `world_wars_totalitarian_1914` (1914–1934 CE, Global Res 4, 20 yrs):
     * Gross World Product: Raw MAPE 58.0%, Theil $U^M = 98.2\%$, Pearson $r = +0.938$.
     * Primary Energy: Raw MAPE 6.7%, Theil $U^M = 63.2\%$, Pearson $r = +0.917$.

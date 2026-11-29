@@ -482,6 +482,60 @@ public class LocalTriScenarioAuditTest {
     }
 
     @Test
+    @DisplayName("Execute Cycle 6 High-Resolution Audit (Americas 1491 Res 6, Islamic Expansion 632 Global Res 4, Mongol Conquest 1206 Global Res 4)")
+    public void testExecuteCycle6HighResolutionAudit() throws IOException {
+        System.out.println("================================================================================");
+        System.out.println("🚀 CYCLE 6 HIGH-RESOLUTION AUDIT (WINDOWED RES >= 6 & GLOBAL RES >= 4, >= 20 YRS, DT <= 30D)");
+        System.out.println("================================================================================");
+
+        List<ScenarioAuditResult> results = new ArrayList<>();
+
+        // 1. Pre-Columbian Americas: Tawantinsuyu & Anahuac (1491 -> 1511 CE, 20 years, Americas H3 Res 5, dt = 30d monthly)
+        results.add(executeHighResScenarioRun(
+                "americas_1491",
+                1491, 1511,
+                1500,
+                5,
+                30.0,
+                "data/maps/ether/earth/1500/earth_1500_density.png"
+        ));
+
+        // 2. Early Caliphate & Arab Agricultural Revolution: Islamic Expansion (632 -> 652 CE, 20 years, Global H3 Res 4, dt = 30d monthly)
+        results.add(executeHighResScenarioRun(
+                "islamic_expansion_632",
+                632, 652,
+                1500,
+                4,
+                30.0,
+                "data/maps/ether/earth/640/earth_640_density.png"
+        ));
+
+        // 3. Pax Mongolica & Eurasian Integration: Mongol Conquest (1206 -> 1226 CE, 20 years, Global H3 Res 4, dt = 30d monthly)
+        results.add(executeHighResScenarioRun(
+                "mongol_conquest_1206",
+                1206, 1226,
+                2000,
+                4,
+                30.0,
+                "data/maps/ether/earth/1220/earth_1220_density.png"
+        ));
+
+        assertEquals(3, results.size());
+        for (ScenarioAuditResult r : results) {
+            assertNotNull(r);
+            assertTrue(r.endYear() - r.startYear() >= 20, "Horizon must be >= 20 years for " + r.key());
+            assertTrue(r.snapshotsCount() > 0, "Scenario " + r.key() + " must produce telemetry snapshots");
+            assertTrue(r.endPopulation() > 0, "Scenario " + r.key() + " population must remain positive");
+            assertFalse(Double.isNaN(r.endPopulation()), "Population must not be NaN");
+            assertFalse(Double.isInfinite(r.endPopulation()), "Population must not be Infinite");
+            assertTrue(r.categoryAAnomalies().isEmpty(), "No Category A code bugs or crashes allowed in " + r.key());
+        }
+
+        generateTriScenarioAuditReport(results, "LOCAL_CYCLE6_HIGH_RES_AUDIT_REPORT.md",
+                "3 High-Resolution Multi-Decadal Scenarios (Pre-Columbian Americas 1491->1511 [Res 5], Islamic Expansion 632->652 [Global Res 4], Mongol Conquest 1206->1226 [Global Res 4])");
+    }
+
+    @Test
     @DisplayName("Execute Tri-Scenario Local Physical Audit Group 2 (Fertile Crescent, Late Antique Ice Age, Industrial Revolution)")
     public void testExecuteTriScenarioAuditGroup2() throws IOException {
         System.out.println("================================================================================");
