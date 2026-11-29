@@ -10,9 +10,10 @@
 
 The foundational purpose of this registry is **epistemic transparency, parsimony, and algorithmic reproducibility**:
 * **The Norm (`docs/SIMULATION_EQUATIONS_AND_VARIABLES.md`)**: Whenever an equation is well-specified in academic literature and implemented directly from published laws (e.g., Stefan-Boltzmann radiation, Clausius-Clapeyron moisture, Brown-Gillooly MTE $B_0 M^{3/4} e^{-E_a / k_B T}$, Bejan-Marden Constructal $M^{1/6}$ locomotion, Preston-Hubbell neutral biodiversity $S \propto A^{0.25}$, Kleidon Carnot atmospheric work, USLE soil loss, Domar-Bohn debt dynamics), it belongs **exclusively in the Canonical Equations Encyclopedia**. Direct scientific laws MUST NOT be logged as deviations.
-* **The Exception Log (This Registry)**: This document is strictly reserved for formulations where Ether **had to complete or adapt** the published expression to run deterministically on a conserved H3 hexagonal tensor mesh:
+* **The Exception Log (This Registry - Category B)**: This document is strictly reserved for formulations where Ether **had to complete or adapt** the published expression to run deterministically on a conserved H3 hexagonal tensor mesh:
   1. **Under-Specified Macroscopic Closures**: The published paper operated over microscopic individuals, monetary prices, or asset-level machine geometries not stored in conserved `WorldBuffer` SI fields (`kg`, `t`, `GJ`, `persons`).
   2. **Unavoidable $O(1)$ / $C^1$ Numerical Reformulations**: Replacing computationally intractable $O(N^2)$ global matrices, recursive DEM trees, or 3D AGCMs with $O(1)$ analytical closures, or regularizing $C^0$ kinks ($\min$, piecewise switches) into $C^1$ smooth operators.
+* **The Structural Limitations Register (`docs/KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md` - Category C)**: Discrepancies resulting from finite spatial/temporal discretization (MAUP, epidemic wave smoothing), retrospective dataset translation offsets ($U^M \gg U^C$ in Maddison Geary-Khamis USD), or institutional hysteresis are cataloged separately as unpatched known limits. Ad-hoc curve fitting or arbitrary calendar gating to force fit these limits is **strictly forbidden**.
 * **Parsimony of Exceptions**: Entries in this registry are kept to the **strict minimum necessary** for physical closure and real-time mesh execution.
 
 ---

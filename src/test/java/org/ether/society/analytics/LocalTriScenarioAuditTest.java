@@ -79,48 +79,57 @@ public class LocalTriScenarioAuditTest {
         System.out.println("🚀 LOCAL TRI-SCENARIO PHYSICAL EXECUTION & IN-DEPTH DIAGNOSTIC AUDIT");
         System.out.println("================================================================================");
 
-        int resolution = 3;
-        String resProp = System.getProperty("audit.resolution");
-        if (resProp != null && !resProp.isBlank()) {
-            try {
-                resolution = Integer.parseInt(resProp.trim());
-            } catch (NumberFormatException ignored) { /* non-year folder */ }
-        }
-        int targetSpanYears = 1;
+        int targetSpanYears = 20;
         String spanProp = System.getProperty("audit.years");
         if (spanProp != null && !spanProp.isBlank()) {
             try {
                 targetSpanYears = Math.max(1, Integer.parseInt(spanProp.trim()));
             } catch (NumberFormatException ignored) { /* non-year folder */ }
         }
-        System.out.println("Configured Local Spatial Resolution: H3 Res " + resolution + " | Span: " + targetSpanYears + " year(s)");
+
+        String resProp = System.getProperty("audit.resolution");
+        Integer customRes = null;
+        if (resProp != null && !resProp.isBlank()) {
+            try {
+                customRes = Integer.parseInt(resProp.trim());
+            } catch (NumberFormatException ignored) { /* non-year folder */ }
+        }
+
+        // Canonical resolution contracts: windowed regional scenarios >= Res 6, global scenarios >= Res 4
+        int regionalRes = customRes != null ? customRes : 6;
+        int globalRes = customRes != null ? customRes : 4;
+        double maxMonthlyDtDays = 30.0;
+        System.out.println("Configured Local Spatial Resolution: Regional H3 Res " + regionalRes + " | Global H3 Res " + globalRes + " | Span: " + targetSpanYears + " year(s)");
 
         List<ScenarioAuditResult> results = new ArrayList<>();
 
-        // 1. Classical Imperial Crisis: Antonine Plague (165 CE)
-        results.add(executeScenarioRun(
+        // 1. Classical Imperial Crisis: Antonine Plague (165 CE, Windowed Res 6, monthly)
+        results.add(executeHighResScenarioRun(
                 "antonine_plague_165",
                 165, 165 + targetSpanYears,
                 1000,
-                resolution,
+                regionalRes,
+                maxMonthlyDtDays,
                 "data/maps/ether/earth/180/earth_180_density.png"
         ));
 
-        // 2. Medieval Hydraulic Pre-Industrialization: Song Dynasty (1000 CE)
-        results.add(executeScenarioRun(
+        // 2. Medieval Hydraulic Pre-Industrialization: Song Dynasty (1000 CE, Global Res 4, monthly)
+        results.add(executeHighResScenarioRun(
                 "song_dynasty",
                 1000, 1000 + targetSpanYears,
                 2000,
-                resolution,
+                globalRes,
+                maxMonthlyDtDays,
                 "data/maps/ether/earth/1020/earth_1020_density.png"
         ));
 
-        // 3. Post-Feudal Pandemic & Wage Inversion: Black Death (1347 CE)
-        results.add(executeScenarioRun(
+        // 3. Post-Feudal Pandemic & Wage Inversion: Black Death (1347 CE, Global Res 4, monthly)
+        results.add(executeHighResScenarioRun(
                 "black_death_1347",
                 1347, 1347 + targetSpanYears,
                 1500,
-                resolution,
+                globalRes,
+                maxMonthlyDtDays,
                 "data/maps/ether/earth/1360/earth_1360_density.png"
         ));
 
@@ -146,57 +155,67 @@ public class LocalTriScenarioAuditTest {
         System.out.println("🚀 LOCAL QUAD-SCENARIO PHYSICAL EXECUTION & IN-DEPTH DIAGNOSTIC AUDIT");
         System.out.println("================================================================================");
 
-        int resolution = 3;
-        String resProp = System.getProperty("audit.resolution");
-        if (resProp != null && !resProp.isBlank()) {
-            try {
-                resolution = Integer.parseInt(resProp.trim());
-            } catch (NumberFormatException ignored) { /* non-year folder */ }
-        }
-        int targetSpanYears = 1;
+        int targetSpanYears = 20;
         String spanProp = System.getProperty("audit.years");
         if (spanProp != null && !spanProp.isBlank()) {
             try {
                 targetSpanYears = Math.max(1, Integer.parseInt(spanProp.trim()));
             } catch (NumberFormatException ignored) { /* non-year folder */ }
         }
-        System.out.println("Configured Local Spatial Resolution: H3 Res " + resolution + " | Span: " + targetSpanYears + " year(s)");
+
+        String resProp = System.getProperty("audit.resolution");
+        Integer customRes = null;
+        if (resProp != null && !resProp.isBlank()) {
+            try {
+                customRes = Integer.parseInt(resProp.trim());
+            } catch (NumberFormatException ignored) { /* non-year folder */ }
+        }
+
+        // Canonical resolution contracts: windowed regional scenarios >= Res 6, global scenarios >= Res 4
+        int regionalRes = customRes != null ? customRes : 6;
+        int globalRes = customRes != null ? customRes : 4;
+        double maxMonthlyDtDays = 30.0;
+        System.out.println("Configured Local Spatial Resolution: Regional H3 Res " + regionalRes + " | Global H3 Res " + globalRes + " | Span: " + targetSpanYears + " year(s)");
 
         List<ScenarioAuditResult> results = new ArrayList<>();
 
-        // 1. Classical Imperial Crisis: Antonine Plague (165 CE)
-        results.add(executeScenarioRun(
+        // 1. Classical Imperial Crisis: Antonine Plague (165 CE, Windowed Res 6, monthly)
+        results.add(executeHighResScenarioRun(
                 "antonine_plague_165",
                 165, 165 + targetSpanYears,
                 1000,
-                resolution,
+                regionalRes,
+                maxMonthlyDtDays,
                 "data/maps/ether/earth/180/earth_180_density.png"
         ));
 
-        // 2. Medieval Hydraulic Pre-Industrialization: Song Dynasty (1000 CE)
-        results.add(executeScenarioRun(
+        // 2. Medieval Hydraulic Pre-Industrialization: Song Dynasty (1000 CE, Global Res 4, monthly)
+        results.add(executeHighResScenarioRun(
                 "song_dynasty",
                 1000, 1000 + targetSpanYears,
                 2000,
-                resolution,
+                globalRes,
+                maxMonthlyDtDays,
                 "data/maps/ether/earth/1020/earth_1020_density.png"
         ));
 
-        // 3. Post-Feudal Pandemic & Wage Inversion: Black Death (1347 CE)
-        results.add(executeScenarioRun(
+        // 3. Post-Feudal Pandemic & Wage Inversion: Black Death (1347 CE, Global Res 4, monthly)
+        results.add(executeHighResScenarioRun(
                 "black_death_1347",
                 1347, 1347 + targetSpanYears,
                 1500,
-                resolution,
+                globalRes,
+                maxMonthlyDtDays,
                 "data/maps/ether/earth/1360/earth_1360_density.png"
         ));
 
-        // 4. First Industrial Revolution & Fossil Energy: Industrial 1800 (1800 - 1820 CE, 20 years)
-        results.add(executeScenarioRun(
+        // 4. First Industrial Revolution & Fossil Energy: Industrial 1800 (1800 - 1820 CE, 20 years, Global Res 4, monthly)
+        results.add(executeHighResScenarioRun(
                 "industrial_1800",
                 1800, 1820,
                 2500,
-                resolution,
+                globalRes,
+                maxMonthlyDtDays,
                 "data/maps/ether/earth/1820/earth_1820_density.png"
         ));
 

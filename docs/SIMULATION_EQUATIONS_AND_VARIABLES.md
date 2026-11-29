@@ -3,6 +3,7 @@
 > **Master Technical, Physical & Mathematical Specification**
 > *Author: Silvere Martin-Michiellot*
 > *Standards: AGENTS.md §8, §9, §10 & §11  -  Strict Separation between Core Model Physics (Tier 1) and Optional Cliodynamics (Tier 2)*
+> *Companion Documents: `docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md` (Mesh Closures & Structural Exceptions - Category B) & `docs/KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md` (Catalog of Known Systematic Limitations & Drifts - Category C)*
 > *Verification Standard: Continuous Temporal Error Tolerance Envelope $\tau(t)$, Spatial Hold-Out Cross-Validation & Multi-Century Free-Run Stability*
 
 ---
