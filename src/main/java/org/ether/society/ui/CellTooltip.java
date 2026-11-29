@@ -196,8 +196,10 @@ public class CellTooltip extends VBox {
         }
         popLabel.setText(String.format("%-14s %,d hab%s", "Population :", currentPop, trendStr));
 
-        // Density based on cell's effective surface area in kmA²
-        double cellArea = (cell != null) ? cell.getEffectiveSurfaceAreaKm2() : 12393.43;
+        // Density based on cell's spherical surface area in km²
+        double cellArea = (world != null && bufferIndex != null && bufferIndex >= 0 && bufferIndex < world.getCapacity())
+                ? org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(world, bufferIndex)
+                : ((cell != null) ? cell.getCellAreaKm2() : org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
         if (cellArea <= 0.0001) cellArea = 1.0;
         double density = currentPop / cellArea;
         String densityStr;

@@ -322,4 +322,64 @@ class ConservativeRasterAndH3AggregatorTest {
         assertEquals(HistoricalMapGenerator.WIDTH, ecoImg.getWidth());
         assertEquals(HistoricalMapGenerator.HEIGHT, ecoImg.getHeight());
     }
+
+    @Test
+    @DisplayName("6. SpatialSurfaceHelper enforces exact spherical geodesic closure across H3 resolutions 0..15 and planets")
+    void testSphericalGeodesicSurfaceClosureAcrossAllResolutions() {
+        double earthSphereAreaKm2 = 4.0 * Math.PI
+                * org.ether.society.model.SpatialSurfaceHelper.EARTH_AUTHALIC_RADIUS_KM
+                * org.ether.society.model.SpatialSurfaceHelper.EARTH_AUTHALIC_RADIUS_KM;
+
+        // 1. Equirectangular spherical pixel quadrature sums to exact 4 * pi * R^2
+        double pixelSphereSum = 0.0;
+        int w = 2048, h = 1024;
+        for (int y = 0; y < h; y++) {
+            pixelSphereSum += w * org.ether.society.model.SpatialSurfaceHelper.computeSphericalPixelAreaKm2(y, w, h, 0.0);
+        }
+        assertEquals(earthSphereAreaKm2, pixelSphereSum, earthSphereAreaKm2 * 1e-12,
+                "Spherical pixel solid-angle quadrature must integrate identically to 4*pi*R^2");
+
+        // 2. Global H3 meshes at Res 0, 1, 2, 3 (including 12 pentagons and icosahedral curvature) sum to exact 4 * pi * R^2
+        org.ether.society.h3.H3Service h3Svc = org.ether.society.h3.H3Service.getInstance();
+        for (int res = 0; res <= 3; res++) {
+            List<H3Cell> mesh = h3Svc.generateGlobalMetadata(res);
+            double sumH3Km2 = 0.0;
+            double minHex = Double.MAX_VALUE, maxHex = 0.0;
+            for (H3Cell c : mesh) {
+                double a = c.getCellAreaKm2();
+                sumH3Km2 += a;
+                if (!h3Svc.getH3().isPentagon(c.getH3Index())) {
+                    if (a < minHex) minHex = a;
+                    if (a > maxHex) maxHex = a;
+                }
+            }
+            assertEquals(earthSphereAreaKm2, sumH3Km2, earthSphereAreaKm2 * 1e-9,
+                    "Global H3 spherical cell areas at Res " + res + " must sum identically to 4*pi*R^2");
+            if (res >= 1) {
+                assertTrue(maxHex / minHex > 1.50 && maxHex / minHex < 2.10,
+                        "Spherical icosahedral hexagon area ratio max/min must capture curvature (~1.98x) at Res " + res);
+            }
+        }
+
+        // 3. Resolution table monotonically scales by ~1/7 across all resolutions 0..15 and scales with (R_planet / R_earth)^2
+        for (int r = 0; r < 15; r++) {
+            double ratio = org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(r)
+                    / org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(r + 1);
+            assertEquals(7.0, ratio, 0.20, "Authalic H3 resolution ratio must approximate aperture-7 at r=" + r);
+        }
+        long sampleCell = h3Svc.latLngToH3(35.68, 139.69, 6);
+        double earthA = org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(sampleCell, 0.0);
+        double marsA = org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(sampleCell, 3389.5);
+        double expectedScale = Math.pow(3389.5 / org.ether.society.model.SpatialSurfaceHelper.EARTH_AUTHALIC_RADIUS_KM, 2.0);
+        assertEquals(earthA * expectedScale, marsA, 1e-9, "Off-Earth planetary spherical cell area must scale by (R/R_earth)^2");
+
+        // 4. H3Service.getH3IndexesInBounds preserves constant-latitude parallels without great-circle northward bowing
+        List<Long> box = h3Svc.getH3IndexesInBounds(25.0, 55.0, -10.0, 45.0, 3);
+        assertFalse(box.isEmpty());
+        for (Long idx : box) {
+            var ll = h3Svc.cellToLatLng(idx);
+            assertTrue(ll.lat >= 25.0 && ll.lat <= 55.0 && ll.lng >= -10.0 && ll.lng <= 45.0,
+                    "Regional bounding box must follow true constant-latitude parallels without great-circle bowing");
+        }
+    }
 }

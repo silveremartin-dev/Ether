@@ -59,10 +59,11 @@ public class EcologicalDegradationEngine extends AbstractSimulationEngine {
         double water = cell.getWaterResourceOr(100.0);
         double waterFactor = 0.8 + 0.4 * (water / (25.0 + Math.max(0.0, water)));
 
-        int h3Res = (cell.getH3Index() != null && cell.getH3Index() != 0L)
-                ? (int) ((cell.getH3Index() >>> 52) & 0xFL)
-                : 3;
-        double areaScale = Math.max(0.05, H3Cell.getAvgHexagonAreaKm2((h3Res >= 0 && h3Res <= 15) ? h3Res : 3) / 1770.49);
+        long h3Idx = cell.getH3Index() != null ? cell.getH3Index() : 0L;
+        double cellAreaKm2 = (h3Idx != 0L)
+                ? org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(h3Idx, 0.0)
+                : org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(3);
+        double areaScale = Math.max(0.05, cellAreaKm2 / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
         double baseCap = 50.0 * areaScale * soilFactor * rainFactor * waterFactor;
 
         int pop = Math.max(1, cell.getPopulationOr(1));

@@ -43,26 +43,13 @@ public final class DemographicMetricsHelper {
     public double getOccupiedTerritoryArea() {
         WorldBuffer wb = engine.getWorldBuffer();
         if (wb != null && wb.getHumanPopulation() != null) {
-            float[] pop = wb.getHumanPopulation();
-            double cellAreaKm2 = 1770.49;
-            long[] h3Idx = wb.getH3Indexes();
-            if (h3Idx != null && h3Idx.length > 0 && h3Idx[0] != 0L) {
-                int res = (int) ((h3Idx[0] >>> 52) & 0x0FL);
-                if (res >= 0 && res <= 15) {
-                    cellAreaKm2 = H3Cell.getAvgHexagonAreaKm2(res);
-                }
-            }
-            int count = 0;
-            for (int i = 0; i < wb.getCapacity(); i++) {
-                if (pop[i] > 0.0f) count++;
-            }
-            return count * cellAreaKm2;
+            return org.ether.society.model.SpatialSurfaceHelper.resolveOccupiedTerritoryAreaKm2(wb);
         }
         if (engine.getCells() != null) {
             double area = 0.0;
             for (H3Cell c : engine.getCells()) {
                 if (c != null && c.getPopulation() != null && c.getPopulation() > 0) {
-                    area += c.getEffectiveSurfaceAreaKm2();
+                    area += c.getCellAreaKm2();
                 }
             }
             return area;

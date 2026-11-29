@@ -232,26 +232,32 @@ public class H3Cell extends H3CellSocioDemographicBase {
     }
 
     /**
-     * Standard average H3 hexagon area in $\text{km}^2$ according to resolution level ($0$ to $15$).
+     * Standard authalic average H3 hexagon area in $\text{km}^2$ according to resolution level ($0$ to $15$).
      *
      * @param resolution H3 resolution level
      * @return average area in $\text{km}^2$
      */
     public static double getAvgHexagonAreaKm2(int resolution) {
-        return H3CellPhysicsAndStateHelper.getAvgHexagonAreaKm2(resolution);
+        return org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(resolution);
     }
 
     /**
-     * Calculates the effective 3D real surface area of the cell in $\text{km}^2$.
+     * Calculates the effective 3D sloped surface area of the cell in $\text{km}^2$.
      *
      * @return effective 3D surface area in $\text{km}^2$
      */
     public double getEffectiveSurfaceAreaKm2() {
-        return H3CellPhysicsAndStateHelper.getEffectiveSurfaceAreaKm2(this);
+        return org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(this, 0.0);
     }
 
+    /**
+     * Returns the exact 2D spherical geodesic footprint area of this H3 cell in $\text{km}^2$.
+     *
+     * @return spherical geodesic cell area in $\text{km}^2$
+     */
     public double getCellAreaKm2() {
-        return getEffectiveSurfaceAreaKm2();
+        return org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(
+                h3Index != null ? h3Index : 0L, 0.0);
     }
 
     /**

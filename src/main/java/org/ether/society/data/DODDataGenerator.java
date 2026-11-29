@@ -55,7 +55,7 @@ public class DODDataGenerator {
 
             long h3Idx = cell.getH3Index() != null ? cell.getH3Index() : 0L;
             buffer.getH3Indexes()[i] = h3Idx;
-            buffer.getCellAreaKm2Array()[i] = (float) org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, planetRadiusKm);
+            buffer.getCellAreaKm2Array()[i] = (float) org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(h3Idx, planetRadiusKm);
             buffer.getElevation()[i] = cell.getElevation() != null ? cell.getElevation().floatValue() : 0.0f;
             buffer.getTemperature()[i] = cell.getTemperature() != null ? cell.getTemperature().floatValue() : 15.0f;
             buffer.getRainfall()[i] = cell.getRainfall() != null ? cell.getRainfall().floatValue() : 500.0f;

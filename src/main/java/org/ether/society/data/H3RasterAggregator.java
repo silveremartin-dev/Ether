@@ -203,7 +203,11 @@ public final class H3RasterAggregator {
                     if (returnMean) {
                         out[i] = meanRho;
                     } else {
-                        double areaKm2 = H3Cell.getAvgHexagonAreaKm2(Math.clamp(topo.h3Res() >= 0 ? topo.h3Res() : 4, 0, 15));
+                        long h3Idx = c.getH3Index() != null ? c.getH3Index() : 0L;
+                        double areaKm2 = (h3Idx != 0L)
+                                ? org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(h3Idx, 0.0)
+                                : org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(
+                                        Math.clamp(topo.h3Res() >= 0 ? topo.h3Res() : 4, 0, 15));
                         out[i] = meanRho * areaKm2;
                     }
                 }
@@ -211,18 +215,22 @@ public final class H3RasterAggregator {
             return out;
         }
 
-        // Fine resolution / synthetic grid fallback: 7-point bilinear cubature over 2D planar spherical footprint
-        int res = Math.max(0, Math.min(10, topo.h3Res() >= 0 ? topo.h3Res() : 4));
-        double hexPlanarAreaKm2 = H3Cell.getAvgHexagonAreaKm2(res);
+        // Fine resolution / synthetic grid fallback: 7-point bilinear cubature over exact per-cell 2D spherical geodesic footprint
+        int res = Math.max(0, Math.min(15, topo.h3Res() >= 0 ? topo.h3Res() : 4));
+        double fallbackMeanAreaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(res);
         for (int i = 0; i < cells.size(); i++) {
             H3Cell c = cells.get(i);
             if (c == null || c.getLatitude() == null || c.getLongitude() == null) continue;
-            double meanRho = evaluateScalarCubature(buf, c.getLatitude(), c.getLongitude(), res,
+            double meanRho = evaluateScalarCubature(buf, c.getLatitude(), c.getLongitude(), Math.min(10, res),
                     H3RasterBinningCoordinator::argbToDensityKm2);
             if (returnMean) {
                 out[i] = meanRho;
             } else {
-                out[i] = meanRho * hexPlanarAreaKm2;
+                long h3Idx = c.getH3Index() != null ? c.getH3Index() : 0L;
+                double hexSphericalAreaKm2 = (h3Idx != 0L)
+                        ? org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(h3Idx, 0.0)
+                        : fallbackMeanAreaKm2;
+                out[i] = meanRho * hexSphericalAreaKm2;
             }
         }
         return out;

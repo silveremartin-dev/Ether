@@ -105,21 +105,6 @@ public class SoilNutrientNPKEngine extends AbstractSimulationEngine {
         if (buffer == null || buffer.getCapacity() == 0) return;
 
         int size = buffer.getCapacity();
-        long[] h3Arr = buffer.getH3Indexes();
-        int h3Res = (h3Arr != null && h3Arr[0] != 0L)
-                ? (int) ((h3Arr[0] >>> 52) & 0xFL)
-                : 3;
-        double planarCellAreaKm2 = H3Cell.getAvgHexagonAreaKm2((h3Res >= 0 && h3Res <= 15) ? h3Res : 3);
-        double areaScale = Math.max(0.05, planarCellAreaKm2 / 1770.49);
-        double minMinedOreScaled = 10.0 * areaScale;
-        double baselineN = 5.0 * areaScale;
-        double industrialBonusN = 45.0 * areaScale;
-        double soilNBase = 20.0 * areaScale;
-        double soilPBase = 15.0 * areaScale;
-        double soilKBase = 15.0 * areaScale;
-        double nNorm = 50.0 * areaScale;
-        double pNorm = 25.0 * areaScale;
-        double kNorm = 25.0 * areaScale;
         double safeDt = Math.max(0.001, dtYears);
         double dtFactor = safeDt * 0.1;
         double relaxationRate = 1.0 - Math.exp(-3.0 * safeDt);
@@ -136,6 +121,18 @@ public class SoilNutrientNPKEngine extends AbstractSimulationEngine {
             double pop = bioHuman[i];
             double baseBiomass = agriArr[i];
             if (baseBiomass <= 0.0 || pop <= 0.0) continue;
+
+            double planarCellAreaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(buffer, i);
+            double areaScale = Math.max(0.05, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+            double minMinedOreScaled = 10.0 * areaScale;
+            double baselineN = 5.0 * areaScale;
+            double industrialBonusN = 45.0 * areaScale;
+            double soilNBase = 20.0 * areaScale;
+            double soilPBase = 15.0 * areaScale;
+            double soilKBase = 15.0 * areaScale;
+            double nNorm = 50.0 * areaScale;
+            double pNorm = 25.0 * areaScale;
+            double kNorm = 25.0 * areaScale;
 
             double capital = capArr[i];
             double capPerCap = capital / Math.max(1.0, pop);

@@ -37,24 +37,18 @@ public final class H3CellPhysicsAndStateHelper {
     /** Reference somatic tool capital normalization \(k_0 = 3.0\) physical units/individual. */
     public static final double REFERENCE_SOMATIC_CAPITAL_PER_CAPITA = 3.0;
 
-    /** Standard H3 Resolution 4 global hexagonal cell mean surface area (\(\text{km}^2\)). */
-    public static final double DEFAULT_AREA_RES4_KM2 = 1770.49;
+    /** Standard H3 Resolution 4 global hexagonal cell reference surface area (\(\text{km}^2\)). */
+    public static final double DEFAULT_AREA_RES4_KM2 = org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
 
     /**
-     * Resolves cellular hexagonal surface area ($\text{km}^2$) from an H3 index bitmask.
+     * Resolves exact spherical geodesic cellular surface area ($\text{km}^2$) via {@link org.ether.society.model.SpatialSurfaceHelper}.
      *
      * @param h3Indexes array of 64-bit H3 index identifiers
      * @param index     target cell index
-     * @return hexagon area in $\text{km}^2$, defaulting to {@link #DEFAULT_AREA_RES4_KM2}
+     * @return spherical cell area in $\text{km}^2$
      */
     public static double resolveCellAreaKm2(long[] h3Indexes, int index) {
-        if (h3Indexes != null && index >= 0 && index < h3Indexes.length && h3Indexes[index] != 0L) {
-            int res = (int) ((h3Indexes[index] >>> 52) & 0x0FL);
-            if (res >= 0 && res <= 15) {
-                return H3Cell.getAvgHexagonAreaKm2(res);
-            }
-        }
-        return DEFAULT_AREA_RES4_KM2;
+        return org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(h3Indexes, index);
     }
 
     private H3CellPhysicsAndStateHelper() {
@@ -324,53 +318,24 @@ public final class H3CellPhysicsAndStateHelper {
     }
 
     /**
-     * Standard average H3 hexagon area in \(\text{km}^2\) according to resolution level (\(0\) to \(15\)).
+     * Standard authalic average H3 hexagon area in \(\text{km}^2\) delegated to {@link org.ether.society.model.SpatialSurfaceHelper}.
      *
      * @param resolution H3 resolution level (\(0\dots 15\))
-     * @return average hexagon area in \(\text{km}^2\)
+     * @return authalic average hexagon area in \(\text{km}^2\)
      */
     public static double getAvgHexagonAreaKm2(int resolution) {
-        return switch (resolution) {
-            case 0 -> 4357449.42;
-            case 1 -> 609788.44;
-            case 2 -> 86801.78;
-            case 3 -> 12393.43;
-            case 4 -> 1770.49;
-            case 5 -> 252.93;
-            case 6 -> 36.1329;
-            case 7 -> 5.1618;
-            case 8 -> 0.7373276;
-            case 9 -> 0.1053325;
-            case 10 -> 0.0150475;
-            default -> (resolution < 0) ? 4357449.42 : (0.7373276 * Math.pow(7.0, 8 - resolution));
-        };
+        return org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(resolution);
     }
 
     /**
-     * Calculates the effective 3D real surface area of the cell in \(\text{km}^2\), accounting for
-     * embedded H3 resolution and smooth topographical slope expansion:
-     * $$A_{3\text{D}} = A_{\text{H3}}(r) \cdot \sqrt{1 + 0.15 \cdot \operatorname{softplus}(f_{\text{move}}; 1, 0.2)^{1.8}}$$
+     * Calculates the effective 3D surface area of the cell in \(\text{km}^2\), combining exact spherical
+     * geodesic footprint with smooth topographical slope expansion via {@link org.ether.society.model.SpatialSurfaceHelper}.
      *
      * @param cell target H3 cell
      * @return effective 3D surface area in \(\text{km}^2\)
      */
     public static double getEffectiveSurfaceAreaKm2(H3Cell cell) {
-        int res = 4;
-        Long h3Index = cell.getH3Index();
-        if (h3Index != null && h3Index != 0) {
-            int mode = (int) ((h3Index >>> 59) & 0xF);
-            int r = (int) ((h3Index >>> 52) & 0xF);
-            if (mode == 1 && r >= 0 && r <= 15) {
-                res = r;
-            } else if (r >= 1 && r <= 15) {
-                res = r;
-            }
-        }
-        double baseArea = getAvgHexagonAreaKm2(res);
-        double friction = cell.getMovementFrictionOr(1.0);
-        double excessFriction = SmoothMath.softplus(friction, 1.0, 5.0);
-        double slopeFactor3D = Math.sqrt(1.0 + 0.15 * Math.pow(excessFriction, 1.8));
-        return baseArea * slopeFactor3D;
+        return org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, 0.0);
     }
 
     /**

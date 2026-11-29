@@ -203,7 +203,7 @@ public class DynamicEnergyBudgetEngine extends AbstractSimulationEngine {
         double naturalBiomass = buffer.getBiomassNatural()[i];
         if (naturalBiomass > 1.0) {
             double arrhenius = calculateArrheniusCorrection(tempC);
-            double safeAreaKm2 = Math.max(0.01, H3CellPhysicsAndStateHelper.resolveCellAreaKm2(buffer.getH3Indexes(), i));
+            double safeAreaKm2 = Math.max(0.01, org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(buffer, i));
             double producerDensityTPerKm2 = naturalBiomass / safeAreaKm2;
             double herbivoreBiomass = HATTON_BIOMASS_SCALING_COEFF
                     * Math.pow(producerDensityTPerKm2, HATTON_BIOMASS_SCALING_EXPONENT)

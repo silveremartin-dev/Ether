@@ -173,18 +173,7 @@ public class EnvironmentalKernel {
         int[] landIndices = world.getLandIndices();
         if (landIndices == null) return;
         float baselineCO2 = 280.0f;
-
-        float areaScale = 1.0f;
-        long[] h3Indexes = world.getH3Indexes();
-        if (h3Indexes != null && h3Indexes.length > 0 && h3Indexes[0] != 0L) {
-            int res = (int) ((h3Indexes[0] >>> 52) & 0x0FL);
-            if (res >= 0 && res <= 15) {
-                double cellAreaKm2 = org.ether.society.database.H3Cell.getAvgHexagonAreaKm2(res);
-                areaScale = (float) Math.clamp(
-                        cellAreaKm2 / org.ether.society.database.H3CellPhysicsAndStateHelper.DEFAULT_AREA_RES4_KM2,
-                        1.0e-5, 20.0);
-            }
-        }
+        float refAreaKm2 = (float) org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
 
         float dtInYears = Math.max(0.0001f, dtYears);
         float foodRetentionFactor = (float) Math.exp(-0.03 * dtInYears);
@@ -199,6 +188,10 @@ public class EnvironmentalKernel {
         for (int idx = 0; idx < landIndices.length; idx++) {
             int i = landIndices[idx];
             if (i < 0 || i >= world.getCapacity()) continue;
+
+            float areaScale = (float) Math.clamp(
+                    org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i),
+                    1.0e-5, 20.0);
 
             float tempC = temp[i];
             float elevationM = (elev != null && i < elev.length) ? elev[i] : 0.0f;
@@ -257,7 +250,6 @@ public class EnvironmentalKernel {
                 double forestAffinity = SmoothMath.sigmoid(effectiveMoisture, 450.0, 166.67)
                         * SmoothMath.sigmoid(tempC, 2.0, 4.0);
                 float residenceYears = (float) (25.0 * forestAffinity + 4.0 * (1.0 - forestAffinity));
-                float refAreaKm2 = (float) org.ether.society.database.H3CellPhysicsAndStateHelper.DEFAULT_AREA_RES4_KM2;
                 float analyticalCapacityTons = Math.max(10000.0f * areaScale, npp * refAreaKm2 * areaScale * residenceYears * 0.025f);
                 float foragerDependence = 1.0f - (float) Math.tanh(capPerCap / 25.0f);
                 float minForagerBiomassTons = humanPop * 48.0f * foragerDependence;

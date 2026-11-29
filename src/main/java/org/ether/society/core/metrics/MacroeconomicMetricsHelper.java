@@ -60,7 +60,8 @@ public final class MacroeconomicMetricsHelper {
         long pop = engine.getTotalPopulation();
         long populatedCells = engine.getPopulatedCellCount();
         double cellAreaKm2 = (engine.getCurrentScenario() != null && engine.getCurrentScenario().getCellSizeKm2() > 0)
-                ? engine.getCurrentScenario().getCellSizeKm2() : 36.12906216;
+                ? engine.getCurrentScenario().getCellSizeKm2()
+                : org.ether.society.model.SpatialSurfaceHelper.resolveMeanCellAreaKm2(engine.getWorldBuffer());
         double densityPerKm2 = populatedCells > 0 ? (double) pop / (populatedCells * Math.max(1.0, cellAreaKm2)) : 0.0;
         double kpc = pop > 0 ? aggregator.getBuiltCapitalTotal() / pop : 0.0;
         return Math.min(100.0, densityPerKm2 * 1.2 + 2.5 * Math.log1p(kpc / 20.0));

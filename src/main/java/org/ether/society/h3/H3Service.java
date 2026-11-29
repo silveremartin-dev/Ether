@@ -214,37 +214,16 @@ public class H3Service {
     }
 
     /**
-     * Get H3 indexes in a bounding box.
+     * Get H3 indexes in a geographic lat/lng bounding box without great-circle parallel bowing distortion.
      */
     public List<Long> getH3IndexesInBounds(double minLat, double maxLat, double minLng, double maxLng, int res) {
-        List<Long> cells = new ArrayList<>();
-
-        // Create a polygon from the bounding box
-        List<LatLng> polygon = new ArrayList<>();
-        polygon.add(new LatLng(minLat, minLng));
-        polygon.add(new LatLng(maxLat, minLng));
-        polygon.add(new LatLng(maxLat, maxLng));
-        polygon.add(new LatLng(minLat, maxLng));
-        polygon.add(new LatLng(minLat, minLng));
-
-        try {
-            cells = h3.polygonToCells(polygon, null, res);
-        } catch (Exception e) {
-            logger.error("Error getting H3 cells in bounds", e);
-            // Fallback: grid sampling
-            double step = 0.1; // ~11km at equator
-            // Temporal integration loop: Advance simulation timeline step-by-step
-            for (double lat = minLat; lat <= maxLat; lat += step) {
-                // Temporal integration loop: Advance simulation timeline step-by-step
-                for (double lng = minLng; lng <= maxLng; lng += step) {
-                    long cell = h3.latLngToCell(lat, lng, res);
-                    if (!cells.contains(cell)) {
-                        cells.add(cell);
-                    }
-                }
+        List<H3Cell> meta = generateRegionalMetadata(res, minLat, maxLat, minLng, maxLng);
+        List<Long> cells = new ArrayList<>(meta.size());
+        for (H3Cell c : meta) {
+            if (c != null && c.getH3Index() != null) {
+                cells.add(c.getH3Index());
             }
         }
-
         return cells;
     }
 

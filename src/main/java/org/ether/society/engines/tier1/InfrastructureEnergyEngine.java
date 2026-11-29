@@ -45,7 +45,7 @@ public class InfrastructureEnergyEngine extends AbstractSimulationEngine {
         double elev = buffer.getElevation()[i];
         double tempC = buffer.getTemperature()[i];
         double bioNat = buffer.getBiomassNatural()[i];
-        double areaKm2 = H3CellPhysicsAndStateHelper.resolveCellAreaKm2(buffer.getH3Indexes(), i);
+        double areaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(buffer, i);
         double friction = buffer.getFluxPressure()[i];
         double targetFriction = H3CellPhysicsAndStateHelper.calculateMovementFrictionFromObservables(
                 elev, tempC, bioNat, capital, areaKm2);

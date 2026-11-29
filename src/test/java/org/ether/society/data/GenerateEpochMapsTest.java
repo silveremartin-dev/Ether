@@ -261,8 +261,7 @@ public class GenerateEpochMapsTest {
 
             double integratedPop = 0.0;
             for (int y = 0; y < height; y++) {
-                double lat = 90.0 - (y + 0.5) / height * 180.0;
-                double cellArea = basePixelAreaKm2 * Math.cos(Math.toRadians(lat));
+                double cellArea = org.ether.society.model.SpatialSurfaceHelper.computeSphericalPixelAreaKm2(y, width, height, 0.0);
                 for (int x = 0; x < width; x++) {
                     int rgb = img.getRGB(x, y);
                     int gray = rgb & 0xFF;

@@ -231,7 +231,7 @@ public final class CompiledTelemetryPlan {
 
                         // Urban nucleation: shared Bairoch (1988) & de Vries (1984) cellular evaluation
                         double cellUrbanFraction = org.ether.society.core.metrics.DemographicMetricsHelper
-                                .computeCellUrbanFraction(p, kpc, powerW, cellAreaKm2);
+                                .computeCellUrbanFraction(p, kpc, powerW, world.getCellAreaKm2(i));
                         urbanPop += p * cellUrbanFraction;
                     }
                 }

@@ -33,8 +33,8 @@ package org.ether.society.data;
  */
 public final class ConservativeRasterResampler {
 
-    /** IUGG mean Earth volumetric radius in kilometers. */
-    public static final double EARTH_MEAN_RADIUS_KM = 6371.0088;
+    /** WGS84 authalic Earth radius in kilometers delegated from {@link org.ether.society.model.SpatialSurfaceHelper}. */
+    public static final double EARTH_MEAN_RADIUS_KM = org.ether.society.model.SpatialSurfaceHelper.EARTH_AUTHALIC_RADIUS_KM;
 
     private ConservativeRasterResampler() {
         // Pure static utility
@@ -65,14 +65,7 @@ public final class ConservativeRasterResampler {
      * @return exact spherical quadrangle area in $\text{km}^2$
      */
     public static double sphericalPixelAreaKm2(int y, int width, int height) {
-        if (width <= 0 || height <= 0 || y < 0 || y >= height) {
-            return 0.0;
-        }
-        double phiTop = Math.PI * 0.5 - ((double) y / height) * Math.PI;
-        double phiBot = Math.PI * 0.5 - ((double) (y + 1) / height) * Math.PI;
-        double sinSpan = Math.max(0.0, Math.sin(phiTop) - Math.sin(phiBot));
-        double dLonRad = (2.0 * Math.PI) / width;
-        return EARTH_MEAN_RADIUS_KM * EARTH_MEAN_RADIUS_KM * dLonRad * sinSpan;
+        return org.ether.society.model.SpatialSurfaceHelper.computeSphericalPixelAreaKm2(y, width, height, 0.0);
     }
 
     /**
