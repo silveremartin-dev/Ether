@@ -536,6 +536,60 @@ public class LocalTriScenarioAuditTest {
     }
 
     @Test
+    @DisplayName("Execute Cycle 7 High-Resolution Audit (Bronze Age Collapse Res 6, Carolingian 800 Global Res 4, Alexander Hellenistic Global Res 4)")
+    public void testExecuteCycle7HighResolutionAudit() throws IOException {
+        System.out.println("================================================================================");
+        System.out.println("🚀 CYCLE 7 HIGH-RESOLUTION AUDIT (WINDOWED RES >= 6 & GLOBAL RES >= 4, >= 20 YRS, DT <= 30D)");
+        System.out.println("================================================================================");
+
+        List<ScenarioAuditResult> results = new ArrayList<>();
+
+        // 1. Late Bronze Age Collapse: Eastern Mediterranean Crisis (-1200 -> -1180 BCE, 20 years, Windowed East Med H3 Res 6, dt = 30d monthly)
+        results.add(executeHighResScenarioRun(
+                "bronze_age_collapse_1200bc",
+                -1200, -1180,
+                1500,
+                6,
+                30.0,
+                "data/maps/ether/earth/-1200/earth_-1200_density.png"
+        ));
+
+        // 2. Early Medieval State Formation: Carolingian Renaissance (800 -> 820 CE, 20 years, Global H3 Res 4, dt = 30d monthly)
+        results.add(executeHighResScenarioRun(
+                "carolingian_800",
+                800, 820,
+                1500,
+                4,
+                30.0,
+                "data/maps/ether/earth/820/earth_820_density.png"
+        ));
+
+        // 3. Classical Mediterranean-Near East Diffusion: Alexander the Great & Hellenistic Era (-334 -> -314 BCE, 20 years, Global H3 Res 4, dt = 30d monthly)
+        results.add(executeHighResScenarioRun(
+                "alexander_hellenistic_334bc",
+                -334, -314,
+                1500,
+                4,
+                30.0,
+                "data/maps/ether/earth/-334/earth_-334_density.png"
+        ));
+
+        assertEquals(3, results.size());
+        for (ScenarioAuditResult r : results) {
+            assertNotNull(r);
+            assertTrue(r.endYear() - r.startYear() >= 20, "Horizon must be >= 20 years for " + r.key());
+            assertTrue(r.snapshotsCount() > 0, "Scenario " + r.key() + " must produce telemetry snapshots");
+            assertTrue(r.endPopulation() > 0, "Scenario " + r.key() + " population must remain positive");
+            assertFalse(Double.isNaN(r.endPopulation()), "Population must not be NaN");
+            assertFalse(Double.isInfinite(r.endPopulation()), "Population must not be Infinite");
+            assertTrue(r.categoryAAnomalies().isEmpty(), "No Category A code bugs or crashes allowed in " + r.key());
+        }
+
+        generateTriScenarioAuditReport(results, "LOCAL_CYCLE7_HIGH_RES_AUDIT_REPORT.md",
+                "3 High-Resolution Multi-Decadal Scenarios (Bronze Age Collapse -1200->-1180 [Res 6], Carolingian Renaissance 800->820 [Global Res 4], Alexander Hellenistic -334->-314 [Global Res 4])");
+    }
+
+    @Test
     @DisplayName("Execute Tri-Scenario Local Physical Audit Group 2 (Fertile Crescent, Late Antique Ice Age, Industrial Revolution)")
     public void testExecuteTriScenarioAuditGroup2() throws IOException {
         System.out.println("================================================================================");
