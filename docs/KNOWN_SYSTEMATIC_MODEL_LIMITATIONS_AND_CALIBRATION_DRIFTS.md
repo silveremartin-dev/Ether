@@ -87,6 +87,8 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
   * `tokugawa_japan` (1639–1660 CE, Windowed Res 6, 21 yrs): 0 external wars, but centralized shogunal administrative stress relaxes slowly, preserving elevated baseline stability ($\text{asabiyyah} = 75.0$, $U^M = 76.0\%$).
   * `mali_empire` (1324–1345 CE, Windowed Res 6, 21 yrs): Regional tributary integration generates sustained administrative friction (`politicalStressIndex` MAPE 66.9%, $r = +0.991$; `sociopoliticalInstability` MAPE 51.5%, $r = +0.990$; `asabiyyah` MAPE 17.2%, $r = +0.986$).
   * `industrial_1800` (1800–1820 CE, Global Res 4, 20 yrs): Emergence of Napoleonic warfare triggers 5 active conflicting dyads (`french republic:british empire` $\to 14.3$), mounting instability to MAPE 73.4% ($r(\Delta \ln Y) = +0.743$).
+  * `song_dynasty` (1000–1020 CE, Global Res 4, 20 yrs): Northern frontier tensions and bureaucratic fiscal strain: `politicalStressIndex` MAPE 59.8% ($r = +0.976$), `sociopoliticalInstability` MAPE 131.1% ($r = +0.765$), `sovereignDebtBurden` MAPE 605.0% ($r = +0.932$, Theil $U^M = 98.6\%$).
+  * `black_death_1347` (1347–1367 CE, Global Res 4, 20 yrs): Pandemic demographic shock triggers severe revenue loss and elite succession friction across European and Steppe polities: `politicalStressIndex` MAPE 49.9% ($r = +0.760$), `sociopoliticalInstability` MAPE 93.4%, `sovereignDebtBurden` MAPE 157.4% ($r = +0.932$, Theil $U^M = 98.0\%$).
 
 #### 1. Mathematical Formulation & Root Cause
 In Turchin's Structural Demographic Theory (SDT) and Domar-Bohn debt dynamics:
@@ -151,8 +153,8 @@ The biophysical Tier 1 laws operate universally: zero animals = zero draft mecha
 * **Governing Engines**: `EpidemicDiseaseSpreadEngine.java`, `FluxKernel.java`
 * **Empirical Datasets**: Benedictow, O. J. (2004) *The Black Death*; Harper, K. (2017) *The Fate of Rome*.
 * **Validated High-Res Production Runs**:
-  * `antonine_plague_165` (165–185 CE, Windowed Res 6, 20 yrs): Running at Res 6 ($409\,863$ cells) sharply concentrates epidemic mortalities along the Syrian-Italian maritime corridors relative to coarse meshes.
-  * `black_death_1347` (1347–1367 CE, Global Res 4, 20 yrs): At Res 4 ($\sim 1\,770\,\text{km}^2/\text{cell}$), initial Genoese galley arrivals diffuse across the coastal hexagon faster than point-source historical quarantine failures.
+  * `antonine_plague_165` (165–185 CE, Windowed Res 6, 20 yrs, 409,863 cells, 1,044 weekly ticks): The ~30% initial epidemic shock along the Levant-Mesopotamia-Rome corridor is accurately localized (SSIM = 0.9177, Pearson r = +0.9666, Jaccard IoU = 94.27%, RMSE = 14.81), demonstrating that spatial damping is effectively eliminated at Resolution 6.
+  * `black_death_1347` (1347–1367 CE, Global Res 4, 20 yrs, 288,122 cells): The demographic contraction emerges spontaneously (MAPE 15.79%, peak 25.0% in 1348 CE), and immediately triggers the classic post-plague real unskilled wage spike (Pearson r = +0.936, matching Thorold Rogers and Postan labor scarcity dynamics). Initial focal Messina/Genoa mortality is slightly diffused across the coastal hexagon before propagating inland.
 
 #### 1. Computational Root Cause
 $$\frac{dS_i}{dt} = -\beta S_i \frac{I_i}{N_i} - \sum_{j \in \mathcal{N}(i)} \Phi_{ij}^{\text{flux}}(S), \qquad \Phi_{ij} \le \frac{1}{6} N_i$$
@@ -178,6 +180,11 @@ Total individuals are strictly conserved ($S + E + I + R + D = N_0$). The dampen
     * Urbanization Rate: Raw MAPE = 61.4%, with **$U^M = 99.2\%$** and **Pearson $r = +0.989$**!
   * `mali_empire` (1324–1345 CE, Windowed Res 6, 21 yrs):
     * Urbanization Rate: Raw MAPE = 20.9%, with **$U^M = 95.9\%$** and **Pearson $r = +0.994$**!
+  * `song_dynasty` (1000–1020 CE, Global Res 4, 20 yrs):
+    * Gross World Product: Raw MAPE = 132.2%, but Theil decomposition shows **$U^M = 92.4\%$**, while dynamic covariance achieves **Pearson $r = +0.998$**!
+    * Primary Energy: Raw MAPE = 45.3%, with **$U^M = 85.7\%$** and **Pearson $r = +1.000$**!
+  * `black_death_1347` (1347–1367 CE, Global Res 4, 20 yrs):
+    * Primary Energy: Raw MAPE = 27.1%, with **$U^M = 75.9\%$** and **Pearson $r = +0.907$**!
 
 #### 1. Mathematical Proof: Theil Inequality Decomposition
 $$\text{MSE} = (\bar{P} - \bar{A})^2 + (s_P - s_A)^2 + 2(1 - r) s_P s_A \implies U^M + U^S + U^C = 1.0$$
