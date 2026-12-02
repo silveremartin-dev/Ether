@@ -105,14 +105,16 @@ public class HotellingResourceDepletionEngine extends AbstractSimulationEngine {
         double kRatioCubed = Math.pow(kPerCapita / CHALCOLITHIC_FURNACE_CAPITAL_KG_PC, 3.0);
         double smeltingActivation = kRatioCubed / (1.0 + kRatioCubed);
 
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double oreHalfSat = Math.max(1e-3, 100.0 * areaScale);
         double demandSaturation = 2.5 * Math.tanh(Math.log1p(kPerCapita / 50.0) / 3.5);
-        double oreAvailability = metalDeposit / (metalDeposit + 100.0);
+        double oreAvailability = metalDeposit / (metalDeposit + oreHalfSat);
         double extraction = pop * 0.02 * smeltingActivation * demandSaturation * oreAvailability * dtYears;
         extraction = Math.min(metalDeposit, extraction);
 
         acc.dMetalResource -= (float) extraction;
 
-        double remainingFraction = (metalDeposit - extraction + 1.0) / (metalDeposit + 101.0);
+        double remainingFraction = (metalDeposit - extraction + areaScale) / (metalDeposit + oreHalfSat + areaScale);
         double costMultiplier = 1.0 + 4.0 * Math.tanh(Math.pow(1.0 / remainingFraction, 0.5) / 5.0);
         acc.dResourceCapital += (float) (extraction * 2.0 * costMultiplier);
     }

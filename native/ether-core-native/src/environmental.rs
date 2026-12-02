@@ -68,7 +68,7 @@ static FVCB_LUT: LazyLock<[[f32; LUT_CO2_STEPS]; LUT_TEMP_STEPS]> = LazyLock::ne
     let mut table = [[0.0_f32; LUT_CO2_STEPS]; LUT_TEMP_STEPS];
     for t_idx in 0..LUT_TEMP_STEPS {
         let temp_c = (LUT_TEMP_MIN + t_idx as i32) as f64;
-        let temp_k = temp_c + 273.15;
+        let temp_k = temp_c + crate::constants::KELVIN_ZERO_CELSIUS as f64;
         let chill_activation = sigmoid(temp_c, -1.0, 1.8);
         let heat_preservation = 1.0 - sigmoid(temp_c, 39.5, 2.5);
         let inv_diff = (1.0 / 298.15) - (1.0 / temp_k);
@@ -275,7 +275,8 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
         let wild_forage_addition = natural_prod * 0.15;
         let food_val = *((food_ptr as *mut f32).add(i));
         let retained_food = food_val * food_retention_factor;
-        *((food_ptr as *mut f32).add(i)) = (retained_food + wild_forage_addition).clamp(0.0, 50000.0 * area_scale);
+        let max_cell_food = (50000.0 * area_scale).max(pop * 6.5);
+        *((food_ptr as *mut f32).add(i)) = (retained_food + wild_forage_addition).clamp(0.0, max_cell_food);
 
         if bio_nat_ptr != 0 {
             let bio_val = *((bio_nat_ptr as *mut f32).add(i));

@@ -59,7 +59,8 @@ final class PlanetaryBenchmarkAxisExecutors {
         Scenario scenario = buildBaseBenchmarkScenario("bench_spatial_" + resolution, label, resolution, 30.0, 100_000L, threads);
         H3SimulationEngine engine = initEngine(scenario, cells, threads, true);
         if (engine.getHistoryManager() != null) {
-            engine.getHistoryManager().configureTargetCadence(10_000, 24);
+            engine.getHistoryManager().configureSnapshotPolicy(
+                    org.ether.society.config.SnapshotPolicy.autoSqrt(), 10_000, cells.size());
         }
 
         System.out.print("    Warming up JIT compiler (2 ticks)... ");

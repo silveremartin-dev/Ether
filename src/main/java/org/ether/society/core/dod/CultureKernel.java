@@ -207,7 +207,8 @@ public class CultureKernel {
         float capPerCap = humanPop > 0.001f ? (capital / humanPop) : 0.0f;
         float lifespan = world.getLifespan() != null && hexIdx < world.getLifespan().length ? world.getLifespan()[hexIdx] : 35.0f;
         float natBiomass = (world.getBiomassNatural() != null && hexIdx < world.getBiomassNatural().length ? world.getBiomassNatural()[hexIdx] : 0.0f)
-                + (world.getBiomassAgriculture() != null && hexIdx < world.getBiomassAgriculture().length ? world.getBiomassAgriculture()[hexIdx] : 0.0f);
+                + (float) org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(
+                        world.getBiomassAgriculture() != null && hexIdx < world.getBiomassAgriculture().length ? world.getBiomassAgriculture()[hexIdx] : 0.0);
 
         switch (dimension) {
             case 0: // Isogloss (topographic elevation roughness, Nichols 1992)
@@ -225,13 +226,15 @@ public class CultureKernel {
                 return Math.clamp(0.10f + 0.80f * (float) Math.tanh(capPerCap / 250.0), 0.0f, 1.0f);
             case 5: // Trade networks & Market integration (Krugman 1991; lowland accessibility and settlement scale)
                 float lowlandAccess = 1.0f - SmoothMath.sigmoidF(elevation, 600.0f, 250.0f);
-                float popDensityScale = (float) Math.tanh(humanPop / 5000.0f);
+                float areaScaleC5 = (float) Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, hexIdx));
+                float popDensityScale = (float) Math.tanh(humanPop / (5000.0f * areaScaleC5));
                 return Math.clamp(0.25f + 0.40f * lowlandAccess + 0.25f * popDensityScale, 0.0f, 1.0f);
             case 6: // Institutional complexity (Seshat scale, Turchin et al. 2018)
                 float seshatHierarchy = instComp / (25.0f + Math.max(0.0f, instComp));
                 return Math.clamp(0.10f + 0.80f * seshatHierarchy, 0.0f, 1.0f);
             case 7: // Ecological footprint / Malthusian stress (Boserup 1965)
-                float malthusianLoad = humanPop / (100.0f + Math.max(0.0f, natBiomass));
+                float areaScaleC7 = (float) Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, hexIdx));
+                float malthusianLoad = humanPop / (100.0f * areaScaleC7 + Math.max(0.0f, natBiomass));
                 float footprintScale = malthusianLoad / (0.6f + malthusianLoad);
                 return Math.clamp(0.15f + 0.75f * footprintScale, 0.0f, 1.0f);
             case 8: // Pathogen memory & Sanitary barrier (Omran 1971; Preston 1975)

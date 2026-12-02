@@ -56,20 +56,19 @@ public class EcologicalDegradationEngine extends AbstractSimulationEngine {
         double soilFactor = SmoothMath.softmax(0.2, soc / 50.0, 5.0);
         double rain = cell.getRainfallOr(500.0);
         double rainFactor = SmoothMath.smoothClamp(rain / 500.0, 0.1, 2.0, 5.0);
-        double water = cell.getWaterResourceOr(100.0);
-        double waterFactor = 0.8 + 0.4 * (water / (25.0 + Math.max(0.0, water)));
-
         long h3Idx = cell.getH3Index() != null ? cell.getH3Index() : 0L;
         double cellAreaKm2 = (h3Idx != 0L)
                 ? org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(h3Idx, 0.0)
                 : org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(3);
-        double areaScale = Math.max(0.05, cellAreaKm2 / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
+        double areaScale = Math.max(1e-4, cellAreaKm2 / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
+        double water = cell.getWaterResourceOr(100.0 * areaScale);
+        double waterFactor = 0.8 + 0.4 * (water / (25.0 * areaScale + Math.max(0.0, water)));
         double baseCap = 50.0 * areaScale * soilFactor * rainFactor * waterFactor;
 
         int pop = Math.max(1, cell.getPopulationOr(1));
         double capPerCap = cell.getResourceCapitalOr(0.0) / pop;
         double agBiomass = cell.getBiomassAgricultureOr(0.0);
-        double agGate = SmoothMath.sigmoid(agBiomass, 10.0, 4.0);
+        double agGate = SmoothMath.sigmoid(agBiomass / areaScale, 10.0, 4.0);
         double agMultiplier = 1.0 + agGate * (0.5 + 2.0 * (1.0 - Math.exp(-agBiomass / (500.0 * areaScale))));
 
         // Marine & coastal fishery carrying capacity boost (shellfish, fish, marine algae)

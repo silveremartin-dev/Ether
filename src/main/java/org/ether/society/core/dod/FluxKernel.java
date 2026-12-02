@@ -58,7 +58,7 @@ public class FluxKernel {
      * @param dtSeconds integration time step in seconds (or days if &le; 1000)
      */
     public void tick(WorldBuffer world, float dtSeconds) {
-        float dtDays = dtSeconds > 1000.0f ? (dtSeconds / 86400.0f) : dtSeconds;
+        float dtDays = dtSeconds > 1000.0f ? (float) (dtSeconds / org.ether.society.model.PhysicalConstants.SECONDS_PER_DAY) : dtSeconds;
         tickWithDtDays(world, dtDays);
     }
 
@@ -75,10 +75,11 @@ public class FluxKernel {
 
         if (food == null || prices == null || neighbors == null) return;
 
-        // 1. Vectorized Price calculation
+        // 1. Vectorized Price calculation (area-scaled regularization for Contract 3 invariance)
         for (int i = 0; i < capacity; i++) {
             float p = (pop != null && i < pop.length) ? pop[i] : 0.0f;
-            prices[i] = (p + 1.0f) / (food[i] + 1.0f);
+            float areaScale = (float) Math.max(1e-4, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
+            prices[i] = (p + areaScale) / (food[i] + areaScale);
         }
 
         if (cachedDeltaFood == null || cachedDeltaFood.length < capacity) {
@@ -112,7 +113,9 @@ public class FluxKernel {
 
                 float gradient = pB - pA;
                 float friction = 1.0f + Math.abs(hB - hA) * 0.1f;
-                float conductivity = baseConductivity / friction;
+                float areaScaleEdge = (float) Math.max(1e-4, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
+                // Fick's law spatial scaling: conductance scales inversely with inter-cell distance dx ~ sqrt(A_cell)
+                float conductivity = (baseConductivity / (float) Math.sqrt(areaScaleEdge)) / friction;
 
                 float rawFlux = gradient * conductivity * dtSafeDays;
 

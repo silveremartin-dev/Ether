@@ -64,6 +64,9 @@ public class SimulationPerformanceConfig implements Serializable {
     /** Execution engine backend mode (default: JAVA_VECTOR_SIMD for in-process SIMD acceleration without FFM overhead, or RUST_NATIVE) */
     private ExecutionEngineMode executionEngineMode = ExecutionEngineMode.JAVA_VECTOR_SIMD;
 
+    /** Unified world replay snapshot scheduling policy (shared across GUI and Headless/CLI). */
+    private SnapshotPolicy snapshotPolicy = SnapshotPolicy.autoSqrt();
+
     /**
      * Simulation performance config.
      *
@@ -313,6 +316,24 @@ public class SimulationPerformanceConfig implements Serializable {
      */
     public void setExecutionEngineMode(ExecutionEngineMode executionEngineMode) {
         this.executionEngineMode = executionEngineMode != null ? executionEngineMode : ExecutionEngineMode.JAVA_VECTOR_SIMD;
+    }
+
+    /**
+     * Gets the unified world replay snapshot scheduling policy.
+     *
+     * @return active {@link SnapshotPolicy}
+     */
+    public SnapshotPolicy getSnapshotPolicy() {
+        return snapshotPolicy != null ? snapshotPolicy : SnapshotPolicy.autoSqrt();
+    }
+
+    /**
+     * Sets the unified world replay snapshot scheduling policy.
+     *
+     * @param snapshotPolicy target {@link SnapshotPolicy} (defaults to {@link SnapshotPolicy#autoSqrt()} if null)
+     */
+    public void setSnapshotPolicy(SnapshotPolicy snapshotPolicy) {
+        this.snapshotPolicy = snapshotPolicy != null ? snapshotPolicy : SnapshotPolicy.autoSqrt();
     }
 }
 

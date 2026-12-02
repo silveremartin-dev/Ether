@@ -67,24 +67,28 @@ public class HydrologicalEngineeringEngine extends AbstractSimulationEngine {
             float tempC = tempArr[i];
             float pop = popArr[i];
             byte biome = biomes[i];
+            double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
+            double popEq = pop / areaScale;
+            double capEq = capital / areaScale;
+            double waterEq = waterArr[i] / areaScale;
 
-            if (biome == lakeOrd && pop >= 1500.0f && capital >= DEFAULT_TENOCHTITLAN_CAPITAL_THRESHOLD && waterArr[i] >= 50.0f) {
+            if (biome == lakeOrd && popEq >= 1500.0 && capEq >= DEFAULT_TENOCHTITLAN_CAPITAL_THRESHOLD && waterEq >= 50.0) {
                 biomes[i] = plainsOrd;
-                waterArr[i] = Math.max(10.0f, waterArr[i] - 50.0f);
-                foodArr[i] = Math.min(1000.0f, foodArr[i] + (float) (50.0 * dtSafeYears));
-                socArr[i] = Math.max(100.0f, socArr[i] + (float) (15.0 * dtSafeYears));
+                waterArr[i] = (float) Math.max(10.0 * areaScale, waterArr[i] - 50.0 * areaScale);
+                // Reclaimed lacustrine chinampa silt enriches soil organic carbon (Lavoisier-compliant: NPP boost via EnvironmentalKernel, no ex-nihilo food)
+                socArr[i] = Math.min(150.0f, Math.max(100.0f, socArr[i] + (float) (15.0 * dtSafeYears)));
             }
 
-            if (biome == lakeOrd && rainfall < DEFAULT_ARAL_SEA_RAINFALL_THRESHOLD_MM && tempC >= 10.0f && capital >= 100.0f) {
-                waterArr[i] = (float) Math.max(10.0, waterArr[i] - 20.0 * dtSafeMonths);
-                if (waterArr[i] <= 50.0f) {
+            if (biome == lakeOrd && rainfall < DEFAULT_ARAL_SEA_RAINFALL_THRESHOLD_MM && tempC >= 10.0f && capEq >= 100.0) {
+                waterArr[i] = (float) Math.max(10.0 * areaScale, waterArr[i] - 20.0 * areaScale * dtSafeMonths);
+                if (waterArr[i] <= 50.0 * areaScale) {
                     biomes[i] = desertOrd;
                 }
             }
 
-            if (elevation >= DEFAULT_DAM_MIN_ELEVATION_METERS && rainfall >= 200.0f && capital >= DEFAULT_DAM_CAPITAL_THRESHOLD && biome != lakeOrd) {
-                waterArr[i] = Math.min(2500.0f, waterArr[i] + (float) (rainfall * 0.25 * dtSafeYears));
-                solarArr[i] = Math.min(2000.0f, solarArr[i] + (float) (100.0 * dtSafeYears));
+            if (elevation >= DEFAULT_DAM_MIN_ELEVATION_METERS && rainfall >= 200.0f && capEq >= DEFAULT_DAM_CAPITAL_THRESHOLD && biome != lakeOrd) {
+                waterArr[i] = (float) Math.min(2500.0 * areaScale, waterArr[i] + (rainfall * 0.25 * areaScale * dtSafeYears));
+                solarArr[i] = (float) Math.min(2000.0 * areaScale, solarArr[i] + (100.0 * areaScale * dtSafeYears));
             }
         }
     }

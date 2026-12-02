@@ -87,10 +87,11 @@ public class RicardoDifferentialLandRentEngine extends AbstractSimulationEngine 
         if (buffer == null || dtYears <= 0.0) return;
 
         double pop = buffer.getHumanPopulation()[i];
-        if (pop <= 20.0) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        if (pop <= 0.0 || (pop / areaScale) <= 20.0) return;
 
         double agriBiomass = buffer.getBiomassAgriculture()[i];
-        if (agriBiomass <= 50.0) return;
+        if ((agriBiomass / areaScale) <= 50.0) return;
 
         double capital = buffer.getResourceCapital()[i];
         double kpc = capital / pop;

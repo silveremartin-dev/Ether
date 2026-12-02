@@ -83,7 +83,8 @@ public class CordenNearyDutchDiseaseEngine extends AbstractSimulationEngine {
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || buffer.getHumanPopulation() == null || dtYears <= 0.0) return;
         double pop = buffer.getHumanPopulation()[i];
-        if (pop <= 20.0) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        if (pop <= 0.0 || (pop / areaScale) <= 20.0) return;
 
         double cap = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
         double metal = buffer.getMetalResource() != null ? buffer.getMetalResource()[i] : 0.0;
@@ -96,7 +97,7 @@ public class CordenNearyDutchDiseaseEngine extends AbstractSimulationEngine {
 
         if (dutchDiseaseIntensity > 0.05) {
             double agri = buffer.getBiomassAgriculture() != null ? buffer.getBiomassAgriculture()[i] : 0.0;
-            if (agri > 50.0) {
+            if ((agri / areaScale) > 50.0) {
                 acc.dBiomassAgriculture -= (float) (agri * 0.03 * dutchDiseaseIntensity * dtYears);
             }
             acc.dFluxPressure += (float) (0.02 * dutchDiseaseIntensity * dtYears);

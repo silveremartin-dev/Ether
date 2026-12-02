@@ -80,7 +80,8 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
             if (elev <= 0.0f || biome == oceanOrd || biome == deepOceanOrd) continue;
 
             double bioNat = bioNatArr[i];
-            double albedo = (biome == (byte) Biome.DESERT.ordinal()) ? 0.35 : Math.max(0.12, 0.25 - 0.10 * Math.tanh(bioNat / 500.0));
+            double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
+            double albedo = (biome == (byte) Biome.DESERT.ordinal()) ? 0.35 : Math.max(0.12, 0.25 - 0.10 * Math.tanh(bioNat / (500.0 * areaScale)));
             double currentTemp = tempArr[i];
             if (Float.isNaN(baseTempArr[i])) {
                 baseTempArr[i] = (float) currentTemp;
@@ -94,7 +95,7 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
             double rain = rainArr[i];
             if (rain > 900.0 && elev < 30.0 && (biome == beachOrd || elev < 10.0)) {
                 capArr[i] = (float) (capArr[i] * capRetention);
-                waterArr[i] = (float) Math.max(50.0, waterArr[i] * waterRetention);
+                waterArr[i] = (float) Math.max(50.0 * areaScale, waterArr[i] * waterRetention);
             }
         }
     }

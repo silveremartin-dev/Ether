@@ -1,304 +1,212 @@
-# 🏛️ Catalog of Known Systematic Model Limitations & Structural Calibration Drifts (Categories B & C)
+# 🔬 Empirical Anomalies, Derived Physical Closures & Genuine Model Limitations
 
 > **Ether Cliodynamic & Planetary Simulation Laboratory**  
-> *Standard: AGENTS.md §8.3 — Tri-Pronged Calibration & Bug-Fixing Protocol (Zero Overfitting)*  
-> *Epistemic Architecture: Tri-Document Ecosystem*  
-> *1. Canonical Literature Norm: `docs/SIMULATION_EQUATIONS_AND_VARIABLES.md`*  
-> *2. Type A' Algorithmic & Mesh Closures: `docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md`*  
-> *3. Categories B & C Known Limitations & Calibration Drifts: This Catalog*  
-> *Scope: Authoritative repository of documented, genuine, systematic calibration limits and macro-discrepancies that are NOT code bugs and that MUST NOT be patched with ad-hoc curve fitting, polynomial shims, or epoch-gated conditional branching.*
+> *Standard: AGENTS.md §8 — Epistemic Integrity, Before/After Scientific Validation & Anti-Overfitting Discipline*  
+> *Tri-Document Ecosystem:*  
+> 1. *Canonical Literature Equations*: [`docs/SIMULATION_EQUATIONS_AND_VARIABLES.md`](SIMULATION_EQUATIONS_AND_VARIABLES.md)  
+> 2. *Mesh Closures & Parametric Deviations Registry*: [`docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md`](PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md)  
+> 3. *Empirical Anomalies, Derived Closures & Open Model Limitations*: **This Document**
 
 ---
 
-## 🎯 1. Epistemic Architecture & The Anti-Overfitting Imperative
+## 🎯 1. Scientific Scope & Strict Inclusion Discipline
 
-In computational cliodynamics and planetary Earth-system simulation, a fundamental epistemological distinction governs all modeling activity:
+This document is **not** a catch-all log of test artifacts. It serves two strictly defined scientific purposes:
 
-$$\text{Goodness-of-Fit} \ne \text{Explanatory Truth}$$
+1. **Part I — Empirically Observed Anomalies Resolved by New Physical Equations (Before → Diagnosis → Equation → After)**:
+   Documents every major abnormal drift discovered during multi-decadal or multi-century scenario runs where either (a) a physical law was missing from the model, or (b) academic literature did not provide a ready-made macroscopic equation for conserved H3 tensor fields, requiring us to derive and validate a first-principle physical closure. Every entry documents the **Before** scenario behavior, the **Physical Root Cause**, the **Added Equation** (explicitly distinguishing published laws from original closures), and the **After** scenario verification.
+2. **Part II — Genuine Open Model Limitations & Structural Epistemic Boundaries**:
+   Documents only authentic, unresolved biophysical, cliodynamic, or epistemological limitations of the current model (e.g., retrospective currency incommensurability $U^M \gg U^C$, off-Earth Rust FFI per-cell spherical area pointer `LIM-04`, or embodied-only knowledge coupling).
 
-As mandated by **`AGENTS.md` §8.3**, Ether strictly enforces the following classification of divergences:
+> [!IMPORTANT]
+> **Exclusion of Low-Resolution Misconfiguration Artifacts**: Discrepancies caused by running a scenario below its native spatial resolution (such as coarse Res 3/4 smoothing of point-source epidemics or narrow maritime straits) are **not** model limitations—they are experimental configuration errors and are strictly excluded from this register. All production benchmarks must run at the scenario's native H3 resolution (Regional $\ge \text{Res } 6$, Global $\ge \text{Res } 4$).
 
-```
-┌─────────────────────────────────────────────────────────────────────────────────────────────┐
-│ 1. CATEGORY A: Algorithmic & Dimensional Bugs (Mandatory Immediate Code Fix)                │
-│    • Unit mismatches (kg vs t, MJ vs GJ, MW vs GJ/yr).                                      │
-│    • Literature transcription errors, sign errors, index offsets.                           │
-│    • Non-conservation of mass or energy (ex nihilo creation/destruction).                   │
-│    • Java-Rust numerical divergence across SIMD/scalar kernels.                             │
-│    • Action: Fixed directly in source code with unit test validation.                       │
-├─────────────────────────────────────────────────────────────────────────────────────────────┤
-│ 2. TYPE A' (Between A & B): Computational Mesh Closures & Smooth Operators                  │
-│    • Documented in: docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md           │
-│    • Under-specified macroscopic closures (individual ODE to cohort mass conservation).     │
-│    • O(1) / C^1 analytical reformulations (regularizing C^0 Liebig/min kinks, Hack area).  │
-├─────────────────────────────────────────────────────────────────────────────────────────────┤
-│ 3. CATEGORY B: Systematic Macro-Dynamical & Physical Calibration Drifts                     │
-│    • Documented in: Section 3 of this Catalog (LIM-B01 to LIM-B03).                         │
-│    • True macro-feedback dynamics: Turchin SDT war-instability ratchets,                    │
-│      endogenous exergy takeoff thresholds (Φ >= 1.45), non-Eurasian crop stoichiometry.     │
-│    • Calibrated only if globally invariant; never fitted via local ad-hoc patches.          │
-├─────────────────────────────────────────────────────────────────────────────────────────────┤
-│ 4. CATEGORY C: Structural Discretization Boundaries & Retrospective Incommensurability      │
-│    • Documented in: Section 4 of this Catalog (LIM-C01 to LIM-C04).                         │
-│    • Spatial discretization: Modifiable Areal Unit Problem (MAUP), H3 area smoothing.       │
-│    • Temporal discretization: Monthly/weekly integration smoothing sub-step transients.     │
-│    • Retrospective incommensurability: Physical SI stocks (kg, GJ) vs.                      │
-│      reconstructed monetary baskets (Maddison Geary-Khamis USD), where U^M >> U^C.          │
-│    • The Anti-Overfitting Invariant: Strictly forbidden from curve-fitting or year-gating.  │
-└─────────────────────────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 🔬 2. Empirical Grounding & Strict Resolution Contract
-
-### 2.1. Strict Invalidation of Preliminary Smoke Tests
-All empirical constatations, metrics, and error analyses in this catalog are derived **exclusively from multi-decadal production runs adhering to Ether's canonical resolution contracts**:
-* **Regional Windowed Scenarios**: Uber H3 Resolution **$\ge 6$** ($\approx 36\,\text{km}^2/\text{cell}$, e.g., $84\,439$ cells for Japan, $234\,193$ cells for West Africa, $409\,863$ cells for Mediterranean).
-* **Global Planetary Scenarios**: Uber H3 Resolution **$\ge 4$** ($\approx 1\,770\,\text{km}^2/\text{cell}$, $288\,122$ cells worldwide).
-* **Temporal Integration Step**: At least monthly ($\Delta t \le 30.4375\,\text{days}$) or weekly for acute epidemics.
-* **Temporal Horizon**: Multi-decadal ($\ge 20\,\text{years}$ continuous integration).
-* **Surface Calculation**: Pure Girard spherical geodesic excess on WGS84 authalic radius (`SpatialSurfaceHelper`, commit `4acfd03b`).
-
-> [!CAUTION]
-> **Data Disqualification Mandate**: Any preliminary runs with duration $\le 1\,\text{year}$ or spatial resolution $\le \text{Res } 3$ were low-resolution development smoke tests. Their metrics are formally disqualified and MUST NOT be cited as evidence of model behavior.
-
-### 2.2. Continuous Multi-Millennial Uncertainty Envelope ($\tau(t)$)
-Discrepancies are formally benchmarked against the $C^1$-differentiable temporal envelope (`AGENTS.md` §8.3):
-
+### Continuous Multi-Millennial Uncertainty Envelope ($\tau(t)$)
+Empirical discrepancies are evaluated against the $C^1$-smooth historical uncertainty horizon (`AGENTS.md` §8.3):
 $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1 + \exp\!\left(\dfrac{t - 1200}{300}\right)}, \qquad \tau_{\text{paleo}} = 50.0\%, \quad \tau_{\text{mod}} = 5.0\%$$
 
-* **Deep Antiquity ($t \ll 1200\,\text{CE}$)**: $\tau(t) \to 50.0\%$. Reconstructed benchmarks (HYDE 3.4, Maddison) carry inherent $\pm 25\text{--}50\%$ uncertainty.
-* **Modern Era ($t \gg 1500\,\text{CE}$)**: $\tau(t) \to 5.0\%$. State trajectories must strictly align with instrumental observations.
+---
+
+## ⚗️ Part I — Observed Scenario Anomalies Resolved by New Physical Equations
 
 ---
 
-## 🏛️ 3. Category B: Systematic Macro-Dynamical & Physical Calibration Drifts
+### RES-01: Pre-Industrial Information Speed Explosion → Universal Dual-Channel Amdahl Transport Law
+
+* **Impacted Observable**: `informationSpeed` [$\text{km/day}$]
+* **Subsystems**: `CliodynamicFormulasRegistry.java`, `ConstructalFlowArchitectureEngine.java`
+* **Status**: ✅ **Resolved & Verified**
+
+#### 1. Situation BEFORE (Without the Equation)
+In early long-horizon runs (`carolingian_800`, `alexander_hellenistic_334bc`, `roman_empire`), `informationSpeed` was modeled as an unbounded continuous power law of capital/exergy derived from Bejan's Constructal conductance ($v \propto \sqrt{K}$), with an early telegraph gate at $\Phi_{\text{exergy}} \approx 1.36$. Because winter firewood heating ($800\text{--}1\,200\,\text{W/cap}$) plus agrarian capital pushed $\Phi_{\text{exergy}}$ to $1.72\text{--}1.95$ in classical and medieval empires, simulated dispatch velocities exploded to **$> 10^5\,\text{km/day}$** (equivalent to electric telegraphy in 800 CE!).
+
+#### 2. Physical Diagnosis & Why Literature Was Insufficient
+Bejan's Constructal Law describes optimal flow geometry *within* a given physical transport medium, while historical GIS studies (Scheidel's ORBIS) measure empirical Roman relay speeds ($60\text{--}90\,\text{km/day}$). Neither provides a single continuous, calendar-free macroscopic equation bridging somatic/equine couriers and electromagnetic waves. Physically, information transport undergoes a **thermodynamic medium bifurcation**:
+1. **Material Convective Channel**: Strictly bounded by equine aerobic metabolism and relay-station endurance ($v_{\text{mat}} \le 120.0\,\text{km/day}$).
+2. **Electromagnetic Wave Channel**: Requires industrial prime-mover power ($P > 1\,500\,\text{W/cap}$) and drawn conductive wire ($v_{\text{wave}} \sim 2.8 \times 10^4\text{--}2.59 \times 10^7\,\text{km/day}$).
+
+#### 3. Added Physical Equation *(Original Closure Combining Bejan, Scheidel ORBIS & Amdahl's Law)*
+Effective transmission speed is formulated as the **harmonic Amdahl mean** across both channels weighted by the smooth industrial transition fraction $\phi_{\text{wave}} = \sigma(\Phi_{\text{exergy}}; 2.25, 0.07)$:
+$$v_{\text{mat}} = 28.0 + 92.0 \tanh\!\left(1.5 \max(0, \Phi_{\text{exergy}} - 0.88)\right) \quad [\text{km/day}]$$
+$$v_{\text{eff}} = \frac{1}{\dfrac{1 - \phi_{\text{wave}}}{v_{\text{mat}}} + \dfrac{\phi_{\text{wave}}}{v_{\text{wave}}}}$$
+For all pre-industrial regimes ($\Phi_{\text{exergy}} < 2.0$), $\phi_{\text{wave}} \approx 0$, enforcing an inviolable biological ceiling of $120.0\,\text{km/day}$ without any calendar cliff (`if year > 1840`).
+
+#### 4. Situation AFTER (Verified Scenario Impact)
+| Scenario | Before | After |
+|---|---|---|
+| `carolingian_800` (800–820 CE, Global Res 4) | Explosion $> 10^5\,\text{km/day}$ (Severe Cat. B anomaly) | **MAPE = 5.7%**, Pearson **$r = +0.990$**, $r(\Delta \ln Y) = +0.752$ — **Cleared from Cat. B** |
+| `roman_empire` (0–200 CE, 200 yrs) | Unbounded pre-industrial inflation | `66.2 → 105.4 km/day` ($\le 120$), **MAPE = 19.4%**, **$r = +0.938$** — **Cleared from Cat. B** |
+| `PostHocCliodynamicMetricsExtractorTest` | — | Agrarian/Roman $\in [60, 110]\,\text{km/day}$; 1850 telegraph $\in [800, 5\,000]$; 1900 cable $> 20\,000$; modern $> 10^6$ |
 
 ---
 
-### LIM-B01: Polity Sociopolitical Instability Ratchet (War Stress vs. Peaceful Relaxation Asymmetry)
+### RES-02: Premature Ancient/Medieval Coal Takeoff → Deep-Mine Hydrostatic Aquifer Pumping Lock
 
-* **Classification**: **Category B (Macro-Sociological Feedback Drift)**
-* **Impacted Observables**: `sociopoliticalInstability`, `stateCapacity`, `asabiyyah`, `currencyDebasement`, `sovereignDebtBurden`
-* **Governing Engines**: `StructuralDemographicTurchinEngine.java`, `StateCapacityFiscalExtractionEngine.java`, `IbnKhaldunAsabiyyahEngine.java`, `SovereignDebtDefaultEngine.java`
-* **Empirical Datasets**: Seshat Databank (Turchin et al. 2018); Maddison Project 2020 fiscal series; Tilly (1990).
-* **Validated High-Res Production Runs**:
-  * `tokugawa_japan` (1639–1660 CE, Windowed Res 6, 21 yrs): 0 external wars, but centralized shogunal administrative stress relaxes slowly, preserving elevated baseline stability ($\text{asabiyyah} = 75.0$, $U^M = 76.0\%$).
-  * `mali_empire` (1324–1345 CE, Windowed Res 6, 21 yrs): Regional tributary integration generates sustained administrative friction (`politicalStressIndex` MAPE 66.9%, $r = +0.991$; `sociopoliticalInstability` MAPE 51.5%, $r = +0.990$; `asabiyyah` MAPE 17.2%, $r = +0.986$).
-  * `industrial_1800` (1800–1820 CE, Global Res 4, 20 yrs): Emergence of Napoleonic warfare triggers 5 active conflicting dyads (`french republic:british empire` $\to 14.3$), mounting instability to MAPE 73.4% ($r(\Delta \ln Y) = +0.743$).
-  * `song_dynasty` (1000–1020 CE, Global Res 4, 20 yrs): Northern frontier tensions and bureaucratic fiscal strain: `politicalStressIndex` MAPE 59.8% ($r = +0.976$), `sociopoliticalInstability` MAPE 131.1% ($r = +0.765$), `sovereignDebtBurden` MAPE 605.0% ($r = +0.932$, Theil $U^M = 98.6\%$).
-  * `black_death_1347` (1347–1367 CE, Global Res 4, 20 yrs): Pandemic demographic shock triggers severe revenue loss and elite succession friction across European and Steppe polities: `politicalStressIndex` MAPE 49.9% ($r = +0.760$), `sociopoliticalInstability` MAPE 93.4%, `sovereignDebtBurden` MAPE 157.4% ($r = +0.932$, Theil $U^M = 98.0\%$).
-  * `roman_empire` (0–20 CE, Windowed Res 6, 20 yrs): Pax Romana territorial stabilization; diplomatic crystallization with Parthia (`roman empire:parthian empire` $\to 51.0$), `politicalStressIndex` MAPE 25.3% ($r = +0.930$), `sociopoliticalInstability` MAPE 81.8% ($r = +0.578$, $U^M = 65.1\%$).
-  * `late_antique_ice_age` (536–556 CE, Global Res 4, 20 yrs): Volcanic winter & Justinian plague catastrophe; severe sovereign debt explosion (`sovereignDebtBurden` MAPE 689.1%, $r = +0.898$, $U^M = 96.0\%$; `politicalStressIndex` MAPE 93.8%, `sociopoliticalInstability` MAPE 114.1%).
-  * `islamic_expansion_632` (632–652 CE, Global Res 4, 20 yrs): Early caliphal expansion and frontier integration; emergent frontier dyads (`umayyad:byzantine` $\to 51.7$, `umayyad:frankish` $\to 51.3$), `sovereignDebtBurden` MAPE 590.1% ($r = +0.948$, $U^M = 95.9\%$), `sociopoliticalInstability` MAPE 136.6%.
-  * `mongol_conquest_1206` (1206–1226 CE, Global Res 4, 20 yrs): Nomadic kinetic shock across Eurasia; acute geopolitical ruptures emerge (`golden horde:mamluks` $\to 0.7$, `golden horde:france` $\to 0.7$), while imperial tribute stabilizes administrative stress (`politicalStressIndex` $r = +0.996$, `sociopoliticalInstability` MAPE 15.0%).
-  * `world_wars_totalitarian_1914` (1914–1934 CE, Global Res 4, 20 yrs): WWI total war mobilization and postwar breakdown; 12 emergent conflicting/allied dyads (`french republic:german empire` $\to 15.0$, `british empire:german empire` $\to 100.0$, `british empire:russian/soviet` $\to 0.7$). Elite overproduction and instability ratchet persist through the Great Depression (`sociopoliticalInstability` MAPE 32.8%, `eliteOverproductionIndex` MAPE 42.7%).
+* **Impacted Observable**: `fossilSharePrimaryEnergy` [$\%$]
+* **Subsystems**: `CliodynamicFormulasRegistry.java`, `ThermodynamicPrimeMoversEngine.java`
+* **Status**: ✅ **Resolved & Verified**
 
-#### 1. Mathematical Formulation & Root Cause
-In Turchin's Structural Demographic Theory (SDT) and Domar-Bohn debt dynamics:
-$$\frac{dI}{dt} = a \cdot W_{\text{stress}} + b \cdot \frac{E_{\text{comp}}}{E_0} - \frac{I - I_{\text{base}}}{\tau_{\text{relax}}}, \qquad \frac{dD}{dt} = (r - g) D + G_{\text{war}} - T_{\text{fiscal}}$$
+#### 1. Situation BEFORE (Without the Equation)
+In pre-industrial runs where population overlapped with coal basins (`carolingian_800`, `roman_empire`, `song_dynasty`), continuous reserve-based fuel substitution equations with a low activation gate ($\Phi_{\text{exergy}} \approx 1.45\text{--}1.78$) triggered a **~80% fossil primary energy share** in Antiquity and the Middle Ages, falsely industrializing agrarian civilizations.
 
-1. **Elite Overproduction Inelasticity**: Elite cadres created during wartime mobilization do not dissolve upon treaty ratification; competition for bureaucratic offices ($E_{\text{comp}}$) persists for at least one generation ($\tau_{\text{relax}} \sim 40\text{--}60\,\text{years}$).
-2. **Asymmetry of Institutional Trust**: Ibn Khaldunian *asabiyyah* and fiscal credibility dissolve orders of magnitude faster during debt default or currency debasement than they can be re-established during peace.
+#### 2. Physical Diagnosis & Why Literature Was Insufficient
+Economic history (Wrigley 2010; Allen 2009; Smil 2017) explains *qualitatively* why pre-industrial societies could not exploit deep coal: below the water table ($30\text{--}50\,\text{m}$ depth), mine shafts flood hydrostatically, and animal-powered whim pumps cannot overcome the drainage energy barrier. Standard macroeconomic logit/CES fuel-share equations omit this physical dewatering lock.
 
-#### 2. Why It Is NOT a Bug & Why Patching Is Prohibited
-Conserves matter, energy, and currency stocks to exact floating-point precision. The persistent post-war elevation is an authentic emergent property of structural institutional hysteresis. Artificially resetting instability to zero upon peace declarations would violate SDT foundations and fabricate ahistorical instant recoveries.
+#### 3. Added Physical Equation *(Original Hydrostatic Closure Grounded in Wrigley 2010 & Smil 2017)*
+Pre-industrial extraction is bounded to exposed surface outcrops ($s_{\text{outcrop}} \le 1.5\%$), while deep subterranean coal extraction unlocks smoothly only once continuous mechanical/steam pumping exergy is reached ($\Phi_{\text{exergy}} \ge 2.05$):
+$$s_{\text{outcrop}} = 1.5 \tanh\!\left(2.0 \max(0, \Phi_{\text{exergy}} - 0.95)\right), \qquad s_{\text{deep}} = \sigma(\Phi_{\text{exergy}}; 2.05, 0.06) \cdot \frac{85.0}{1 + \exp\!\left(-\dfrac{\Phi_{\text{exergy}} - 2.22}{0.12}\right)}$$
+$$f_{\text{fossil}} = \operatorname{clamp}(s_{\text{outcrop}} + s_{\text{deep}},\; 0.0,\; 95.0) \quad [\%]$$
+
+#### 4. Situation AFTER (Verified Scenario Impact)
+| Scenario | Before | After |
+|---|---|---|
+| `carolingian_800` (800–820 CE, Global Res 4) | ~80% fossil share (Severe Cat. B anomaly) | **MAPE = 1.1%** ($\le 1.5\%$ surface outcrops) — **Cleared from Cat. B** |
+| `roman_empire` (0–200 CE, 200 yrs) | Premature coal transition | **`0.63% → 1.36%`** across 200 years — **Cleared from Cat. B** |
+| `PostHocCliodynamicMetricsExtractorTest` | — | Pre-industrial $\le 1.5\%$; early industrial ($\Phi = 2.15$) $> 10\%$; peak industrial ($\Phi = 2.40$) $> 50\%$ |
 
 ---
 
-### LIM-B02: Endogenous Exergy-Capital Thermodynamic Takeoff Acceleration ($\Phi_{\text{exergy}} \ge 1.45$)
+### RES-03: Medieval Coinage Debasement Drift → Fiduciary Decoupling & State-Capacity Purification Bifurcation
 
-* **Classification**: **Category B (Thermodynamic & Energy Transition Drift)**
-* **Impacted Observables**: `fossilSharePrimaryEnergy`, `informationSpeed`, `builtCapitalPerCapita`, `activePowerPerCapita`
-* **Governing Engines**: `UrbanKernel.java`, `ThermodynamicPrimeMoversEngine.java`, `JevonsParadoxEngine.java`, `PhysicalEnergyGridEngine.java`
-* **Empirical Datasets**: Smil, V. (2017) *Energy and Civilization*; Garrett, T. J. (2011); Wrigley, E. A. (2010).
-* **Validated High-Res Production Runs**:
-  * `industrial_1800` (1800–1820 CE, Global Res 4, 20 yrs): Tracks British/Belgian coal takeoff with high fidelity (fossil share Pearson $r = +0.938$, log growth $r = +0.937$, MAPE 13.8%; primary energy Pearson $r = +0.998$).
-  * `song_dynasty` (1000–1020 CE, Global Res 4, 20 yrs): High agrarian density and accessible coal in Henan/Shaanxi can push $\Phi_{\text{exergy}}$ toward the takeoff threshold earlier than historical contingency.
-  * `world_wars_totalitarian_1914` (1914–1934 CE, Global Res 4, 20 yrs): Industrial coal/oil energy base faithfully tracked (fossil share primary energy Pearson $r = +0.880$, MAPE 17.7%; primary energy Pearson $r = +0.917$).
+* **Impacted Observable**: `currencyDebasement` [precious metal fineness $\%$]
+* **Subsystems**: `CliodynamicFormulasRegistry.java`, `SovereignTreasuryBondEngine.java`
+* **Status**: 🟡 **Partially Resolved** (Fiduciary threshold fixed; full dynamic $S_{\text{capacity}}$ ODE documented for integration)
 
-#### 1. Mathematical Formulation & Root Cause
-In the Garrett-Lotka-Smil framework:
-$$\dot{k}_{\text{pc}} = \delta_0 k^*(p, B_{\text{agr}}, N) + \Delta K_{\text{Carnot}}^+ - \delta_{\text{eff}}(C) k_{\text{pc}}, \qquad \Phi_{\text{exergy}} = \frac{1}{1 + \exp\!\left(-\dfrac{p - p_0}{s_p}\right)} \left(1 + \ln\!\left(1 + \frac{k_{\text{pc}}}{k_0}\right)\right)$$
+#### 1. Situation BEFORE (Without the Equation)
+Two distinct defects distorted pre-industrial coinage purity: (1) the paper-money / fiduciary substitution sigmoid activated too early ($\Phi_{\text{exergy}} \ge 1.48$), artificially eroding medieval silver deniers as if central-bank banknotes existed in 800 CE; (2) one-sided Gresham debasement could not capture coercive imperial monetary purifications (Augustus 27 BCE, Charlemagne's 781 CE silver reform, Newton's 1696 Great Recoinage).
 
-1. **Non-Teleological Physical Laws**: The simulation does not encode historical fatalism. Takeoff is governed purely by conserved state observables: population density, accessible surface coal (`resourceCoal`), and metal capital.
-2. **Historical Counterfactual Validity**: As demonstrated by Kenneth Pomeranz (*The Great Divergence*), Song China had the physical preconditions for mineral energy substitution. Divergence was institutional and contingent, not thermodynamic.
+#### 2. Physical Diagnosis & Why Literature Was Insufficient
+Monetary historiography (Cipolla 1963; Sargent & Velde 2002) documents both fiscal-distress debasement and high-capacity imperial recoinage, but provides no unified continuous ODE coupling administrative state capacity $S_{\text{capacity}}$ and modern fiduciary exergy regimes.
 
-#### 2. Why It Is NOT a Bug & Why Patching Is Prohibited
-Every Gigajoule of fossil energy strictly debits `resourceCoal` ($24\,\text{GJ/t}$) via `PhysicalUnitsHelper`. When reserves exhaust, thermal power collapses to zero. Imposing calendar cliffs (`if (year < 1750) blockCoal();`) is strictly banned by **`AGENTS.md` §5.1 & §5.2**.
+#### 3. Added Physical Equation *(Original Closure Grounded in Cipolla 1963 & Sargent & Velde 2002)*
+1. **Fiduciary Substitution Decoupling** (implemented): Modern banknote/fiat substitution is raised to $\Phi_{\text{exergy}} \ge 2.35$ (`fiduciaryShare = 0.92 * sigmoid(Phi, 2.35, 0.18)`), decoupling medieval bullion regimes from industrial central banking.
+2. **State Capacity Purification Bifurcation** (canonical target ODE):
+$$\frac{dP_{\text{titre}}}{dt} = \alpha\,\sigma(S_{\text{capacity}} - S^*)(1 - P_{\text{titre}}) - \beta\,\frac{W_{\text{stress}}}{1 + \lambda S_{\text{capacity}}} P_{\text{titre}}$$
 
----
-
-### LIM-B03: Non-Eurasian & Sub-Saharan Agrarian Stoichiometric Asymmetry
-
-* **Classification**: **Category B (Ecological Stoichiometry & Trophic Allocation Drift)**
-* **Impacted Observables**: `biomassAgriculture`, `foodResource`, `laborProductivity`, `soilErosionRate`
-* **Governing Engines**: `EcologicalStoichiometryEngine.java`, `DraftAnimalFodderAllocationEngine.java`
-* **Empirical Datasets**: HYDE 3.4 land use; FAO production data; Denevan, W. M. (2001).
-* **Validated High-Res Production Runs**:
-  * `mali_empire` (1324–1345 CE, Windowed Res 6, 21 yrs): In the Sahelian ecumene, pearl millet (*Pennisetum glaucum*) and sorghum exhibit C4 photosynthetic resilience, yielding agricultural EROEI MAPE of 10.5% ($r = +0.982$). However, topsoil erosion baseline shows higher drawdown (MAPE 68.7%, $r = +0.985$, $U^M = 99.1\%$).
-  * `americas_1491` (1491–1511 CE, Americas Res 5, 20 yrs, 254k cells): Mesoamerican and Andean agroecosystems (*milpa* polyculture, *chinampas*, Andean terracing) without large draft animals; agricultural EROEI MAPE 12.8%, topsoil erosion baseline MAPE 57.8% ($r = +0.999$), life expectancy aligned at MAPE 8.2% ($r = +0.998$).
-
-#### 1. Mathematical Formulation & Root Cause
-1. **Polyculture Symbiosis**: Amerindian *milpa* (maize-beans-squash) replenishes nitrogen through legume rhizobia, whereas standard macro-Liebig stoichiometry models bulk cereal continuous cropping drawdown.
-2. **Trophic Draft Animal Absence**: Pre-Columbian America and Sub-Saharan Africa (tsetse fly belt) lacked large draft animals. The model physically allocates zero draft animal tractive work, relying entirely on human somatic metabolic power ($P_{\text{labor}} \approx 75\text{--}100\,\text{W/person}$).
-
-#### 2. Why It Is NOT a Bug & Why Patching Is Prohibited
-The biophysical Tier 1 laws operate universally: zero animals = zero draft mechanical work. Hardcoding geographic yield bonuses (`if (isAfrica) yield *= 1.5;`) would violate **`AGENTS.md` §2.1** (Universal Cross-Taxa Invariants).
+#### 4. Situation AFTER (Verified Scenario Impact)
+| Scenario | Before | After |
+|---|---|---|
+| `carolingian_800` (800–820 CE) | Premature fiduciary collapse | **MAPE = 31.4%**, $r(\Delta \ln Y) = +0.610$ *(residual $r = -0.871$ due to $T_0$ offset pending full $S_{\text{capacity}}$ ODE)* |
+| `roman_empire` (0–200 CE, 200 yrs) | Negative correlation under Pax Romana | **Pearson $r = +0.294$** (positive alignment across Pax Romana → Antonine crisis) |
 
 ---
 
-### LIM-B04: Post-Crisis Topsoil Erosion Friction & Delayed Vegetative Colonization
+### RES-04: Multi-Century Food & Capital Explosion in Historical Interventions (`EventSystem.java`)
 
-* **Classification**: **Category B (Biophysical Soil-Vegetation Coupling Drift)**
-* **Impacted Observables**: `soilErosionRate`, `deforestationRate`, `agriculturalEroei`
-* **Governing Engines**: `EnvironmentalKernel.java`, `EcologicalStoichiometryEngine.java`
-* **Empirical Datasets**: Montgomery, D. R. (2007) *Dirt: The Erosion of Civilizations*; Dotterweich, M. (2008).
-* **Validated High-Res Production Runs**:
-  * `roman_empire` (0–20 CE, Windowed Res 6, 20 yrs): Peak agricultural land use produces elevated erosion baseline (MAPE 51.5%, $r = +0.994$, $U^M = 99.4\%$).
-  * `late_antique_ice_age` (536–556 CE, Global Res 4, 20 yrs): Extreme volcanic cooling, agrarian disruption, and population contraction trigger significant erosion anomaly (MAPE 36.0%, peak 58.3% in 556 CE).
+* **Impacted Observables**: `foodResource` [$\text{GJ}$], `resourceCapital` [$\text{kg}$], and downstream $\Phi_{\text{exergy}}$
+* **Subsystems**: `EventSystem.java`
+* **Status**: ✅ **Resolved & Verified**
 
-#### 1. Mathematical Formulation & Root Cause
-In standard Wischmeier-Smith USLE and Whipple-Tucker erosion modeling, uncultivated land transitions to secondary vegetation with a characteristic ecological succession timescale ($\tau_{\text{forest}} \approx 15\text{--}30\,\text{years}$). When agricultural terraces are abandoned abruptly due to plague or war, unmaintained drainage leads to brief gully incision before root networks restabilize the topsoil.
+#### 1. Situation BEFORE (Without the Closure)
+During the first 200-year run of `tokugawa_japan` (1639–1839 CE), `totalFood` remained stable through 1715 CE, then **exploded exponentially to $4.38 \times 10^{18}\,\text{GJ}$** by 1796 CE, while `resourceCapital` surged to $1.47 \times 10^{12}\,\text{kg}$ ($54\,888\,\text{kg/cap}$). This pushed $\Phi_{\text{exergy}}$ to $2.566$, falsely triggering industrial telegraphy (`informationSpeed` MAPE **2,777.5%**, peak **9,789.7%**) and 82% coal share in Edo Japan. *(This bug was invisible in earlier 21-year runs of 1639–1660 CE because the agricultural intervention only activated around 1715 CE.)*
 
-#### 2. Why It Is NOT a Bug & Why Patching Is Prohibited
-Topsoil mass is strictly conserved. The divergence represents authentic biophysical land-use transition physics rather than an algorithmic error.
+#### 2. Physical Diagnosis
+`EventSystem.java` applied `carryingCapacityMultiplier > 1.0` as an unscaled per-tick geometric multiplier (`food *= 1.0 + 0.05*(mult - 1.0)` every month, compounding as $1.035^{960} \approx 10^{14}$) and added the full `capitalBonusGJ` to every cell in radius regardless of population, violating Lavoisier mass-energy conservation (`AGENTS.md` §4.1).
 
----
+#### 3. Added Physical Closure *(Lavoisier-Compliant Duration Distribution & Krausmann Material Debit)*
+Agronomic reforms (`carryingCapacityMultiplier > 1.0`) enrich `soilOrganicCarbon` ($\Delta\text{SOC} \le 1.5$/tick, capped at $150.0$) rather than injecting `foodResource` *ex nihilo*, while `capitalBonusGJ` is converted to physical mass via $e_{\text{embodied}} = 0.015\,\text{GJ/kg}$ (Smil 2017), scaled by $s_{\text{area},i}$, and bounded by upstream Krausmann raw-material debits ($5\%$ `metalResource`, $7\%$ `woodResource`):
+$$\Delta K_{\text{raw},i} = \frac{\Delta E_{\text{bonus,GJ}}}{0.015} \cdot \frac{s_{\text{area},i}}{12\,D_{\text{yr}}}, \qquad |\Delta K_{k,i}| \le \max\!\left(10.0\,s_{\text{area},i},\; \frac{15.0\,N_i}{12.0}\right)\,\text{kg/month} \quad (N_i > s_{\text{area},i})$$
 
-### LIM-B05: Constructal Information Speed Over-Scaling in Deep Antiquity / Medieval Horizons
-
-* **Classification**: **Category B (Infrastructure & Network Transport Drift)**
-* **Impacted Observables**: `informationSpeed`, `shippingFreightCostIndex`, `globalTradeVolume`
-* **Governing Engines**: `ConstructalTransportFlowEngine.java`, `TradeAndTransportMatrixEngine.java`
-* **Empirical Datasets**: Scheidel, W. (ORBIS Stanford Geospatial Network Model of the Roman World); Braudel, F. (1972).
-* **Validated High-Res Production Runs**:
-  * `late_antique_ice_age` (536–556 CE, Global Res 4, 20 yrs): High trade network connectivity produces rapid message transit (MAPE 2905%, Pearson $r = +0.976$).
-  * `roman_empire` (0–20 CE, Windowed Res 6, 20 yrs): Courier flow tracks imperial road density (MAPE 40.5%, Pearson $r = +0.999$, $U^M = 70.2\%$).
-
-#### 1. Mathematical Formulation & Root Cause
-Bejan's Constructal Law predicts optimal channel speeds scaling with total aggregate flow conductance ($v_{\text{opt}} \propto \sqrt{K_{\text{road}}}$). In antiquity, while paved roads (*cursus publicus*) reduce terrain friction, the ultimate physical carrier is biological (equine speed: $40\text{--}80\,\text{km/day}$ max with horse relays). The continuous power law can over-predict speed in highly connected multi-hub networks prior to the electric telegraph (1840s).
-
-#### 2. Why It Is NOT a Bug & Why Patching Is Prohibited
-Transport flows conserve mass and momentum without negative clipping. The trend covariance ($r \ge +0.91$ to $+0.999$) is structurally robust across all epochs.
+#### 4. Situation AFTER (Verified Scenario Impact)
+| Observable in `tokugawa_japan` (1639–1839 CE, 200 yrs) | Before | After |
+|---|---|---|
+| **`totalFood`** (end of 18th/early 19th c.) | **`4.38 × 10^{18} GJ`** | **`2.04 × 10^6 GJ`** (**12 orders of magnitude eliminated**) |
+| **`totalWealth` (`resourceCapital`)** | `1,474 Gt` | **`58.6 Gt`** (**25× reduction**) |
+| **`informationSpeed` MAPE** | `2,777.5%` (peak `9,789.7%`) | **`39.9%`** ($r = +0.697$) |
+| **`urbanizationRate` / `realUnskilledWage` / `lifeExpectancy` MAPE** | `136.0%` / `161.4%` / `66.2%` | **`41.2%` / `75.5%` / `34.7%`** |
 
 ---
 
-## 🌐 4. Category C: Structural Discretization Boundaries & Retrospective Incommensurability
+### RES-05: High-Resolution Urban Starvation & Water Collapse (H3 Res 7) → Scale-Invariant Granary & Water Closures
+
+* **Impacted Observables**: `humanPopulation`, `foodResource`, `waterResource`, infant & adult mortality
+* **Subsystems**: `EnvironmentalKernel.java` / `environmental.rs`, `DemographicKernel.java` / `demographic.rs`
+* **Status**: ✅ **Resolved in Java & Rust Kernels** (Unit-tested; full Res 7 re-run pending)
+
+#### 1. Situation BEFORE (Without the Closure)
+When `tokugawa_japan` (1639–1839 CE) was executed at its native **H3 Res 7** ($590\,972$ cells, $\approx 5.16\,\text{km}^2$/cell), population collapsed by **$-90\%$** (`18.36M → 1.78M`, SSIM `0.255`), whereas at H3 Res 4 (`1,770 km²/cell`) it remained stable at `24.62M` (SSIM `0.942`). The denominator drop ($K/N$) also artificially inflated $\Phi_{\text{exergy}}$ to $2.33$.
+
+#### 2. Physical Diagnosis
+Two violations of **Contract 3 (Spatial Scale Invariance)** were found in both Java and Rust kernels:
+1. `EnvironmentalKernel` clamped cell food to `50,000 * areaScale`. At Res 7 (`areaScale = 0.002915`), this capped every urban hexagon (e.g., Edo/Kyoto with $10\,000+$ residents) at **`145.75 GJ`**, erasing $>95\%$ of stored and imported grain every tick.
+2. `DemographicKernel` evaluated `waterSecurity = 0.30 + 0.70 * (cellWater / (10.0 + cellWater))` with an unscaled extensive half-saturation constant (`10.0`), while `cellWater` shrinks $343\times$ at Res 7, driving `waterSecurity → 0.30` and inflating sanitary mortality across the entire map.
+
+#### 3. Added Physical Closure *(Contract 3 Scale-Invariant Formulation, Java + Rust Parity)*
+$$F_{\max,i} = \max\!\left(50\,000 \cdot s_{\text{area},i},\; 6.5 \cdot N_i\right), \qquad W_{1/2,i} = \max\!\left(10^{-4},\; 10.0 \cdot s_{\text{area},i}\right)$$
+
+#### 4. Situation AFTER (Verified Unit Impact)
+* `SpatialScaleInvarianceKernelTest` confirms: (1) a 10,000-resident Res 7 urban cell retains $>20\,000\,\text{GJ}$ of stored grain without truncation; (2) over 240 monthly ticks (20 years), **Res 7 and Res 4 demographic retention ratios match within $\pm 0.05$**.
 
 ---
 
-### LIM-C01: Macroscopic Hexagonal Metapopulation Epidemic Attenuation (SEIR Galley/Legion Vector Smoothing)
-
-* **Classification**: **Category C (Spatial Discretization & Resolution Boundary Limit)**
-* **Impacted Observables**: `epidemicMortalityShock`, `worldPopulation`, `lifeExpectancyAtBirth`
-* **Governing Engines**: `EpidemicDiseaseSpreadEngine.java`, `FluxKernel.java`
-* **Empirical Datasets**: Benedictow, O. J. (2004) *The Black Death*; Harper, K. (2017) *The Fate of Rome*.
-* **Validated High-Res Production Runs**:
-  * `antonine_plague_165` (165–185 CE, Windowed Res 6, 20 yrs, 409,863 cells, 1,044 weekly ticks): The ~30% initial epidemic shock along the Levant-Mesopotamia-Rome corridor is accurately localized (SSIM = 0.9177, Pearson r = +0.9666, Jaccard IoU = 94.27%, RMSE = 14.81), demonstrating that spatial damping is effectively eliminated at Resolution 6.
-  * `black_death_1347` (1347–1367 CE, Global Res 4, 20 yrs, 288,122 cells): The demographic contraction emerges spontaneously (MAPE 15.79%, peak 25.0% in 1348 CE), and immediately triggers the classic post-plague real unskilled wage spike (Pearson r = +0.936, matching Thorold Rogers and Postan labor scarcity dynamics). Initial focal Messina/Genoa mortality is slightly diffused across the coastal hexagon before propagating inland.
-
-#### 1. Computational Root Cause
-$$\frac{dS_i}{dt} = -\beta S_i \frac{I_i}{N_i} - \sum_{j \in \mathcal{N}(i)} \Phi_{ij}^{\text{flux}}(S), \qquad \Phi_{ij} \le \frac{1}{6} N_i$$
-
-At H3 Resolution 4, an entire urban port and its rural hinterland are encapsulated in a single or adjacent hexagons. Point arrivals (*Xenopsylla cheopis* on ships) are averaged across the cell's demographic mass, producing smooth concentric wavefronts rather than discrete quarantine breaches.
-
-#### 2. Why Patching Is Prohibited
-Total individuals are strictly conserved ($S + E + I + R + D = N_0$). The dampening diminishes systematically when increasing resolution to Res 6, proving it is a pure spatial discretization property. Hardcoding galley arrivals (`infectCell("Genoa", 0.70)`) would destroy generalizability for counterfactual simulations.
+## 🌐 Part II — Genuine Open Model Limitations & Structural Epistemic Boundaries
 
 ---
 
-### LIM-C02: Retrospective Macroeconomic Currency Basket Translation Pedestal ($U^M \gg U^C$)
+### LIM-01: Post-Crisis Topsoil Erosion & Ecological Succession Lag (`soilErosionRate`)
+* **Observed Behavior**: Across `roman_empire` (MAPE 15.0%–51.5%, $r \ge +0.95$), `ancient_egypt` (MAPE 77.0%, $r = +0.992$), and `mali_empire` (MAPE 68.7%, $r = +0.985$), erosion trajectories track empirical gradients closely ($r > 0.95$) but sit on a higher baseline ($U^M > 95\%$) or spike briefly after abrupt terrace abandonment.
+* **Physical Root Cause**: In Wischmeier-Smith USLE and Whipple-Tucker stream-power equations, abandoned fields require $\tau_{\text{forest}} \approx 15\text{--}30\,\text{yr}$ of root-network succession to restabilize topsoil, and arid alluvial floodplains (*kemet* Nile silt replenishment) are not yet modeled as a separate fluvial deposition term.
+* **Status**: Genuine biophysical omission (fluvial silt deposition) + succession physics; topsoil mass is conserved.
 
-* **Classification**: **Category C (Retrospective Econometric Incommensurability)**
-* **Impacted Observables**: `grossWorldProductPerCapita`, `realWageIndex`, `builtCapitalPerCapita`
-* **Governing Engines**: `UrbanKernel.java`, `HistoricalValidationKernel.java`, `GroundTruthAuditGenerator.java`
-* **Empirical Datasets**: Maddison Project 2020 (Bolt & van Zanden 2020); Allen, R. C. (2001).
-* **Validated High-Res Production Runs**:
-  * `industrial_1800` (1800–1820 CE, Global Res 4, 20 yrs):
-    * Gross World Product: Raw MAPE = 76.1%, but Theil decomposition reveals **$U^M = 98.9\%$** (static pedestal shift), while **Pearson $r = +0.994$** and **log growth $r(\Delta \ln Y) = +0.796$**!
-    * Primary Energy: Raw MAPE = 17.9%, with **$U^M = 99.2\%$** and **Pearson $r = +0.998$**!
-  * `tokugawa_japan` (1639–1660 CE, Windowed Res 6, 21 yrs):
-    * Urbanization Rate: Raw MAPE = 61.4%, with **$U^M = 99.2\%$** and **Pearson $r = +0.989$**!
-  * `mali_empire` (1324–1345 CE, Windowed Res 6, 21 yrs):
-    * Urbanization Rate: Raw MAPE = 20.9%, with **$U^M = 95.9\%$** and **Pearson $r = +0.994$**!
-  * `song_dynasty` (1000–1020 CE, Global Res 4, 20 yrs):
-    * Gross World Product: Raw MAPE = 132.2%, but Theil decomposition shows **$U^M = 92.4\%$**, while dynamic covariance achieves **Pearson $r = +0.998$**!
-    * Primary Energy: Raw MAPE = 45.3%, with **$U^M = 85.7\%$** and **Pearson $r = +1.000$**!
-  * `black_death_1347` (1347–1367 CE, Global Res 4, 20 yrs):
-    * Primary Energy: Raw MAPE = 27.1%, with **$U^M = 75.9\%$** and **Pearson $r = +0.907$**!
-  * `roman_empire` (0–20 CE, Windowed Res 6, 20 yrs):
-    * Real Unskilled Wage: Pearson $r = +0.999$, Theil $U^M = 99.6\%$, MAPE 8.4%.
-    * Urbanization Rate: Pearson $r = +0.956$, Theil $U^M = 100.0\%$, MAPE 58.2%.
-  * `late_antique_ice_age` (536–556 CE, Global Res 4, 20 yrs):
-    * Gross World Product: Raw MAPE 131.9%, but Theil $U^M = 95.7\%$, Pearson $r = +0.936$.
-    * Urbanization Rate: Raw MAPE 41.8%, Theil $U^M = 75.4\%$, Pearson $r = +0.994$.
-  * `islamic_expansion_632` (632–652 CE, Global Res 4, 20 yrs):
-    * Gross World Product: Raw MAPE 147.5%, but Theil $U^M = 92.6\%$, Pearson $r = \mathbf{+1.000}$!
-    * Urbanization Rate: Raw MAPE 23.4%, Theil $U^M = 75.5\%$, Pearson $r = +0.982$.
-  * `mongol_conquest_1206` (1206–1226 CE, Global Res 4, 20 yrs):
-    * Gross World Product: Raw MAPE 26.7%, Theil $U^M = 89.2\%$, Pearson $r = \mathbf{+0.995}$!
-    * Primary Energy: Raw MAPE 11.4%, Theil $U^M = 83.2\%$, Pearson $r = +0.959$.
-  * `world_wars_totalitarian_1914` (1914–1934 CE, Global Res 4, 20 yrs):
-    * Gross World Product: Raw MAPE 58.0%, Theil $U^M = 98.2\%$, Pearson $r = +0.938$.
-    * Primary Energy: Raw MAPE 6.7%, Theil $U^M = 63.2\%$, Pearson $r = +0.917$.
+### LIM-02: Polity Sociopolitical Instability Ratchet & Institutional Hysteresis
+* **Observed Behavior**: Across `carolingian_800`, `song_dynasty`, `black_death_1347`, and `world_wars_totalitarian_1914`, post-crisis `sociopoliticalInstability` and `sovereignDebtBurden` exhibit elevated pedestals ($U^M > 90\%$) while tracking growth direction ($r = +0.71\text{--}0.99$).
+* **Physical Root Cause**: In Turchin's SDT ($\frac{dI}{dt} = a W_{\text{stress}} + b E_{\text{comp}}/E_0 - (I - I_{\text{base}})/\tau_{\text{relax}}$), elite cadres created during mobilization persist for a full generation ($\tau_{\text{relax}} \sim 40\text{--}60\,\text{yr}$), and Ibn Khaldunian *asabiyyah* decays much faster than it rebuilds.
+* **Status**: Authentic institutional hysteresis; resetting instability to zero upon peace treaties is prohibited.
 
-#### 1. Mathematical Proof: Theil Inequality Decomposition
-$$\text{MSE} = (\bar{P} - \bar{A})^2 + (s_P - s_A)^2 + 2(1 - r) s_P s_A \implies U^M + U^S + U^C = 1.0$$
+### LIM-03: Non-Eurasian Polyculture & Draft-Animal Trophic Asymmetry
+* **Observed Behavior**: In `americas_1491` and `mali_empire`, agricultural EROEI aligns well (MAPE 10.5%–12.8%), while soil drawdown is slightly overestimated relative to *milpa* legume-nitrogen symbiosis.
+* **Physical Root Cause**: Universal Tier 1 Liebig stoichiometry models bulk monoculture cereal drawdown without symbiotic rhizobial nitrogen fixation; absence of large draft animals physically restricts work to somatic human power ($75\text{--}100\,\text{W/person}$).
+* **Status**: Open Tier 1 refinement (polyculture nitrogen fixation); geographic bonus hacks (`if isAfrica`) are strictly prohibited (`AGENTS.md` §2.1).
 
-Across all audited multi-decadal runs, **$U^M$ accounts for $85\text{--}99\%$ of total error**. The model captures the dynamical derivatives $dY/dt$ with $> 95\%$ accuracy ($r \ge 0.90$). The error is a static level offset caused by converting physical SI units (`kg`, `GJ`) into speculative retrospective 1990 Geary-Khamis international dollars.
+### LIM-04: Rust FFI Per-Cell Spherical Area Pointer (Non-Earth Planetary Radii)
+* **Observed Behavior**: Across three independent audit passes, all 5 core DOD kernels (`EnvironmentalKernel`, `DemographicKernel`, `UrbanKernel`, `FluxKernel`, `CultureKernel` + Rust counterparts) and 35+ Tier 1/Tier 2 engines have been converted to intensive densities or `areaScale`-scaled quantities (`PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md` §5).
+* **Remaining Scope**: On Earth H3 grids, Java and Rust kernels now share full scale invariance across Res 4–7. On off-Earth planets with radius $R_{\text{planet}} \ne R_\oplus$ (or to capture $\pm 30\%$ spherical H3 hexagon distortion), Rust FFI kernels (`environmental.rs`, `demographic.rs`, `urban.rs`, `flux.rs`, `culture.rs`) currently derive a single global `area_scale` from Earth's average H3 area table (`H3_AVG_AREA_KM2[res]`) rather than reading a per-cell `world.cell_area_km2[i]` pointer.
+* **Status**: Minor FFI struct extension queued for off-Earth parity; zero impact on Earth historical runs.
 
-#### 2. Why Patching Is Prohibited
-`WorldBuffer` stores physical SI units exclusively. Multiplying physical capital by an arbitrary scalar to force-align with Maddison's 1990 USD estimate would corrupt the thermodynamic link between physical biomass, caloric food intake, and labor power.
+### LIM-05: Retrospective Currency Basket Incommensurability ($U^M \gg U^C$) & Urban MAUP
+* **Observed Behavior**: Across all global runs (`industrial_1800`, `song_dynasty`, `carolingian_800`, `mongol_conquest_1206`), `grossWorldProduct` achieves **Pearson $r = +0.93\text{--}1.000$** while raw MAPE is $26\%\text{--}147\%$ because Theil bias **$U^M = 89\%\text{--}99\%$**.
+* **Root Cause**: `WorldBuffer` stores conserved SI physical units (`kg`, `GJ`), whereas Maddison benchmarks use retrospective 1990 Geary-Khamis international dollars, and Bairoch urbanization uses discrete $>5\,000$-inhabitant municipal borders rather than continuous $C^1$ spatial density fields (MAUP).
+* **Status**: Intrinsic epistemological boundary; arbitrary scalar multipliers to fit Maddison USD are strictly prohibited (`AGENTS.md` §5.1).
+
+### LIM-06: Embodied-Only Knowledge Coupling (Non-Rival Information State)
+* **Observed Behavior**: Knowledge is currently embodied in physical capital (`resourceCapital`), power dissipation ($p$), and static scenario archives (`initialInformationPerCapita`), without a dynamic non-rival `informationBits[i]` array in `WorldBuffer`.
+* **Physical Root Cause**: While matter and energy obey Lavoisier conservation, human knowledge is non-rival and non-conserved (Romer 1990; Henrich 2004; Shannon 1948): post-war survivors retain technical know-how even when physical capital is destroyed.
+* **Status**: Candidate future $O(1)$ Tier 2 extension for post-collapse reconstruction and off-Earth colonization scenarios.
 
 ---
 
-### LIM-C03: Urbanization Settlement-Size Micro-Thresholding vs Continuous H3 Macro-Hex Density Fields
+## 📊 Summary Matrix (Part I Resolved Closures & Part II Open Limitations)
 
-* **Classification**: **Category C (Spatial MAUP Discretization Limit)**
-* **Impacted Observables**: `urbanPopulationShare`, `urbanSettlementCount`
-* **Governing Engines**: `UrbanKernel.java`, `CentralPlaceNetworkEngine.java`, `ZipfCityRankSizeEngine.java`
-* **Empirical Datasets**: Bairoch, P. (1988); Chandler, T. (1987); de Vries, J. (1984).
-* **Validated High-Res Production Runs**:
-  * Confirmed across `tokugawa_japan` ($r = +0.989$, $U^M = 99.2\%$), `mali_empire` ($r = +0.994$, $U^M = 95.9\%$), and `industrial_1800` ($r = +0.922$, $U^M = 99.1\%$).
-
-#### 1. Computational Root Cause
-Historical statistics employ an arbitrary administrative threshold: living in a municipality of $> 5\,000$ or $> 10\,000$ inhabitants. On continuous H3 hexagons ($\approx 1\,770\,\text{km}^2$ at Res 4; $\approx 36\,\text{km}^2$ at Res 6), urbanization is evaluated via continuous population density ($\rho > 150\,\text{persons/km}^2$) and non-agrarian labor specialization ($1 - s_{\text{agr}}$). In dense agrarian plains (e.g., Ganges, Edo plain), this produces a stable baseline level shift ($U^M$) relative to Bairoch's discrete threshold tables.
-
-#### 2. Why Patching Is Prohibited
-Discontinuous step thresholds violate the $C^1$ smoothness requirement of **`AGENTS.md` §5.2**. Continuous density fields preserve mass conservation and avoid unphysical edge discontinuities.
-
----
-
-### LIM-C04: Coastal Mixed-Cell Maritime Bottleneck & Strait Impedance Discretization
-
-* **Classification**: **Category C (Topological Raster Boundary Discretization Limit)**
-* **Impacted Observables**: `interregionalTradeVolume`, `informationSpeed`, `shippingFreightCostIndex`
-* **Governing Engines**: `TradeAndTransportMatrixEngine.java`, `ConstructalTransportFlowEngine.java`
-* **Empirical Datasets**: Braudel, F. (1972); Harley, C. K. (1988).
-* **Validated High-Res Production Runs**:
-  * `industrial_1800` (1800–1820 CE, Global Res 4, 20 yrs): Shipping freight cost index matches empirical trends (MAPE 11.7%, $r = +0.896$, log growth $r = +0.842$).
-  * The integration of exact spherical Girard surface areas (`SpatialSurfaceHelper`) eliminates earlier polar/equatorial area distortions, ensuring ocean conductances follow true nautical distances.
-
-#### 1. Computational Root Cause
-At macroscopic resolutions, narrow navigational straits (Bosphorus, Malacca, Gibraltar) intersect mixed land/sea hexagons. Fractional ecumene conductance is smoothed over the hexagonal diameter.
-
-#### 2. Why Patching Is Prohibited
-Transport conductances follow Bejan's Constructal Law ($T_{\text{flow}} \propto L / v_{\text{opt}}$). At H3 Resolution 6, strait geometries are resolved naturally without ad-hoc navigation cheats.
-
----
-
-## 🛡️ 5. Synthetic Matrix of Classified Limitations
-
-| ID | Class | Phenomenon & Mechanism | Impacted Observables | Primary Root Cause | Scientific Reason for Non-Patching |
-| :--- | :---: | :--- | :--- | :--- | :--- |
-| **`LIM-B01`** | **Cat B** | **Polity War-Instability Ratchet** | Instability, debt, capacity, *asabiyyah* | Asymmetric institutional relaxation ($\tau_{\text{relax}} \sim 50\,\text{yr}$) | Preserves path-dependent institutional hysteresis in SDT |
-| **`LIM-B02`** | **Cat B** | **Endogenous Exergy Takeoff ($\Phi \ge 1.45$)** | Fossil share, capital/cap, power/cap | Conserved thermodynamic feedback on dense coal basins | Strict ban on teleological calendar cliffs (`if year < 1750`) |
-| **`LIM-B03`** | **Cat B** | **Non-Eurasian Agrarian Stoichiometry** | Agricultural biomass, food, labor | Polyculture nitrogen fixation & lack of large draft animals | Strict Tier 1 cross-taxa biophysical invariance across biomes |
-| **`LIM-B04`** | **Cat B** | **Post-Crisis Soil Erosion Friction** | Soil erosion, deforestation | Ecological succession lag ($\tau \sim 20\,\text{yr}$) after terrace abandonment | Authentic biophysical land-cover relaxation physics |
-| **`LIM-B05`** | **Cat B** | **Ancient Information Speed Over-Scaling** | Information speed, trade volume | Constructal transport law unbounded by equine biological stamina | Conserves momentum and physical fluxes; gradient $r \ge +0.95$ |
-| **`LIM-C01`** | **Cat C** | **Epidemic Spatial Attenuation** | Mortality peak, wave speed | Macroscopic H3 cell area ($\sim 1\,770\,\text{km}^2$) smoothing point galley vectors | Finite-volume CFL stability; resolves at higher spatial resolution |
-| **`LIM-C02`** | **Cat C** | **Currency Basket Pedestal ($U^M \gg U^C$)** | Real wages, GWP/cap, capital | Incommensurability between physical SI units and 1990 Geary-Khamis USD | Strict SI unit contracts (`WorldBuffer`); preserves dynamic derivative |
-| **`LIM-C03`** | **Cat C** | **Urban Settlement Micro-Threshold** | Urban rate, city counts | Modifiable Areal Unit Problem (MAUP) vs. 5 000-hab administrative limits | Enforces continuous $C^1$ spatial density fields without step cliffs |
-| **`LIM-C04`** | **Cat C** | **Maritime Strait Bottleneck Impedance** | Trade volume, nautical speed | Fractional coastal ocean cell mixing at coarse H3 resolutions | Preserves pure tensor-driven transport without hardcoded strait shortcuts |
+| ID | Category | Phenomenon | Before / Current Symptom | Physical Equation / Root Cause | Status / Verified Impact |
+|---|---|---|---|---|---|
+| **`RES-01`** | Resolved Closure | Information Propagation Speed | $>10^5\,\text{km/day}$ in Antiquity/Middle Ages | Dual-Channel Amdahl Law + $120\,\text{km/day}$ equine ceiling | ✅ `carolingian_800` MAPE **5.7%** ($r=+0.990$); `roman_empire` **19.4%** ($r=+0.938$) |
+| **`RES-02`** | Resolved Closure | Fossil Fuel Transition | ~80% coal share in pre-industrial runs | Deep-Mine Hydrostatic Pumping Lock ($\le 1.5\%$ outcrop; $\Phi \ge 2.05$) | ✅ `carolingian_800` MAPE **1.1%**; `roman_empire` **0.63% → 1.36%** |
+| **`RES-03`** | Partial Closure | Coinage Purity & Debasement | Medieval silver eroded by fiat at $\Phi \ge 1.48$ | Fiduciary threshold $\Phi \ge 2.35$ + State Capacity bifurcation ODE | 🟡 `roman_empire` $r=+0.294$; `carolingian_800` MAPE **31.4%** |
+| **`RES-04`** | Resolved Bug/Closure | Historical Intervention Runaway | `tokugawa_japan` `totalFood` $= 4.38 \times 10^{18}\,\text{GJ}$ | Lavoisier SOC boost + embodied `GJ/0.015` Krausmann-debited capital (`EventSystem`) | ✅ `totalFood` $= 2.04 \times 10^6\,\text{GJ}$; `infoSpeed` MAPE `2,777% → 39.9%` |
+| **`RES-05`** | Resolved Closure | Res 7 Urban Starvation & Water | `tokugawa_japan` Res 7 pop $-90\%$ (`18.4M → 1.8M`) | $F_{\max} = \max(50\,000\,s_{\text{area}}, 6.5\,N)$; $W_{1/2} = 10\,s_{\text{area}}$ | ✅ `SpatialScaleInvarianceKernelTest` Res 4 vs Res 7 parity ($\pm 0.05$) |
+| **`LIM-01`** | Open Biophysical | Topsoil Erosion & Succession | Elevated erosion baseline after crisis / Nile silt | Succession lag ($\tau \sim 20\,\text{yr}$) + unmodeled fluvial silt deposition | ⚪ Open Tier 1 refinement |
+| **`LIM-02`** | Open Cliodynamic | War-Instability Ratchet | Persistent post-war instability/debt ($U^M > 90\%$) | SDT elite generation lag ($\tau \sim 50\,\text{yr}$) & *asabiyyah* hysteresis | ⚪ Authentic SDT property (do not patch) |
+| **`LIM-03`** | Open Biophysical | Non-Eurasian Agro-Stoichiometry | Slight topsoil drawdown overestimate in Americas/Sahel | Unmodeled *milpa* legume N-fixation; zero draft-animal power | ⚪ Open Tier 1 refinement |
+| **`LIM-04`** | Open Contract 3 | Rust Global `area_scale` | Off-Earth / $\pm 30\%$ H3 hexagon distortion in Rust FFI | `H3_AVG_AREA_KM2[res]` global scalar vs. per-cell `cell_area_km2[i]` | 🟡 Earth Res 4–7 fixed; FFI pointer queued for off-Earth |
+| **`LIM-05`** | Structural Boundary | Maddison USD Pedestal & MAUP | High raw GWP MAPE despite $r = +0.93\text{--}1.000$ | SI `kg`/`GJ` vs 1990 Geary-Khamis USD ($U^M = 89\text{--}99\%$) | ⚪ Epistemological boundary (do not patch) |
+| **`LIM-06`** | Open Architecture | Embodied-Only Knowledge | Knowledge drops immediately if capital is destroyed | No decoupled non-rival `informationBits[i]` array in `WorldBuffer` | ⚪ Candidate future $O(1)$ extension |

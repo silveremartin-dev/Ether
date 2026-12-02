@@ -81,7 +81,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
             cachedCapacity = capacity;
         }
 
-        double dtDays = Math.max(0.01, dtYears * 365.25);
+        double dtDays = Math.max(0.01, org.ether.society.model.PhysicalUnitsHelper.yearsToDays(dtYears));
         float[] popArr = buffer.getHumanPopulation();
         int[][] neighbors = buffer.getNeighborIndexes();
 

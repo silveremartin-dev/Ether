@@ -124,7 +124,7 @@ public class DynamicEnergyBudgetEngine extends AbstractSimulationEngine {
      * @return dimensionless Arrhenius kinetic multiplier
      */
     public static double calculateArrheniusCorrection(double tempCelsius) {
-        double tempKelvin = Math.max(240.0, Math.min(325.0, tempCelsius + 273.15));
+        double tempKelvin = Math.max(240.0, Math.min(325.0, org.ether.society.model.PhysicalUnitsHelper.celsiusToKelvin(tempCelsius)));
         double factor = Math.exp((ARRHENIUS_TEMP_K / T_REF_KELVIN) - (ARRHENIUS_TEMP_K / tempKelvin));
         return Math.clamp(factor, 0.05, 3.0);
     }

@@ -88,7 +88,8 @@ public class LewisDualSectorTurningPointEngine extends AbstractSimulationEngine 
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || buffer.getHumanPopulation() == null || dtYears <= 0.0) return;
         double pop = buffer.getHumanPopulation()[i];
-        if (pop <= 50.0) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        if (pop <= 0.0 || (pop / areaScale) <= 50.0) return;
 
         double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
         double kpc = capital / pop;

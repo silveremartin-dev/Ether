@@ -198,7 +198,7 @@ public final class WorldBufferComponentAdapter {
                     Math.max(0.0, buffer.getEnergyWind()[index]) + Math.max(0.0, buffer.getEnergySolar()[index])) / pop;
         }
         double millAndCharcoalW = 220.0 * Math.tanh(SmoothMath.softplus(kpc - 320.0, 0.05) / 420.0)
-                + Math.min(180.0, explicitWindSolarW);
+                + explicitWindSolarW;
         // 4. Coal/steam & early internal combustion prime movers (activates smoothly above kpc ~ 1000 kg/cap, up to +600 W/cap)
         double steamCoalW = 600.0 * Math.tanh(SmoothMath.softplus(kpc - 1000.0, 0.02) / 1800.0);
         // 5. Modern electric/hydrocarbon/nuclear/solar grid (activates smoothly above kpc ~ 4000 kg/cap, up to +1350 W/cap)

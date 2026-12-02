@@ -115,8 +115,9 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
         int migrationEvents = 0;
 
         for (int i = 0; i < n; i++) {
+            double areaScaleOrigin = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(worldBuffer, i));
             double popOrigin = popBuffer[i];
-            if (popOrigin < 10.0) continue;
+            if (popOrigin < 10.0 * areaScaleOrigin) continue;
 
             double foodOrigin = foodArr[i] + agriArr[i] * 0.0105 + natArr[i] * 0.12;
             double waterOrigin = waterArr[i];
@@ -144,17 +145,18 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
                 if (polDest > 1500.0) {
                     continue;
                 }
+                double areaScaleDest = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(worldBuffer, destIdx));
                 if (destBiome == oceanOrd
                         || destBiome == deepOceanOrd
                         || destBiome == glacierOrd
                         || elevArr[destIdx] < 0.0f
-                        || (destBiome == desertOrd && waterDest < 10.0 && capArr[destIdx] < 100.0)) {
+                        || (destBiome == desertOrd && waterDest < 10.0 * areaScaleDest && capArr[destIdx] < 100.0 * areaScaleDest)) {
                     continue;
                 }
 
                 double popDest = popBuffer[destIdx];
                 double foodDest = foodArr[destIdx] + agriArr[destIdx] * 0.0105 + natArr[destIdx] * 0.12;
-                double phiDest = (foodDest + waterDest * 0.2) / Math.max(10.0, popDest + 1.0);
+                double phiDest = (foodDest + waterDest * 0.2) / Math.max(10.0 * areaScaleDest, popDest + 1.0);
 
                 double deltaPhi = phiDest - phiOrigin;
                 if (deltaPhi > maxDeltaPhi) {
@@ -166,7 +168,9 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
             if (bestDestIdx >= 0) {
                 migrationEvents++;
                 double fluxFraction = Math.clamp(PhysicalConstants.ONSAGER_BASELINE_MOBILITY * maxDeltaPhi * 0.05, 0.001, 0.015);
-                double migrants = Math.clamp(popOrigin * fluxFraction, 1.0, popOrigin / 10.0);
+                double maxMigrants = popOrigin / 10.0;
+                double minMigrants = Math.min(maxMigrants, Math.max(1e-3, 1.0 * areaScaleOrigin));
+                double migrants = Math.clamp(popOrigin * fluxFraction, minMigrants, maxMigrants);
                 float massMoved = (float) migrants;
 
                 if (agentBuffer != null) {

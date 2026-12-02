@@ -65,7 +65,7 @@ public class GlacialThermodynamicMeltEngine extends AbstractSimulationEngine {
             return 0.0;
         }
 
-        double totalSeconds = deltaYears * 365.25 * 86400.0;
+        double totalSeconds = deltaYears * org.ether.society.model.PhysicalConstants.SECONDS_PER_JULIAN_YEAR;
         double netThermalEnergyJoulesPerM2 = PDD_HEAT_TRANSFER_COEFF * surfaceTempC * totalSeconds;
 
         // Mass melted per mA²: kg/mA² = J/mA² / (J/kg)

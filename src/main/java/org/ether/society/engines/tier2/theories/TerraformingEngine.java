@@ -73,7 +73,8 @@ public class TerraformingEngine extends AbstractSimulationEngine {
 
             double pop = popArr[i];
             if (asteroidMiningFluxTonnesPerYear > 0.0 && pop > 0.0) {
-                double popWeight = pop / (500.0 + pop);
+                double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
+                double popWeight = pop / (500.0 * areaScale + pop);
                 double mineralBoost = (asteroidMiningFluxTonnesPerYear / n) * 0.0001 * popWeight * dtSafe;
                 metalArr[i] += (float) mineralBoost;
             }

@@ -128,9 +128,10 @@ public class EcologicalStoichiometryEngine extends AbstractSimulationEngine {
         double pop = Math.max(1.0, buffer.getHumanPopulation()[i]);
         double capPerCap = capital / pop;
 
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double nRatio = Math.clamp(soc / 30.0 + 0.30 * Math.tanh(capPerCap / 50.0), 0.20, 1.50);
-        double pRatio = Math.clamp(soc / 35.0 + 0.20 * Math.tanh(metal / 200.0), 0.20, 1.50);
-        double kRatio = Math.clamp(soc / 35.0 + 0.20 * Math.tanh(metal / 200.0), 0.20, 1.50);
+        double pRatio = Math.clamp(soc / 35.0 + 0.20 * Math.tanh(metal / (200.0 * areaScale)), 0.20, 1.50);
+        double kRatio = Math.clamp(soc / 35.0 + 0.20 * Math.tanh(metal / (200.0 * areaScale)), 0.20, 1.50);
 
         double liebigFactor = calculateContinuousLiebigFactor(nRatio, pRatio, kRatio);
         // Mass-conserving stoichiometric conversion (Sterner & Elser 2002; Loladze 2002):

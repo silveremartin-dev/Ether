@@ -86,7 +86,8 @@ public class BagehotFractionalReserveEngine extends AbstractSimulationEngine {
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || buffer.getHumanPopulation() == null || dtYears <= 0.0) return;
         double pop = buffer.getHumanPopulation()[i];
-        if (pop <= 20.0) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        if (pop <= 0.0 || (pop / areaScale) <= 20.0) return;
 
         double cap = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
         double kpc = cap / pop;

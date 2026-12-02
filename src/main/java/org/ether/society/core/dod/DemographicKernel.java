@@ -111,9 +111,10 @@ public class DemographicKernel {
      * Computes the smooth ($C^\infty$) trophic biomass mobilization ratio relative to baseline foraging
      * from physical capital per capita ($K/N$) and aquatic/marine biomass availability.
      */
-    private static double computeSmoothTrophicRatio(double capPerCap, double fishBiomass) {
-        // Coastal marine protein subsidy transitions smoothly with fish stock (0 -> +0.22 ratio)
-        double coastalShare = Math.tanh(Math.max(0.0, fishBiomass) / 250.0);
+    private static double computeSmoothTrophicRatio(double capPerCap, double fishBiomass, double areaScale) {
+        // Coastal marine protein subsidy transitions smoothly with areal fish stock density (Contract 3)
+        double fishHalfSat = Math.max(1e-3, 250.0 * areaScale);
+        double coastalShare = Math.tanh(Math.max(0.0, fishBiomass) / fishHalfSat);
         double foragerRatio = 1.0 + 0.22222222 * coastalShare;
         // Exosomatic agricultural/livestock/cold-chain trophic expansion driven smoothly by K/N
         double agrarianDraftExpansion = 1.22 * SmoothMath.sigmoid(capPerCap, 45.0, 18.0);
@@ -192,7 +193,8 @@ public class DemographicKernel {
                 float cellDemand = (float) (cellPop * annualMetabolicGJ * demandTrophicFactor * dtInYears);
                 cachedCellDemand[h] = cellDemand;
 
-                float wildHarvestFraction = 0.005f + 0.003f / (1.0f + cellPop / 1500.0f);
+                double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, h));
+                float wildHarvestFraction = 0.005f + 0.003f / (1.0f + (float) (cellPop / (1500.0 * areaScale)));
                 float livestockBio = (bioLivestockArr != null && h < bioLivestockArr.length) ? bioLivestockArr[h] : 0.0f;
                 float totalAnnualFoodFluxGJ = (float) computeAnnualEdibleFoodFluxGJ(
                         bioNatArr[h], bioAgriArr[h], livestockBio, fishBio, wildHarvestFraction);
@@ -231,7 +233,8 @@ public class DemographicKernel {
             float totalCellPop = Math.max(m, cachedCellHumanPop[hIdx]);
             double capPerCap = (capArr != null && hIdx < capArr.length) ? (capArr[hIdx] / totalCellPop) : 0.0;
             double fishBio = (bioFishArr != null && hIdx < bioFishArr.length) ? bioFishArr[hIdx] : 0.0;
-            double trophicRatio = computeSmoothTrophicRatio(capPerCap, fishBio);
+            double cellAreaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, hIdx));
+            double trophicRatio = computeSmoothTrophicRatio(capPerCap, fishBio, cellAreaScale);
 
             float foodSatisfaction = cachedCellSatisfaction[hIdx];
             double baseMetabolicNeed = m * annualMetabolicGJ * dtInYears;
@@ -304,7 +307,9 @@ public class DemographicKernel {
             // 6. Omran (1971) / Cutler & Miller (2005) Sanitary & Potable Water Infant Mortality (Canonical Eq. 99)
             // Evaluates clean water and sewer penetration fractions via Hill/Michaelis-Menten kinetics over physical capital
             float cellWater = (waterArr != null && hIdx < waterArr.length) ? waterArr[hIdx] : 10.0f;
-            double waterSecurity = 0.30 + 0.70 * (cellWater / (10.0 + Math.max(0.0, cellWater)));
+            double areaScale = org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, hIdx);
+            double waterHalfSat = Math.max(1e-4, 10.0 * areaScale);
+            double waterSecurity = 0.30 + 0.70 * (cellWater / (waterHalfSat + Math.max(0.0, cellWater)));
             double fClean = (capPerCap / (capPerCap + 1200.0)) * Math.min(1.0, waterSecurity);
             double kCapSq = capPerCap * capPerCap;
             double fSewer = kCapSq / (kCapSq + (2500.0 * 2500.0));

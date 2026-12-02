@@ -60,7 +60,14 @@ public final class HeadlessCliOptions {
     public boolean snapshotsEnabled = false;
     public int snapshotIntervalTicks = 0;
     public String snapshotDir = "saves/cluster_snapshots";
-    public int maxSnapshots = 12;
+    public org.ether.society.config.SnapshotPolicy.Mode snapshotMode = org.ether.society.config.SnapshotPolicy.Mode.AUTO_SQRT;
+    public double snapshotValue = org.ether.society.config.SnapshotPolicy.DEFAULT_FIXED_COUNT;
+    public int snapshotMaxDiskBudgetMB = org.ether.society.config.SnapshotPolicy.DEFAULT_MAX_DISK_BUDGET_MB;
+
+    /** @return resolved unified {@link org.ether.society.config.SnapshotPolicy} from CLI options */
+    public org.ether.society.config.SnapshotPolicy toSnapshotPolicy() {
+        return new org.ether.society.config.SnapshotPolicy(snapshotMode, snapshotValue, snapshotMaxDiskBudgetMB);
+    }
 
     public Boolean cliSparseCellSkipping = null;
     public Boolean cliOceanMacroAggregation = null;
@@ -192,8 +199,16 @@ public final class HeadlessCliOptions {
                 o.snapshotsEnabled = o.snapshotIntervalTicks > 0;
             } else if (a.startsWith("--snapshot-dir=")) {
                 o.snapshotDir = arg.substring(arg.indexOf('=') + 1).trim();
-            } else if (a.startsWith("--max-snapshots=")) {
-                o.maxSnapshots = Integer.parseInt(a.substring("--max-snapshots=".length()));
+            } else if (a.startsWith("--snapshot-mode=")) {
+                o.snapshotMode = org.ether.society.config.SnapshotPolicy.parseMode(arg.substring(arg.indexOf('=') + 1).trim());
+            } else if (a.startsWith("--snapshot-count=") || a.startsWith("--max-snapshots=")) {
+                o.snapshotMode = org.ether.society.config.SnapshotPolicy.Mode.FIXED_COUNT;
+                o.snapshotValue = Math.max(1, Integer.parseInt(arg.substring(arg.indexOf('=') + 1).trim()));
+            } else if (a.startsWith("--snapshot-percent=")) {
+                o.snapshotMode = org.ether.society.config.SnapshotPolicy.Mode.PERCENTAGE;
+                o.snapshotValue = Math.clamp(Double.parseDouble(arg.substring(arg.indexOf('=') + 1).trim()), 0.01, 100.0);
+            } else if (a.startsWith("--snapshot-max-disk-mb=")) {
+                o.snapshotMaxDiskBudgetMB = Math.max(0, Integer.parseInt(arg.substring(arg.indexOf('=') + 1).trim()));
             } else if (a.equals("--worker-gpu")) {
                 o.workerGpuEnabled = true;
             } else if (a.equals("--worker-rust")) {
@@ -354,6 +369,9 @@ public final class HeadlessCliOptions {
         System.out.println("  --heartbeat-interval=<SEC>                    Worker heartbeat ping interval in seconds");
         System.out.println("  --heartbeat-timeout=<SEC>                     Master heartbeat timeout before node drop");
         System.out.println("  --snapshots / --snapshot-interval=<N> / --snapshot-dir=<PATH>");
+        System.out.println("  --snapshot-mode=auto|fixed|percent            Unified snapshot policy (default: auto = sqrt(ticks))");
+        System.out.println("  --snapshot-count=<N> / --snapshot-percent=<P> Explicit fixed count or percentage of total ticks");
+        System.out.println("  --snapshot-max-disk-mb=<MB>                   Disk budget safety cap for auto mode (default: 500 MB)");
         System.out.println("  --worker-gpu, --worker-rust, --worker-simd    Acceleration backend on worker nodes");
         System.out.println("\n[Tab 3] Scenario Determinism & Approximation Options:");
         System.out.println("  --sparse-skipping[=true|false], --sparse-cells");

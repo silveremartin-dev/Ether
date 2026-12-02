@@ -58,15 +58,16 @@ public class SelectiveBreedingEngine extends AbstractSimulationEngine {
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || acc == null) return;
         double currentAgri = buffer.getBiomassAgriculture()[i];
-        double cultivationGate = SmoothMath.sigmoid(currentAgri, 10.0, 3.0);
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double cultivationGate = SmoothMath.sigmoid(currentAgri / areaScale, 10.0, 3.0);
         if (cultivationGate > 1e-4) {
             double dtSafe = Math.max(0.0001, dtYears);
             double pop = buffer.getHumanPopulation()[i];
             double capPerCap = buffer.getResourceCapital()[i] / Math.max(1.0, pop);
-            double breedingFactor = calculateSelectiveBreedingYieldFactor(currentAgri, capPerCap);
+            double breedingFactor = calculateSelectiveBreedingYieldFactor(currentAgri / areaScale, capPerCap);
             double laborCultivatedBiomass = pop * (400.0 + 150.0 * SmoothMath.softmin(4.0, Math.log1p(capPerCap / 50.0), 4.0));
             double landCeiling = Math.max(laborCultivatedBiomass * 1.5,
-                    (360000.0 + 550000.0 * SmoothMath.softmin(5.0, 1.0 + capPerCap / 100.0, 2.0)));
+                    (360000.0 + 550000.0 * SmoothMath.softmin(5.0, 1.0 + capPerCap / 100.0, 2.0)) * areaScale);
             double maxBreedableBiomass = landCeiling * SmoothMath.softmin(1.5, breedingFactor * 0.85, 6.0);
             double growthFactor = 1.0 + cultivationGate * (breedingFactor - 1.0) * 0.005 * dtSafe;
             double nextAgri = Math.min(maxBreedableBiomass, currentAgri * growthFactor);

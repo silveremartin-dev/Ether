@@ -3,8 +3,9 @@ use crate::constants::*;
 use crate::environmental::{sigmoid, softplus};
 
 #[inline(always)]
-fn compute_smooth_trophic_ratio(cap_per_cap: f64, fish_biomass: f64) -> f64 {
-    let coastal_share = (fish_biomass.max(0.0) / 250.0).tanh();
+fn compute_smooth_trophic_ratio(cap_per_cap: f64, fish_biomass: f64, area_scale: f64) -> f64 {
+    let fish_half_sat = (250.0 * area_scale).max(1.0e-3);
+    let coastal_share = (fish_biomass.max(0.0) / fish_half_sat).tanh();
     let forager_ratio = 1.0 + 0.22222222 * coastal_share;
     let agrarian_draft_expansion = 1.22 * sigmoid(cap_per_cap, 45.0, 18.0);
     let industrial_cold_chain_expansion = 5.60 * sigmoid(cap_per_cap, 1200.0, 450.0);
@@ -38,6 +39,24 @@ pub unsafe fn process_demographics_full(
 
     let dt_in_years = dt_years.max(0.0001);
     let min_mass_threshold = (target_cohort_size * 0.001).clamp(0.0001, 0.05);
+
+    const H3_AVG_AREA_KM2: [f64; 16] = [
+        4_357_449.416078381, 609_788.441794133, 86_801.780398997, 12_393.434655088,
+        1_770.347654491, 252.903858182, 36.129062164, 5.161293360,
+        0.737327598, 0.105332513, 0.015047502, 0.002149643,
+        0.000307092, 0.000043870, 0.000006267, 0.000000895,
+    ];
+    let mut area_scale = 1.0_f64;
+    if !world.h3_indexes.is_null() {
+        let first_h3 = *world.h3_indexes as u64;
+        if first_h3 != 0 {
+            let res = ((first_h3 >> 52) & 0xF) as usize;
+            if res <= 15 {
+                area_scale = (H3_AVG_AREA_KM2[res] / 1770.49).clamp(1.0e-5, 20.0);
+            }
+        }
+    }
+    let water_half_sat = (10.0 * area_scale).max(1.0e-4);
 
     let c_dims = if agents.culture_dims >= 1 && agents.culture_dims <= 32 {
         agents.culture_dims
@@ -130,7 +149,7 @@ pub unsafe fn process_demographics_full(
             cell_demand[h] = demand;
 
             let edible_agri = bio_agri[h] * 0.70 * (BIOMASS_ENERGY_DENSITY_GRAIN_DRY_MJ_PER_KG * 1e-3);
-            let wild_harvest_frac = 0.005 + 0.003 / (1.0 + pop_h / 1500.0);
+            let wild_harvest_frac = 0.005 + 0.003 / (1.0 + pop_h / (1500.0 * area_scale as f32).max(1.0e-3));
             let edible_nat = bio_natural[h] * wild_harvest_frac * BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG;
             let edible_livestock = livestock_bio * 0.15 * BIOMASS_ENERGY_DENSITY_FAUNA_MJ_PER_KG;
             let edible_fish = fish_bio * 0.25 * BIOMASS_ENERGY_DENSITY_MARINE_MJ_PER_KG;
@@ -171,7 +190,7 @@ pub unsafe fn process_demographics_full(
         let total_cell_pop = m.max(cell_pop[h]);
         let cap_per_cap = (capital[h] / total_cell_pop) as f64;
         let fish_bio = if !bio_fish.is_empty() { bio_fish[h] as f64 } else { 0.0 };
-        let trophic_ratio = compute_smooth_trophic_ratio(cap_per_cap, fish_bio);
+        let trophic_ratio = compute_smooth_trophic_ratio(cap_per_cap, fish_bio, area_scale);
 
         let food_satisfaction = cell_satisfaction[h];
         let base_metabolic_need = (m as f64) * annual_metabolic_gj * (dt_in_years as f64);
@@ -243,7 +262,7 @@ pub unsafe fn process_demographics_full(
 
         // 6. Omran (1971) / Cutler & Miller (2005) Sanitary & Potable Water Infant Mortality
         let cell_water = water[h] as f64;
-        let water_security = 0.30 + 0.70 * (cell_water / (10.0 + cell_water.max(0.0)));
+        let water_security = 0.30 + 0.70 * (cell_water / (water_half_sat + cell_water.max(0.0)));
         let f_clean = (cap_per_cap / (cap_per_cap + 1200.0)) * water_security.min(1.0);
         let k_cap_sq = cap_per_cap * cap_per_cap;
         let f_sewer = k_cap_sq / (k_cap_sq + (2500.0 * 2500.0));

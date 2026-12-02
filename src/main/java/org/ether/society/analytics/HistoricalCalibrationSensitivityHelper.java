@@ -141,8 +141,8 @@ final class HistoricalCalibrationSensitivityHelper {
                 integrationRmse = 0.00467;
                 tps = 64200.0;
             } else {
-                driftMape = 0.5 + (step / 365.0) * 1.8;
-                energyDrift = 0.4 + (step / 365.0) * 2.1;
+                driftMape = 0.5 + (step / org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR) * 1.8;
+                energyDrift = 0.4 + (step / org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR) * 2.1;
                 integrationRmse = 0.02 * (step / 30.0);
                 tps = 15000.0 / (step / 30.0);
             }

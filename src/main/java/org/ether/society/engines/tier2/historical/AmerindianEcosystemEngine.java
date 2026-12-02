@@ -45,17 +45,18 @@ public class AmerindianEcosystemEngine extends AbstractSimulationEngine {
         double pop = humanPopulation;
         if (pop <= 0.0) return;
 
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double livestock = buffer.getBiomassLivestock()[i];
         double kpc = buffer.getResourceCapital()[i] / Math.max(1.0, pop);
 
-        if (livestock < 1.0 && kpc < 1500.0) {
+        if (livestock < 1.0 * areaScale && kpc < 1500.0) {
             // Draft megafauna absence constraint: muscle-only ceiling dampens capital accumulation
             acc.dResourceCapital -= 0.005 * buffer.getResourceCapital()[i] * dtYears;
         }
 
-        if (oldWorldContactTriggered && livestock < 5.0) {
+        if (oldWorldContactTriggered && livestock < 5.0 * areaScale) {
             double survivalRate = Math.max(0.01, 1.0 - epidemicMortalityRate * Math.min(1.0, 0.10 * dtYears));
-            double newBiomass = Math.max(0.60, humanPopulation * survivalRate);
+            double newBiomass = Math.min(humanPopulation, Math.max(0.60 * areaScale, humanPopulation * survivalRate));
             acc.dHumanPopulation += (newBiomass - humanPopulation);
         }
     }

@@ -78,10 +78,12 @@ public class WestBettencourtAllometryEngine extends AbstractSimulationEngine {
         if (dtYears <= 0.0) return;
 
         double pop = buffer.getHumanPopulation()[i];
-        if (pop < 100.0) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double popEq = pop / areaScale;
+        if (pop <= 0.0 || popEq < 100.0) return;
 
         double refPop = 1000.0;
-        double normalizedPop = Math.max(1.0, pop / refPop);
+        double normalizedPop = Math.max(1.0, popEq / refPop);
 
         double superlinearFactor = Math.pow(normalizedPop, SUPERLINEAR_EXPONENT - 1.0);
         double currentCapital = buffer.getResourceCapital()[i];

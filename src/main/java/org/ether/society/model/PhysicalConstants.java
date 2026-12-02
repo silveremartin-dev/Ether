@@ -89,8 +89,8 @@ public final class PhysicalConstants {
     /** Standard annual human metabolic intake in Kilojoules per capita (3,362,000 kJ/hab/an) */
     public static final double HUMAN_ANNUAL_METABOLIC_ENERGY_KJ = 3.362e6;
 
-    /** Standard enzymatic activation energy E_a in J/mol for cellular respiration */
-    public static final double ENZYMATIC_ACTIVATION_ENERGY_J = 54000.0;
+    /** Universal biochemical respiration activation energy E_a in J/mol (0.65 eV = 62,715.5 J/mol; Gillooly et al. 2001, Brown et al. 2004 MTE) */
+    public static final double ENZYMATIC_ACTIVATION_ENERGY_J = 62715.5;
 
     /** Optimal biological temperature T_opt for terrestrial enzymes in Kelvin (25°C = 298.15K) */
     public static final double OPTIMAL_BIOLOGICAL_TEMP_KELVIN = 298.15;
@@ -146,8 +146,8 @@ public final class PhysicalConstants {
     /** Carcass non-alimentary material fraction converted to physical Capital (Binford 1978: bones, sinew, hide) */
     public static final double CARCASS_MATERIAL_BYPRODUCT_FRACTION = 0.20;
 
-    /** Arable land fraction allocated to draft animal fodder in preindustrial agrarianism */
-    public static final double PREINDUSTRIAL_FODDER_LAND_FRACTION = 0.35;
+    /** Arable land fraction allocated to draft animal fodder in preindustrial agrarianism (Smil 2017 p. 91, Wrigley 1988: 25–30%) */
+    public static final double PREINDUSTRIAL_FODDER_LAND_FRACTION = 0.30;
 
     /** Gompertz-Makeham baseline background mortality α (yr⁻¹) */
     public static final double GOMPERTZ_BACKGROUND_MORTALITY_ALPHA = 0.0002;

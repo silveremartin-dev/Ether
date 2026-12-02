@@ -46,6 +46,15 @@ public class ScenarioPerformanceOptionsSection {
     private Label threadCountValueLabel;
     private CheckBox spatialRangeTruncationCheckBox;
 
+    // Unified Snapshot Scheduling Policy controls
+    private Label snapshotPolicyHeader;
+    private Label snapshotModeLabel;
+    private ComboBox<org.ether.society.config.SnapshotPolicy.Mode> snapshotModeCombo;
+    private Label snapshotValueLabel;
+    private Spinner<Double> snapshotValueSpinner;
+    private Label snapshotDiskBudgetLabel;
+    private Spinner<Integer> snapshotDiskBudgetSpinner;
+
     /**
      * Constructs the performance options section.
      *
@@ -244,7 +253,81 @@ public class ScenarioPerformanceOptionsSection {
         );
         optBox.getStyleClass().add("opt-sub-box");
 
-        return new VBox(10, oceanOptHeader, oceanOptDesc, masterBox, optBox);
+        // --- UNIFIED SNAPSHOT SCHEDULING POLICY (GUI & HEADLESS) ---
+        snapshotPolicyHeader = new Label(I18n.getOrDefault("scenario.snapshot.header", "SNAPSHOT REPLAY SCHEDULING (GUI & HEADLESS)"));
+        snapshotPolicyHeader.getStyleClass().add("opt-subheader");
+
+        snapshotModeLabel = new Label(I18n.getOrDefault("scenario.snapshot.mode_label", "Snapshot Cadence Mode:"));
+        snapshotModeCombo = new ComboBox<>();
+        snapshotModeCombo.getItems().addAll(
+                org.ether.society.config.SnapshotPolicy.Mode.AUTO_SQRT,
+                org.ether.society.config.SnapshotPolicy.Mode.FIXED_COUNT,
+                org.ether.society.config.SnapshotPolicy.Mode.PERCENTAGE
+        );
+        snapshotModeCombo.setValue(org.ether.society.config.SnapshotPolicy.Mode.AUTO_SQRT);
+        snapshotModeCombo.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(org.ether.society.config.SnapshotPolicy.Mode mode) {
+                if (mode == null) return "";
+                return switch (mode) {
+                    case AUTO_SQRT -> I18n.getOrDefault("scenario.snapshot.mode.auto_sqrt", "Auto (sqrt(ticks), disk-bounded)");
+                    case FIXED_COUNT -> I18n.getOrDefault("scenario.snapshot.mode.fixed", "Fixed Count (N snapshots)");
+                    case PERCENTAGE -> I18n.getOrDefault("scenario.snapshot.mode.percentage", "Percentage of Total Ticks (%)");
+                };
+            }
+            @Override
+            public org.ether.society.config.SnapshotPolicy.Mode fromString(String s) {
+                return org.ether.society.config.SnapshotPolicy.parseMode(s);
+            }
+        });
+        snapshotModeCombo.setTooltip(new Tooltip(I18n.getOrDefault("scenario.snapshot.mode_tooltip",
+                "Controls intermediate world replay checkpoints saved for fast seek/resume without recomputing 100% of the simulation.\n" +
+                "• Auto: N = min(ticks, round(sqrt(ticks)), diskBudget).\n" +
+                "• Fixed Count: exact target number of snapshots N.\n" +
+                "• Percentage: capture P% of total ticks (e.g. 2% divides replay recomputation by 50).")));
+
+        snapshotValueLabel = new Label(I18n.getOrDefault("scenario.snapshot.value_label", "Value (N or %):"));
+        snapshotValueSpinner = new Spinner<>(0.1, 10000.0, org.ether.society.config.SnapshotPolicy.DEFAULT_FIXED_COUNT, 1.0);
+        snapshotValueSpinner.setEditable(true);
+        snapshotValueSpinner.setPrefWidth(110);
+        snapshotValueSpinner.setTooltip(new Tooltip(I18n.getOrDefault("scenario.snapshot.value_tooltip",
+                "Target snapshot count N (for Fixed Count) or percentage in [0.1, 100]% of total ticks (for Percentage).")));
+
+        snapshotDiskBudgetLabel = new Label(I18n.getOrDefault("scenario.snapshot.disk_budget_label", "Auto Disk Budget (MB):"));
+        snapshotDiskBudgetSpinner = new Spinner<>(0, 50000, org.ether.society.config.SnapshotPolicy.DEFAULT_MAX_DISK_BUDGET_MB, 100);
+        snapshotDiskBudgetSpinner.setEditable(true);
+        snapshotDiskBudgetSpinner.setPrefWidth(110);
+        snapshotDiskBudgetSpinner.setTooltip(new Tooltip(I18n.getOrDefault("scenario.snapshot.disk_budget_tooltip",
+                "Maximum disk space budget (in MB) enforced by Auto sqrt(ticks) mode. Set to 0 to disable disk capping.")));
+
+        snapshotModeCombo.valueProperty().addListener((obs, oldV, newV) -> {
+            updateSnapshotControlsVisibility(newV);
+            if (newV == org.ether.society.config.SnapshotPolicy.Mode.PERCENTAGE && snapshotValueSpinner.getValue() > 100.0) {
+                snapshotValueSpinner.getValueFactory().setValue(org.ether.society.config.SnapshotPolicy.DEFAULT_PERCENTAGE);
+            }
+            notifyParamChange();
+        });
+        snapshotValueSpinner.valueProperty().addListener((obs, oldV, newV) -> notifyParamChange());
+        snapshotDiskBudgetSpinner.valueProperty().addListener((obs, oldV, newV) -> notifyParamChange());
+        updateSnapshotControlsVisibility(snapshotModeCombo.getValue());
+
+        HBox snapshotModeRow = new HBox(10, snapshotModeLabel, snapshotModeCombo);
+        snapshotModeRow.setAlignment(Pos.CENTER_LEFT);
+        HBox snapshotParamsRow = new HBox(10, snapshotValueLabel, snapshotValueSpinner, snapshotDiskBudgetLabel, snapshotDiskBudgetSpinner);
+        snapshotParamsRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox snapshotBox = new VBox(6, snapshotPolicyHeader, snapshotModeRow, snapshotParamsRow);
+        snapshotBox.getStyleClass().add("opt-sub-box");
+
+        return new VBox(10, oceanOptHeader, oceanOptDesc, masterBox, optBox, snapshotBox);
+    }
+
+    private void updateSnapshotControlsVisibility(org.ether.society.config.SnapshotPolicy.Mode mode) {
+        boolean isAuto = (mode == null || mode == org.ether.society.config.SnapshotPolicy.Mode.AUTO_SQRT);
+        if (snapshotValueSpinner != null) snapshotValueSpinner.setDisable(isAuto);
+        if (snapshotValueLabel != null) snapshotValueLabel.setDisable(isAuto);
+        if (snapshotDiskBudgetSpinner != null) snapshotDiskBudgetSpinner.setDisable(!isAuto);
+        if (snapshotDiskBudgetLabel != null) snapshotDiskBudgetLabel.setDisable(!isAuto);
     }
 
     private void notifyParamChange() {
@@ -276,6 +359,16 @@ public class ScenarioPerformanceOptionsSection {
         if (parallelExecutionCheckBox != null) parallelExecutionCheckBox.setSelected(s.isParallelExecutionEnabled());
         if (threadCountSlider != null) threadCountSlider.setValue(s.getParallelThreadCount());
         if (spatialRangeTruncationCheckBox != null) spatialRangeTruncationCheckBox.setSelected(s.isSpatialRangeTruncationEnabled());
+        if (snapshotModeCombo != null) {
+            snapshotModeCombo.setValue(s.getSnapshotScheduleMode());
+            updateSnapshotControlsVisibility(s.getSnapshotScheduleMode());
+        }
+        if (snapshotValueSpinner != null && snapshotValueSpinner.getValueFactory() != null) {
+            snapshotValueSpinner.getValueFactory().setValue(s.getSnapshotScheduleValue());
+        }
+        if (snapshotDiskBudgetSpinner != null && snapshotDiskBudgetSpinner.getValueFactory() != null) {
+            snapshotDiskBudgetSpinner.getValueFactory().setValue(s.getSnapshotMaxDiskBudgetMB());
+        }
         updatePerformanceControlsState();
     }
 
@@ -290,6 +383,13 @@ public class ScenarioPerformanceOptionsSection {
         if (parallelExecutionCheckBox != null) s.setParallelExecutionEnabled(parallelExecutionCheckBox.isSelected());
         if (threadCountSlider != null) s.setParallelThreadCount((int) threadCountSlider.getValue());
         if (spatialRangeTruncationCheckBox != null) s.setSpatialRangeTruncationEnabled(spatialRangeTruncationCheckBox.isSelected());
+        if (snapshotModeCombo != null) s.setSnapshotScheduleMode(snapshotModeCombo.getValue());
+        if (snapshotValueSpinner != null && snapshotValueSpinner.getValue() != null) {
+            s.setSnapshotScheduleValue(snapshotValueSpinner.getValue());
+        }
+        if (snapshotDiskBudgetSpinner != null && snapshotDiskBudgetSpinner.getValue() != null) {
+            s.setSnapshotMaxDiskBudgetMB(snapshotDiskBudgetSpinner.getValue());
+        }
     }
 
     public void updateTexts() {
@@ -305,6 +405,10 @@ public class ScenarioPerformanceOptionsSection {
         if (oceanMultiRateTickingCheckBox != null) oceanMultiRateTickingCheckBox.setText(I18n.getOrDefault("scenario.ocean_opt.multi_rate_ticking", "⏱ Oceanic & Multi-Rate Climate Ticking (Updated Every N Ticks)"));
         if (parallelExecutionCheckBox != null) parallelExecutionCheckBox.setText(I18n.getOrDefault("scenario.opt.parallel_execution", "🚀 Async Multi-Thread Parallelization (CompletableFuture / AVX)"));
         if (spatialRangeTruncationCheckBox != null) spatialRangeTruncationCheckBox.setText(I18n.getOrDefault("scenario.opt.spatial_truncation", "💨 Spatial Range Truncation of Plumes & Diffusions (10⁻⁶ Cutoff)"));
+        if (snapshotPolicyHeader != null) snapshotPolicyHeader.setText(I18n.getOrDefault("scenario.snapshot.header", "SNAPSHOT REPLAY SCHEDULING (GUI & HEADLESS)"));
+        if (snapshotModeLabel != null) snapshotModeLabel.setText(I18n.getOrDefault("scenario.snapshot.mode_label", "Snapshot Cadence Mode:"));
+        if (snapshotValueLabel != null) snapshotValueLabel.setText(I18n.getOrDefault("scenario.snapshot.value_label", "Value (N or %):"));
+        if (snapshotDiskBudgetLabel != null) snapshotDiskBudgetLabel.setText(I18n.getOrDefault("scenario.snapshot.disk_budget_label", "Auto Disk Budget (MB):"));
     }
 
     public boolean isStrictDeterminism() {

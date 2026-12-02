@@ -68,10 +68,11 @@ public class BifurcationChaosEngine extends AbstractSimulationEngine {
         for (int i = 0; i < n; i++) {
             float pop = popArr[i];
             if (pop > 0.0f) {
-                double diff = pop - meanPop;
+                double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
+                double diff = (pop - meanPop) / areaScale;
                 varianceSum += diff * diff;
                 double availFoodGJ = org.ether.society.core.dod.WorldBufferComponentAdapter.computeAvailableEdibleCaloricGJ(buf, i);
-                double stressRatio = availFoodGJ > 0.0 ? (pop * 1.5 / (availFoodGJ + 1.0)) : 10.0;
+                double stressRatio = availFoodGJ > 0.0 ? (pop * 1.5 / (availFoodGJ + areaScale)) : 10.0;
                 divergenceRate += Math.log(Math.max(0.001, Math.abs(stressRatio - 1.0)));
             }
         }
@@ -86,7 +87,8 @@ public class BifurcationChaosEngine extends AbstractSimulationEngine {
             }
             for (int i = 0; i < n; i++) {
                 float pop = popArr[i];
-                if (pop > 100.0f && giniArr[i] > 0.6f) {
+                double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
+                if (pop > 0.0f && (pop / areaScale) > 100.0 && giniArr[i] > 0.6f) {
                     popArr[i] = (float) Math.max(0.0, pop * (1.0 - 0.02 * dtYears));
                 }
             }

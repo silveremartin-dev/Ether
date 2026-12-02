@@ -84,7 +84,8 @@ public class AiryIsostasyCrustalRootEngine extends AbstractSimulationEngine {
 
         if (elevation > 1500.0) {
             double currentMetal = buffer.getMetalResource()[i];
-            double orogenicOreCap = Math.min(1000.0, 100.0 + (elevation / 1000.0) * 150.0);
+            double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+            double orogenicOreCap = Math.min(1000.0, 100.0 + (elevation / 1000.0) * 150.0) * areaScale;
             if (orogenicOreCap > currentMetal) {
                 // Orogenic metallogenic uplift operates on geological timescales (~1 Myr, 1e-6 / yr), never 1%/yr
                 acc.dMetalResource += (float) ((orogenicOreCap - currentMetal) * Math.min(1.0, dtYears * 1.0e-6));

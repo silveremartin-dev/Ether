@@ -97,7 +97,9 @@ public class SoilSalinizationHydrologyEngine extends AbstractSimulationEngine {
         if (dtYears <= 0.0) return;
 
         double pop = buffer.getHumanPopulation()[i];
-        if (pop < 50.0) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double popEq = pop / areaScale;
+        if (pop <= 0.0 || popEq < 50.0) return;
 
         double rainfall = buffer.getRainfall()[i];
         double temp = buffer.getTemperature()[i];
@@ -109,10 +111,10 @@ public class SoilSalinizationHydrologyEngine extends AbstractSimulationEngine {
 
             double modernDrainageActivation = 1.0 / (1.0 + Math.exp(-(kPerCapita - 1200.0) / 350.0));
             double irrigationEfficiencyFactor = 1.2 * (1.0 - modernDrainageActivation) + 0.4 * modernDrainageActivation;
-            double irrigationIntensity = Math.min(3.0, (pop / 200.0)) * irrigationEfficiencyFactor;
+            double irrigationIntensity = Math.min(3.0, (popEq / 200.0)) * irrigationEfficiencyFactor;
 
             double accessibleAquifer = buffer.getFreshwaterAquifer()[i];
-            double capillaryFlux = (accessibleAquifer > 10.0)
+            double capillaryFlux = (accessibleAquifer > 10.0 * areaScale)
                     ? Math.max(0.0, (temp - 15.0) * 0.04 * (1.0 - Math.min(1.0, rainfall / 450.0)))
                     : 0.0;
 
@@ -126,12 +128,12 @@ public class SoilSalinizationHydrologyEngine extends AbstractSimulationEngine {
             double yieldFactor = Math.clamp(1.0 - (0.06 * excessSalinity), 0.10, 1.0);
             double annualDegradation = Math.pow(yieldFactor, Math.min(5.0, dtYears));
 
-            double newFood = Math.max(5.0, food * annualDegradation);
+            double newFood = Math.max(5.0 * areaScale, food * annualDegradation);
             acc.dFoodResource += (newFood - food);
 
             double agri = buffer.getBiomassAgriculture()[i];
             if (agri > 0.0) {
-                double newAgri = Math.max(1.0, agri * annualDegradation);
+                double newAgri = Math.min(agri, Math.max(1.0 * areaScale, agri * annualDegradation));
                 acc.dBiomassAgriculture += (newAgri - agri);
             }
         }

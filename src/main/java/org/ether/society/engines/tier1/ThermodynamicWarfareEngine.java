@@ -70,7 +70,8 @@ public class ThermodynamicWarfareEngine extends AbstractSimulationEngine {
         double kineticPowerWatts = pop * strifeGate * (50.0 + powerW * 0.15);
         double campaignDurationSeconds = dt * PhysicalUnitsHelper.SECONDS_PER_JULIAN_YEAR * 0.01;
         double deliveredKineticJoules = kineticPowerWatts * campaignDurationSeconds;
-        double capitalFactor = Math.max(1.0, capital / 100.0);
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double capitalFactor = Math.max(1.0, (capital / areaScale) / 100.0);
         double fortificationCapacityJoules = materialYieldStrengthMPa * 1.0e6 * 0.5 * 100.0 * capitalFactor;
         double mechanicalStressRatio = deliveredKineticJoules / Math.max(1.0, fortificationCapacityJoules);
 

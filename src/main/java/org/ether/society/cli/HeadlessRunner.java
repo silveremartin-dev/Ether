@@ -129,14 +129,15 @@ public class HeadlessRunner {
 
 
             System.out.printf("Initializing grid with %,d cells (H3 Res: %d)...%n", cells.size(), effectiveRes);
-            engine.initializeFromScenario(scenario, cells);
+            org.ether.society.config.SnapshotPolicy snapshotPolicy = opts.toSnapshotPolicy();
+            effectivePerfConfig.setSnapshotPolicy(snapshotPolicy);
             engine.setPerformanceConfig(effectivePerfConfig);
+            engine.initializeFromScenario(scenario, cells);
             if (engine.getHistoryManager() != null) {
-                engine.getHistoryManager().configureTargetCadence(ticksToRun, opts.maxSnapshots);
+                engine.getHistoryManager().configureSnapshotPolicy(snapshotPolicy, ticksToRun, cells.size());
             }
-            // Calibrate telemetry sampling interval against actual run length to guarantee uniform sampling
-            int targetSnapshots = Math.max(1, opts.maxSnapshots);
-            int ticksPerSamp = Math.max(1, ticksToRun / targetSnapshots);
+            // Calibrate telemetry sampling interval against unified snapshot policy
+            int ticksPerSamp = (int) Math.max(1L, snapshotPolicy.resolveIntervalTicks(ticksToRun, cells.size()));
             engine.setTelemetrySubscription(org.ether.society.core.telemetry.TelemetrySubscription.allCanonicalBenchmarks(ticksPerSamp));
 
             SimulationProfiler profiler = engine.getProfiler();
@@ -195,7 +196,8 @@ public class HeadlessRunner {
         if (opts.workerNodeId != null && !opts.workerNodeId.isBlank()) cm.setCustomWorkerId(opts.workerNodeId);
         if (opts.workerCapacity != null && !opts.workerCapacity.isBlank()) cm.setCustomWorkerCapacity(opts.workerCapacity);
         if (opts.snapshotsEnabled && opts.clusterRole == ClusterCoordinator.ClusterRole.MASTER) {
-            ClusterSnapshotService snapMgr = new ClusterSnapshotService(Paths.get(opts.snapshotDir), opts.maxSnapshots);
+            int clusterSnapCap = opts.toSnapshotPolicy().resolveTargetSnapshotCount(opts.ticksToRun, 40_000);
+            ClusterSnapshotService snapMgr = new ClusterSnapshotService(Paths.get(opts.snapshotDir), clusterSnapCap);
             cm.setSnapshotManager(snapMgr);
             cm.setSnapshotIntervalTicks(opts.snapshotIntervalTicks > 0 ? opts.snapshotIntervalTicks : 50);
         }

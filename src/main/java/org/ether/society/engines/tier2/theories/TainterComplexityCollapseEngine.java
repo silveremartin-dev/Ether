@@ -111,7 +111,8 @@ public class TainterComplexityCollapseEngine extends AbstractSimulationEngine {
         if (dtYears <= 0.0) return;
 
         double capital = buffer.getResourceCapital()[i];
-        if (capital < 50.0) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        if (capital <= 0.0 || (capital / areaScale) < 50.0) return;
 
         double pop = buffer.getHumanPopulation()[i];
         double kPerCap = (pop > 0.0) ? (capital / pop) : capital;
@@ -123,7 +124,7 @@ public class TainterComplexityCollapseEngine extends AbstractSimulationEngine {
 
         if (maintenanceCost > surplusFlow) {
             double erosion = (maintenanceCost - surplusFlow) * 0.8;
-            double newCap = Math.max(10.0, capital - erosion);
+            double newCap = Math.min(capital, Math.max(10.0 * areaScale, capital - erosion));
             acc.dResourceCapital += (newCap - capital);
             acc.dInstitutionalComplexity -= 0.01 * Math.min(0.5, erosion / Math.max(1.0, capital));
         }

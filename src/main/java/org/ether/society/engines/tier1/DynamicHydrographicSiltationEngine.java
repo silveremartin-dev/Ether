@@ -67,7 +67,7 @@ public class DynamicHydrographicSiltationEngine extends AbstractSimulationEngine
     public static double calculateStokesSettlingVelocity(double grainRadiusMeters, double waterTempC) {
 // Numerical integration step for DynamicHydrographicSiltationEngine - verifies boundary conservation and updates local thermodynamic state
         // -----------------------------------------------------------------------------
-        double tempK = Math.max(273.15, waterTempC + 273.15);
+        double tempK = Math.max(org.ether.society.model.PhysicalUnitsHelper.celsiusToKelvin(0.0), org.ether.society.model.PhysicalUnitsHelper.celsiusToKelvin(waterTempC));
         double viscosity = 2.414e-5 * Math.pow(10.0, 247.8 / (tempK - 140.0));
 
         double deltaRho = SEDIMENT_DENSITY_KG_M3 - WATER_DENSITY_KG_M3;
@@ -105,7 +105,8 @@ public class DynamicHydrographicSiltationEngine extends AbstractSimulationEngine
             float e = elevArr[i];
             byte b = biomes[i];
             if (e >= -10.0f && e <= 25.0f && b != oceanOrd && b != deepOceanOrd && b != glacierOrd) {
-                double erosionIndex = Math.max(0.1, (rainArr[i] / 1000.0) * (1.0 - Math.clamp(bioNatArr[i] / 1000.0, 0.0, 1.0)));
+                double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
+                double erosionIndex = Math.max(0.1, (rainArr[i] / 1000.0) * (1.0 - Math.clamp(bioNatArr[i] / (1000.0 * areaScale), 0.0, 1.0)));
                 double settlingVelocity = calculateStokesSettlingVelocity(SILT_GRAIN_RADIUS_M, tempArr[i]);
                 double siltationIncrement = erosionIndex * (settlingVelocity * 2.0) * dtYears;
                 elevArr[i] = (float) (e + siltationIncrement);

@@ -56,9 +56,10 @@ public class GeoengineeringAlbedoFeedbackEngine extends AbstractSimulationEngine
         double totalIndustrialSaiCapacity = 0.0;
         for (int i = 0; i < n; i++) {
             double pop = popArr[i];
-            if (pop > 1000.0) {
+            double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
+            if (pop > 0.0 && (pop / areaScale) > 1000.0) {
                 double capPerCap = capArr[i] / pop;
-                if (capPerCap >= 2500.0) { totalIndustrialSaiCapacity += Math.min(10.0, (capPerCap - 2500.0) / 1000.0); }
+                if (capPerCap >= 2500.0) { totalIndustrialSaiCapacity += Math.min(10.0, (capPerCap - 2500.0) / 1000.0) * areaScale; }
             }
         }
         if (totalIndustrialSaiCapacity > 50.0) {

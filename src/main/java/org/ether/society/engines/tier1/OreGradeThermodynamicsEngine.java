@@ -72,7 +72,8 @@ public class OreGradeThermodynamicsEngine extends AbstractSimulationEngine {
 
         double currentMetalStock = buffer.getMetalResource()[i];
         if (currentMetalStock > 0.0) {
-            double oreConcentration = Math.max(minOreConcentrationFloor, referenceOreConcentration * (currentMetalStock / 100.0));
+            double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+            double oreConcentration = Math.max(minOreConcentrationFloor, referenceOreConcentration * (currentMetalStock / (100.0 * areaScale)));
             double energyMultiplier = Math.pow(referenceOreConcentration / oreConcentration, 1.5);
             acc.dResourceCapital -= (float) Math.min(buffer.getResourceCapital()[i] * 0.01, 0.01 * energyMultiplier * dtYears);
         }

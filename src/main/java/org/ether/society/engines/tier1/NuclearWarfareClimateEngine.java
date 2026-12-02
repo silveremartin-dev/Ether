@@ -97,7 +97,9 @@ public class NuclearWarfareClimateEngine extends AbstractSimulationEngine {
         // 1. Evaluate conflict triggers & stratospheric soot injection
         for (int i = 0; i < n; i++) {
             double pop = bioHuman[i];
-            if (pop <= 5000.0) continue;
+            double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+            double popEq = pop / areaScale;
+            if (popEq <= 5000.0) continue;
 
             double uranium = uraniumArr[i];
             if (uranium <= 0.0) continue;
@@ -105,7 +107,7 @@ public class NuclearWarfareClimateEngine extends AbstractSimulationEngine {
             double powerPerCapita = PhysicalEnergyGridEngine.calculatePerCapitaMechanicalPowerWatts(buffer, i);
             double capital = capArr[i];
 
-            if (powerPerCapita >= NUCLEAR_CAPABILITY_POWER_WATTS && capital > 20000.0) {
+            if (powerPerCapita >= NUCLEAR_CAPABILITY_POWER_WATTS && (capital / areaScale) > 20000.0) {
                 long cellId = (h3Arr != null && h3Arr[i] != 0L) ? h3Arr[i] : i;
                 double prng = org.ether.society.util.DeterministicPRNG.nextDouble(baseSeed, currentTickId, cellId, 211L);
                 if (prng < 0.0001) {

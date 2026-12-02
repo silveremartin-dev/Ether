@@ -58,9 +58,14 @@ public class PhysicsTransportEngine extends AbstractSimulationEngine {
         double rain = cell.getRainfallOr(500.0);
         // Loose dune sand impedance in hyper-arid zones (< 180 mm/yr)
         double duneImpedance = 0.10 * (1.0 - SmoothMath.sigmoid(rain, 180.0, 50.0));
-        // Dense forest/jungle understory impedance
+        // Dense forest/jungle understory impedance (area-scaled biomass density, Contract 3)
+        long h3Idx = cell.getH3Index() != null ? cell.getH3Index() : 0L;
+        double cellAreaKm2 = (h3Idx != 0L)
+                ? org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(h3Idx, 0.0)
+                : org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
+        double areaScaleCell = Math.max(1e-4, cellAreaKm2 / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
         double woodBio = cell.getWoodResourceOr(0.0) + cell.getBiomassNaturalOr(0.0) * 0.2;
-        double canopyImpedance = 0.06 * Math.tanh(woodBio / 2500.0);
+        double canopyImpedance = 0.06 * Math.tanh(woodBio / (2500.0 * areaScaleCell));
 
         double landFriction = 0.05 + slopeImpedance + duneImpedance + canopyImpedance;
         double effectiveFriction = waterFriction + landFraction * (landFriction - waterFriction);
@@ -87,8 +92,9 @@ public class PhysicsTransportEngine extends AbstractSimulationEngine {
         double slopeImpedance = 0.16 * Math.tanh(posElev / 1600.0);
         double rain = buffer.getRainfall()[i];
         double duneImpedance = 0.10 * (1.0 - SmoothMath.sigmoid(rain, 180.0, 50.0));
+        double areaScaleBuf = Math.max(1e-4, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double woodBio = buffer.getWoodResource()[i] + buffer.getBiomassNatural()[i] * 0.2;
-        double canopyImpedance = 0.06 * Math.tanh(woodBio / 2500.0);
+        double canopyImpedance = 0.06 * Math.tanh(woodBio / (2500.0 * areaScaleBuf));
 
         double landFriction = 0.05 + slopeImpedance + duneImpedance + canopyImpedance;
         double effectiveFriction = waterFriction + landFraction * (landFriction - waterFriction);

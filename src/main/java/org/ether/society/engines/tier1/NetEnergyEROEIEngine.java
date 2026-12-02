@@ -69,9 +69,8 @@ public class NetEnergyEROEIEngine extends AbstractSimulationEngine {
 
         double humanPopulation = buffer.getHumanPopulation()[i];
         double pop = humanPopulation;
-        if (pop <= 50.0) return;
-
-        double areaScale = Math.max(0.05, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        if (pop <= 0.0 || (pop / areaScale) <= 50.0) return;
         double woodBiomass = Math.max(buffer.getBiomassNatural()[i], buffer.getWoodResource()[i]);
         double resourceAvailability = Math.clamp(woodBiomass / (250.0 * areaScale), 0.20, 4.0);
         double capPerWorker = buffer.getResourceCapital()[i] / Math.max(1.0, pop);

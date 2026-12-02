@@ -12,6 +12,7 @@ fn get_spatial_tensor_anchor(
     agri_bio: &[f32],
     hex_idx: usize,
     dimension: usize,
+    area_scale: f32,
 ) -> f32 {
     let e_val = if hex_idx < elevation.len() { elevation[hex_idx] } else { 0.0 };
     let inst = if hex_idx < inst_comp.len() { inst_comp[hex_idx] } else { 0.0 };
@@ -20,7 +21,7 @@ fn get_spatial_tensor_anchor(
     let cap_per_cap = if pop > 0.001 { cap / pop } else { 0.0 };
     let life_val = if hex_idx < lifespan.len() { lifespan[hex_idx] } else { 35.0 };
     let total_bio = (if hex_idx < nat_bio.len() { nat_bio[hex_idx] } else { 0.0 })
-        + (if hex_idx < agri_bio.len() { agri_bio[hex_idx] } else { 0.0 });
+        + (if hex_idx < agri_bio.len() { agri_bio[hex_idx] * 1.0e-3 } else { 0.0 });
 
     match dimension {
         0 => (0.5 + (((e_val as f64) / 3500.0).tanh() as f32) * 0.35).clamp(0.0, 1.0),
@@ -39,7 +40,7 @@ fn get_spatial_tensor_anchor(
         4 => (0.10 + 0.80 * (((cap_per_cap as f64) / 250.0).tanh() as f32)).clamp(0.0, 1.0),
         5 => {
             let lowland_access = 1.0 - (sigmoid(e_val as f64, 600.0, 250.0) as f32);
-            let pop_density_scale = ((pop as f64) / 5000.0).tanh() as f32;
+            let pop_density_scale = ((pop as f64) / (5000.0 * area_scale as f64).max(1.0e-3)).tanh() as f32;
             (0.25 + 0.40 * lowland_access + 0.25 * pop_density_scale).clamp(0.0, 1.0)
         }
         6 => {
@@ -47,7 +48,7 @@ fn get_spatial_tensor_anchor(
             (0.10 + 0.80 * seshat_hierarchy).clamp(0.0, 1.0)
         }
         7 => {
-            let malthusian_load = pop / (100.0 + total_bio.max(0.0));
+            let malthusian_load = pop / ((100.0 * area_scale).max(1.0e-3) + total_bio.max(0.0));
             let footprint_scale = malthusian_load / (0.6 + malthusian_load);
             (0.15 + 0.75 * footprint_scale).clamp(0.0, 1.0)
         }
@@ -85,6 +86,23 @@ pub unsafe fn process_culture_full(
     let w_cap = world.capacity;
     if a_cap == 0 || w_cap == 0 {
         return;
+    }
+
+    const H3_AVG_AREA_KM2: [f64; 16] = [
+        4_357_449.416078381, 609_788.441794133, 86_801.780398997, 12_393.434655088,
+        1_770.347654491, 252.903858182, 36.129062164, 5.161293360,
+        0.737327598, 0.105332513, 0.015047502, 0.002149643,
+        0.000307092, 0.000043870, 0.000006267, 0.000000895,
+    ];
+    let mut area_scale = 1.0_f32;
+    if !world.h3_indexes.is_null() {
+        let first_h3 = *world.h3_indexes as u64;
+        if first_h3 != 0 {
+            let res = ((first_h3 >> 52) & 0xF) as usize;
+            if res <= 15 {
+                area_scale = ((H3_AVG_AREA_KM2[res] / 1770.49).clamp(1.0e-5, 20.0)) as f32;
+            }
+        }
     }
 
     let dims = if agents.culture_dims >= 1 && agents.culture_dims <= 32 {
@@ -204,14 +222,14 @@ pub unsafe fn process_culture_full(
                         let neighbor_mean = if hex_agent_count[n_u] > 0 {
                             hex_culture_mean[d * w_cap + n_u]
                         } else {
-                            get_spatial_tensor_anchor(elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, n_u, d)
+                            get_spatial_tensor_anchor(elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, n_u, d, area_scale)
                         };
                         delta += (neighbor_mean - my_val) * diff_coeff;
                     }
                 }
             }
 
-            let target_spatial_val = get_spatial_tensor_anchor(elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, my_hex, d);
+            let target_spatial_val = get_spatial_tensor_anchor(elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, my_hex, d, area_scale);
             delta += (target_spatial_val - my_val) * force_coeff;
 
             culture[d * a_cap + i] = (my_val + delta).clamp(0.0, 1.0);

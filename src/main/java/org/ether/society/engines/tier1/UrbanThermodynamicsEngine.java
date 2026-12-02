@@ -37,7 +37,8 @@ public class UrbanThermodynamicsEngine extends AbstractSimulationEngine {
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || acc == null) return;
         double pop = buffer.getHumanPopulation()[i];
-        if (pop > 50000.0) {
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        if ((pop / areaScale) > 50000.0) {
             double dtSafe = Math.max(0.0001, dtYears);
             double aquifer = buffer.getFreshwaterAquifer()[i];
             double nextAquifer = Math.max(0.0, aquifer - (pop * 0.001) * dtSafe);
@@ -69,12 +70,15 @@ public class UrbanThermodynamicsEngine extends AbstractSimulationEngine {
 
         for (int i = 0; i < n; i++) {
             double pop = bioHuman[i];
-            if (pop < 5000.0) continue;
+            double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+            double popEq = pop / areaScale;
+            if (popEq < 5000.0) continue;
 
-            double uhiDeltaT = 0.5 * Math.log10(pop / 1000.0);
+            // Oke (1973) Urban Heat Island scales with intensive urban population density
+            double uhiDeltaT = 0.5 * Math.log10(popEq / 1000.0);
             tempArr[i] = (float) (tempArr[i] + uhiDeltaT * thermalRelaxationFactor);
 
-            if (pop > 50000.0) {
+            if (popEq > 50000.0) {
                 aquiferArr[i] = (float) Math.max(0.0, aquiferArr[i] - (pop * 0.001) * dtSafe);
             }
         }

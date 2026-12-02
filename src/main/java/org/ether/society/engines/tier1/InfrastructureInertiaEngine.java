@@ -50,12 +50,13 @@ public class InfrastructureInertiaEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         if (dtYears <= 0.0) return;
-        double metal = buffer.getMetalResource()[i];
-        double work = buffer.getInstitutionalComplexity()[i] * 100.0;
+        double metalKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(buffer.getMetalResource()[i]);
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double work = buffer.getInstitutionalComplexity()[i] * 100.0 * areaScale;
         double capital = buffer.getResourceCapital()[i];
         if (capital <= 0.0) return;
 
-        double maintenanceRatio = (work + metal * 0.5) / capital;
+        double maintenanceRatio = (work + metalKg * 0.05) / capital;
         double longevityFactor = 0.65 + 0.35 * Math.min(2.5, Math.log1p(maintenanceRatio * 5.0));
         double dynamicHalfLife = baseCapitalTurnoverHalfLifeYears * Math.clamp(longevityFactor, 0.5, 2.0);
         double decayFactor = Math.exp(-dtYears / dynamicHalfLife);
@@ -65,7 +66,7 @@ public class InfrastructureInertiaEngine extends AbstractSimulationEngine {
         // activeReplacement -> 1.0 so UrbanKernel remains sole owner of baseline 4%/yr Solow-Swan depreciation.
         double maintenanceSufficiency = Math.tanh(maintenanceRatio * 2.5);
         double activeReplacement = (0.98 + 0.02 * maintenanceSufficiency)
-                * org.ether.society.core.math.SmoothMath.sigmoid(pop, 10.0, 3.0);
+                * org.ether.society.core.math.SmoothMath.sigmoid(pop / areaScale, 10.0, 3.0);
         double netCapital = capital * decayFactor + capital * (1.0 - decayFactor) * activeReplacement;
         acc.dResourceCapital += (float) (netCapital - capital);
     }

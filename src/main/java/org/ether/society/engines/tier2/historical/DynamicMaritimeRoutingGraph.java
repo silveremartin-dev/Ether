@@ -141,9 +141,11 @@ public class DynamicMaritimeRoutingGraph extends AbstractSimulationEngine {
                     if (nb < 0 || nb >= n || nb == i) continue;
                     if (!isMaritimeCell(biomeArr, elevArr, nb)) continue;
                     long dstId = (h3Arr != null && h3Arr[nb] != 0L) ? h3Arr[nb] : (long) nb + 1L;
+                    double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
                     double avgTemp = tempArr != null ? 0.5 * (tempArr[i] + tempArr[nb]) : 15.0;
-                    double avgCap = capArr != null ? 0.5 * (capArr[i] + capArr[nb]) : 100.0;
-                    double cost = computeHydrodynamicEdgeCost(avgCap, avgTemp, 100.0);
+                    double avgCapNormalized = (capArr != null ? 0.5 * (capArr[i] + capArr[nb]) : 100.0 * areaScale) / areaScale;
+                    double edgeDistKm = Math.sqrt(Math.max(1e-4, buffer.getCellAreaKm2(i))) * 1.07457;
+                    double cost = computeHydrodynamicEdgeCost(avgCapNormalized, avgTemp, edgeDistKm);
                     if (Double.isFinite(cost)) {
                         neighborCosts.put(dstId, cost);
                     }

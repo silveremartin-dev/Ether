@@ -16,14 +16,32 @@ pub unsafe fn process_flux(world: &mut WorldBufferRaw, dt_seconds: f32) {
         None
     };
 
-    // 1. Vectorized Price calculation
+    const H3_AVG_AREA_KM2: [f64; 16] = [
+        4_357_449.416078381, 609_788.441794133, 86_801.780398997, 12_393.434655088,
+        1_770.347654491, 252.903858182, 36.129062164, 5.161293360,
+        0.737327598, 0.105332513, 0.015047502, 0.002149643,
+        0.000307092, 0.000043870, 0.000006267, 0.000000895,
+    ];
+    let mut area_scale = 1.0_f32;
+    if !world.h3_indexes.is_null() {
+        let first_h3 = *world.h3_indexes as u64;
+        if first_h3 != 0 {
+            let res = ((first_h3 >> 52) & 0xF) as usize;
+            if res <= 15 {
+                area_scale = ((H3_AVG_AREA_KM2[res] / 1770.49).clamp(1.0e-4, 20.0)) as f32;
+            }
+        }
+    }
+    let inv_sqrt_area = 1.0_f32 / area_scale.max(1.0e-4).sqrt();
+
+    // 1. Vectorized Price calculation (area-scaled regularization for Contract 3 invariance)
     for i in 0..capacity {
-        prices[i] = (pop[i] + 1.0) / (food[i] + 1.0);
+        prices[i] = (pop[i] + area_scale) / (food[i] + area_scale);
     }
 
     let mut delta_food = vec![0.0_f32; capacity];
     let base_conductivity: f32 = 0.05;
-    let dt_days = (if dt_seconds > 1000.0 { dt_seconds / 86400.0 } else { dt_seconds }).max(0.0001);
+    let dt_days = (if dt_seconds > 1000.0 { dt_seconds / crate::constants::SECONDS_PER_DAY } else { dt_seconds }).max(0.0001);
     if let Some(ref mut cf) = comm_flux {
         for v in cf.iter_mut() {
             *v = 0.0;
@@ -48,7 +66,7 @@ pub unsafe fn process_flux(world: &mut WorldBufferRaw, dt_seconds: f32) {
 
             let gradient = p_b - p_a;
             let friction = 1.0 + (h_b - h_a).abs() * 0.1;
-            let conductivity = base_conductivity / friction;
+            let conductivity = (base_conductivity * inv_sqrt_area) / friction;
 
             let raw_flux = gradient * conductivity * dt_days;
 

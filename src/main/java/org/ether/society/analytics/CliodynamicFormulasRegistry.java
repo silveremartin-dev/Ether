@@ -221,7 +221,7 @@ public final class CliodynamicFormulasRegistry {
      *
      * <p>Enforces {@code 0.0%} pre-metallurgical Deep-Time baseline ($\Phi_{\text{exergy}} \le 0.94$),
      * high initial bullion fineness in early coined states ($\sim 90\text{--}96\%$), seigniorage erosion
-     * under fiscal instability, and structural fiduciary/paper-money substitution ($\Phi_{\text{exergy}} > 1.30$).</p>
+     * under fiscal instability, and structural fiduciary/paper-money substitution ($\Phi_{\text{exergy}} \ge 2.35$).</p>
      *
      * @param phiExergy Garrett-Lotka exergy-capital index $\Phi_{\text{exergy}}(p, k_{\text{pc}})$
      * @param stability institutional stability score in $[0, 100]$
@@ -234,8 +234,8 @@ public final class CliodynamicFormulasRegistry {
         double mintingGate = SmoothMath.sigmoid(phiExergy, 0.955, 0.010);
         double stress = Math.clamp(1.0 - (stability / 100.0), 0.0, 1.0);
         double bullionPurity = 96.0 * (1.0 - 0.78 * Math.pow(stress, 1.20));
-        // Fiduciary credit, billon, paper notes, and modern cupronickel fiat substitution
-        double fiduciaryShare = 0.88 * SmoothMath.sigmoid(phiExergy, 1.48, 0.22);
+        // Fiduciary credit, paper notes, and modern fiat substitution (occurs in Industrial & Contemporary regimes, Phi >= 2.35)
+        double fiduciaryShare = 0.92 * SmoothMath.sigmoid(phiExergy, 2.35, 0.18);
         double effectivePurity = bullionPurity * (1.0 - fiduciaryShare) + 5.0 * fiduciaryShare;
         return Math.clamp(mintingGate * effectivePurity, 0.0, 98.5);
     }
@@ -395,17 +395,41 @@ public final class CliodynamicFormulasRegistry {
     /**
      * Information Travel Speed (km/day) across physical relay networks (Scheidel 2014; Standage 1998).
      *
+     * <p>Enforces the Universal Dual-Channel Amdahl Transport Law:
+     * <ul>
+     *   <li><b>Material / Biological Regime ($\Phi_{\text{exergy}} < 2.15$)</b>: Courier and equine relay velocity
+     *   is strictly bounded by physiological aerobic metabolism to $v_{\text{mat}} \le 120.0\,\text{km/day}$
+     *   (Scheidel 2014 Stanford ORBIS, Braudel 1972).</li>
+     *   <li><b>Wave / Electromagnetic Regime ($\Phi_{\text{exergy}} \ge 2.25$)</b>: Activated exclusively when
+     *   industrial exergy dissipation overcomes thermal noise, unlocking wire telegraphy ($28\,000\,\text{km/day}$),
+     *   radio ($550\,000\,\text{km/day}$), and optical waveguides ($2.59 \times 10^7\,\text{km/day}$).</li>
+     * </ul>
+     * Harmonically integrated via Amdahl's velocity law: $v_{\text{eff}} = \left[(1 - \phi_{\text{wave}})/v_{\text{mat}} + \phi_{\text{wave}}/v_{\text{wave}}\right]^{-1}$.
+     * </p>
+     *
      * @param phiExergy Garrett-Lotka exergy-capital index $\Phi_{\text{exergy}}(p, k_{\text{pc}})$
      * @return dispatch propagation velocity in kilometers per day (km/day)
      */
     public static double computeInformationTravelSpeed(double phiExergy) {
-        // Pre-industrial overland/maritime courier relay velocity (Scheidel 2014 ORBIS: ~30-120 km/day)
-        double courierSpeed = 28.0 + 92.0 * Math.tanh(Math.max(0.0, phiExergy - 0.92) * 1.8);
-        // Electrical telegraphy (Standage 1998: Phi ~ 1.72), wireless telegraphy/radio (Marconi 1901: Phi ~ 1.92), optical fiber (Phi ~ 2.42)
-        double telegraphSpeed = 28_000.0 / (1.0 + Math.exp(-(phiExergy - 1.72) / 0.06));
-        double radioSpeed = 550_000.0 / (1.0 + Math.exp(-(phiExergy - 1.92) / 0.07));
-        double opticalSpeed = 2.6e8 / (1.0 + Math.exp(-(phiExergy - 2.42) / 0.04));
-        return Math.clamp(courierSpeed + telegraphSpeed + radioSpeed + opticalSpeed, 4.0, 3.0e8);
+        // 1. Biological and mechanical courier transport (strictly bounded in [28.0, 120.0] km/day)
+        double vMaterial = 28.0 + 92.0 * Math.tanh(Math.max(0.0, phiExergy - 0.88) * 1.5);
+
+        // 2. Electromagnetic wave signal velocity (Morse wire -> Hertzian radio -> light in fiber)
+        double telegraphSpeed = 28_000.0;
+        double radioSpeed = 550_000.0 / (1.0 + Math.exp(-(phiExergy - 2.50) / 0.08));
+        double opticalSpeed = 2.59e7 / (1.0 + Math.exp(-(phiExergy - 2.80) / 0.06));
+        double vWave = telegraphSpeed + radioSpeed + opticalSpeed;
+
+        // 3. Thermodynamic channel transition fraction (requires industrial prime movers & drawn metal wire)
+        double phiWave = SmoothMath.sigmoid(phiExergy, 2.25, 0.07);
+
+        // 4. Harmonic Amdahl velocity coupling: avoids unphysical velocity inflation prior to industrial transition
+        if (phiWave <= 1e-6) {
+            return Math.clamp(vMaterial, 4.0, 120.0);
+        }
+        double inverseSpeed = (1.0 - phiWave) / vMaterial + phiWave / vWave;
+        double vEffective = (inverseSpeed > 0.0) ? (1.0 / inverseSpeed) : vMaterial;
+        return Math.clamp(vEffective, 4.0, 3.0e8);
     }
 
     public static double computeMetalSmeltingPerCapita(double phiExergy) {
@@ -415,16 +439,21 @@ public final class CliodynamicFormulasRegistry {
     }
 
     /**
-     * Fossil Fuel Share in Primary Energy (%) (Smil 2017; Wrigley 2010; Ritchie 2020).
-     * Smooth $C^\infty$ Marchetti-Nakicenovic logistic substitution calibrated on $\Phi_{\text{exergy}} \in [0.85, 3.0]$.
+     * Fossil Fuel Share in Primary Energy (%) (Smil 2017; Wrigley 2010; Allen 2009; Ritchie 2020).
+     * Smooth $C^\infty$ Marchetti-Nakicenovic logistic substitution calibrated on industrial exergy transition.
+     * Prevents pre-industrial outcrop coal from triggering a false industrial revolution prior to deep-mine
+     * thermodynamic pumping (Newcomen/Watt transition at $\Phi_{\text{exergy}} \ge 2.10$).
      *
      * @param phiExergy Garrett-Lotka exergy-capital index $\Phi_{\text{exergy}}(p, k_{\text{pc}})$
      * @return fossil share of primary energy in $[0.0, 95.0]$ (%)
      */
     public static double computeFossilSharePrimaryEnergy(double phiExergy) {
-        double onsetGate = SmoothMath.sigmoid(phiExergy, 1.36, 0.025);
-        double share = onsetGate * (85.0 / (1.0 + Math.exp(-(phiExergy - 1.78) / 0.14)));
-        return Math.clamp(share, 0.0, 95.0);
+        // Deep-mine aquifer pumping lock: pre-industrial surface coal accounts for at most ~1.5% of primary energy
+        double surfaceOutcropShare = 1.5 * Math.tanh(Math.max(0.0, phiExergy - 0.95) * 2.0);
+        // Industrial thermodynamic transition: deep coal & hydrocarbons unlocked when mechanical power exceeds pumping threshold
+        double industrialGate = SmoothMath.sigmoid(phiExergy, 2.05, 0.06);
+        double industrialShare = industrialGate * (85.0 / (1.0 + Math.exp(-(phiExergy - 2.22) / 0.12)));
+        return Math.clamp(surfaceOutcropShare + industrialShare, 0.0, 95.0);
     }
 
     /**

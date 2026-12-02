@@ -204,4 +204,81 @@ public class PostHocCliodynamicMetricsExtractorTest {
         assertEquals(0.0, paleolithicLiteracy, 1e-6,
                 "Prehistoric oral hunter-gatherers with I = 5 bits/hab MUST have 0.0% literacy without artificial date gating");
     }
+
+    @Test
+    @DisplayName("Verify Universal Dual-Channel Amdahl Transport Law for Information Speed")
+    public void testDualChannelAmdahlInformationSpeed() {
+        // 1. Pre-industrial & Ancient civilizations (Phi in [0.9, 1.95])
+        // Must be strictly bounded by equine aerobic limit (<= 120 km/day)
+        double speedAgrarian = CliodynamicFormulasRegistry.computeInformationTravelSpeed(1.20);
+        assertTrue(speedAgrarian >= 28.0 && speedAgrarian <= 120.0,
+                "Agrarian speed must be in [28, 120] km/day, got: " + speedAgrarian);
+
+        double speedClassicalRome = CliodynamicFormulasRegistry.computeInformationTravelSpeed(1.65);
+        assertTrue(speedClassicalRome >= 60.0 && speedClassicalRome <= 110.0,
+                "Classical Roman cursus publicus speed must be in [60, 110] km/day (ORBIS baseline), got: " + speedClassicalRome);
+
+        double speedPeakMedieval = CliodynamicFormulasRegistry.computeInformationTravelSpeed(1.95);
+        assertTrue(speedPeakMedieval <= 120.0,
+                "Peak medieval courier speed must NEVER exceed 120 km/day, got: " + speedPeakMedieval);
+
+        // 2. Early Industrial & Telegraph era (Phi ~ 2.40, ~1850 CE)
+        double speedEarlyTelegraph = CliodynamicFormulasRegistry.computeInformationTravelSpeed(2.40);
+        assertTrue(speedEarlyTelegraph >= 800.0 && speedEarlyTelegraph <= 5_000.0,
+                "Early telegraph era (~1850 CE) speed should be in [800, 5000] km/day (1850 benchmark = 2,500), got: " + speedEarlyTelegraph);
+
+        // 3. Late Industrial & Transatlantic cable era (Phi ~ 2.70, ~1900 CE)
+        double speedCableEra = CliodynamicFormulasRegistry.computeInformationTravelSpeed(2.70);
+        assertTrue(speedCableEra >= 20_000.0,
+                "Cable network era (~1900 CE) speed should exceed 20,000 km/day (1900 benchmark = 25,000), got: " + speedCableEra);
+
+        // 4. Contemporary optical/telecom era (Phi >= 3.0)
+        double speedModernTelecom = CliodynamicFormulasRegistry.computeInformationTravelSpeed(3.20);
+        assertTrue(speedModernTelecom > 1_000_000.0,
+                "Modern telecommunications must exceed 1,000,000 km/day, got: " + speedModernTelecom);
+    }
+
+    @Test
+    @DisplayName("Verify Deep-Mine Aquifer Pumping Lock on Fossil Share")
+    public void testDeepMineAquiferPumpingLockForFossilShare() {
+        // Pre-industrial regimes: coal exists but deep mining is hydrostatically blocked without steam pumping
+        double fossilAncient = CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(1.20);
+        assertTrue(fossilAncient <= 1.5,
+                "Ancient fossil share must be <= 1.5% (surface outcrops only), got: " + fossilAncient);
+
+        double fossilCarolingian = CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(1.65);
+        assertTrue(fossilCarolingian <= 1.5,
+                "Medieval Carolingian fossil share must be <= 1.5%, got: " + fossilCarolingian);
+
+        // Industrial transition: mechanical power unlocks deep pit dewatering
+        double fossilEarlyIndustrial = CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(2.15);
+        assertTrue(fossilEarlyIndustrial > 10.0,
+                "Early industrial revolution must unlock deep coal (> 10%), got: " + fossilEarlyIndustrial);
+
+        double fossilPeakIndustrial = CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(2.40);
+        assertTrue(fossilPeakIndustrial > 50.0,
+                "Peak industrial era must have dominant fossil share (> 50%), got: " + fossilPeakIndustrial);
+    }
+
+    @Test
+    @DisplayName("Verify Imperial Currency Purity vs Gresham Distress Debasement")
+    public void testImperialCurrencyPurityVsGreshamDebasement() {
+        // Pre-coinage horizon
+        double preCoinage = CliodynamicFormulasRegistry.computeCurrencyDebasement(0.85, 80.0);
+        assertEquals(0.0, preCoinage, 1e-6, "Pre-coinage horizon must evaluate to 0.0");
+
+        // High-capacity imperial state (e.g. Carolingian reform 781 CE, Augustan Rome):
+        // Stability = 85 -> Purity must be high (> 85%)
+        double augustanPurity = CliodynamicFormulasRegistry.computeCurrencyDebasement(1.50, 85.0);
+        assertTrue(augustanPurity >= 80.0 && augustanPurity <= 98.0,
+                "High-capacity empire must maintain high silver/gold coin purity (> 80%), got: " + augustanPurity);
+
+        // Fiscal distress / collapse: Stability = 15 -> Debasement drops purity sharply
+        double distressedPurity = CliodynamicFormulasRegistry.computeCurrencyDebasement(1.50, 15.0);
+        assertTrue(distressedPurity < 40.0,
+                "Fiscal distress in low-capacity state must trigger severe coinage debasement (< 40%), got: " + distressedPurity);
+
+        assertTrue(augustanPurity > distressedPurity,
+                "High stability must produce higher coin purity than fiscal distress!");
+    }
 }

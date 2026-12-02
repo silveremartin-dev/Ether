@@ -81,8 +81,9 @@ public class InnisStaplesThesisEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || buffer.getHumanPopulation() == null || dtYears <= 0.0) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double pop = buffer.getHumanPopulation()[i];
-        if (pop <= 10.0) return;
+        if (pop <= 10.0 * areaScale) return;
 
         double naturalBiomass = buffer.getBiomassNatural() != null ? buffer.getBiomassNatural()[i] : 0.0;
         double metal = buffer.getMetalResource() != null ? buffer.getMetalResource()[i] : 0.0;

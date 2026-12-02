@@ -100,7 +100,7 @@ public class MilankovitchOrbitalEngine extends AbstractSimulationEngine {
         double eps = Math.toRadians(params.obliquityDeg());
 
         // Solar true anomaly / longitude I»_s
-        double lambdaS = 2.0 * Math.PI * ((double) (dayOfYear - 80) / 365.25);
+        double lambdaS = 2.0 * Math.PI * ((double) (dayOfYear - 80) / org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR);
         double sinDelta = Math.sin(eps) * Math.sin(lambdaS);
         double delta = Math.asin(sinDelta); // Solar declination
 

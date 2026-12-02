@@ -71,6 +71,11 @@ public abstract class AbstractScenarioTensorAndEngineConfig implements Serializa
     protected int parallelThreadCount = 0;
     protected boolean tier2CliodynamicsEnabled = true;
 
+    // Unified Snapshot Scheduling Policy (GUI & Headless)
+    protected org.ether.society.config.SnapshotPolicy.Mode snapshotScheduleMode = org.ether.society.config.SnapshotPolicy.Mode.AUTO_SQRT;
+    protected double snapshotScheduleValue = org.ether.society.config.SnapshotPolicy.DEFAULT_FIXED_COUNT;
+    protected int snapshotMaxDiskBudgetMB = org.ether.society.config.SnapshotPolicy.DEFAULT_MAX_DISK_BUDGET_MB;
+
     // Type B Procedural & Cliodynamic Engine Checkbox States & Parameters
     protected Map<String, Boolean> typeBEngineStates = new HashMap<>();
     protected Map<String, Map<String, Double>> typeBEngineParameters = new HashMap<>();
@@ -105,7 +110,41 @@ public abstract class AbstractScenarioTensorAndEngineConfig implements Serializa
         config.setParallelThreadCount(parallelExecutionEnabled ? parallelThreadCount : 1);
         config.setEnableSpatialRangeTruncation(!strictDeterminism && spatialRangeTruncationEnabled);
         config.setEnableTier2Cliodynamics(tier2CliodynamicsEnabled);
+        config.setSnapshotPolicy(new org.ether.society.config.SnapshotPolicy(
+                snapshotScheduleMode, snapshotScheduleValue, snapshotMaxDiskBudgetMB));
         return config;
+    }
+
+    /** @return configured snapshot scheduling mode */
+    public org.ether.society.config.SnapshotPolicy.Mode getSnapshotScheduleMode() {
+        return snapshotScheduleMode != null ? snapshotScheduleMode : org.ether.society.config.SnapshotPolicy.Mode.AUTO_SQRT;
+    }
+
+    /** @param snapshotScheduleMode target snapshot scheduling mode */
+    public void setSnapshotScheduleMode(org.ether.society.config.SnapshotPolicy.Mode snapshotScheduleMode) {
+        this.snapshotScheduleMode = snapshotScheduleMode != null
+                ? snapshotScheduleMode
+                : org.ether.society.config.SnapshotPolicy.Mode.AUTO_SQRT;
+    }
+
+    /** @return numeric parameter for FIXED_COUNT (count) or PERCENTAGE (% of ticks) */
+    public double getSnapshotScheduleValue() {
+        return snapshotScheduleValue;
+    }
+
+    /** @param snapshotScheduleValue numeric parameter for FIXED_COUNT or PERCENTAGE */
+    public void setSnapshotScheduleValue(double snapshotScheduleValue) {
+        this.snapshotScheduleValue = snapshotScheduleValue;
+    }
+
+    /** @return maximum disk budget in MB for AUTO_SQRT mode */
+    public int getSnapshotMaxDiskBudgetMB() {
+        return snapshotMaxDiskBudgetMB;
+    }
+
+    /** @param snapshotMaxDiskBudgetMB maximum disk budget in MB (0 disables cap) */
+    public void setSnapshotMaxDiskBudgetMB(int snapshotMaxDiskBudgetMB) {
+        this.snapshotMaxDiskBudgetMB = Math.max(0, snapshotMaxDiskBudgetMB);
     }
 
     public int getH3Resolution() { return h3Resolution > 0 ? h3Resolution : 3; }

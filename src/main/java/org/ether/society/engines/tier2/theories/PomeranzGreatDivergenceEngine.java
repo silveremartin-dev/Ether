@@ -102,8 +102,9 @@ public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
             DerivativeAccumulator acc,
             boolean directMutate) {
         if (buffer == null || dtYears <= 0.0 || buffer.getHumanPopulation() == null) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         float p = buffer.getHumanPopulation()[i];
-        if (p <= 0.5f) return;
+        if (p <= 0.5f * areaScale) return;
         float[] capArr = buffer.getResourceCapital();
         float capital = (capArr != null) ? capArr[i] : 0.0f;
         double kpc = capital / p;
@@ -115,17 +116,17 @@ public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
                 ? buffer.getFluxPressure()[i]
                 : 0.50;
 
-        // Wrigley (2010) subterranean forest equivalence: A_ghost,coal = (M_coal * LHV_coal) / y_wood [km^2]
+        // Wrigley (2010) subterranean forest equivalence: A_ghost,coal = (M_coal * LHV_coal) / y_wood [km^2], scaled by areaScale (Contract 3)
         double subterraneanForestKm2 = (coalTonnes * PhysicalConstants.COAL_LHV_GJ_PER_TONNE)
                 / COPPICE_WOODLAND_YIELD_GJ_PER_KM2_YR;
-        double scaleWidthKm2 = (100.0 * PhysicalConstants.COAL_LHV_GJ_PER_TONNE)
-                / COPPICE_WOODLAND_YIELD_GJ_PER_KM2_YR;
-        double coalAvailability = SmoothMath.sigmoid(subterraneanForestKm2, REFERENCE_SUBTERRANEAN_FOREST_KM2, scaleWidthKm2);
+        double scaleWidthKm2 = ((100.0 * PhysicalConstants.COAL_LHV_GJ_PER_TONNE)
+                / COPPICE_WOODLAND_YIELD_GJ_PER_KM2_YR) * areaScale;
+        double coalAvailability = SmoothMath.sigmoid(subterraneanForestKm2, REFERENCE_SUBTERRANEAN_FOREST_KM2 * areaScale, scaleWidthKm2);
         double transportAccessibility = 1.0 - SmoothMath.sigmoid(friction, 0.70, 0.15);
         double coalProximityFactor = coalAvailability * transportAccessibility;
 
         // Pomeranz (2000) transoceanic colonial ghost acreage factor
-        double ghostAcreageFactor = SmoothMath.sigmoid(trade, GHOST_ACREAGE_TRADE_THRESHOLD, 5.0)
+        double ghostAcreageFactor = SmoothMath.sigmoid(trade / areaScale, GHOST_ACREAGE_TRADE_THRESHOLD, 5.0)
                 * SmoothMath.sigmoid(kpc, 100.0, 30.0);
         double divergencePotential = coalProximityFactor * (1.0 + 0.80 * ghostAcreageFactor);
 
@@ -136,19 +137,21 @@ public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
             } else if (acc != null) {
                 acc.dResourceCapital += (float) dCap;
             }
-        } else if (kpc >= 80.0 && p >= 10.0f) {
-            double dCapDrag = Math.min(Math.max(0.0, capital - 10.0), capital * 0.006 * dtYears);
+        } else if (kpc >= 80.0 && p >= 10.0 * areaScale) {
+            double capFloor = 10.0 * areaScale;
+            double dCapDrag = Math.min(Math.max(0.0, capital - capFloor), capital * 0.006 * dtYears);
             if (directMutate && capArr != null) {
-                capArr[i] = (float) Math.max(10.0, capital - dCapDrag);
+                capArr[i] = (float) Math.min(capital, Math.max(capFloor, capital - dCapDrag));
             } else if (acc != null) {
                 acc.dResourceCapital -= (float) dCapDrag;
             }
             // Wrigley (2010) organic-economy forestry bottleneck: absent mineral coal, proto-industrial heat draws down standing wood biomass
             float[] natArr = buffer.getBiomassNatural();
-            if (natArr != null && natArr[i] > 10.0f) {
+            double natFloor = 10.0 * areaScale;
+            if (natArr != null && natArr[i] > natFloor) {
                 double woodDrawdown = natArr[i] * 0.012 * (1.0 - coalProximityFactor) * dtYears;
                 if (directMutate) {
-                    natArr[i] = (float) Math.max(10.0, natArr[i] - woodDrawdown);
+                    natArr[i] = (float) Math.min(natArr[i], Math.max(natFloor, natArr[i] - woodDrawdown));
                 } else if (acc != null) {
                     acc.dBiomassNatural -= (float) woodDrawdown;
                 }

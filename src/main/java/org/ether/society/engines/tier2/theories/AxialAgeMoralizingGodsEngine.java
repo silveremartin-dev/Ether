@@ -98,12 +98,13 @@ public class AxialAgeMoralizingGodsEngine extends AbstractSimulationEngine {
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || buffer.getHumanPopulation() == null || dtYears <= 0.0) return;
         double pop = buffer.getHumanPopulation()[i];
-        if (pop < 200.0) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        if (pop <= 0.0 || (pop / areaScale) < 200.0) return;
 
         double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 10.0;
         double kpc = capital / pop;
 
-        double scaleActivation = SmoothMath.sigmoid(pop, SESHAT_POPULATION_THRESHOLD, POPULATION_BANDWIDTH);
+        double scaleActivation = SmoothMath.sigmoid(pop / areaScale, SESHAT_POPULATION_THRESHOLD, POPULATION_BANDWIDTH);
         double capitalActivation = SmoothMath.sigmoid(kpc, CAPITAL_PER_CAPITA_THRESHOLD, 20.0);
         double moralTrustIndex = scaleActivation * capitalActivation;
 

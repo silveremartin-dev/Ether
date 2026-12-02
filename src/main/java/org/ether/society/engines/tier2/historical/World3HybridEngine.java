@@ -35,10 +35,11 @@ public class World3HybridEngine extends AbstractSimulationEngine {
         if (buffer.getHumanPopulation()[i] <= 0.0f) return;
 
         double metal = buffer.getMetalResource()[i];
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         float capital = buffer.getResourceCapital()[i];
         double pollution = buffer.getPollutionLevel()[i];
 
-        double fcaor = 0.05 + 0.85 * Math.pow(Math.max(0.0, 1.0 - (metal / 50.0)), 2.0);
+        double fcaor = 0.05 + 0.85 * Math.pow(Math.max(0.0, 1.0 - (metal / (50.0 * areaScale))), 2.0);
         double netCapitalOutput = Math.max(0.0, capital * (1.0 - fcaor * dtYears));
         acc.dResourceCapital += (float) (netCapitalOutput - capital);
 

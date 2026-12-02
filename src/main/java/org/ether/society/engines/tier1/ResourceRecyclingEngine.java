@@ -63,7 +63,8 @@ public class ResourceRecyclingEngine extends AbstractSimulationEngine {
         double kpc = capital / pop;
         double industrialGate = org.ether.society.core.math.SmoothMath.sigmoid(kpc, 600.0, 150.0);
         double work = buffer.getInstitutionalComplexity()[i] * 100.0;
-        double efficiency = calculateContinuousRecyclingDiscount(capital, work) * industrialGate;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double efficiency = calculateContinuousRecyclingDiscount(capital / areaScale, work) * industrialGate;
         if (efficiency > 0.05) {
             // Circular recovery offsets at most a fraction of the 4%/yr end-of-life capital wear and returns secondary metal
             double recoveredDepreciationKg = capital * 0.04 * (0.50 * efficiency) * dtYears;

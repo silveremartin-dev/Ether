@@ -91,15 +91,16 @@ public class PolanyiFictitiousCommoditiesEngine extends AbstractSimulationEngine
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || buffer.getHumanPopulation() == null || dtYears <= 0.0) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double pop = buffer.getHumanPopulation()[i];
-        if (pop <= 10.0) return;
+        if (pop <= 10.0 * areaScale) return;
 
         double cap = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
         double kpc = cap / pop;
-        double trade = buffer.getCommercialFluxVolume() != null ? buffer.getCommercialFluxVolume()[i] : 0.0;
+        double tradeNormalized = (buffer.getCommercialFluxVolume() != null ? buffer.getCommercialFluxVolume()[i] : 0.0) / areaScale;
 
         double marketCommodification = SmoothMath.sigmoid(kpc, COMMODIFICATION_KPC_THRESHOLD, 20.0)
-                * SmoothMath.sigmoid(trade, TRADE_INTEGRATION_THRESHOLD, 5.0);
+                * SmoothMath.sigmoid(tradeNormalized, TRADE_INTEGRATION_THRESHOLD, 5.0);
 
         if (marketCommodification > 0.02) {
             // Land commodification & enclosure (Polanyi 1944): converts natural commons biomass [t] into

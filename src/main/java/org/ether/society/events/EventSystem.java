@@ -357,25 +357,48 @@ public class EventSystem {
                         }
                     }
                     if (hi.getCapitalBonusGJ() != 0) {
-                        double deltaCap = hi.getCapitalBonusGJ() / (Math.max(1, hi.getDurationYears()) * 12.0);
-                        double cap = hasWb && worldBuffer.getResourceCapital() != null
-                                ? worldBuffer.getResourceCapital()[i]
-                                : (cell.getResourceCapital() != null ? cell.getResourceCapital() : 0.0);
-                        double newCap = Math.max(0.0, cap + deltaCap);
-                        cell.setResourceCapital(newCap);
-                        if (hasWb && worldBuffer.getResourceCapital() != null) {
-                            worldBuffer.getResourceCapital()[i] = (float) newCap;
+                        double pop = hasWb && worldBuffer.getHumanPopulation() != null
+                                ? worldBuffer.getHumanPopulation()[i]
+                                : (cell.getPopulation() != null ? cell.getPopulation() : 0.0);
+                        double areaScale = hasWb ? Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(worldBuffer, i)) : 1.0;
+                        if (pop > 1.0 * areaScale) {
+                            // Convert embodied exergy bonus [GJ] to physical capital [kg] via Smil (2017) 15 MJ/kg (0.015 GJ/kg),
+                            // scaled by cell areaScale (Contract 2 & 3) and bounded by Krausmann raw-material availability (Contract 4).
+                            double rawDeltaCapKg = (hi.getCapitalBonusGJ() / 0.015) * areaScale / (Math.max(1, hi.getDurationYears()) * 12.0);
+                            double maxCellDelta = Math.max(10.0 * areaScale, pop * 15.0 / 12.0);
+                            double deltaCap = Math.clamp(rawDeltaCapKg, -maxCellDelta, maxCellDelta);
+                            if (deltaCap > 0.0 && hasWb && worldBuffer.getMetalResource() != null && worldBuffer.getWoodResource() != null) {
+                                double metalNeededT = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(deltaCap * 0.05);
+                                double woodNeededT = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(deltaCap * 0.07);
+                                double availMetalT = Math.max(0.0, worldBuffer.getMetalResource()[i]);
+                                double availWoodT = Math.max(0.0, worldBuffer.getWoodResource()[i]);
+                                double matRatio = Math.min(1.0, Math.min(
+                                        metalNeededT > 1e-9 ? availMetalT / metalNeededT : 1.0,
+                                        woodNeededT > 1e-9 ? availWoodT / woodNeededT : 1.0));
+                                deltaCap *= matRatio;
+                                worldBuffer.getMetalResource()[i] = (float) Math.max(0.0, availMetalT - metalNeededT * matRatio);
+                                worldBuffer.getWoodResource()[i] = (float) Math.max(0.0, availWoodT - woodNeededT * matRatio);
+                            }
+                            double cap = hasWb && worldBuffer.getResourceCapital() != null
+                                    ? worldBuffer.getResourceCapital()[i]
+                                    : (cell.getResourceCapital() != null ? cell.getResourceCapital() : 0.0);
+                            double newCap = Math.max(0.0, cap + deltaCap);
+                            cell.setResourceCapital(newCap);
+                            if (hasWb && worldBuffer.getResourceCapital() != null) {
+                                worldBuffer.getResourceCapital()[i] = (float) newCap;
+                            }
                         }
                     }
                     if (hi.getCarryingCapacityMultiplier() > 1.0) {
-                        double mult = 1.0 + (hi.getCarryingCapacityMultiplier() - 1.0) * 0.05;
-                        double food = hasWb && worldBuffer.getFoodResource() != null
-                                ? worldBuffer.getFoodResource()[i]
-                                : (cell.getFoodResource() != null ? cell.getFoodResource() : 0.0);
-                        double newFood = food * mult;
-                        cell.setFoodResource(newFood);
-                        if (hasWb && worldBuffer.getFoodResource() != null) {
-                            worldBuffer.getFoodResource()[i] = (float) newFood;
+                        double pop = hasWb && worldBuffer.getHumanPopulation() != null
+                                ? worldBuffer.getHumanPopulation()[i]
+                                : (cell.getPopulation() != null ? cell.getPopulation() : 0.0);
+                        double areaScale = hasWb ? Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(worldBuffer, i)) : 1.0;
+                        if (pop > 1.0 * areaScale && hasWb && worldBuffer.getSoilOrganicCarbon() != null) {
+                            // Lavoisier-compliant agronomic reform: boosts soil fertility (SOC) rather than creating food ex nihilo
+                            double durationTicks = Math.max(1.0, hi.getDurationYears()) * 12.0;
+                            double socBoost = Math.min(1.5, (hi.getCarryingCapacityMultiplier() - 1.0) * 10.0 / durationTicks);
+                            worldBuffer.getSoilOrganicCarbon()[i] = (float) Math.min(150.0, worldBuffer.getSoilOrganicCarbon()[i] + socBoost);
                         }
                     }
 

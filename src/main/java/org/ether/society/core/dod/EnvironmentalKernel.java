@@ -244,7 +244,8 @@ public class EnvironmentalKernel {
             // (preventing double-harvesting of agricultural grain on the same tick).
             float wildForageAddition = naturalProd * 0.15f;
             float retainedFood = food[i] * foodRetentionFactor;
-            food[i] = Math.clamp(retainedFood + wildForageAddition, 0.0f, 50000.0f * areaScale);
+            float maxCellFoodCeiling = Math.max(50000.0f * areaScale, humanPop * 6.5f);
+            food[i] = Math.clamp(retainedFood + wildForageAddition, 0.0f, maxCellFoodCeiling);
 
             if (bioNatArr != null && i < bioNatArr.length) {
                 double forestAffinity = SmoothMath.sigmoid(effectiveMoisture, 450.0, 166.67)

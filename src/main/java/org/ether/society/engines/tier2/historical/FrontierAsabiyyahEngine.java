@@ -35,8 +35,11 @@ public class FrontierAsabiyyahEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         if (dtYears <= 0.0) return;
+        double pop = buffer.getHumanPopulation() != null ? buffer.getHumanPopulation()[i] : 0.0;
+        if (pop <= 0.0) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double capital = buffer.getResourceCapital()[i];
-        double relAffluence = capital / 1000.0;
+        double relAffluence = capital / (1000.0 * areaScale);
         double decayRate = 0.04 * (relAffluence / (1.0 + relAffluence));
         double growthRate = 0.04 / (1.0 + relAffluence);
         double netRate = (growthRate - decayRate) * dtYears;

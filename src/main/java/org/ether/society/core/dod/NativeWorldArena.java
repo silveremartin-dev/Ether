@@ -466,14 +466,14 @@ public class NativeWorldArena implements AutoCloseable {
          * Executes the complete unified 5-kernel Phase 1 simulation cycle in native Rust with explicit scenario seed.
          */
         public void stepUnifiedCycle(float dtDays, long seed, long tickCounter) {
-            float dtYears = dtDays / 365.25f;
-            float dtSeconds = dtDays * 86400.0f;
+            float dtYears = (float) org.ether.society.model.PhysicalUnitsHelper.daysToYears(dtDays);
+            float dtSeconds = (float) (dtDays * org.ether.society.model.PhysicalConstants.SECONDS_PER_DAY);
 
             tickEnvironmental(dtYears);
-            tickDemographic(500.0f, dtYears, seed);
+            tickDemographic(150.0f, dtYears, seed);
             tickUrban(dtYears);
             tickFlux(dtSeconds);
-            tickCulture(dtYears, 0.05f, 0.02f, 0.015f, seed, tickCounter);
+            tickCulture(dtYears, 0.08f, 0.05f, 0.015f, seed, tickCounter);
         }
 
         @Override

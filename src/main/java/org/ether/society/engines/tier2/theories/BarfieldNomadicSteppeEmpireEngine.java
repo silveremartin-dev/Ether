@@ -112,7 +112,8 @@ public class BarfieldNomadicSteppeEmpireEngine extends AbstractSimulationEngine 
             double cap = capArr != null ? capArr[i] : 0.0;
             double kpc = cap / pop;
             double agri = agriArr != null ? agriArr[i] : 0.0;
-            if (kpc >= SEDENTARY_AGRARIAN_KPC_FLOOR && agri > 50.0) {
+            double areaScaleLoop = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+            if (kpc >= SEDENTARY_AGRARIAN_KPC_FLOOR && (agri / areaScaleLoop) > 50.0) {
                 totalSedentarySurplusCapital += cap;
             }
         }
@@ -123,7 +124,8 @@ public class BarfieldNomadicSteppeEmpireEngine extends AbstractSimulationEngine 
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || buffer.getHumanPopulation() == null || dtYears <= 0.0) return;
         double pop = buffer.getHumanPopulation()[i];
-        if (pop < 20.0) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        if (pop <= 0.0 || (pop / areaScale) < 20.0) return;
 
         double cap = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 10.0;
         double kpc = cap / pop;

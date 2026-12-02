@@ -283,6 +283,18 @@ public class HeadlessBatchRunner {
 
         H3SimulationEngine engine = new H3SimulationEngine(config);
         SimulationPerformanceConfig perfConfig = scenario.toPerformanceConfig();
+        String hwProp = System.getProperty("ether.hardware.mode");
+        if (hwProp == null || hwProp.isBlank()) {
+            try {
+                hwProp = java.util.prefs.Preferences.userRoot().node("org/ether/society/ui").get("ether_hardware_mode", null);
+            } catch (Throwable ex) {
+                logger.debug("Could not read hardware mode preference: {}", ex.getMessage());
+            }
+        }
+        if ("NATIVE_RUST".equalsIgnoreCase(hwProp) && org.ether.society.core.dod.NativeRustBridge.isNativeAvailable()) {
+            perfConfig.setExecutionEngineMode(org.ether.society.config.SimulationPerformanceConfig.ExecutionEngineMode.RUST_NATIVE);
+            logger.info("⚡ Headless Batch Runner activated Native Rust Panama FFM engine backend");
+        }
         if (!scenario.isStrictDeterminism()) {
             int cores = Runtime.getRuntime().availableProcessors();
             perfConfig.setEnableParallelExecution(true);
@@ -291,9 +303,6 @@ public class HeadlessBatchRunner {
         double stepDays = (scenario.getTemporalResolutionDays() > 0) ? scenario.getTemporalResolutionDays() : 30.0;
         engine.setPerformanceConfig(perfConfig);
         engine.setTemporalScale(stepDays < 15.0 ? org.ether.society.core.TemporalScale.DAILY : org.ether.society.core.TemporalScale.MONTHLY);
-        if (engine.getHistoryManager() != null) {
-            engine.getHistoryManager().setMaxSnapshots(12);
-        }
 
         engine.initializeFromScenario(scenario, cells);
         if (engine.getTimeManager() != null) {
@@ -301,13 +310,15 @@ public class HeadlessBatchRunner {
         }
 
         // 3. Determine real step-by-step physical integration parameters (Zero-Skip Integration)
-        long totalDays = (long) (durationYears * 365.25);
+        long totalDays = (long) (durationYears * org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR);
         long totalTicks = Math.max(1, (long) Math.ceil(totalDays / stepDays));
 
-        // Sample telemetry periodically across scenario duration (~10 snapshots per 20-year window)
-        int targetSnapshots = Math.max(10, (int) Math.round((durationYears / 20.0) * 10));
-        long sampleIntervalYears = Math.max(1, Math.min(20, (long) Math.ceil((double) durationYears / targetSnapshots)));
-        int ticksPerSampleInterval = Math.max(1, (int) Math.round((sampleIntervalYears * 365.25) / stepDays));
+        // Resolve unified snapshot scheduling policy (AUTO_SQRT default, FIXED_COUNT, or PERCENTAGE)
+        org.ether.society.config.SnapshotPolicy snapshotPolicy = perfConfig.getSnapshotPolicy();
+        int ticksPerSampleInterval = (int) Math.max(1L, snapshotPolicy.resolveIntervalTicks(totalTicks, cells.size()));
+        if (engine.getHistoryManager() != null) {
+            engine.getHistoryManager().configureSnapshotPolicy(snapshotPolicy, totalTicks, cells.size());
+        }
         TelemetrySubscription effectiveSub = (customSubscription != null)
                 ? customSubscription.withSamplingInterval(ticksPerSampleInterval)
                 : TelemetrySubscription.allCanonicalBenchmarks(ticksPerSampleInterval);

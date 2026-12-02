@@ -235,29 +235,29 @@ public class LocalTriScenarioAuditTest {
     }
 
     @Test
-    @DisplayName("Execute Heavyweight Long-Horizon High-Resolution Official Audit (Roman Empire 200 yrs Res 3, Tokugawa Japan 200 yrs Res 4)")
+    @DisplayName("Execute Heavyweight Long-Horizon Official Audit (Roman Empire 200 yrs, Tokugawa Japan 200 yrs — native scenario resolutions)")
     public void testExecuteHeavyweightLongHorizonHighResAudit() throws IOException {
         System.out.println("================================================================================");
-        System.out.println("🚀 HEAVYWEIGHT LONG-HORIZON HIGH-RESOLUTION OFFICIAL AUDIT (200 YEARS EACH)");
+        System.out.println("🚀 HEAVYWEIGHT LONG-HORIZON OFFICIAL AUDIT (200 YEARS EACH, SCENARIO NATIVE RES)");
         System.out.println("================================================================================");
 
         List<ScenarioAuditResult> results = new ArrayList<>();
 
-        // 1. Pax Romana -> Antonine Plague -> Severan Crisis (0 -> 200 CE, 200 years, H3 Res 3 Mediterranean ~12,391 km2/cell)
+        // 1. Pax Romana -> Antonine Plague -> Severan Crisis (0 -> 200 CE, 200 years, uses scenario native H3 resolution)
         results.add(executeScenarioRun(
                 "roman_empire",
                 0, 200,
                 1500,
-                3,
+                -1,
                 "data/maps/ether/earth/200/earth_200_density.png"
         ));
 
-        // 2. Tokugawa Edo Sakoku Autarky (1639 -> 1839 CE, 200 years, H3 Res 4 Japan ~1,770 km2/cell)
+        // 2. Tokugawa Edo Sakoku Autarky (1639 -> 1839 CE, 200 years, uses scenario native H3 resolution)
         results.add(executeScenarioRun(
                 "tokugawa_japan",
                 1639, 1839,
                 1500,
-                4,
+                -1,
                 "data/maps/ether/earth/1840/earth_1840_density.png"
         ));
 
@@ -590,13 +590,139 @@ public class LocalTriScenarioAuditTest {
     }
 
     @Test
+    @DisplayName("Execute Cycle 8 High-Resolution Quad Audit (Carolingian 800-888, Alexander Hellenistic -334 to -150, Ancient Egypt -3000 to -1000, Fertile Crescent -8000 to -5000)")
+    public void testExecuteCycle8QuadScenarioAudit() throws IOException {
+        System.out.println("================================================================================");
+        System.out.println("🚀 CYCLE 8 HIGH-RESOLUTION MACRO-HORIZON AUDIT (CAROLINGIAN, ALEXANDER, EGYPT, FERTILE CRESCENT)");
+        System.out.println("================================================================================");
+
+        List<ScenarioAuditResult> results = new ArrayList<>();
+
+        // 1. Early Medieval State Formation: Carolingian Renaissance (800 -> 888 CE, 88 years, Global H3 Res 4, dt = 30d monthly)
+        results.add(executeHighResScenarioRun(
+                "carolingian_800",
+                800, 888,
+                1500,
+                4,
+                30.0,
+                "data/maps/ether/earth/900/earth_900_density.png"
+        ));
+
+        // 2. Classical Mediterranean-Near East Diffusion: Alexander the Great & Hellenistic Era (-334 -> -150 BCE, 184 years, Global H3 Res 4, dt = 30d monthly)
+        results.add(executeHighResScenarioRun(
+                "alexander_hellenistic_334bc",
+                -334, -150,
+                1500,
+                4,
+                30.0,
+                "data/maps/ether/earth/-200/earth_-200_density.png"
+        ));
+
+        // 3. Early Bronze Age Hydraulic Civilization: Ancient Egypt & Nile Valley (-3000 -> -1000 BCE, 2,000 years, Windowed Nile H3 Res 7, dt = 365.25d annual)
+        results.add(executeHighResScenarioRun(
+                "ancient_egypt",
+                -3000, -1000,
+                500,
+                7,
+                365.25,
+                "data/maps/ether/earth/-1000/earth_-1000_density.png"
+        ));
+
+        // 4. Holocene Agricultural Revolution: Fertile Crescent (-8000 -> -5000 BCE, 3,000 years, Windowed Levant H3 Res 7, dt = 365.25d annual)
+        results.add(executeHighResScenarioRun(
+                "fertile_crescent",
+                -8000, -5000,
+                300,
+                7,
+                365.25,
+                "data/maps/ether/earth/-5000/earth_-5000_density.png"
+        ));
+
+        assertEquals(4, results.size());
+        for (ScenarioAuditResult r : results) {
+            assertNotNull(r);
+            assertTrue(r.endYear() - r.startYear() >= 20, "Horizon must be >= 20 years for " + r.key());
+            assertTrue(r.snapshotsCount() > 0, "Scenario " + r.key() + " must produce telemetry snapshots");
+            assertTrue(r.endPopulation() > 0, "Scenario " + r.key() + " population must remain positive");
+            assertFalse(Double.isNaN(r.endPopulation()), "Population must not be NaN");
+            assertFalse(Double.isInfinite(r.endPopulation()), "Population must not be Infinite");
+            assertTrue(r.categoryAAnomalies().isEmpty(), "No Category A code bugs or crashes allowed in " + r.key());
+        }
+
+        generateTriScenarioAuditReport(results, "LOCAL_CYCLE8_HIGH_RES_AUDIT_REPORT.md",
+                "4 High-Resolution Canonical Macro-Horizon Scenarios (Carolingian Renaissance 800->888 [Global Res 4], Alexander Hellenistic -334->-150 [Global Res 4], Ancient Egypt -3000->-1000 [Res 7], Fertile Crescent -8000->-5000 [Res 7])");
+    }
+
+    @Test
+    @DisplayName("Execute Single Carolingian Macro-Horizon Verification Audit (800 -> 820 CE, 20 yrs, Global Res 4)")
+    public void testExecuteSingleCarolingianVerificationAudit() throws IOException {
+        System.out.println("================================================================================");
+        System.out.println("🚀 SINGLE CAROLINGIAN MACRO-HORIZON VERIFICATION AUDIT (800 -> 820 CE)");
+        System.out.println("================================================================================");
+
+        List<ScenarioAuditResult> results = new ArrayList<>();
+
+        // Early Medieval State Formation: Carolingian Renaissance (800 -> 820 CE, 20 years, Global H3 Res 4, dt = 30d monthly)
+        results.add(executeHighResScenarioRun(
+                "carolingian_800",
+                800, 820,
+                1500,
+                4,
+                30.0,
+                "data/maps/ether/earth/820/earth_820_density.png"
+        ));
+
+        assertEquals(1, results.size());
+        ScenarioAuditResult r = results.get(0);
+        assertNotNull(r);
+        assertTrue(r.snapshotsCount() >= 20 && r.snapshotsCount() <= 50, "Snapshots must be strictly in [20, 50], got: " + r.snapshotsCount());
+        assertTrue(r.endPopulation() > 0, "Scenario " + r.key() + " population must remain positive");
+        assertFalse(Double.isNaN(r.endPopulation()), "Population must not be NaN");
+        assertFalse(Double.isInfinite(r.endPopulation()), "Population must not be Infinite");
+        assertTrue(r.categoryAAnomalies().isEmpty(), "No Category A code bugs or crashes allowed in " + r.key());
+
+        generateTriScenarioAuditReport(results, "LOCAL_CAROLINGIAN_VERIFICATION_AUDIT_REPORT.md",
+                "Carolingian Renaissance Verification Run (800->820 CE [Global Res 4, dt=30d])");
+    }
+
+    @Test
+    @DisplayName("Execute Single Tokugawa 200-Year Verification Audit (1639 -> 1839 CE, native scenario resolution)")
+    public void testExecuteSingleTokugawaVerificationAudit() throws IOException {
+        System.out.println("================================================================================");
+        System.out.println("🚀 SINGLE TOKUGAWA 200-YEAR VERIFICATION AUDIT (1639 -> 1839 CE, NATIVE RES)");
+        System.out.println("================================================================================");
+
+        List<ScenarioAuditResult> results = new ArrayList<>();
+
+        results.add(executeScenarioRun(
+                "tokugawa_japan",
+                1639, 1839,
+                1500,
+                -1,
+                "data/maps/ether/earth/1840/earth_1840_density.png"
+        ));
+
+        assertEquals(1, results.size());
+        ScenarioAuditResult r = results.get(0);
+        assertNotNull(r);
+        assertTrue(r.snapshotsCount() > 0, "Scenario " + r.key() + " must produce telemetry snapshots");
+        assertTrue(r.endPopulation() > 0, "Scenario " + r.key() + " population must remain positive");
+        assertFalse(Double.isNaN(r.endPopulation()), "Population must not be NaN");
+        assertFalse(Double.isInfinite(r.endPopulation()), "Population must not be Infinite");
+        assertTrue(r.categoryAAnomalies().isEmpty(), "No Category A code bugs or crashes allowed in " + r.key());
+
+        generateTriScenarioAuditReport(results, "LOCAL_TOKUGAWA_VERIFICATION_AUDIT_REPORT.md",
+                "Tokugawa Japan 200-Year Verification Run (1639->1839 CE [Native Preset Resolution, EventSystem Fix])");
+    }
+
+    @Test
     @DisplayName("Execute Tri-Scenario Local Physical Audit Group 2 (Fertile Crescent, Late Antique Ice Age, Industrial Revolution)")
     public void testExecuteTriScenarioAuditGroup2() throws IOException {
         System.out.println("================================================================================");
         System.out.println("🚀 LOCAL TRI-SCENARIO PHYSICAL EXECUTION & IN-DEPTH DIAGNOSTIC AUDIT (GROUP 2)");
         System.out.println("================================================================================");
 
-        int resolution = 3;
+        int resolution = -1;
         String resProp = System.getProperty("audit.resolution");
         if (resProp != null && !resProp.isBlank()) {
             try {
@@ -665,7 +791,9 @@ public class LocalTriScenarioAuditTest {
         scenario.setStartDateYear(startYear);
         scenario.setEndDateYear(endYear);
         scenario.setTargetCohortSize(targetCohortSize);
-        scenario.setH3Resolution(h3Resolution);
+        if (h3Resolution > 0) {
+            scenario.setH3Resolution(h3Resolution);
+        }
         if (maxDtDays > 0.0 && (scenario.getTemporalResolutionDays() <= 0 || scenario.getTemporalResolutionDays() > maxDtDays)) {
             scenario.setTemporalResolutionDays((int) Math.round(maxDtDays));
         }
@@ -859,9 +987,11 @@ public class LocalTriScenarioAuditTest {
         }
 
         // Add structural macro-limits (Category C)
+        int effectiveRes = scenario.getH3Resolution();
+        double effectiveAreaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(effectiveRes);
         catC.add(String.format(Locale.US,
-                "H3 Res %d spatial aggregation (~%,.0f km²/cell) smooths sub-regional micro-fluctuations",
-                h3Resolution, meanCellAreaKm2));
+                "H3 Res %d spatial aggregation (~%,.1f km²/cell) smooths sub-regional micro-fluctuations",
+                effectiveRes, effectiveAreaKm2));
         catC.add(String.format(Locale.US,
                 "Step integration (dt = %d day(s), %s cadence over %d-year horizon) smooths sub-step weather and epidemic transients",
                 stepDaysInt, tickCadence, horizonYears));

@@ -35,7 +35,8 @@ public class OstromCommonsPureEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         double aquifer = buffer.getFreshwaterAquifer()[i];
-        if (aquifer < 50.0) {
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        if (aquifer < 50.0 * areaScale) {
             double rainfall = buffer.getRainfall()[i];
             double naturalInflowCap = Math.max(0.0, (rainfall / 500.0) * 0.5 * dtYears);
             double sustainableRecharge = Math.min(0.5 * dtYears, naturalInflowCap);

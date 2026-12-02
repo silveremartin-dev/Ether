@@ -139,6 +139,17 @@ final class H3EngineLifecycleAndTickCoordinator {
         }
         if (engine.historyManager != null) {
             engine.historyManager.reset();
+            double stepDays = scenario.getTemporalResolutionDays() > 0.0
+                    ? scenario.getTemporalResolutionDays()
+                    : (org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR / 12.0);
+            long durationYears = Math.max(0L, scenario.getEndDateYear() - scenario.getStartDateYear());
+            long plannedTicks = durationYears > 0L
+                    ? Math.max(1L, (long) Math.ceil((durationYears * org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR) / stepDays))
+                    : 0L;
+            org.ether.society.config.SnapshotPolicy policy = engine.performanceConfig != null
+                    ? engine.performanceConfig.getSnapshotPolicy()
+                    : scenario.toPerformanceConfig().getSnapshotPolicy();
+            engine.historyManager.configureSnapshotPolicy(policy, plannedTicks, cells != null ? cells.size() : 0);
             engine.historyManager.captureSnapshot(engine);
             engine.historyManager.captureWorldSnapshot(engine);
         }

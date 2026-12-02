@@ -41,6 +41,22 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
     let clay_ptr = world.clay_resource as usize;
 
     const WATTS_PER_GJ_PER_YEAR: f64 = 1.0e9 / (365.25 * 86_400.0);
+    const H3_AVG_AREA_KM2: [f64; 16] = [
+        4_357_449.416078381, 609_788.441794133, 86_801.780398997, 12_393.434655088,
+        1_770.347654491, 252.903858182, 36.129062164, 5.161293360,
+        0.737327598, 0.105332513, 0.015047502, 0.002149643,
+        0.000307092, 0.000043870, 0.000006267, 0.000000895,
+    ];
+    let mut area_scale = 1.0_f64;
+    if !world.h3_indexes.is_null() {
+        let first_h3 = *world.h3_indexes as u64;
+        if first_h3 != 0 {
+            let res = ((first_h3 >> 52) & 0xF) as usize;
+            if res <= 15 {
+                area_scale = (H3_AVG_AREA_KM2[res] / 1770.49).clamp(1.0e-5, 20.0);
+            }
+        }
+    }
 
     (0..n).into_par_iter().for_each(|i| {
         if !biomes.is_empty() && biomes[i] <= 1 {
@@ -49,8 +65,9 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         let p = pop[i];
         let cap_val = *((cap_ptr as *mut f32).add(i));
         let comp_val = *((comp_ptr as *mut f32).add(i));
+        let p_density_eq = (p as f64) / area_scale;
 
-        let active_settlement = sigmoid(p as f64, 12.0, 0.5);
+        let active_settlement = sigmoid(p_density_eq, 12.0, 0.5);
         if p <= 0.001 || active_settlement < 1e-6 {
             if cap_val > 0.0 {
                 *((cap_ptr as *mut f32).add(i)) = ((cap_val as f64) * decay_capital).max(0.0) as f32;
@@ -65,7 +82,7 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         let p_f64 = p as f64;
 
         // 1. Institutional Complexity C (Tainter 1988, West-Bettencourt urban scaling)
-        let target_complexity = (1.0 + capital_per_capita * 0.25 + (1.0 + p_f64 * 0.005).ln()).ln();
+        let target_complexity = (1.0 + capital_per_capita * 0.25 + (1.0 + p_density_eq * 0.005).ln()).ln();
         let new_comp = (active_settlement * target_complexity
             + (1.0 - active_settlement) * (comp_val as f64) * decay_complexity) as f32;
 
@@ -92,7 +109,7 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
             0.0
         };
         let mill_and_charcoal_w = 220.0 * (softplus(kpc_pos - 320.0, 0.05) / 420.0).tanh()
-            + explicit_wind_solar_w.min(180.0);
+            + explicit_wind_solar_w;
         let steam_coal_w = 600.0 * (softplus(kpc_pos - 1000.0, 0.02) / 1800.0).tanh();
         let modern_grid_w = 1350.0 * (softplus(kpc_pos - 4000.0, 0.01) / 10000.0).tanh();
         let power_per_capita_w = (profile_basal_w + 39.0 + wood_thermal_w + draft_animal_w + draft_tool_w
@@ -102,10 +119,11 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
             + 580.0 * (softplus(power_per_capita_w - 348.0, 0.2) / 38.0).tanh()
             + 62.0 * (softplus(power_per_capita_w - 400.0, 0.1) / 100.0).powf(1.95);
 
-        let band_constraint = sigmoid(p_f64, 50.0, 15.0);
+        let band_constraint = sigmoid(p_density_eq, 50.0, 15.0);
         k_star = 5.0 * (1.0 - band_constraint) + k_star * band_constraint;
 
-        let agri_activation = sigmoid(agri_val, 150.0, 25.0);
+        let agri_density_eq = agri_val / area_scale;
+        let agri_activation = sigmoid(agri_density_eq, 150.0, 25.0);
         let industrial_activation = sigmoid(power_per_capita_w, 520.0, 25.0);
         let sedentary_capability = agri_activation.max(industrial_activation);
         let agrarian_masonry_stock = 145.0 * (agri_val.max(0.0) / (p_f64 * 180.0 + 1.0)).tanh() * band_constraint;

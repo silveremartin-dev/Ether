@@ -41,7 +41,7 @@ public class UrbanKernel {
     public void tick(WorldBuffer world, float dt) {
         float dtInYears = (float) Math.max(0.0001, dt > 1000.0f
                 ? (dt / PhysicalConstants.SECONDS_PER_JULIAN_YEAR)
-                : (dt > 20.0f ? dt / 365.25 : dt));
+                : (dt > 20.0f ? org.ether.society.model.PhysicalUnitsHelper.daysToYears(dt) : dt));
         tickWithDtYears(world, dtInYears);
     }
 
@@ -63,8 +63,10 @@ public class UrbanKernel {
             if (i < 0 || i >= capacity) continue;
 
             float p = pop[i];
-            // Smooth C^infty settlement activation gate around Dunbar sub-band threshold (N_0 = 12, s = 0.5)
-            double activeSettlement = SmoothMath.sigmoid(p, 12.0, 0.5);
+            double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
+            double pDensityEq = p / areaScale;
+            // Smooth C^infty settlement activation gate scaled to intensive Res-4 equivalent density (Contract 3)
+            double activeSettlement = SmoothMath.sigmoid(pDensityEq, 12.0, 0.5);
 
             if (p <= 0.001f || activeSettlement < 1e-6) {
                 if (capital[i] > 0.0f) {
@@ -79,8 +81,8 @@ public class UrbanKernel {
             float capitalPerCapita = capital[i] / p;
 
             // 1. Institutional Complexity C (Tainter 1988, West-Bettencourt urban scaling):
-            // Scales smoothly with intensive physical capital density (K/N) and settlement scale ln(1 + N)
-            double targetComplexity = Math.log1p(capitalPerCapita * 0.25 + Math.log1p(p * 0.005));
+            // Scales smoothly with intensive physical capital density (K/N) and areal population density
+            double targetComplexity = Math.log1p(capitalPerCapita * 0.25 + Math.log1p(pDensityEq * 0.005));
             float newComp = (float) (activeSettlement * targetComplexity + (1.0 - activeSettlement) * complexity[i] * decayComplexity);
             complexity[i] = newComp;
 
@@ -97,15 +99,16 @@ public class UrbanKernel {
                     + 580.0 * Math.tanh(SmoothMath.softplus(powerPerCapitaW - 348.0, 0.2) / 38.0)
                     + 62.0 * Math.pow(SmoothMath.softplus(powerPerCapitaW - 400.0, 0.1) / 100.0, 1.95);
 
-            // In mobile hunter-gatherer bands (low population p < 50), somatic transport bounds capital stock to portable tools (AGENTS.md §8)
-            double bandConstraint = SmoothMath.sigmoid(p, 50.0, 15.0);
+            // In mobile hunter-gatherer bands (low areal population density), somatic transport bounds capital to portable tools
+            double bandConstraint = SmoothMath.sigmoid(pDensityEq, 50.0, 15.0);
             kStar = 5.0 * (1.0 - bandConstraint) + kStar * bandConstraint;
 
-            // Sedentary infrastructure (mudbrick/masonry/granaries/plows) requires agricultural biomass
-            // or high-power industrial grids; mobile foraging bands cannot transport stationary infrastructure (AGENTS.md §8).
+            // Sedentary infrastructure (mudbrick/masonry/granaries/plows) requires areal agricultural biomass density
+            // or high-power industrial grids; mobile foraging bands cannot transport stationary infrastructure.
             float[] agri = world.getBiomassAgriculture();
             float cellAgri = (agri != null && i < agri.length) ? agri[i] : 0.0f;
-            double agriActivation = SmoothMath.sigmoid(cellAgri, 150.0, 25.0);
+            double agriDensityEq = cellAgri / areaScale;
+            double agriActivation = SmoothMath.sigmoid(agriDensityEq, 150.0, 25.0);
             double industrialActivation = SmoothMath.sigmoid(powerPerCapitaW, 520.0, 25.0);
             double sedentaryCapability = Math.max(agriActivation, industrialActivation);
             // Krausmann et al. (2017): sedentary agrarian masonry, granaries, canals & plows sustain ~145 kg/cap above foraging tools

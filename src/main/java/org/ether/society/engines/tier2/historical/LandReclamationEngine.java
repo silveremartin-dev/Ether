@@ -51,14 +51,16 @@ public class LandReclamationEngine extends AbstractSimulationEngine {
         for (int i = 0; i < n; i++) {
             float capital = capArr[i];
             byte biome = biomes[i];
-            if ((biome == beachOrd || elevArr[i] <= 0.0f) && capital >= DEFAULT_POLDER_CAPITAL_THRESHOLD) {
+            double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
+            double capEq = capital / areaScale;
+            if ((biome == beachOrd || elevArr[i] <= 0.0f) && capEq >= DEFAULT_POLDER_CAPITAL_THRESHOLD) {
                 if (biome == oceanOrd || biome == beachOrd) {
                     biomes[i] = plainsOrd;
                 }
                 socArr[i] = Math.min(120.0f, socArr[i] + (float) (20.0 * dtYears));
             }
-            if ((biome == oceanOrd || biome == deepOceanOrd) && capital >= DEFAULT_SEASTEADING_CAPITAL_THRESHOLD) {
-                solarArr[i] = Math.min(1000.0f, solarArr[i] + (float) (50.0 * dtYears));
+            if ((biome == oceanOrd || biome == deepOceanOrd) && capEq >= DEFAULT_SEASTEADING_CAPITAL_THRESHOLD) {
+                solarArr[i] = (float) Math.min(1000.0 * areaScale, solarArr[i] + (50.0 * areaScale * dtYears));
             }
         }
     }

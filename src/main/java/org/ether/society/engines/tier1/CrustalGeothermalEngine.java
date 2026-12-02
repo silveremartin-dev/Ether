@@ -74,8 +74,9 @@ public class CrustalGeothermalEngine extends AbstractSimulationEngine {
                 buffer.getEnergyFire()[i] + buffer.getEnergyWind()[i]
                 + buffer.getEnergySolar()[i] + buffer.getEnergyFoodConsumed()[i]);
         double powerPerCapita = Math.max(85.0, totalWatts / Math.max(1.0, pop));
-        double capital = buffer.getResourceCapital()[i];
-        double maxDepthMeters = calculateMaxMiningDepthMeters(powerPerCapita, capital);
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double capitalNormalized = buffer.getResourceCapital()[i] / areaScale;
+        double maxDepthMeters = calculateMaxMiningDepthMeters(powerPerCapita, capitalNormalized);
 
         double surfaceTempC = buffer.getTemperature()[i];
         double miningSubsurfaceTempC = surfaceTempC + (maxDepthMeters / 1000.0) * GEOTHERMAL_GRADIENT_C_PER_KM;

@@ -41,7 +41,8 @@ public class SelfDomesticationEngine extends AbstractSimulationEngine {
         double pop = buffer.getHumanPopulation()[i];
         if (pop <= 0.0) return;
 
-        double popDensity = pop / 1000.0;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double popDensity = pop / (1000.0 * areaScale);
         double cooperationFactor = SmoothMath.sigmoid(popDensity, 1.0, 0.3);
         acc.dResourceCapital += (float) (pop * 0.05 * cooperationFactor * Math.log1p(popDensity) * dtYears);
     }

@@ -132,7 +132,7 @@ final class HistoricalCalibrationSimulationExecutor {
         EnvironmentalKernel env = new EnvironmentalKernel();
         UrbanKernel urban = new UrbanKernel();
 
-        float dt = 365.0f * 86400.0f; // 1 year ticks in seconds
+        float dt = (float) org.ether.society.model.PhysicalConstants.SECONDS_PER_JULIAN_YEAR; // 1 Julian year ticks in seconds
         Random rand = new Random(42L + def.startYear());
 
         double simulatedPop = pop0;

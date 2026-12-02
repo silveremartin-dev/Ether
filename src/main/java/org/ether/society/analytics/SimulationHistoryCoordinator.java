@@ -33,8 +33,11 @@ public class SimulationHistoryCoordinator {
 
     private final SimulationHistory history = new SimulationHistory();
 
-    /** Maximum historical telemetry/world snapshots retained in index */
-    private int maxSnapshots = 100;
+    /** Unified snapshot scheduling policy governing GUI and headless runs */
+    private org.ether.society.config.SnapshotPolicy snapshotPolicy = org.ether.society.config.SnapshotPolicy.autoSqrt();
+
+    /** Resolved snapshot retention cap computed from {@link #snapshotPolicy} */
+    private int resolvedSnapshotCap = 64;
 
     /** Maximum full-world snapshots kept simultaneously in JVM heap RAM (LRU eviction) */
     private int maxRamCacheSnapshots = 2;
@@ -89,23 +92,28 @@ public class SimulationHistoryCoordinator {
     }
 
     /**
-     * Configures target snapshot cadence based on planned duration and desired snapshot count.
+     * Configures target snapshot cadence from the unified {@link org.ether.society.config.SnapshotPolicy}.
      *
-     * @param totalTicks planned total ticks
-     * @param targetSnapshots maximum snapshots to produce
+     * @param policy     snapshot scheduling policy (defaults to {@code AUTO_SQRT} if null)
+     * @param totalTicks planned total ticks ($\le 0$ for unbounded interactive sessions)
+     * @param cellCount  number of H3 cells in the active grid
      */
-    public synchronized void configureTargetCadence(long totalTicks, int targetSnapshots) {
-        if (targetSnapshots > 0) {
-            this.maxSnapshots = Math.max(2, targetSnapshots);
-        }
-        this.plannedTotalTicks = Math.max(0, totalTicks);
-        if (plannedTotalTicks > 0) {
-            this.snapshotIntervalTicks = Math.max(1, plannedTotalTicks / this.maxSnapshots);
-        } else {
-            this.snapshotIntervalTicks = 0;
-        }
-        logger.info("Snapshot Cadence Configured: interval = {} ticks (planned ticks = {}, max snapshots = {})",
-                this.snapshotIntervalTicks, this.plannedTotalTicks, this.maxSnapshots);
+    public synchronized void configureSnapshotPolicy(org.ether.society.config.SnapshotPolicy policy, long totalTicks, int cellCount) {
+        this.snapshotPolicy = (policy != null) ? policy : org.ether.society.config.SnapshotPolicy.autoSqrt();
+        this.plannedTotalTicks = Math.max(0L, totalTicks);
+        this.resolvedSnapshotCap = Math.max(2, this.snapshotPolicy.resolveTargetSnapshotCount(this.plannedTotalTicks, cellCount));
+        this.snapshotIntervalTicks = this.snapshotPolicy.resolveIntervalTicks(this.plannedTotalTicks, cellCount);
+        logger.info("Snapshot Policy Configured: {} | interval = {} ticks (planned ticks = {}, target cap = {})",
+                this.snapshotPolicy, this.snapshotIntervalTicks, this.plannedTotalTicks, this.resolvedSnapshotCap);
+    }
+
+    /**
+     * Returns the active unified {@link org.ether.society.config.SnapshotPolicy}.
+     *
+     * @return active snapshot scheduling policy
+     */
+    public org.ether.society.config.SnapshotPolicy getSnapshotPolicy() {
+        return snapshotPolicy;
     }
 
     /**
@@ -299,24 +307,12 @@ public class SimulationHistoryCoordinator {
     }
 
     /**
-     * Gets the maximum number of snapshots retained in the persistent timeline index.
+     * Gets the resolved maximum number of snapshots retained in the persistent timeline index.
      *
-     * @return maximum snapshot count
+     * @return resolved snapshot cap
      */
-    public int getMaxSnapshots() {
-        return maxSnapshots;
-    }
-
-    /**
-     * Sets the maximum number of snapshots retained in the persistent timeline index.
-     *
-     * @param maxSnapshots maximum snapshot count (minimum 2)
-     */
-    public void setMaxSnapshots(int maxSnapshots) {
-        this.maxSnapshots = Math.max(2, maxSnapshots);
-        if (this.plannedTotalTicks > 0) {
-            this.snapshotIntervalTicks = Math.max(1, this.plannedTotalTicks / this.maxSnapshots);
-        }
+    public int getResolvedSnapshotCap() {
+        return resolvedSnapshotCap;
     }
 
     /**
@@ -368,15 +364,15 @@ public class SimulationHistoryCoordinator {
                     CellTopologyWireCodec.saveToFile(snapFile, snapshot);
                     diskSnapshotIndex.put(tickIndex, snapFile);
 
-                    // Decimate timeline if exceeding maxSnapshots
+                    // Decimate timeline if exceeding resolved snapshot policy cap
                     synchronized (this) {
-                        if (diskSnapshotIndex.size() > maxSnapshots) {
+                        if (diskSnapshotIndex.size() > resolvedSnapshotCap) {
                             List<Long> keys = new ArrayList<>(diskSnapshotIndex.keySet());
                             int half = keys.size() / 2;
                             for (int i = 1; i < half; i += 2) {
                                 deleteSnapshot(keys.get(i));
                             }
-                            if (diskSnapshotIndex.size() > maxSnapshots) {
+                            if (diskSnapshotIndex.size() > resolvedSnapshotCap) {
                                 deleteSnapshot(diskSnapshotIndex.firstKey());
                             }
                         }

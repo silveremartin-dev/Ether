@@ -59,7 +59,8 @@ public class MarineSubmersionEngine extends AbstractSimulationEngine {
             if (elevation < 0.0f && pop > 0.0f) {
                 float capital = capArr[i];
                 double kpc = capital / pop;
-                double capitalFactor = 1.0 + Math.min(5.0, capital / 500.0);
+                double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
+                double capitalFactor = 1.0 + Math.min(5.0, (capital / areaScale) / 500.0);
                 double mobilityEfficiency = Math.log1p(kpc / 50.0);
                 double evacuationRatio = Math.clamp(1.0 - Math.exp(-DEFAULT_EVACUATION_TECH_EFFICIENCY * mobilityEfficiency * capitalFactor), 0.0, 0.98);
 

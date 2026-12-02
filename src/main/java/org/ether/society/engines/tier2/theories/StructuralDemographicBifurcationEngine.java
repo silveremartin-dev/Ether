@@ -92,7 +92,8 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || dtYears <= 0.0 || i < 0 || i >= buffer.getCapacity()) return;
         float pop = buffer.getHumanPopulation()[i];
-        if (pop < 50.0f) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        if (pop <= 0.0f || (pop / areaScale) < 50.0) return;
 
         float capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 100.0f;
         double availFoodGJ = WorldBufferComponentAdapter.computeAvailableEdibleCaloricGJ(buffer, i);
@@ -120,13 +121,13 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
             double prng = DeterministicPRNG.nextDouble(baseSeed, buffer.getSimulationTick(), i, 105L);
             if (prng < jumpProbability) {
                 totalCrisesTriggered++;
-                double targetCap = Math.max(10.0, capital * 0.75);
+                double targetCap = Math.min(capital, Math.max(10.0 * areaScale, capital * 0.75));
                 acc.dResourceCapital += (float) (targetCap - capital);
                 if (giniArr != null) {
                     double targetGini = Math.max(0.20, gini * 0.70);
                     acc.dGiniIndex += (float) (targetGini - gini);
                 }
-                double targetPop = Math.max(20.0, pop * 0.85);
+                double targetPop = Math.min(pop, Math.max(20.0 * areaScale, pop * 0.85));
                 acc.dHumanPopulation += (float) (targetPop - pop);
             }
         }

@@ -267,18 +267,13 @@ public final class NaturalDisasterHelper {
             List<org.ether.society.database.Polity> nations) {
         if (year - lastPlagueYear < 50) return;
 
-        boolean isPrehistoricPaleolithic = year < -10000;
-        if (isPrehistoricPaleolithic && totalPopulation < 200_000) {
-            return; // No crowded urban epidemics in paleolithic hunter-gatherer bands
-        }
-
         double plagueRisk = Math.min(0.01, totalPopulation / 20_000_000.0);
         long stream = (long) year * 100L + month;
         double pVal = DeterministicPRNG.nextDouble(baseSeed, (long) year, stream, 201L);
 
         if (totalPopulation > 50_000 && pVal < plagueRisk) {
             List<H3Cell> populated = cells != null ? cells.stream()
-                    .filter(c -> c != null && c.getPopulation() != null && c.getPopulation() > 50)
+                    .filter(c -> c != null && c.getPopulation() != null && c.getPopulation() > 5.0)
                     .toList() : List.of();
             if (populated.isEmpty()) return;
 
@@ -286,14 +281,18 @@ public final class NaturalDisasterHelper {
             H3Cell target = populated.get(popIdx);
             double lat = target.getLatitude() != null ? target.getLatitude() : 0.0;
             double lng = target.getLongitude() != null ? target.getLongitude() : 0.0;
+            double targetPop = target.getPopulation() != null ? target.getPopulation() : 1.0;
+            double targetCap = target.getResourceCapital() != null ? target.getResourceCapital() : 0.0;
+            double targetKpc = targetCap / Math.max(1.0, targetPop);
+            boolean isLowDensityForagerRegime = targetKpc < 20.0 && totalPopulation < 200_000;
 
             double pMajor = DeterministicPRNG.nextDouble(baseSeed, (long) year, stream + 3L, 203L);
             String msg;
             double mag;
-            if (isPrehistoricPaleolithic) {
+            if (isLowDensityForagerRegime) {
                 msg = "🤒 ZOONOSE LOCALE : Foyer infectieux animal limité à un campement nomade.";
                 mag = 4.5;
-            } else if (pMajor < 0.25 && year >= -3000) {
+            } else if (pMajor < 0.25 && targetKpc >= 80.0 && totalPopulation >= 500_000) {
                 msg = "☠️ PANDÉMIE MAJEURE : Une peste dévastatrice ravage les populations sédentaires!";
                 mag = 8.5;
             } else {
@@ -409,12 +408,14 @@ public final class NaturalDisasterHelper {
             }
         }
 
-        // Locust Swarm (Warm, Arid/Semi-Arid, Subtropical belts ONLY)
+        // Locust Swarm (Warm, Arid/Semi-Arid, Subtropical belts with active agriculture or pasture)
         double pLocust = DeterministicPRNG.nextDouble(baseSeed, (long) year, stream, 801L);
-        if (pLocust < 0.0025 && year >= -5000 && cells != null && !cells.isEmpty()) {
+        if (pLocust < 0.0025 && cells != null && !cells.isEmpty()) {
             List<H3Cell> aridWarmCrops = cells.stream()
                     .filter(c -> c != null && c.getLatitude() != null && Math.abs(c.getLatitude()) <= 42.0
                             && c.getTemperatureOr(15.0) >= 15.0
+                            && ((c.getBiomassAgriculture() != null && c.getBiomassAgriculture() > 0.1)
+                                || (c.getBiomassLivestock() != null && c.getBiomassLivestock() > 0.1))
                             && (c.getBiome() == Biome.DESERT || c.getBiome() == Biome.SAVANNAH || c.getBiome() == Biome.PLAINS)
                             && c.getBiome() != Biome.GLACIER && c.getBiome() != Biome.TUNDRA && c.getBiome() != Biome.SNOW)
                     .toList();
@@ -428,14 +429,13 @@ public final class NaturalDisasterHelper {
             }
         }
 
-        // Crop Blight & Rot (Cultivated Agricultural Land, Temperate & Boreal Belts)
+        // Crop Blight & Rot (Cultivated Agricultural Land, Temperate & Boreal Belts — physically gated on standing crops)
         double pBlight = DeterministicPRNG.nextDouble(baseSeed, (long) year, stream, 821L);
-        if (pBlight < 0.0025 && year >= -8000 && cells != null && !cells.isEmpty()) {
+        if (pBlight < 0.0025 && cells != null && !cells.isEmpty()) {
             List<H3Cell> cropLands = cells.stream()
                     .filter(c -> c != null && c.getBiome() != Biome.OCEAN && c.getBiome() != Biome.DEEP_OCEAN
                             && c.getBiome() != Biome.DESERT && c.getBiome() != Biome.GLACIER
-                            && ((c.getBiomassAgriculture() != null && c.getBiomassAgriculture() > 5.0)
-                            || (c.getFoodResource() != null && c.getFoodResource() > 15.0)))
+                            && c.getBiomassAgriculture() != null && c.getBiomassAgriculture() > 0.1)
                     .toList();
             if (!cropLands.isEmpty()) {
                 int bIdx = DeterministicPRNG.nextInt(baseSeed, (long) year, stream + 83L, cropLands.size());

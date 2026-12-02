@@ -77,11 +77,12 @@ public class SovereignTreasuryBondEngine extends AbstractSimulationEngine {
         if (dtYears <= 0.0) return;
 
         double pop = buffer.getHumanPopulation()[i];
-        if (pop < 100.0) return;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        if (pop <= 0.0 || (pop / areaScale) < 100.0) return;
 
         double capital = buffer.getResourceCapital()[i];
         double inst = buffer.getInstitutionalComplexity()[i];
-        if (inst > 0.25 && capital > 500.0) {
+        if (inst > 0.25 && (capital / areaScale) > 500.0) {
             // Creditworthy institutional regions mobilize fiscal-bond capital deepening
             double creditMobilization = 0.004 * Math.min(1.0, inst) * capital * dtYears;
             acc.dResourceCapital += creditMobilization;

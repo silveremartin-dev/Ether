@@ -82,19 +82,20 @@ public class CrosbyColumbianExchangeEngine extends AbstractSimulationEngine {
         double pop = humanPopulation;
         if (pop <= 0.0) return;
 
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double livestock = buffer.getBiomassLivestock()[i];
         double kpc = buffer.getResourceCapital()[i] / Math.max(1.0, pop);
 
-        if (livestock < 1.0 && kpc < 1500.0) {
+        if (livestock < 1.0 * areaScale && kpc < 1500.0) {
             acc.dResourceCapital -= 0.005 * buffer.getResourceCapital()[i] * dtYears;
             if (buffer.getInstitutionalComplexity() != null && buffer.getInstitutionalComplexity()[i] > 0.399f) {
                 acc.dInstitutionalComplexity += (0.399f - buffer.getInstitutionalComplexity()[i]);
             }
         }
 
-        if (AmerindianEcosystemEngine.isOldWorldContactTriggered() && livestock < 5.0) {
+        if (AmerindianEcosystemEngine.isOldWorldContactTriggered() && livestock < 5.0 * areaScale) {
             double survivalRate = Math.max(0.01, 1.0 - AmerindianEcosystemEngine.getEpidemicMortalityRate() * Math.min(1.0, 0.10 * dtYears));
-            double newBiomass = Math.max(0.60, humanPopulation * survivalRate);
+            double newBiomass = Math.min(humanPopulation, Math.max(0.60 * areaScale, humanPopulation * survivalRate));
             acc.dHumanPopulation += (newBiomass - humanPopulation);
         }
     }

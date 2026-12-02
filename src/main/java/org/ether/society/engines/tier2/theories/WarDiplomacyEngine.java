@@ -468,9 +468,13 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                 double meanOrdnanceCapital = Math.max(1.0, (aggCapitalPerCapita + defCapitalPerCapita) * 0.5);
                 double logOrdnance = Math.log1p(meanOrdnanceCapital / 25.0);
 
-                // Urbanization density ratio of contested frontline cell
+                // Urbanization density ratio of contested frontline cell (scale-invariant per km², Contract 3)
                 int cellPop = conqueredCell.getPopulationOr(0);
-                double urbanFactor = Math.clamp(cellPop / 40000.0, 0.0, 1.0);
+                int cellRes = (conqueredCell.getH3Index() != null && conqueredCell.getH3Index() != 0L)
+                        ? (int) ((conqueredCell.getH3Index() >> 52) & 0xFL) : 4;
+                double cellAreaKm2 = Math.max(0.1, org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(cellRes));
+                double popDensityPerKm2 = cellPop / cellAreaKm2;
+                double urbanFactor = Math.clamp(popDensityPerKm2 / 22.6, 0.0, 1.0);
 
                 // Physical ordnance-dependent civilian collateral envelope (Eckhardt 1989; Valentino 2004)
                 // logOrdnance ~ 3.1 corresponds to k_pc ~ 550 kg/cap (Early Modern mercenary siege peak)
