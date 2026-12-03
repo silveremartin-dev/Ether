@@ -147,7 +147,7 @@
     "maxLng":  180.0,
     "boundaryMode":  "DYNAMIC_RESERVOIR",
     "name":  "Terre 2025-2055 : Trajectoire Tendancielle Biophysique (Business As Usual)",
-    "description":  "?? SCÉNARIO FUTUR : Trajectoire Tendancielle Biophysique \u0026 Ressources Réelles (2025-2055)\n\n[DESCRIPTION DES CONDITIONS INITIALES \u0026 FRICTIONS (T₀)]\nModélisation de la poursuite de l\u0027histoire humaine à partir de l\u0027état macro-physique réel de 2025 sans présumer d\u0027aucun moratoire normatif ni plafond artificiel. Intègre les frictions géopolitiques contemporaines de transit (détroit d\u0027Ormuz, mer Rouge, sanctions d\u0027Europe orientale), la déplétion cumulative des gisements conventionnels (~48% du pétrole déjà extrait, transition vers le schiste et l\u0027offshore profond), et le taux d\u0027apprentissage industriel des énergies bas-carbone.\n\n[OBSERVABLES CLÉS DU SCÉNARIO]\n• Extraction continue des combustibles fossiles et des minerais gouvernée par la thermodynamique d\u0027abaissement des teneurs (Bihouix) et la rente d\u0027Hotelling.\n• Ajustement endogène de l\u0027exergue utile (Kümmel-Ayres) entre capital fossile et déploiement spontané des renouvelables/nucléaire.\n• Évolution non-contrainte des émissions de CO₂, forçage radiatif continu et rétroactions climatiques sur les rendements agricoles et le stress hydrique.\n",
+    "description":  "?? SCÃ‰NARIO FUTUR : Trajectoire Tendancielle Biophysique \u0026 Ressources RÃ©elles (2025-2055)\n\n[DESCRIPTION DES CONDITIONS INITIALES \u0026 FRICTIONS (Tâ‚€)]\nModÃ©lisation de la poursuite de l\u0027histoire humaine Ã  partir de l\u0027Ã©tat macro-physique rÃ©el de 2025 sans prÃ©sumer d\u0027aucun moratoire normatif ni plafond artificiel. IntÃ¨gre les frictions gÃ©opolitiques contemporaines de transit (dÃ©troit d\u0027Ormuz, mer Rouge, sanctions d\u0027Europe orientale), la dÃ©plÃ©tion cumulative des gisements conventionnels (~48% du pÃ©trole dÃ©jÃ  extrait, transition vers le schiste et l\u0027offshore profond), et le taux d\u0027apprentissage industriel des Ã©nergies bas-carbone.\n\n[OBSERVABLES CLÃ‰S DU SCÃ‰NARIO]\nâ€¢ Extraction continue des combustibles fossiles et des minerais gouvernÃ©e par la thermodynamique d\u0027abaissement des teneurs (Bihouix) et la rente d\u0027Hotelling.\nâ€¢ Ajustement endogÃ¨ne de l\u0027exergue utile (KÃ¼mmel-Ayres) entre capital fossile et dÃ©ploiement spontanÃ© des renouvelables/nuclÃ©aire.\nâ€¢ Ã‰volution non-contrainte des Ã©missions de COâ‚‚, forÃ§age radiatif continu et rÃ©troactions climatiques sur les rendements agricoles et le stress hydrique.\n",
     "presetKey":  "business_as_usual",
     "referenceTrajectoryModel":  "SSP2",
     "planetPreset":  {
@@ -179,18 +179,18 @@
                          "elevationUseImport":  true,
                          "elevationMapSource":  "earth",
                          "tempUseImport":  true,
-                         "tempSource":  "🌍 Terre — WorldClim v2.1 Bio1 & ERA5 (Composite)",
+                         "tempSource":  "ðŸŒ Terre â€” WorldClim v2.1 Bio1 & ERA5 (Composite)",
                          "tempSeed":  12445,
                          "precipUseImport":  true,
-                         "precipSource":  "?? Terre — WorldClim v2.1 \u0026 GPCP v2.3 (Composite)",
+                         "precipSource":  "?? Terre â€” WorldClim v2.1 \u0026 GPCP v2.3 (Composite)",
                          "precipSeed":  13345,
                          "seasonUseImport":  true,
-                         "seasonSource":  "?? Terre — WorldClim v2.1 Bio4 \u0026 ERA5 (Composite)",
+                         "seasonSource":  "?? Terre â€” WorldClim v2.1 Bio4 \u0026 ERA5 (Composite)",
                          "seasonSeed":  14345,
                          "canonicalPlanet":  "earth",
                          "tidalLocked":  false,
                          "associatedEpochYear":  2026,
-                         "presetDescription":  "?? EARTH (2026 / Modern Anthropocene): Standard Terran baseline with 70.8% ocean coverage, 15.0°C global mean temperature, 420 ppm CO2, industrial globalization, and satellite-calibrated ecologies."
+                         "presetDescription":  "?? EARTH (2026 / Modern Anthropocene): Standard Terran baseline with 70.8% ocean coverage, 15.0Â°C global mean temperature, 420 ppm CO2, industrial globalization, and satellite-calibrated ecologies."
                      },
     "ecologyPreset":  {
                           "name":  "Terre (Terran)",
@@ -224,18 +224,18 @@
                                                        "elevationUseImport":  true,
                                                        "elevationMapSource":  "earth",
                                                        "tempUseImport":  true,
-                                                       "tempSource":  "🌍 Terre — WorldClim v2.1 Bio1 & ERA5 (Composite)",
+                                                       "tempSource":  "ðŸŒ Terre â€” WorldClim v2.1 Bio1 & ERA5 (Composite)",
                                                        "tempSeed":  12445,
                                                        "precipUseImport":  true,
-                                                       "precipSource":  "?? Terre — WorldClim v2.1 \u0026 GPCP v2.3 (Composite)",
+                                                       "precipSource":  "?? Terre â€” WorldClim v2.1 \u0026 GPCP v2.3 (Composite)",
                                                        "precipSeed":  13345,
                                                        "seasonUseImport":  true,
-                                                       "seasonSource":  "?? Terre — WorldClim v2.1 Bio4 \u0026 ERA5 (Composite)",
+                                                       "seasonSource":  "?? Terre â€” WorldClim v2.1 Bio4 \u0026 ERA5 (Composite)",
                                                        "seasonSeed":  14345,
                                                        "canonicalPlanet":  "earth",
                                                        "tidalLocked":  false,
                                                        "associatedEpochYear":  2026,
-                                                       "presetDescription":  "?? EARTH (2026 / Modern Anthropocene): Standard Terran baseline with 70.8% ocean coverage, 15.0°C global mean temperature, 420 ppm CO2, industrial globalization, and satellite-calibrated ecologies."
+                                                       "presetDescription":  "?? EARTH (2026 / Modern Anthropocene): Standard Terran baseline with 70.8% ocean coverage, 15.0Â°C global mean temperature, 420 ppm CO2, industrial globalization, and satellite-calibrated ecologies."
                                                    },
                           "terrestrialBiomassGtC":  450.0,
                           "soilOrganicCarbonGtC":  1500.0,
@@ -248,7 +248,7 @@
                           "seed":  12345,
                           "canonicalPlanet":  "earth",
                           "associatedEpochYear":  2026,
-                          "presetDescription":  "?? EARTH (2026 / Modern Anthropocene): Standard Terran baseline with 70.8% ocean coverage, 15.0°C global mean temperature, 420 ppm CO2, industrial globalization, and satellite-calibrated ecologies."
+                          "presetDescription":  "?? EARTH (2026 / Modern Anthropocene): Standard Terran baseline with 70.8% ocean coverage, 15.0Â°C global mean temperature, 420 ppm CO2, industrial globalization, and satellite-calibrated ecologies."
                       },
     "ecologyPresetName":  "Terre (Terran)",
     "useRealEarthData":  true,
@@ -273,9 +273,9 @@
     "seed":  12345,
     "culturalSeed":  54321,
     "randomEventsEnabled" : false,
-    "earthHistoricalLeadersEnabled":  true,
-    "proceduralLeadersEnabled":  true,
+    "earthHistoricalLeadersEnabled" : false,
+    "proceduralLeadersEnabled" : false,
     "chronicleSingularityObserverEnabled":  false,
     "displayName":  "Terre 2025-2055 : Trajectoire Tendancielle Biophysique (Business As Usual)",
-    "displayDescription":  "?? SCÉNARIO FUTUR : Trajectoire Tendancielle Biophysique \u0026 Ressources Réelles (2025-2055)\n\n[DESCRIPTION DES CONDITIONS INITIALES \u0026 FRICTIONS (T₀)]\nModélisation de la poursuite de l\u0027histoire humaine à partir de l\u0027état macro-physique réel de 2025 sans présumer d\u0027aucun moratoire normatif ni plafond artificiel. Intègre les frictions géopolitiques contemporaines de transit (détroit d\u0027Ormuz, mer Rouge, sanctions d\u0027Europe orientale), la déplétion cumulative des gisements conventionnels (~48% du pétrole déjà extrait, transition vers le schiste et l\u0027offshore profond), et le taux d\u0027apprentissage industriel des énergies bas-carbone.\n\n[OBSERVABLES CLÉS DU SCÉNARIO]\n• Extraction continue des combustibles fossiles et des minerais gouvernée par la thermodynamique d\u0027abaissement des teneurs (Bihouix) et la rente d\u0027Hotelling.\n• Ajustement endogène de l\u0027exergue utile (Kümmel-Ayres) entre capital fossile et déploiement spontané des renouvelables/nucléaire.\n• Évolution non-contrainte des émissions de CO₂, forçage radiatif continu et rétroactions climatiques sur les rendements agricoles et le stress hydrique.\n"
+    "displayDescription":  "?? SCÃ‰NARIO FUTUR : Trajectoire Tendancielle Biophysique \u0026 Ressources RÃ©elles (2025-2055)\n\n[DESCRIPTION DES CONDITIONS INITIALES \u0026 FRICTIONS (Tâ‚€)]\nModÃ©lisation de la poursuite de l\u0027histoire humaine Ã  partir de l\u0027Ã©tat macro-physique rÃ©el de 2025 sans prÃ©sumer d\u0027aucun moratoire normatif ni plafond artificiel. IntÃ¨gre les frictions gÃ©opolitiques contemporaines de transit (dÃ©troit d\u0027Ormuz, mer Rouge, sanctions d\u0027Europe orientale), la dÃ©plÃ©tion cumulative des gisements conventionnels (~48% du pÃ©trole dÃ©jÃ  extrait, transition vers le schiste et l\u0027offshore profond), et le taux d\u0027apprentissage industriel des Ã©nergies bas-carbone.\n\n[OBSERVABLES CLÃ‰S DU SCÃ‰NARIO]\nâ€¢ Extraction continue des combustibles fossiles et des minerais gouvernÃ©e par la thermodynamique d\u0027abaissement des teneurs (Bihouix) et la rente d\u0027Hotelling.\nâ€¢ Ajustement endogÃ¨ne de l\u0027exergue utile (KÃ¼mmel-Ayres) entre capital fossile et dÃ©ploiement spontanÃ© des renouvelables/nuclÃ©aire.\nâ€¢ Ã‰volution non-contrainte des Ã©missions de COâ‚‚, forÃ§age radiatif continu et rÃ©troactions climatiques sur les rendements agricoles et le stress hydrique.\n"
 }

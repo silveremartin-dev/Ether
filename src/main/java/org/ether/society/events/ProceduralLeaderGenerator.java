@@ -55,15 +55,30 @@ public class ProceduralLeaderGenerator {
      * @param cells land/populated cells
      * @return a new HistoricalIntervention or null if no outlier emerges
      */
-    public HistoricalIntervention evaluateEmergence(int year, long totalPopulation, List<H3Cell> cells) {
+    /**
+     * Checks whether an emergent historical outlier should spawn at the given {@code (year, month, day)} date.
+     * Monthly emergence probability is scaled by 1/12 of the annual baseline so monthly evaluation preserves
+     * the canonical annual arrival rate.
+     *
+     * @param year            current simulation year
+     * @param month           current simulation month (0–11 or 1–12)
+     * @param day             current simulation day of month (1–30/31)
+     * @param totalPopulation total population in world
+     * @param cells           land/populated cells
+     * @return a new HistoricalIntervention or null if no outlier emerges
+     */
+    public HistoricalIntervention evaluateEmergence(int year, int month, int day, long totalPopulation, List<H3Cell> cells) {
         if (cells == null || cells.isEmpty() || totalPopulation < 2000) {
             return null;
         }
 
-        long stream = (long) year * 7919L;
-        double baseProb = Math.min(0.04, 0.01 + (totalPopulation / 100_000_000.0));
+        int safeMonth = (month >= 0 && month < 12) ? (month + 1) : Math.clamp(month, 1, 12);
+        int safeDay = Math.clamp(day <= 0 ? 1 : day, 1, 31);
+        long stream = (long) year * 7919L + (long) safeMonth * 31L + safeDay;
+        double annualProb = Math.min(0.04, 0.01 + (totalPopulation / 100_000_000.0));
+        double monthlyProb = annualProb / 12.0;
         double pRoll = DeterministicPRNG.nextDouble(baseSeed, (long) year, stream, 801L);
-        if (pRoll > baseProb) {
+        if (pRoll > monthlyProb) {
             return null;
         }
 
@@ -110,16 +125,19 @@ public class ProceduralLeaderGenerator {
         double radiusKm = 300.0 + (magnitude * 150.0);
 
         int leaderRandId = DeterministicPRNG.nextInt(baseSeed, (long) year, stream, 10000);
-        String id = "PROC_LEADER_" + year + "_" + Math.abs(leaderRandId);
+        String id = "PROC_LEADER_" + year + "_" + safeMonth + "_" + safeDay + "_" + Math.abs(leaderRandId);
         String title = generateTitle(archetype, year);
         String name = org.ether.society.i18n.I18n.getOrDefault("leader.proc.name_format", "{0} (Year {1})", title, year);
         String desc = org.ether.society.i18n.I18n.getOrDefault("leader.proc.desc_format", "Emergence of a major historical figure ({1}) in Year {0} with macro-regional impact.", year, archetype.getDisplayName());
 
-        return new HistoricalIntervention(
+        HistoricalIntervention hi = new HistoricalIntervention(
                 id, name, desc, year, duration,
                 originCell.getLatitude(), originCell.getLongitude(),
                 radiusKm, archetype, magnitude
         );
+        hi.setMonthStart(safeMonth);
+        hi.setDayStart(safeDay);
+        return hi;
     }
 
     private LeaderArchetype determineArchetype(H3Cell cell, int year) {
@@ -141,7 +159,11 @@ public class ProceduralLeaderGenerator {
         }
 
         // River / agricultural / lowlands encourage hydraulic & builders (only if sedentary or Holocene)
-        if (year >= -10000 && cell.getElevation() != null && cell.getElevation() < 400 && cell.getWaterResource() != null && cell.getWaterResource() > 0.3) {
+        int cellRes = cell.getH3Index() != 0L ? (int) ((cell.getH3Index() >> 52) & 0xFL) : 4;
+        double cellAreaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(cellRes)
+                / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
+        if (year >= -10000 && cell.getElevation() != null && cell.getElevation() < 400
+                && cell.getWaterResource() != null && cell.getWaterResource() > 0.3 * cellAreaScale) {
             if (r < 0.35) return LeaderArchetype.HYDRAULIC_AGRARIAN_INNOVATOR;
             if (r < 0.65) return LeaderArchetype.INFRASTRUCTURE_BUILDER;
         }

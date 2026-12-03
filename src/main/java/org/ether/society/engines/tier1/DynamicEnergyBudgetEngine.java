@@ -201,17 +201,19 @@ public class DynamicEnergyBudgetEngine extends AbstractSimulationEngine {
 
         // 2. Ecological DEB (trophic scaling via Hatton et al. 2015 Science: rho_herb = c * rho_prod^(3/4))
         double naturalBiomass = buffer.getBiomassNatural()[i];
-        if (naturalBiomass > 1.0) {
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        if (naturalBiomass > 1.0 * areaScale) {
             double arrhenius = calculateArrheniusCorrection(tempC);
             double safeAreaKm2 = Math.max(0.01, org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(buffer, i));
             double producerDensityTPerKm2 = naturalBiomass / safeAreaKm2;
             double herbivoreBiomass = HATTON_BIOMASS_SCALING_COEFF
                     * Math.pow(producerDensityTPerKm2, HATTON_BIOMASS_SCALING_EXPONENT)
                     * safeAreaKm2;
-            double f = calculateFunctionalResponse(naturalBiomass, MEGAFAUNA_FORAGE_HALF_SAT_TONS);
+            double f = calculateFunctionalResponse(naturalBiomass, MEGAFAUNA_FORAGE_HALF_SAT_TONS * areaScale);
             double forageIngestedGJ = herbivoreBiomass * MEGAFAUNA_MAX_INGESTION_GJ_PER_TON_YEAR * f * arrhenius * dtSafe;
             double dryVegetationConsumedTons = forageIngestedGJ / 18.0;
-            double remainingVegetation = Math.max(0.5, naturalBiomass - dryVegetationConsumedTons);
+            double minFloor = 0.5 * areaScale;
+            double remainingVegetation = Math.min(naturalBiomass, Math.max(minFloor, naturalBiomass - dryVegetationConsumedTons));
             double somaticMaintenanceTotal = herbivoreBiomass * MEGAFAUNA_SOMATIC_MAINTENANCE_GJ_PER_TON_YEAR * dtSafe;
             double somaticAllocationTotal = KAPPA_SOMA * forageIngestedGJ;
 
@@ -221,7 +223,7 @@ public class DynamicEnergyBudgetEngine extends AbstractSimulationEngine {
                 updatedBiomass = remainingVegetation + (growthSurplusGJ / SPECIFIC_COST_STRUCTURE_GJ_PER_TON);
             } else {
                 double deficitGJ = somaticMaintenanceTotal - somaticAllocationTotal;
-                updatedBiomass = Math.max(0.5, remainingVegetation - (deficitGJ / SPECIFIC_COST_STRUCTURE_GJ_PER_TON) * 0.5);
+                updatedBiomass = Math.min(remainingVegetation, Math.max(minFloor, remainingVegetation - (deficitGJ / SPECIFIC_COST_STRUCTURE_GJ_PER_TON) * 0.5));
             }
             acc.dBiomassNatural += (float) (updatedBiomass - naturalBiomass);
         }

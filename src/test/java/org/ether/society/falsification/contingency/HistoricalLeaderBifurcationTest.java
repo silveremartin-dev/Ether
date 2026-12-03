@@ -88,7 +88,7 @@ public class HistoricalLeaderBifurcationTest {
 
         HistoricalIntervention outlier = null;
         for (int yr = 1; yr <= 200; yr++) {
-            HistoricalIntervention cand = generator.evaluateEmergence(yr, 500_000L, mockCells);
+            HistoricalIntervention cand = generator.evaluateEmergence(yr, 0, 1, 500_000L, mockCells);
             if (cand != null) {
                 outlier = cand;
                 break;

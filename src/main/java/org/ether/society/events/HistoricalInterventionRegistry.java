@@ -105,31 +105,18 @@ public final class HistoricalInterventionRegistry {
     }
 
     /**
-     * Get interventions starting in year.
+     * Returns all catalog historical interventions that are due on or before the given
+     * {@code (year, month, day)} date and have not yet expired.
      *
-     * @param year the year parameter (int)
-     * @return the resulting computation or state reference
+     * @param year  current calendar year
+     * @param month current simulation calendar month (0–11) or 1-based month (1–12)
+     * @param day   current calendar day (1–30/31)
+     * @return matching active interventions
      */
-    public List<HistoricalIntervention> getInterventionsStartingInYear(int year) {
+    public List<HistoricalIntervention> getInterventionsDueAt(int year, int month, int day) {
         List<HistoricalIntervention> res = new ArrayList<>();
         for (HistoricalIntervention hi : interventions) {
-            if (hi.getYearStart() == year) {
-                res.add(hi);
-            }
-        }
-        return res;
-    }
-
-    /**
-     * Get active interventions in year.
-     *
-     * @param year the year parameter (int)
-     * @return the resulting computation or state reference
-     */
-    public List<HistoricalIntervention> getActiveInterventionsInYear(int year) {
-        List<HistoricalIntervention> res = new ArrayList<>();
-        for (HistoricalIntervention hi : interventions) {
-            if (hi.isActive(year)) {
+            if (hi.isDue(year, month, day)) {
                 res.add(hi);
             }
         }

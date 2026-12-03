@@ -79,7 +79,7 @@ public class AutoEpochScenarioGenerator {
             s.setSpatialRangeTruncationEnabled(false);
             s.setRandomEventsEnabled(false);
             s.setEarthHistoricalLeadersEnabled(false);
-            s.setProceduralLeadersEnabled(true);
+            s.setProceduralLeadersEnabled(false);
         }
 
         // 2. Set Chronology

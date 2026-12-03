@@ -203,11 +203,14 @@ public class MetabolicEcologyEngine extends AbstractSimulationEngine {
         double tempK = PhysicalUnitsHelper.celsiusToKelvin(buffer.getTemperature()[i]);
 
         double naturalBiomass = buffer.getBiomassNatural()[i];
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         if (naturalBiomass > 0.0) {
             double herbivoreWatts = calculateMetabolicRateWatts(150.0, tempK, TaxonGuild.ENDOTHERM_MAMMAL);
             double annualEnergyGJ = PhysicalUnitsHelper.wattsToGjPerYear(herbivoreWatts);
-            double metabolicRespirationTons = (annualEnergyGJ * (naturalBiomass * 0.10) / 150.0) / 18.0 * dtYears;
-            double newNat = Math.max(0.1, naturalBiomass - metabolicRespirationTons * 0.05);
+            // Hatton et al. (2015) terrestrial wild herbivore-to-producer mass ratio (~1%); SI tonnes -> kg before dividing by 150 kg
+            double wildHerbivoreCount = PhysicalUnitsHelper.metricTonnesToKg(naturalBiomass * 0.01) / 150.0;
+            double metabolicRespirationTons = (annualEnergyGJ * wildHerbivoreCount) / 18.0 * dtYears;
+            double newNat = Math.min(naturalBiomass, Math.max(0.1 * areaScale, naturalBiomass - metabolicRespirationTons * 0.05));
             acc.dBiomassNatural += (float) (newNat - naturalBiomass);
         }
 
@@ -215,7 +218,9 @@ public class MetabolicEcologyEngine extends AbstractSimulationEngine {
         if (livestockBiomass > 0.0) {
             double livestockWatts = calculateMetabolicRateWatts(350.0, tempK, TaxonGuild.ENDOTHERM_MAMMAL);
             double annualLivestockGJ = PhysicalUnitsHelper.wattsToGjPerYear(livestockWatts);
-            double forageDemandTons = (annualLivestockGJ * livestockBiomass / 350.0) / 18.0 * dtYears;
+            // SI tonnes -> kg before dividing by 350 kg reference livestock body mass (Contract 2)
+            double livestockHeadCount = PhysicalUnitsHelper.metricTonnesToKg(livestockBiomass) / 350.0;
+            double forageDemandTons = (annualLivestockGJ * livestockHeadCount) / 18.0 * dtYears;
             double forageDemandKg = PhysicalUnitsHelper.metricTonnesToKg(forageDemandTons);
             double currentAgri = buffer.getBiomassAgriculture()[i];
             if (currentAgri > forageDemandKg) {

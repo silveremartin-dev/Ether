@@ -119,7 +119,7 @@
   "maxLng" : 45.0,
   "boundaryMode" : "DYNAMIC_RESERVOIR",
   "name" : "Antonine Plague & Imperial Crisis under Marcus Aurelius (165-180 CE)",
-  "description" : "\uD83C\uDFDB️ HISTORICAL SCENARIO COURT : La Peste Antonine sous Marc Aurèle (165-180 ap. J.-C.)\n\n[HISTORICAL & BIOPHYSICAL CONTEXT]\nVague épidémique majeure (variole) frappant l'Empire romain à son apogée démographique (72-75 millions d'habitants).\nImportée par les légions revenant de Ctésiphon, l'épidémie anéantit 15% à 20% de la population,\nprovoquant une pénurie brutale de main-d'œuvre agricole, l'effondrement des revenus fiscaux et les guerres marcomanes.\n\n[OBSERVABLES CLÉS DU SCÉNARIO]\n• Mortalité épidémique rapide et chute de 72M à ~60M sur 15 ans.\n• Hausse des salaires réels agricoles et contraction fiscale de l'État romain.\n• Hausse du stress politique impérial (Turchin PSI).\n",
+  "description" : "\uD83C\uDFDBï¸ HISTORICAL SCENARIO COURT : La Peste Antonine sous Marc AurÃ¨le (165-180 ap. J.-C.)\n\n[HISTORICAL & BIOPHYSICAL CONTEXT]\nVague Ã©pidÃ©mique majeure (variole) frappant l'Empire romain Ã  son apogÃ©e dÃ©mographique (72-75 millions d'habitants).\nImportÃ©e par les lÃ©gions revenant de CtÃ©siphon, l'Ã©pidÃ©mie anÃ©antit 15% Ã  20% de la population,\nprovoquant une pÃ©nurie brutale de main-d'Å“uvre agricole, l'effondrement des revenus fiscaux et les guerres marcomanes.\n\n[OBSERVABLES CLÃ‰S DU SCÃ‰NARIO]\nâ€¢ MortalitÃ© Ã©pidÃ©mique rapide et chute de 72M Ã  ~60M sur 15 ans.\nâ€¢ Hausse des salaires rÃ©els agricoles et contraction fiscale de l'Ã‰tat romain.\nâ€¢ Hausse du stress politique impÃ©rial (Turchin PSI).\n",
   "presetKey" : "antonine_plague_165",
   "referenceTrajectoryModel" : "HYDE_MADDISON",
   "planetPreset" : {
@@ -151,18 +151,18 @@
     "elevationUseImport" : true,
     "elevationMapSource" : "earth",
     "tempUseImport" : true,
-    "tempSource" : "🌍 Terre — WorldClim v2.1 Bio1 & ERA5 (Composite)",
+    "tempSource" : "ðŸŒ Terre â€” WorldClim v2.1 Bio1 & ERA5 (Composite)",
     "tempSeed" : 12445,
     "precipUseImport" : true,
-    "precipSource" : "\uD83C\uDF0D Terre — WorldClim v2.1 & GPCP v2.3 (Composite)",
+    "precipSource" : "\uD83C\uDF0D Terre â€” WorldClim v2.1 & GPCP v2.3 (Composite)",
     "precipSeed" : 13345,
     "seasonUseImport" : true,
-    "seasonSource" : "\uD83C\uDF0D Terre — WorldClim v2.1 Bio4 & ERA5 (Composite)",
+    "seasonSource" : "\uD83C\uDF0D Terre â€” WorldClim v2.1 Bio4 & ERA5 (Composite)",
     "seasonSeed" : 14345,
     "canonicalPlanet" : "earth",
     "tidalLocked" : false,
     "associatedEpochYear" : 2026,
-    "presetDescription" : "\uD83C\uDF0D EARTH (2026 / Modern Anthropocene): Standard Terran baseline with 70.8% ocean coverage, 15.0°C global mean temperature, 420 ppm CO2, industrial globalization, and satellite-calibrated ecologies."
+    "presetDescription" : "\uD83C\uDF0D EARTH (2026 / Modern Anthropocene): Standard Terran baseline with 70.8% ocean coverage, 15.0Â°C global mean temperature, 420 ppm CO2, industrial globalization, and satellite-calibrated ecologies."
   },
   "ecologyPreset" : {
     "name" : "Terre (Terran)",
@@ -196,18 +196,18 @@
       "elevationUseImport" : true,
       "elevationMapSource" : "earth",
       "tempUseImport" : true,
-      "tempSource" : "🌍 Terre — WorldClim v2.1 Bio1 & ERA5 (Composite)",
+      "tempSource" : "ðŸŒ Terre â€” WorldClim v2.1 Bio1 & ERA5 (Composite)",
       "tempSeed" : 12445,
       "precipUseImport" : true,
-      "precipSource" : "\uD83C\uDF0D Terre — WorldClim v2.1 & GPCP v2.3 (Composite)",
+      "precipSource" : "\uD83C\uDF0D Terre â€” WorldClim v2.1 & GPCP v2.3 (Composite)",
       "precipSeed" : 13345,
       "seasonUseImport" : true,
-      "seasonSource" : "\uD83C\uDF0D Terre — WorldClim v2.1 Bio4 & ERA5 (Composite)",
+      "seasonSource" : "\uD83C\uDF0D Terre â€” WorldClim v2.1 Bio4 & ERA5 (Composite)",
       "seasonSeed" : 14345,
       "canonicalPlanet" : "earth",
       "tidalLocked" : false,
       "associatedEpochYear" : 2026,
-      "presetDescription" : "\uD83C\uDF0D EARTH (2026 / Modern Anthropocene): Standard Terran baseline with 70.8% ocean coverage, 15.0°C global mean temperature, 420 ppm CO2, industrial globalization, and satellite-calibrated ecologies."
+      "presetDescription" : "\uD83C\uDF0D EARTH (2026 / Modern Anthropocene): Standard Terran baseline with 70.8% ocean coverage, 15.0Â°C global mean temperature, 420 ppm CO2, industrial globalization, and satellite-calibrated ecologies."
     },
     "terrestrialBiomassGtC" : 450.0,
     "soilOrganicCarbonGtC" : 1500.0,
@@ -220,7 +220,7 @@
     "seed" : 12345,
     "canonicalPlanet" : "earth",
     "associatedEpochYear" : 2026,
-    "presetDescription" : "\uD83C\uDF0D EARTH (2026 / Modern Anthropocene): Standard Terran baseline with 70.8% ocean coverage, 15.0°C global mean temperature, 420 ppm CO2, industrial globalization, and satellite-calibrated ecologies."
+    "presetDescription" : "\uD83C\uDF0D EARTH (2026 / Modern Anthropocene): Standard Terran baseline with 70.8% ocean coverage, 15.0Â°C global mean temperature, 420 ppm CO2, industrial globalization, and satellite-calibrated ecologies."
   },
   "ecologyPresetName" : "Terre (Terran)",
   "useRealEarthData" : true,
@@ -245,9 +245,9 @@
   "seed" : 12345,
   "culturalSeed" : 54321,
   "randomEventsEnabled" : false,
-  "earthHistoricalLeadersEnabled" : true,
-  "proceduralLeadersEnabled" : true,
+  "earthHistoricalLeadersEnabled" : false,
+  "proceduralLeadersEnabled" : false,
   "chronicleSingularityObserverEnabled" : false,
   "displayName" : "Antonine Plague & Imperial Crisis under Marcus Aurelius (165-180 CE)",
-  "displayDescription" : "\uD83C\uDFDB️ HISTORICAL SCENARIO COURT : La Peste Antonine sous Marc Aurèle (165-180 ap. J.-C.)\n\n[HISTORICAL & BIOPHYSICAL CONTEXT]\nVague épidémique majeure (variole) frappant l'Empire romain à son apogée démographique (72-75 millions d'habitants).\nImportée par les légions revenant de Ctésiphon, l'épidémie anéantit 15% à 20% de la population,\nprovoquant une pénurie brutale de main-d'œuvre agricole, l'effondrement des revenus fiscaux et les guerres marcomanes.\n\n[OBSERVABLES CLÉS DU SCÉNARIO]\n• Mortalité épidémique rapide et chute de 72M à ~60M sur 15 ans.\n• Hausse des salaires réels agricoles et contraction fiscale de l'État romain.\n• Hausse du stress politique impérial (Turchin PSI).\n"
+  "displayDescription" : "\uD83C\uDFDBï¸ HISTORICAL SCENARIO COURT : La Peste Antonine sous Marc AurÃ¨le (165-180 ap. J.-C.)\n\n[HISTORICAL & BIOPHYSICAL CONTEXT]\nVague Ã©pidÃ©mique majeure (variole) frappant l'Empire romain Ã  son apogÃ©e dÃ©mographique (72-75 millions d'habitants).\nImportÃ©e par les lÃ©gions revenant de CtÃ©siphon, l'Ã©pidÃ©mie anÃ©antit 15% Ã  20% de la population,\nprovoquant une pÃ©nurie brutale de main-d'Å“uvre agricole, l'effondrement des revenus fiscaux et les guerres marcomanes.\n\n[OBSERVABLES CLÃ‰S DU SCÃ‰NARIO]\nâ€¢ MortalitÃ© Ã©pidÃ©mique rapide et chute de 72M Ã  ~60M sur 15 ans.\nâ€¢ Hausse des salaires rÃ©els agricoles et contraction fiscale de l'Ã‰tat romain.\nâ€¢ Hausse du stress politique impÃ©rial (Turchin PSI).\n"
 }

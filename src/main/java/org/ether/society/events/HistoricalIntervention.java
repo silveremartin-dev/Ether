@@ -33,6 +33,8 @@ public class HistoricalIntervention {
     private String name;
     private String description;
     private int yearStart;
+    private int monthStart = 1;
+    private int dayStart = 1;
     private int durationYears = 25;
     private double latitude;
     private double longitude;
@@ -92,25 +94,42 @@ public class HistoricalIntervention {
         HistoricalInterventionPhysicsHelper.applyDefaultArchetypeModifiers(this);
     }
 
-    /**
-     * Checks whether the intervention is active during {@code currentYear}.
-     *
-     * @param currentYear calendar year
-     * @return {@code true} if active
-     */
-    public boolean isActive(int currentYear) {
-        return currentYear >= yearStart && currentYear < (yearStart + durationYears);
+    /** Returns the canonical start date of this intervention as an immutable {@link org.ether.society.core.time.SimulationDate}. */
+    public org.ether.society.core.time.SimulationDate getStartDate() {
+        return org.ether.society.core.time.SimulationDate.of(yearStart, monthStart, dayStart);
     }
 
-    /**
-     * Checks whether the intervention has expired at or after {@code currentYear}.
-     *
-     * @param currentYear calendar year
-     * @return {@code true} if expired
-     */
-    public boolean isExpired(int currentYear) {
-        return currentYear >= (yearStart + durationYears);
+    /** Returns the canonical end date (exclusive) of this intervention as an immutable {@link org.ether.society.core.time.SimulationDate}. */
+    public org.ether.society.core.time.SimulationDate getEndDate() {
+        return org.ether.society.core.time.SimulationDate.of(yearStart + durationYears, monthStart, dayStart);
     }
+
+    /** Checks whether the intervention is due at {@code (currentYear, currentMonth, currentDay)} using {@link org.ether.society.core.time.SimulationDate}. */
+    public boolean isDue(int currentYear, int currentMonth, int currentDay) {
+        return isActive(currentYear, currentMonth, currentDay);
+    }
+
+    /** Checks whether the intervention is active at {@code (currentYear, currentMonth, currentDay)} using {@link org.ether.society.core.time.SimulationDate}. */
+    public boolean isActive(int currentYear, int currentMonth, int currentDay) {
+        org.ether.society.core.time.SimulationDate cur = toSimulationDate(currentYear, currentMonth, currentDay);
+        return cur.isAtOrAfter(getStartDate()) && cur.isBefore(getEndDate());
+    }
+
+    /** Checks whether the intervention has expired at or after {@code (currentYear, currentMonth, currentDay)} using {@link org.ether.society.core.time.SimulationDate}. */
+    public boolean isExpired(int currentYear, int currentMonth, int currentDay) {
+        return toSimulationDate(currentYear, currentMonth, currentDay).isAtOrAfter(getEndDate());
+    }
+
+    private static org.ether.society.core.time.SimulationDate toSimulationDate(int year, int simMonth, int day) {
+        int normMonth = (simMonth >= 0 && simMonth < 12) ? (simMonth + 1) : Math.clamp(simMonth, 1, 12);
+        return org.ether.society.core.time.SimulationDate.of(year, normMonth, Math.max(1, day));
+    }
+
+    public int getMonthStart() { return monthStart; }
+    public void setMonthStart(int monthStart) { this.monthStart = Math.clamp(monthStart <= 0 ? 1 : monthStart, 1, 12); }
+
+    public int getDayStart() { return dayStart; }
+    public void setDayStart(int dayStart) { this.dayStart = Math.clamp(dayStart <= 0 ? 1 : dayStart, 1, 30); }
 
     /**
      * Computes great-circle Haversine distance in kilometers to a target cell.

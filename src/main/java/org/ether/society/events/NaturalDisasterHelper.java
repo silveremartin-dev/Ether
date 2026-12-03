@@ -249,17 +249,12 @@ public final class NaturalDisasterHelper {
     }
 
     /**
-     * Checks plague and epidemic emergence with strict historical-biophysical gating:
-     * - Sedentary urban crowd infections require domestication and dense populations (year >= -10,000 BP).
-     * - Deep Paleolithic (year < -10,000 BP) only permits small local nomadic camp zoonoses, never global plagues.
+     * Checks plague and epidemic emergence gated on physical observables (sedentary capital & population).
      */
-    public void checkPlague(int year, int month, long totalPopulation, List<H3Cell> cells) {
-        checkPlague(year, month, totalPopulation, cells, null, null, null);
-    }
-
     public void checkPlague(
             int year,
             int month,
+            int day,
             long totalPopulation,
             List<H3Cell> cells,
             org.ether.society.core.dod.WorldBuffer worldBuffer,
@@ -300,22 +295,19 @@ public final class NaturalDisasterHelper {
                 mag = 6.0;
             }
 
-            eventSystem.recordSpatialEvent(new ActiveEvent("PLAGUE_" + year, msg, "PANDEMIC", lat, lng, year, month, 1, 20.0, mag, 730));
+            eventSystem.recordSpatialEvent(new ActiveEvent("PLAGUE_" + year, msg, "PANDEMIC", lat, lng, year, month, day, 20.0, mag, 730));
             org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, worldBuffer, agentBuffer, nations, "PANDEMIC", msg, mag, lat, lng, 0.0, 0.0, 730);
             lastPlagueYear = year;
         }
     }
 
     /**
-     * Checks geophysical natural disasters deterministically.
+     * Checks geophysical natural disasters deterministically on exact {@code (year, month, day)} dates.
      */
-    public void checkNaturalDisasters(int year, int month, long totalPopulation, List<H3Cell> cells) {
-        checkNaturalDisasters(year, month, totalPopulation, cells, null, null, null);
-    }
-
     public void checkNaturalDisasters(
             int year,
             int month,
+            int day,
             long totalPopulation,
             List<H3Cell> cells,
             org.ether.society.core.dod.WorldBuffer worldBuffer,
@@ -340,7 +332,7 @@ public final class NaturalDisasterHelper {
             if (droughtTarget == null) droughtTarget = getRandomLandCell(cells, stream + 12L);
             double dLat = (droughtTarget != null && droughtTarget.getLatitude() != null) ? droughtTarget.getLatitude() : 0.0;
             double dLng = (droughtTarget != null && droughtTarget.getLongitude() != null) ? droughtTarget.getLongitude() : 0.0;
-            eventSystem.recordSpatialEvent(new ActiveEvent("DROUGHT_" + year, "☀️ SÉCHERESSE : Stress hydrique prolongé et assèchement des nappes.", "DROUGHT", dLat, dLng, year, month, 1, 20.0, 5.5, 180));
+            eventSystem.recordSpatialEvent(new ActiveEvent("DROUGHT_" + year, "☀️ SÉCHERESSE : Stress hydrique prolongé et assèchement des nappes.", "DROUGHT", dLat, dLng, year, month, day, 20.0, 5.5, 180));
             org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, worldBuffer, agentBuffer, nations, "DROUGHT", "Drought", 5.5, dLat, dLng, 0.0, 0.0, 180);
             lastDroughtYear = year;
         }
@@ -351,7 +343,7 @@ public final class NaturalDisasterHelper {
             H3Cell vCell = findBestVolcanicFaultCell(cells, 0.0, 0.0, false);
             double vLat = (vCell != null && vCell.getLatitude() != null) ? vCell.getLatitude() : 0.0;
             double vLng = (vCell != null && vCell.getLongitude() != null) ? vCell.getLongitude() : 0.0;
-            eventSystem.recordSpatialEvent(new ActiveEvent("VOLCANO_" + year, "🌋 ÉRUPTION VOLCANIQUE : Éjection massive de cendres le long d'une faille tectonique!", "VOLCANO", vLat, vLng, year, month, 1, 25.0, 8.0, 365));
+            eventSystem.recordSpatialEvent(new ActiveEvent("VOLCANO_" + year, "🌋 ÉRUPTION VOLCANIQUE : Éjection massive de cendres le long d'une faille tectonique!", "VOLCANO", vLat, vLng, year, month, day, 25.0, 8.0, 365));
             org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, worldBuffer, agentBuffer, nations, "VOLCANO", "Volcano", 8.0, vLat, vLng, 10.0, 0.0, 365);
             lastVolcanoYear = year;
         }
@@ -362,7 +354,7 @@ public final class NaturalDisasterHelper {
             H3Cell eqTarget = getRandomLandCell(cells, stream + 51L);
             double eqLat = (eqTarget != null && eqTarget.getLatitude() != null) ? eqTarget.getLatitude() : 0.0;
             double eqLng = (eqTarget != null && eqTarget.getLongitude() != null) ? eqTarget.getLongitude() : 0.0;
-            eventSystem.recordSpatialEvent(new ActiveEvent("EARTHQUAKE_" + year, "🌍 SÉISME / TREMBLEMENT DE TERRE : Secousse cataclysmique locale.", "EARTHQUAKE", eqLat, eqLng, year, month, 1, 20.0, 6.8, 3));
+            eventSystem.recordSpatialEvent(new ActiveEvent("EARTHQUAKE_" + year, "🌍 SÉISME / TREMBLEMENT DE TERRE : Secousse cataclysmique locale.", "EARTHQUAKE", eqLat, eqLng, year, month, day, 20.0, 6.8, 3));
             org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, worldBuffer, agentBuffer, nations, "EARTHQUAKE", "Earthquake", 6.8, eqLat, eqLng, 10.0, 0.0, 3);
         }
 
@@ -388,7 +380,7 @@ public final class NaturalDisasterHelper {
             }
             double fLat = (floodTarget != null && floodTarget.getLatitude() != null) ? floodTarget.getLatitude() : 0.0;
             double fLng = (floodTarget != null && floodTarget.getLongitude() != null) ? floodTarget.getLongitude() : 0.0;
-            eventSystem.recordSpatialEvent(new ActiveEvent("FLOOD_" + year, "🌊 INONDATION / CRUE MAJEURE : Les cours d'eau débordent de leur lit.", "FLOOD", fLat, fLng, year, month, 1, 20.0, 5.2, 30));
+            eventSystem.recordSpatialEvent(new ActiveEvent("FLOOD_" + year, "🌊 INONDATION / CRUE MAJEURE : Les cours d'eau débordent de leur lit.", "FLOOD", fLat, fLng, year, month, day, 20.0, 5.2, 30));
             org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, worldBuffer, agentBuffer, nations, "FLOOD", "Flood", 5.2, fLat, fLng, 0.0, 0.0, 30);
         }
 
@@ -402,7 +394,7 @@ public final class NaturalDisasterHelper {
                 int tIdx = DeterministicPRNG.nextInt(baseSeed, (long) year, stream + 71L, coastalOrOcean.size());
                 H3Cell tCell = coastalOrOcean.get(tIdx);
                 if (tCell.getLatitude() != null && tCell.getLongitude() != null) {
-                    eventSystem.recordSpatialEvent(new ActiveEvent("TSUNAMI_" + year, "🌊 TSUNAMI / SUBMERSION CÔTIÈRE : Onde océanique déferlante sur les rivages.", "TSUNAMI", tCell.getLatitude(), tCell.getLongitude(), year, month, 1, 25.0, 7.8, 1));
+                    eventSystem.recordSpatialEvent(new ActiveEvent("TSUNAMI_" + year, "🌊 TSUNAMI / SUBMERSION CÔTIÈRE : Onde océanique déferlante sur les rivages.", "TSUNAMI", tCell.getLatitude(), tCell.getLongitude(), year, month, day, 25.0, 7.8, 1));
                     org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, worldBuffer, agentBuffer, nations, "TSUNAMI", "Tsunami", 7.8, tCell.getLatitude(), tCell.getLongitude(), 0.0, 0.0, 1);
                 }
             }
@@ -423,7 +415,7 @@ public final class NaturalDisasterHelper {
                 int lIdx = DeterministicPRNG.nextInt(baseSeed, (long) year, stream + 81L, aridWarmCrops.size());
                 H3Cell lCell = aridWarmCrops.get(lIdx);
                 if (lCell.getLatitude() != null && lCell.getLongitude() != null) {
-                    eventSystem.recordSpatialEvent(new ActiveEvent("LOCUST_" + year, "🦗 INVASION ACCRIDIENNE : Un essaim dévastateur de criquets pèlerins dévore cultures et pâturages.", "LOCUST_SWARM", lCell.getLatitude(), lCell.getLongitude(), year, month, 1, 20.0, 6.8, 60));
+                    eventSystem.recordSpatialEvent(new ActiveEvent("LOCUST_" + year, "🦗 INVASION ACCRIDIENNE : Un essaim dévastateur de criquets pèlerins dévore cultures et pâturages.", "LOCUST_SWARM", lCell.getLatitude(), lCell.getLongitude(), year, month, day, 20.0, 6.8, 60));
                     org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, worldBuffer, agentBuffer, nations, "LOCUST_SWARM", "Locust Swarm", 6.8, lCell.getLatitude(), lCell.getLongitude(), 0.0, 0.0, 60);
                 }
             }
@@ -441,7 +433,7 @@ public final class NaturalDisasterHelper {
                 int bIdx = DeterministicPRNG.nextInt(baseSeed, (long) year, stream + 83L, cropLands.size());
                 H3Cell bCell = cropLands.get(bIdx);
                 if (bCell.getLatitude() != null && bCell.getLongitude() != null) {
-                    eventSystem.recordSpatialEvent(new ActiveEvent("BLIGHT_" + year, "🌾 NIELLE & POURRITURE : Épiphytie et moisissures détruisant les récoltes sur pied.", "CROP_BLIGHT", bCell.getLatitude(), bCell.getLongitude(), year, month, 1, 20.0, 6.5, 90));
+                    eventSystem.recordSpatialEvent(new ActiveEvent("BLIGHT_" + year, "🌾 NIELLE & POURRITURE : Épiphytie et moisissures détruisant les récoltes sur pied.", "CROP_BLIGHT", bCell.getLatitude(), bCell.getLongitude(), year, month, day, 20.0, 6.5, 90));
                     org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, worldBuffer, agentBuffer, nations, "CROP_BLIGHT", "Crop Blight", 6.5, bCell.getLatitude(), bCell.getLongitude(), 0.0, 0.0, 90);
                 }
             }
@@ -458,7 +450,7 @@ public final class NaturalDisasterHelper {
                 int wIdx = DeterministicPRNG.nextInt(baseSeed, (long) year, stream + 85L, wildHabitats.size());
                 H3Cell wCell = wildHabitats.get(wIdx);
                 if (wCell.getLatitude() != null && wCell.getLongitude() != null) {
-                    eventSystem.recordSpatialEvent(new ActiveEvent("WILDLIFE_" + year, "🦌 ÉPIZOOTIE SAUVAGE : Vague de mortalité aiguë parmi le gibier et les troupeaux.", "WILDLIFE_DIE_OFF", wCell.getLatitude(), wCell.getLongitude(), year, month, 1, 25.0, 6.2, 180));
+                    eventSystem.recordSpatialEvent(new ActiveEvent("WILDLIFE_" + year, "🦌 ÉPIZOOTIE SAUVAGE : Vague de mortalité aiguë parmi le gibier et les troupeaux.", "WILDLIFE_DIE_OFF", wCell.getLatitude(), wCell.getLongitude(), year, month, day, 25.0, 6.2, 180));
                     org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, worldBuffer, agentBuffer, nations, "WILDLIFE_DIE_OFF", "Wildlife Die-Off", 6.2, wCell.getLatitude(), wCell.getLongitude(), 0.0, 0.0, 180);
                 }
             }
@@ -476,7 +468,7 @@ public final class NaturalDisasterHelper {
                 int mIdx = DeterministicPRNG.nextInt(baseSeed, (long) year, stream + 87L, marineCoast.size());
                 H3Cell mCell = marineCoast.get(mIdx);
                 if (mCell.getLatitude() != null && mCell.getLongitude() != null) {
-                    eventSystem.recordSpatialEvent(new ActiveEvent("FISHERY_" + year, "🐟 ANOXIE MARINE : Effondrement abrupt des bancs de poissons et de la pêche.", "FISHERY_COLLAPSE", mCell.getLatitude(), mCell.getLongitude(), year, month, 1, 30.0, 6.5, 365));
+                    eventSystem.recordSpatialEvent(new ActiveEvent("FISHERY_" + year, "🐟 ANOXIE MARINE : Effondrement abrupt des bancs de poissons et de la pêche.", "FISHERY_COLLAPSE", mCell.getLatitude(), mCell.getLongitude(), year, month, day, 30.0, 6.5, 365));
                     org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, worldBuffer, agentBuffer, nations, "FISHERY_COLLAPSE", "Fishery Collapse", 6.5, mCell.getLatitude(), mCell.getLongitude(), 0.0, 0.0, 365);
                 }
             }
@@ -495,7 +487,7 @@ public final class NaturalDisasterHelper {
                 int cIdx = DeterministicPRNG.nextInt(baseSeed, (long) year, stream + 89L, tropicalWaters.size());
                 H3Cell cycCell = tropicalWaters.get(cIdx);
                 if (cycCell.getLatitude() != null && cycCell.getLongitude() != null) {
-                    eventSystem.recordSpatialEvent(new ActiveEvent("CYCLONE_" + year, "🌀 CYCLONE TROPICAL : Ouragan dévastateur frappant les côtes tropicales.", "TROPICAL_CYCLONE", cycCell.getLatitude(), cycCell.getLongitude(), year, month, 1, 25.0, 7.5, 7));
+                    eventSystem.recordSpatialEvent(new ActiveEvent("CYCLONE_" + year, "🌀 CYCLONE TROPICAL : Ouragan dévastateur frappant les côtes tropicales.", "TROPICAL_CYCLONE", cycCell.getLatitude(), cycCell.getLongitude(), year, month, day, 25.0, 7.5, 7));
                     org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, worldBuffer, agentBuffer, nations, "TROPICAL_CYCLONE", "Tropical Cyclone", 7.5, cycCell.getLatitude(), cycCell.getLongitude(), 0.0, 0.0, 7);
                 }
             }
@@ -514,7 +506,7 @@ public final class NaturalDisasterHelper {
                 int wfIdx = DeterministicPRNG.nextInt(baseSeed, (long) year, stream + 91L, dryForests.size());
                 H3Cell wfCell = dryForests.get(wfIdx);
                 if (wfCell.getLatitude() != null && wfCell.getLongitude() != null) {
-                    eventSystem.recordSpatialEvent(new ActiveEvent("WILDFIRE_" + year, "🔥 MÉGA-INCENDIE NATUREL : Feux de forêt consumant la biomasse sylvatique.", "WILDFIRE", wfCell.getLatitude(), wfCell.getLongitude(), year, month, 1, 20.0, 6.5, 30));
+                    eventSystem.recordSpatialEvent(new ActiveEvent("WILDFIRE_" + year, "🔥 MÉGA-INCENDIE NATUREL : Feux de forêt consumant la biomasse sylvatique.", "WILDFIRE", wfCell.getLatitude(), wfCell.getLongitude(), year, month, day, 20.0, 6.5, 30));
                     org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, worldBuffer, agentBuffer, nations, "WILDFIRE", "Wildfire", 6.5, wfCell.getLatitude(), wfCell.getLongitude(), 0.0, 0.0, 30);
                 }
             }
@@ -524,7 +516,7 @@ public final class NaturalDisasterHelper {
     /**
      * Checks civilization achievements.
      */
-    public void checkAchievements(int year, int month, long totalPopulation, List<H3Cell> cells, java.util.Set<String> firedEvents) {
+    public void checkAchievements(int year, int month, int day, long totalPopulation, List<H3Cell> cells, java.util.Set<String> firedEvents) {
         String milestoneId = null;
         String milestoneMsg = null;
         double mag = 5.0;
@@ -549,7 +541,7 @@ public final class NaturalDisasterHelper {
 
         if (milestoneId != null) {
             firedEvents.add(milestoneId);
-            eventSystem.recordSpatialEvent(new ActiveEvent(milestoneId, milestoneMsg, "ACHIEVEMENT", 0.0, 0.0, year, month, 1, 0.0, mag, 30));
+            eventSystem.recordSpatialEvent(new ActiveEvent(milestoneId, milestoneMsg, "ACHIEVEMENT", 0.0, 0.0, year, month, day, 0.0, mag, 30));
         }
     }
 }

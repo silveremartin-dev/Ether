@@ -48,6 +48,8 @@ public class EventSystem {
     private final SpatialPhaseTransitionChronicleObserver phaseTransitionObserver = new SpatialPhaseTransitionChronicleObserver();
     private final List<HistoricalIntervention> activeInterventions = new CopyOnWriteArrayList<>();
     private final java.util.Set<String> firedInterventionIds = new java.util.HashSet<>();
+    private long lastProceduralLeaderMonthKey = Long.MIN_VALUE;
+    private long lastCellEventMonthKey = Long.MIN_VALUE;
 
     private final java.util.Set<String> firedHistoricalEvents = new java.util.HashSet<>();
     private final List<ActiveEvent> activeEvents = new CopyOnWriteArrayList<>();
@@ -69,6 +71,14 @@ public class EventSystem {
 
     public void setScenario(org.ether.society.model.Scenario scenario) {
         this.currentScenario = scenario;
+        if (scenario != null) {
+            long startYear = scenario.getStartDateYear();
+            for (HistoricalEvent event : historicalEvents) {
+                if (event.year() < startYear) {
+                    firedHistoricalEvents.add(event.title());
+                }
+            }
+        }
     }
 
     /**
@@ -144,6 +154,8 @@ public class EventSystem {
         activeInterventions.clear();
         naturalDisasterEvaluator.reset();
         phaseTransitionObserver.reset();
+        this.lastProceduralLeaderMonthKey = Long.MIN_VALUE;
+        this.lastCellEventMonthKey = Long.MIN_VALUE;
         this.random.setSeed(currentSeed);
         this.proceduralLeaderGenerator.setSeed(currentSeed);
     }
@@ -244,6 +256,10 @@ public class EventSystem {
         // 1. Historical milestone markers with exact temporal trigger
         if (enableHistoricalMilestones) {
             for (HistoricalEvent event : historicalEvents) {
+                if (currentScenario != null && event.year() < currentScenario.getStartDateYear()) {
+                    firedHistoricalEvents.add(event.title());
+                    continue;
+                }
                 if (event.isDue(year, month, day) && !firedHistoricalEvents.contains(event.title())) {
                     if (currentScenario != null && currentScenario.isClippingEnabled()
                             && !currentScenario.isCoordinateWithinBounds(event.latitude(), event.longitude())) {
@@ -264,10 +280,14 @@ public class EventSystem {
             }
         }
 
-        // 2. Earth Historical Contingency Leaders
+        // 2. Earth Historical Contingency Leaders (exact year-month-day evaluation)
         if (enableEarthHistoricalLeaders) {
-            List<HistoricalIntervention> starters = historicalCatalog.getInterventionsStartingInYear(year);
+            List<HistoricalIntervention> starters = historicalCatalog.getInterventionsDueAt(year, month, day);
             for (HistoricalIntervention hi : starters) {
+                if (currentScenario != null && hi.getYearStart() < currentScenario.getStartDateYear()) {
+                    firedInterventionIds.add(hi.getId());
+                    continue;
+                }
                 if (!firedInterventionIds.contains(hi.getId())) {
                     if (currentScenario != null && currentScenario.isClippingEnabled()
                             && !currentScenario.isCoordinateWithinBounds(hi.getLatitude(), hi.getLongitude())) {
@@ -290,9 +310,12 @@ public class EventSystem {
             }
         }
 
-        // 3. Procedural Leader Outliers
-        if (enableProceduralLeaders) {
-            HistoricalIntervention procLeader = proceduralLeaderGenerator.evaluateEmergence(year, totalPopulation, cells);
+        // 3. Procedural Leader Outliers (evaluated monthly with exact year-month-day date; month is 0-based 0..11)
+        int normProcMonth = (month >= 0 && month < 12) ? (month + 1) : Math.clamp(month, 1, 12);
+        long procMonthKey = (long) year * 12L + (normProcMonth - 1);
+        if (enableProceduralLeaders && procMonthKey != lastProceduralLeaderMonthKey) {
+            lastProceduralLeaderMonthKey = procMonthKey;
+            HistoricalIntervention procLeader = proceduralLeaderGenerator.evaluateEmergence(year, month, day, totalPopulation, cells);
             if (procLeader != null && !firedInterventionIds.contains(procLeader.getId())) {
                 activeInterventions.add(procLeader);
                 firedInterventionIds.add(procLeader.getId());
@@ -308,14 +331,14 @@ public class EventSystem {
         }
 
         // 4. Apply Active Interventions Effects (propagated directly to WorldBuffer when present)
-        applyActiveInterventions(year, cells, worldBuffer);
+        applyActiveInterventions(year, month, day, cells, worldBuffer);
 
         // 5. Stochastic natural disasters (physical exogenous shocks only - famines are endogenous in Tier 1)
         if (enableRandomEvents) {
-            naturalDisasterEvaluator.checkPlague(year, month, totalPopulation, cells, worldBuffer, agentBuffer, nations);
-            naturalDisasterEvaluator.checkNaturalDisasters(year, month, totalPopulation, cells, worldBuffer, agentBuffer, nations);
+            naturalDisasterEvaluator.checkPlague(year, month, day, totalPopulation, cells, worldBuffer, agentBuffer, nations);
+            naturalDisasterEvaluator.checkNaturalDisasters(year, month, day, totalPopulation, cells, worldBuffer, agentBuffer, nations);
         }
-        naturalDisasterEvaluator.checkAchievements(year, month, totalPopulation, cells, firedHistoricalEvents);
+        naturalDisasterEvaluator.checkAchievements(year, month, day, totalPopulation, cells, firedHistoricalEvents);
     }
 
     /**
@@ -325,12 +348,12 @@ public class EventSystem {
         checkEvents(year, month, 1, totalPopulation, totalFood, cells);
     }
 
-    private void applyActiveInterventions(int year, List<H3Cell> cells, org.ether.society.core.dod.WorldBuffer worldBuffer) {
+    private void applyActiveInterventions(int year, int month, int day, List<H3Cell> cells, org.ether.society.core.dod.WorldBuffer worldBuffer) {
         if (cells == null || cells.isEmpty()) return;
 
-        // Clean expired interventions
+        // Clean expired interventions using exact year-month-day
         activeInterventions.removeIf(hi -> {
-            if (hi.isExpired(year)) {
+            if (hi.isExpired(year, month, day)) {
                 hi.setCompleted(true);
                 return true;
             }
@@ -339,7 +362,8 @@ public class EventSystem {
 
         int wbCap = worldBuffer != null ? worldBuffer.getCapacity() : 0;
         for (HistoricalIntervention hi : activeInterventions) {
-            if (!hi.isActive(year)) continue;
+            if (!hi.isActive(year, month, day)) continue;
+            java.util.Set<Polity> affectedPolities = new java.util.LinkedHashSet<>();
 
             for (int i = 0; i < cells.size(); i++) {
                 H3Cell cell = cells.get(i);
@@ -404,19 +428,26 @@ public class EventSystem {
 
                     Polity owner = cell.getOwner();
                     if (owner != null) {
-                        if (hi.getStateCapacityDelta() != 0) {
-                            owner.setStateCapacity(Math.max(0.0, Math.min(1.0, owner.getStateCapacity() + (hi.getStateCapacityDelta() * 0.02))));
-                        }
-                        if (hi.getAsabiyyahDelta() != 0) {
-                            owner.setAsabiyyah(Math.max(0.0, Math.min(1.0, owner.getAsabiyyah() + (hi.getAsabiyyahDelta() * 0.02))));
-                        }
-                        if (hi.getPoliticalInstabilityDelta() != 0) {
-                            owner.setPoliticalInstability(Math.max(0.0, Math.min(1.0, owner.getPoliticalInstability() + (hi.getPoliticalInstabilityDelta() * 0.02))));
-                        }
-                        if (hi.getEliteOverproductionDelta() != 0) {
-                            owner.setEliteOverproduction(Math.max(0.0, Math.min(1.0, owner.getEliteOverproduction() + (hi.getEliteOverproductionDelta() * 0.02))));
-                        }
+                        affectedPolities.add(owner);
                     }
+                }
+            }
+
+            // Apply institutional deltas ONCE per affected Polity per tick (prorated over intervention duration),
+            // preventing N-cell resolution-dependent saturation (Contract 3).
+            double polityStepScale = 1.0 / (Math.max(1.0, hi.getDurationYears()) * 12.0);
+            for (Polity owner : affectedPolities) {
+                if (hi.getStateCapacityDelta() != 0) {
+                    owner.setStateCapacity(Math.max(0.0, Math.min(1.0, owner.getStateCapacity() + (hi.getStateCapacityDelta() * polityStepScale))));
+                }
+                if (hi.getAsabiyyahDelta() != 0) {
+                    owner.setAsabiyyah(Math.max(0.0, Math.min(1.0, owner.getAsabiyyah() + (hi.getAsabiyyahDelta() * polityStepScale))));
+                }
+                if (hi.getPoliticalInstabilityDelta() != 0) {
+                    owner.setPoliticalInstability(Math.max(0.0, Math.min(1.0, owner.getPoliticalInstability() + (hi.getPoliticalInstabilityDelta() * polityStepScale))));
+                }
+                if (hi.getEliteOverproductionDelta() != 0) {
+                    owner.setEliteOverproduction(Math.max(0.0, Math.min(1.0, owner.getEliteOverproduction() + (hi.getEliteOverproductionDelta() * polityStepScale))));
                 }
             }
         }
@@ -428,7 +459,10 @@ public class EventSystem {
 
     public void checkCellEvents(int year, int month, int day, List<H3Cell> cells) {
         if (!enableRandomEvents || cells == null || cells.isEmpty()) return;
-        if (month != 0 || day != 1) return;
+        int normCellMonth = (month >= 0 && month < 12) ? (month + 1) : Math.clamp(month, 1, 12);
+        long cellMonthKey = (long) year * 12L + (normCellMonth - 1);
+        if (cellMonthKey == lastCellEventMonthKey) return;
+        lastCellEventMonthKey = cellMonthKey;
 
         int forestCount = 0;
         int desertCount = 0;
