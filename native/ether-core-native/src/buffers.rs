@@ -105,6 +105,37 @@ impl WorldBufferRaw {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_per_cell_spherical_area_resolution_and_fallback() {
+        let mut areas: [f32; 3] = [1770.49, 495.0, 0.0]; // Earth Res 4, Mars-scaled Res 4 (~0.28x), uninitialized (0 -> fallback)
+        let mut buf: WorldBufferRaw = unsafe { std::mem::zeroed() };
+        buf.capacity = 3;
+        buf.cell_area_km2 = areas.as_mut_ptr();
+
+        unsafe {
+            assert!((buf.resolve_cell_area_km2(0, 100.0) - 1770.49).abs() < 1e-3);
+            assert!((buf.resolve_area_scale(0, 0.5) - 1.0).abs() < 1e-5);
+
+            // Off-Earth / polar distorted cell uses exact per-cell area rather than global Earth table
+            assert!((buf.resolve_cell_area_km2(1, 1770.49) - 495.0).abs() < 1e-3);
+            assert!((buf.resolve_area_scale(1, 1.0) - (495.0 / 1770.49)).abs() < 1e-5);
+
+            // Uninitialized cell (0.0) falls back cleanly to fallback_area_km2 / fallback_scale
+            assert!((buf.resolve_cell_area_km2(2, 252.9) - 252.9).abs() < 1e-5);
+            assert!((buf.resolve_area_scale(2, 0.1428) - 0.1428).abs() < 1e-5);
+
+            // Null pointer falls back cleanly
+            buf.cell_area_km2 = std::ptr::null_mut();
+            assert!((buf.resolve_cell_area_km2(0, 36.13) - 36.13).abs() < 1e-5);
+            assert!((buf.resolve_area_scale(0, 0.0204) - 0.0204).abs() < 1e-5);
+        }
+    }
+}
+
 unsafe impl Send for WorldBufferRaw {}
 unsafe impl Sync for WorldBufferRaw {}
 

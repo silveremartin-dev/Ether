@@ -61,7 +61,7 @@ The foundational purpose of this registry is **epistemic transparency, parsimony
 ### Entry 4: Analytical Charney Vegetation-Albedo Fold Bifurcation
 * **Subsystem**: `CharneyVegetationAlbedoEngine.java`
 * **Canonical Literature**: Charney, J. G. (1975). *Q. J. R. Meteorol. Soc.*, 101, 193–202 (DOI: `10.1002/qj.49710142802`); Claussen, M., et al. (1999). *Geophys. Res. Lett.*, 26(14), 2037–2040.
-* **Canonical Published Formulation**: Coupled 3D atmospheric general circulation and dynamic vegetation models solving Navier-Stokes moisture convergence.
+* **Canonical Published Formulation**: Charney (1975, *QJRMS*, Eq. 1–3) radiative-convective heat balance $\Delta R = -S_0 \Delta\alpha \implies \Delta w = \Delta R / (c_p \Gamma)$ driving subsident drying over high-albedo desert surfaces, coupled in Claussen et al. (1999) to equilibrium vegetation-precipitation feedback $P^*(V)$ via 3D atmospheric circulation models.
 * **Calibrated Simulation Formulation**:
   $$\alpha(V) = 0.38 - 0.21 V, \qquad P_{\text{conv}}(V) = 1.65 \, (0.38 - \alpha(V)) \, P_{\text{base}}, \qquad \frac{dV}{dt} = \frac{\sigma(P; 200, 50) - V}{\tau_V}$$
 * **Physical Units**: $V \in [0, 1]$, $\alpha \in [0.17, 0.38]$, $P$ [$\text{mm/yr}$], $\tau_V = 10.0\,\text{yr}$.
@@ -162,7 +162,7 @@ The foundational purpose of this registry is **epistemic transparency, parsimony
 ### Entry 12: Chalcolithic Pyrometallurgical Hill Gate for Hotelling Extraction
 * **Subsystem**: `HotellingResourceDepletionEngine.java`
 * **Canonical Literature**: Hotelling, H. (1931). *JPE*, 39(2), 137–175 (DOI: `10.1086/254195`); Radivojević, M., et al. (2010). *J. Archaeol. Sci.*, 37(11), 2775–2787.
-* **Canonical Published Formulation**: Intertemporal exhaustible-resource extraction active for all $t \ge 0$.
+* **Canonical Published Formulation**: Hotelling (1931) optimal depletion rule $\frac{\dot{p}(t)}{p(t)} = r$ with extraction $q(t) > 0$ active for all $t \ge 0$ whenever ore stock $S(t) > 0$, without a pyrometallurgical activation threshold.
 * **Calibrated Simulation Formulation**:
   $$E_{\text{kiln}}(k_{\text{pc}}) = \frac{k_{\text{pc}}^3}{k_{\text{pc}}^3 + 65.0^3}, \qquad R_{\text{extract}} = 0.02 N \, E_{\text{kiln}}(k_{\text{pc}}) \cdot 2.5 \tanh\!\left(\frac{\ln(1 + k_{\text{pc}}/50)}{3.5}\right) \frac{M_{\text{ore}}}{M_{\text{ore}} + 100}$$
 * **Physical Units**: $k_{\text{chalco}} = 65.0\,\text{kg/cap}$, $R_{\text{extract}}$ [$\text{t/yr}$], $M_{\text{ore}}$ [$\text{t}$].
@@ -342,7 +342,7 @@ The foundational purpose of this registry is **epistemic transparency, parsimony
 ### Entry 26: Deep-Mine Aquifer Pumping Lock for Fossil Transition
 * **Subsystems**: `CliodynamicFormulasRegistry.java`, `ThermodynamicPrimeMoversEngine.java`, `HotellingResourceDepletionEngine.java`
 * **Canonical Literature**: Wrigley, E. A. (2010). *Energy and the English Industrial Revolution*. Cambridge University Press; Allen, R. C. (2009). *The British Industrial Revolution in Global Perspective*; Smil, V. (2017). *Energy and Civilization*.
-* **Canonical Published Formulation**: Continuous price/abundance-driven fuel substitution functions (e.g. logit or CES curves based solely on reserves) allowing massive pre-modern coal transitions whenever coal deposits are co-located with population.
+* **Canonical Published Formulation**: Marchetti & Nakicenovic (1979) logistic primary-energy substitution $\ln\!\left(\frac{f}{1-f}\right) = \alpha t + \beta$ or reserve-driven logit curves allowing unrestricted pre-modern coal transitions whenever coal deposits are co-located with population.
 * **Calibrated Simulation Formulation**:
   Constrains pre-industrial coal extraction to exposed surface outcrop seams ($s_{\text{outcrop}} \le 1.5\%$) while blocking deep subterranean extraction until mechanical/steam pumping exergy unlocks ($\Phi_{\text{exergy}} \ge 2.05$, `CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy`):
   $$s_{\text{outcrop}} = 1.5 \tanh\!\left(2.0 \max(0,\, \Phi_{\text{exergy}} - 0.95)\right), \qquad s_{\text{deep}} = \sigma(\Phi_{\text{exergy}};\, 2.05,\, 0.06) \cdot \frac{85.0}{1 + \exp\!\left(-\dfrac{\Phi_{\text{exergy}} - 2.22}{0.12}\right)}$$
