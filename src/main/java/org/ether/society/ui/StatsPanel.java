@@ -94,10 +94,7 @@ public class StatsPanel extends VBox {
     private final AtomicLong lastStatsUiUpdateNanos = new AtomicLong(0);
     private final AtomicBoolean statsUpdatePending = new AtomicBoolean(false);
 
-    /**
-     * Backward-compatible alias for sparkline canvas.
-     */
-    public static class SparklineCanvas extends org.ether.society.ui.stats.SparklineCanvas {}
+
 
     /**
      * Registers listener invoked when user requests a thematic map layer from a metric card.

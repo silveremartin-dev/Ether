@@ -103,13 +103,8 @@ public record OrganismBiophysicalProfile(
     }
 
     /**
-     * Alias for {@link #annualBasalMetabolicEnergyGJ()}.
-     *
-     * @return annual basal metabolic energy in \(\text{GJ/individual/yr}\)
+     * Returns gestation/brood metabolic investment in GJ.
      */
-    public double annualMetabolicEnergyGJ() {
-        return annualBasalMetabolicEnergyGJ();
-    }
 
     /**
      * Baseline reproductive onset age in Earth years.
@@ -129,14 +124,7 @@ public record OrganismBiophysicalProfile(
         return annualBasalMetabolicEnergyGJ() * broodMetabolicMultiple;
     }
 
-    /**
-     * Alias for {@link #gestationBroodEnergyGJ()}.
-     *
-     * @return gestation/brood metabolic investment in \(\text{GJ}\)
-     */
-    public double gestationEnergyGJ() {
-        return gestationBroodEnergyGJ();
-    }
+
 
     /**
      * Computes the dimensionless Lotka-Fischer-Kowalski Exosomatic-to-Endosomatic Metabolic Ratio \(\mathcal{M}\).

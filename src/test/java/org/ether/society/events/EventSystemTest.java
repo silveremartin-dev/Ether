@@ -20,7 +20,7 @@ class EventSystemTest {
     @Test
     @DisplayName("Historical milestone event triggers at exact year")
     void testHistoricalEventTrigger() {
-        eventSystem.checkEvents(-10000, 100, 1000.0); // Agricultural Revolution
+        eventSystem.checkEvents(-10000, 0, 1, 100, 1000.0, null); // Agricultural Revolution
         List<String> events = eventSystem.flushEvents();
 
         assertFalse(events.isEmpty(), "Should trigger historical event for -10000 BC");
@@ -42,7 +42,7 @@ class EventSystemTest {
     @Test
     @DisplayName("Milestone achievement triggers at 1 million population")
     void testPopulationMilestone() {
-        eventSystem.checkEvents(100, 1_050_000, 50_000_000.0);
+        eventSystem.checkEvents(100, 0, 1, 1_050_000, 50_000_000.0, null);
         List<String> events = eventSystem.flushEvents();
 
         assertTrue(events.stream().anyMatch(e -> e.contains("1 million")));

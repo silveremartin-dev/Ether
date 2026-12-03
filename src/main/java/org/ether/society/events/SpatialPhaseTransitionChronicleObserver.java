@@ -132,18 +132,7 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
         }
     }
 
-    /**
-     * Backward-compatible alias for evaluatePhaseTransitions.
-     */
-    public void evaluateSingularities(
-            int year,
-            int month,
-            List<H3Cell> cells,
-            EventSystem eventSystem,
-            Scenario scenario,
-            Random random) {
-        evaluatePhaseTransitions(year, month, cells, eventSystem, scenario, random);
-    }
+
 
     private List<H3Cell> filterDomainCells(List<H3Cell> cells, Scenario scenario) {
         if (scenario == null || !scenario.isClippingEnabled()) {

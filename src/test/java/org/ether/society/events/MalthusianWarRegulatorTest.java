@@ -130,8 +130,8 @@ public class MalthusianWarRegulatorTest {
             int runEventsLeader = 0;
 
             for (int yr = -400; yr < -400 + LONG_HORIZON; yr++) {
-                sysNull.checkEvents(yr,   0, prevPopNull,   2_000_000.0, cellsNull);
-                sysLeader.checkEvents(yr, 0, prevPopLeader, 2_000_000.0, cellsLeader);
+                sysNull.checkEvents(yr,   0, 1, prevPopNull,   2_000_000.0, cellsNull);
+                sysLeader.checkEvents(yr, 0, 1, prevPopLeader, 2_000_000.0, cellsLeader);
 
                 if (yr % 10 == 0) {
                     long currentPopNull   = cellsNull.stream().mapToLong(H3Cell::getPopulation).sum();
@@ -233,8 +233,8 @@ public class MalthusianWarRegulatorTest {
         long popB = 15_000L * N_CELLS;
 
         for (int yr = START; yr <= END; yr++) {
-            sysBaseline.checkEvents(yr,  0, popA, 1_000_000.0, cellsBaseline);
-            sysConqueror.checkEvents(yr, 0, popB, 1_000_000.0, cellsConqueror);
+            sysBaseline.checkEvents(yr,  0, 1, popA, 1_000_000.0, cellsBaseline);
+            sysConqueror.checkEvents(yr, 0, 1, popB, 1_000_000.0, cellsConqueror);
 
             popA = cellsBaseline.stream().mapToLong(H3Cell::getPopulation).sum();
             popB = cellsConqueror.stream().mapToLong(H3Cell::getPopulation).sum();
@@ -313,7 +313,7 @@ public class MalthusianWarRegulatorTest {
         long currentPop = (long) N_CELLS * 5_000;
 
         for (int yr = -1000; yr < -1000 + SIM_YEARS; yr++) {
-            sys.checkEvents(yr, 0, currentPop, 250_000.0, cells);
+            sys.checkEvents(yr, 0, 1, currentPop, 250_000.0, cells);
             currentPop = cells.stream().mapToLong(H3Cell::getPopulation).sum();
             if (yr % 25 == 0) {
                 populationTimeSeries.add(currentPop);

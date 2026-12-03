@@ -96,7 +96,7 @@ public class EmpiricalResidualBifurcationTest {
         double[] simulatedCapital = new double[years];
 
         for (int yr = 0; yr < years; yr++) {
-            sys.checkEvents(yr, 0, 200_000L, 1_000_000.0, cells);
+            sys.checkEvents(yr, 0, 1, 200_000L, 1_000_000.0, cells);
             simulatedCapital[yr] = cells.stream().mapToDouble(H3Cell::getResourceCapital).sum();
         }
 
@@ -150,7 +150,7 @@ public class EmpiricalResidualBifurcationTest {
 
         List<H3Cell> cellsUnforced = buildCells(totalCells, 5.0, 95.0, 50_000.0, 40_000.0, 5_000); // 100k pop
         for (int yr = -74050; yr <= -73950; yr++) {
-            sysUnforced.checkEvents(yr, 0, 100_000L, 800_000.0, cellsUnforced);
+            sysUnforced.checkEvents(yr, 0, 1, 100_000L, 800_000.0, cellsUnforced);
         }
         long finalPopUnforced = cellsUnforced.stream().mapToLong(H3Cell::getPopulation).sum();
         double omegaUnforced = Math.abs((double) finalPopUnforced - groundTruthBottleneckPop) / groundTruthBottleneckPop;
@@ -214,7 +214,7 @@ public class EmpiricalResidualBifurcationTest {
 
         List<H3Cell> cellsUnforced = buildCells(N_CELLS, 50.0, 10.0, 100_000.0, 50_000.0, 10_000);
         for (int yr = 1920; yr <= 1945; yr++) {
-            sysUnforced.checkEvents(yr, 0, 200_000L, 1_000_000.0, cellsUnforced);
+            sysUnforced.checkEvents(yr, 0, 1, 200_000L, 1_000_000.0, cellsUnforced);
         }
         double capitalUnforced1945 = cellsUnforced.stream().mapToDouble(H3Cell::getResourceCapital).sum();
         double omegaUnforced = Math.abs(capitalUnforced1945 - groundTruthCapital1945) / groundTruthCapital1945;
@@ -235,7 +235,7 @@ public class EmpiricalResidualBifurcationTest {
 
         List<H3Cell> cellsForced = buildCells(N_CELLS, 50.0, 10.0, 100_000.0, 50_000.0, 10_000);
         for (int yr = 1920; yr <= 1945; yr++) {
-            sysForced.checkEvents(yr, 0, 200_000L, 1_000_000.0, cellsForced);
+            sysForced.checkEvents(yr, 0, 1, 200_000L, 1_000_000.0, cellsForced);
             // In 1939-1945 active war destructiveness
             if (yr >= 1939 && yr <= 1945) {
                 for (H3Cell c : cellsForced) {
@@ -297,7 +297,7 @@ public class EmpiricalResidualBifurcationTest {
             }
 
             for (int yr = 1920; yr <= 1945; yr++) {
-                sys.checkEvents(yr, 0, 200_000L, 1_000_000.0, cells);
+                sys.checkEvents(yr, 0, 1, 200_000L, 1_000_000.0, cells);
                 if (yr >= 1939 && yr <= 1945 && mag > 0.0) {
                     for (H3Cell c : cells) {
                         c.setResourceCapital(c.getResourceCapital() * (1.0 - (mag / 10.0) * 0.07));

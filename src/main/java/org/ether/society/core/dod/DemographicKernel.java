@@ -127,9 +127,9 @@ public class DemographicKernel {
      */
     private void processMetabolism(WorldBuffer world, AgentBuffer agents, float dtYears) {
         OrganismBiophysicalProfile organism = world.getOrganismProfile();
-        final double annualMetabolicGJ = organism.annualMetabolicEnergyGJ();
+        final double annualMetabolicGJ = organism.annualBasalMetabolicEnergyGJ();
         final double minPrimiparityYears = organism.minPrimiparityAgeYears();
-        final double gestationEnergyGJ = organism.gestationEnergyGJ();
+        final double gestationEnergyGJ = organism.gestationBroodEnergyGJ();
         // Quarter-power allometric time scale relative to Homo sapiens (1.0 for Homo sapiens)
         final double lifespanScale = organism.referenceLifespanYears() / OrganismBiophysicalProfile.HOMO_SAPIENS.referenceLifespanYears();
 

@@ -100,13 +100,5 @@ public record CulturalEntity(
         return Math.clamp(directed, 0.01, 1.0);
     }
 
-    /**
-     * Backward-compatible alias for directional cultural affinity.
-     *
-     * @param other target cultural entity
-     * @return affinity value in $[0.0, 1.0]$
-     */
-    public double affinityWith(CulturalEntity other) {
-        return affinityTowards(other);
-    }
+
 }

@@ -217,9 +217,9 @@ public class NativeWorldArena implements AutoCloseable {
             double lifespanScale = p.referenceLifespanYears()
                     / org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS.referenceLifespanYears();
             organismProfileSeg.set(ValueLayout.JAVA_DOUBLE, 0, p.basalMetabolicPowerWatts());
-            organismProfileSeg.set(ValueLayout.JAVA_DOUBLE, 8, p.annualMetabolicEnergyGJ());
+            organismProfileSeg.set(ValueLayout.JAVA_DOUBLE, 8, p.annualBasalMetabolicEnergyGJ());
             organismProfileSeg.set(ValueLayout.JAVA_DOUBLE, 16, p.minPrimiparityAgeYears());
-            organismProfileSeg.set(ValueLayout.JAVA_DOUBLE, 24, p.gestationEnergyGJ());
+            organismProfileSeg.set(ValueLayout.JAVA_DOUBLE, 24, p.gestationBroodEnergyGJ());
             organismProfileSeg.set(ValueLayout.JAVA_DOUBLE, 32, lifespanScale);
         }
 

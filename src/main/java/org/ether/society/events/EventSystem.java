@@ -341,12 +341,7 @@ public class EventSystem {
         naturalDisasterEvaluator.checkAchievements(year, month, day, totalPopulation, cells, firedHistoricalEvents);
     }
 
-    /**
-     * Backward-compatible checkEvents defaulting to day 1.
-     */
-    public void checkEvents(int year, int month, long totalPopulation, double totalFood, List<H3Cell> cells) {
-        checkEvents(year, month, 1, totalPopulation, totalFood, cells);
-    }
+
 
     private void applyActiveInterventions(int year, int month, int day, List<H3Cell> cells, org.ether.society.core.dod.WorldBuffer worldBuffer) {
         if (cells == null || cells.isEmpty()) return;
@@ -453,9 +448,7 @@ public class EventSystem {
         }
     }
 
-    public void checkEvents(int year, long totalPopulation, double totalFood) {
-        checkEvents(year, 0, totalPopulation, totalFood, null);
-    }
+
 
     public void checkCellEvents(int year, int month, int day, List<H3Cell> cells) {
         if (!enableRandomEvents || cells == null || cells.isEmpty()) return;
@@ -491,7 +484,7 @@ public class EventSystem {
             double forestRatio = (double) forestCount / totalLandCells;
             double pDefor = org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, month, 61L);
             if (forestRatio < 0.1 && pDefor < 0.01) {
-                H3Cell target = sampleForest != null ? sampleForest : naturalDisasterEvaluator.getRandomLandCell(cells);
+                H3Cell target = sampleForest != null ? sampleForest : naturalDisasterEvaluator.getRandomLandCell(cells, (long) year * 100L + month);
                 if (target != null && target.getLatitude() != null && target.getLongitude() != null) {
                     recordSpatialEvent(new ActiveEvent(
                         "ECO_DEFOR_" + year,
@@ -506,7 +499,7 @@ public class EventSystem {
             double desertRatio = (double) desertCount / totalLandCells;
             double pDesert = org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, month, 62L);
             if (desertRatio > 0.4 && pDesert < 0.01) {
-                H3Cell target = sampleDesert != null ? sampleDesert : naturalDisasterEvaluator.getRandomLandCell(cells);
+                H3Cell target = sampleDesert != null ? sampleDesert : naturalDisasterEvaluator.getRandomLandCell(cells, (long) year * 100L + month + 1L);
                 if (target != null && target.getLatitude() != null && target.getLongitude() != null) {
                     recordSpatialEvent(new ActiveEvent(
                         "ECO_DESERT_" + year,
@@ -518,13 +511,7 @@ public class EventSystem {
         }
     }
 
-    public void checkCellEvents(int year, int month, List<H3Cell> cells) {
-        checkCellEvents(year, month, 1, cells);
-    }
 
-    public void checkCellEvents(int year, List<H3Cell> cells) {
-        checkCellEvents(year, 0, 1, cells);
-    }
 
     /**
      * Evaluates spatial and societal singularities across cells when the chronicle observer is enabled.

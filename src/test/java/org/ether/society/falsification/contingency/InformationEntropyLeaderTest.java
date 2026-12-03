@@ -92,7 +92,7 @@ public class InformationEntropyLeaderTest {
 
         List<H3Cell> cells = buildCells(N_CELLS, 40.0, 22.0);
         for (int yr = -400; yr < -400 + SIM_YEARS; yr++) {
-            sys.checkEvents(yr, 0, 300_000L, 1_500_000.0, cells);
+            sys.checkEvents(yr, 0, 1, 300_000L, 1_500_000.0, cells);
         }
         return cells.stream().mapToDouble(H3Cell::getResourceCapital).sum();
     }
@@ -229,7 +229,7 @@ public class InformationEntropyLeaderTest {
 
                 List<H3Cell> cells = buildCells(N_CELLS, 40.0, 22.0);
                 for (int yr = -400; yr < -400 + SIM_YEARS; yr++) {
-                    sys.checkEvents(yr, 0, 300_000L, 1_500_000.0, cells);
+                    sys.checkEvents(yr, 0, 1, 300_000L, 1_500_000.0, cells);
                 }
                 archetypeOutcomes[run] = cells.stream().mapToDouble(H3Cell::getResourceCapital).sum();
             }

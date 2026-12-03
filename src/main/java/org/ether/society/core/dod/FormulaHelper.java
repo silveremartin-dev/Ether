@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
  *
  * @author Silvere Martin-Michiellot
  */
-public class FormulaHelper {
+public final class FormulaHelper {
     private static final Logger logger = LoggerFactory.getLogger(FormulaHelper.class);
 
     /**

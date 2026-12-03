@@ -128,7 +128,7 @@ public class ArchetypeSubstitutionTest {
 
             List<H3Cell> cells = buildCells(N_CELLS, 40.0, 22.0, 100_000.0, 50_000.0);
             for (int yr = START_YEAR; yr < START_YEAR + SIM_YEARS; yr++) {
-                sys.checkEvents(yr, 0, 400_000L, 2_000_000.0, cells);
+                sys.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, cells);
             }
 
             capitalResults[i]  = cells.stream().mapToDouble(H3Cell::getResourceCapital).sum();
@@ -193,7 +193,7 @@ public class ArchetypeSubstitutionTest {
         sysNull.setEnableHistoricalMilestones(false);
         List<H3Cell> cellsNull = buildCells(N_CELLS, 40.0, 22.0, 100_000.0, 50_000.0);
         for (int yr = START_YEAR; yr < START_YEAR + SIM_YEARS; yr++) {
-            sysNull.checkEvents(yr, 0, 400_000L, 2_000_000.0, cellsNull);
+            sysNull.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, cellsNull);
         }
         double baselineCapital = cellsNull.stream().mapToDouble(H3Cell::getResourceCapital).sum();
 
@@ -215,7 +215,7 @@ public class ArchetypeSubstitutionTest {
 
             List<H3Cell> cells = buildCells(N_CELLS, 40.0, 22.0, 100_000.0, 50_000.0);
             for (int yr = START_YEAR; yr < START_YEAR + SIM_YEARS; yr++) {
-                sys.checkEvents(yr, 0, 400_000L, 2_000_000.0, cells);
+                sys.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, cells);
             }
             double totalCap = cells.stream().mapToDouble(H3Cell::getResourceCapital).sum();
             capitalByArchetype.put(archetype, totalCap);
@@ -304,7 +304,7 @@ public class ArchetypeSubstitutionTest {
 
             List<H3Cell> cells = buildCells(N_CELLS, 40.0, 22.0, 100_000.0, 50_000.0);
             for (int yr = START_YEAR; yr < START_YEAR + SIM_YEARS; yr++) {
-                sys.checkEvents(yr, 0, 400_000L, 2_000_000.0, cells);
+                sys.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, cells);
             }
             capitalByMagnitude[m] = cells.stream().mapToDouble(H3Cell::getResourceCapital).sum();
         }

@@ -148,13 +148,19 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
 
 ---
 
-## 🛠️ 11. Code Cleanliness, Architecture Audits & Multi-OS Script Parity
-1. **Immediate Deletion & Zero `@Deprecated` Stubs**:
-   * `@Deprecated` annotations, zombie shims, and duplicate/superseded kernels or engines are **strictly forbidden**; obsolete code must be deleted immediately and all callers, catalogs, SPI files, and tests updated directly.
+## 🛠️ 11. Code Cleanliness, Static Analysis, Architecture Audits & Multi-OS Script Parity
+1. **Immediate Deletion & Zero `@Deprecated`, Backward-Compatible Shims, Aliases or Dead Code**:
+   * `@Deprecated` annotations, backward-compatible overloads, forwarding shims, aliases, zombie stubs, and dead unreferenced classes/methods are **strictly forbidden**; obsolete code must be deleted immediately and all callers, catalogs, SPI files, and tests updated directly to the single canonical API.
    * Keep classes cohesive (~500-line soft guideline; never split cohesive scientific logic into artificial fragments solely to meet a line count).
-2. **Mandatory Zero-Defect Audit Suite**: Every structural or UI change MUST pass all three automated audits:
-   * `scripts/test/audit-architecture-compliance.ps1` / `.sh` (zero empty `catch`, zero duplicate class names, stateless `final` `*Helper` / `*Formatter` contracts, canonical Singletons & `SimulationEngineModule` compliance).
-   * `scripts/test/audit-full-quality-and-naming.ps1` / `.sh` (naming taxonomy, 0 `@Deprecated`, 100% class Javadoc, English-only comments, 0 unseeded `Random`, UTF-8 integrity).
-   * `scripts/i18n/audit-i18n-and-hardcoded-strings.ps1` / `.sh` (100% key parity across all 6 bundles, 0 hardcoded UI strings).
+2. **Mandatory Zero-Defect Audit & Static Analysis Suite**: Every structural or UI change MUST pass both the Maven static analysis suite and all three automated scripts:
+   * **Maven Static Analysis & Architecture Constitution**:
+     * **ArchUnit** (`mvn test -Dtest=ArchitectureConstitutionTest`): enforces zero `@Deprecated`, zero unseeded `Math.random()`/`UUID.randomUUID()` in `core.dod`/`engines`, zero `core.dod`/`engines -> ui` dependencies, and `final` helper contracts at bytecode level.
+     * **PMD & CPD** (`mvn pmd:pmd pmd:cpd`): detects unused private methods/fields/variables/parameters and duplicated code blocks ($\ge 100$ tokens).
+     * **SpotBugs** (`mvn spotbugs:spotbugs` / `mvn spotbugs:check`): bytecode-level bug and dead-store static analysis.
+     * **JaCoCo** (`mvn test -Djacoco.skip=false`): code coverage reporting.
+   * **Automated Audit Scripts**:
+     * `scripts/test/audit-architecture-compliance.ps1` / `.sh` (zero empty `catch`, zero duplicate class names, stateless `final` `*Helper` / `*Formatter` contracts, canonical Singletons & `SimulationEngineModule` compliance).
+     * `scripts/test/audit-full-quality-and-naming.ps1` / `.sh` (naming taxonomy, 0 `@Deprecated`, 100% class Javadoc, English-only comments, 0 unseeded `Random`, UTF-8 integrity).
+     * `scripts/i18n/audit-i18n-and-hardcoded-strings.ps1` / `.sh` (100% key parity across all 6 bundles, 0 hardcoded UI strings).
 3. **Cross-Platform Script Parity & Subdirectory Structure (`scripts/`)**:
    * Every operational script MUST provide both Windows (`.ps1` and/or `.bat`) and POSIX (`.sh`) versions. No scripts may sit loose at the root of `scripts/`; all reside in `scripts/{build,run,test,benchmark,i18n,gcp,gis,ingest}`.

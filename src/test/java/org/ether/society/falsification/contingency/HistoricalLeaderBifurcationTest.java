@@ -155,8 +155,8 @@ public class HistoricalLeaderBifurcationTest {
 
         // Run simulation from -350 BC to -300 BC
         for (int yr = -350; yr <= -300; yr++) {
-            systemA.checkEvents(yr, 0, 20000, 100000.0, cellsA);
-            systemB.checkEvents(yr, 0, 20000, 100000.0, cellsB);
+            systemA.checkEvents(yr, 0, 1, 20000, 100000.0, cellsA);
+            systemB.checkEvents(yr, 0, 1, 20000, 100000.0, cellsB);
         }
 
         // Evaluate at -330 BC (during Alexander's campaign)
@@ -253,10 +253,10 @@ public class HistoricalLeaderBifurcationTest {
         // Run simulation from Year 100 to Year 300 (200 years)
         for (int yr = 100; yr <= 300; yr++) {
             // Apply event system pulses
-            sysBaseline.checkEvents(yr, 0, 50000, 250000.0, cells0);
-            sysConqueror.checkEvents(yr, 0, 50000, 250000.0, cells1);
-            sysBuilder.checkEvents(yr, 0, 50000, 250000.0, cells2);
-            sysPurger.checkEvents(yr, 0, 50000, 250000.0, cells3);
+            sysBaseline.checkEvents(yr, 0, 1, 50000, 250000.0, cells0);
+            sysConqueror.checkEvents(yr, 0, 1, 50000, 250000.0, cells1);
+            sysBuilder.checkEvents(yr, 0, 1, 50000, 250000.0, cells2);
+            sysPurger.checkEvents(yr, 0, 1, 50000, 250000.0, cells3);
 
             // Apply standard thermodynamic capital update: dK/dt = I - delta * K
             // For Arm 4 (Geophysical Catastrophe striking at Year 100), environmental carrying capacity permanently drops by 40%

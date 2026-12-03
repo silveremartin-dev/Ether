@@ -133,12 +133,7 @@ public final class NaturalDisasterHelper {
         return cells.get(idx);
     }
 
-    /**
-     * Backward-compatible overload.
-     */
-    public H3Cell getRandomLandCell(List<H3Cell> cells) {
-        return getRandomLandCell(cells, 0L);
-    }
+
 
     /**
      * Picks a random populated cell or land cell deterministically.
@@ -156,12 +151,7 @@ public final class NaturalDisasterHelper {
         return getRandomLandCell(cells, streamId);
     }
 
-    /**
-     * Backward-compatible overload.
-     */
-    public H3Cell getRandomPopulatedOrLandCell(List<H3Cell> cells) {
-        return getRandomPopulatedOrLandCell(cells, 0L);
-    }
+
 
     /**
      * Finds the closest populated or land cell to target coordinates.

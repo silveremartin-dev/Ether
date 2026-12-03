@@ -106,8 +106,8 @@ public class InterStateSelectivePressureTest {
         List<H3Cell> clusterB = buildCluster(N_CELLS_PER_CLUSTER, 33.0, 44.0, 100_000.0, 50_000.0, 7000L);
 
         for (int yr = START; yr <= END; yr++) {
-            sysA.checkEvents(yr, 0, 400_000L, 2_000_000.0, clusterA);
-            sysB.checkEvents(yr, 0, 400_000L, 2_000_000.0, clusterB);
+            sysA.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, clusterA);
+            sysB.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, clusterB);
         }
 
         double capitalA = clusterA.stream().mapToDouble(H3Cell::getResourceCapital).sum();
@@ -188,8 +188,8 @@ public class InterStateSelectivePressureTest {
         List<H3Cell> clusterB = buildCluster(N_CELLS_PER_CLUSTER, 40.0, 22.0, 100_000.0, 50_000.0, 9000L);
 
         for (int yr = -400; yr <= -200; yr++) {
-            sysA_p1.checkEvents(yr, 0, 400_000L, 2_000_000.0, clusterA);
-            sysB_p1.checkEvents(yr, 0, 400_000L, 2_000_000.0, clusterB);
+            sysA_p1.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, clusterA);
+            sysB_p1.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, clusterB);
         }
 
         double capitalA_mid = clusterA.stream().mapToDouble(H3Cell::getResourceCapital).sum();
@@ -224,8 +224,8 @@ public class InterStateSelectivePressureTest {
         sysB_p2.injectCustomIntervention(delayedBuilder);
 
         for (int yr = -200; yr <= 0; yr++) {
-            sysA_p2.checkEvents(yr, 0, 400_000L, 2_000_000.0, clusterA);
-            sysB_p2.checkEvents(yr, 0, 400_000L, 2_000_000.0, clusterB);
+            sysA_p2.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, clusterA);
+            sysB_p2.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, clusterB);
         }
 
         double capitalA_final = clusterA.stream().mapToDouble(H3Cell::getResourceCapital).sum();
@@ -290,8 +290,8 @@ public class InterStateSelectivePressureTest {
             List<H3Cell> clusterY = buildCluster(N_CELLS_PER_CLUSTER, 40.0, 22.0, 120_000.0, 60_000.0, 11000L + run);
 
             for (int yr = -500; yr < -500 + SIM_YEARS; yr++) {
-                sysX.checkEvents(yr, 0, 400_000L, 2_000_000.0, clusterX);
-                sysY.checkEvents(yr, 0, 400_000L, 2_000_000.0, clusterY);
+                sysX.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, clusterX);
+                sysY.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, clusterY);
             }
 
             capitalsX[run] = clusterX.stream().mapToDouble(H3Cell::getResourceCapital).sum();
