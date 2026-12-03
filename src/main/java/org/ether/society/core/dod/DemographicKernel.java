@@ -193,11 +193,10 @@ public class DemographicKernel {
                 float cellDemand = (float) (cellPop * annualMetabolicGJ * demandTrophicFactor * dtInYears);
                 cachedCellDemand[h] = cellDemand;
 
-                double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, h));
-                float wildHarvestFraction = 0.005f + 0.003f / (1.0f + (float) (cellPop / (1500.0 * areaScale)));
+                double cellAreaKm2 = Math.max(1e-3, world.getCellAreaKm2(h));
                 float livestockBio = (bioLivestockArr != null && h < bioLivestockArr.length) ? bioLivestockArr[h] : 0.0f;
                 float totalAnnualFoodFluxGJ = (float) computeAnnualEdibleFoodFluxGJ(
-                        bioNatArr[h], bioAgriArr[h], livestockBio, fishBio, wildHarvestFraction);
+                        bioNatArr[h], bioAgriArr[h], livestockBio, fishBio, cellPop, cellAreaKm2);
 
                 float foodHarvestTickGJ = totalAnnualFoodFluxGJ * dtInYears;
                 float totalAvailableFoodGJ = food[h] + foodHarvestTickGJ;
@@ -240,10 +239,13 @@ public class DemographicKernel {
             double baseMetabolicNeed = m * annualMetabolicGJ * dtInYears;
             float foodTaken = (float) (baseMetabolicNeed * trophicRatio * foodSatisfaction);
 
-            // Smooth Total Anatomical Exploitation (Binford 1978, Speth 1983): bone/sinew/hide tools in low-capital foraging regimes
+            // Smooth Total Anatomical Exploitation (Binford 1978, Speth 1983): portable bone/sinew/hide tools in foraging regimes
+            // Strictly bounded by somatic mobility carrying limit (<= 5 kg/cap portable toolkit, Kelly 2013)
             double foragerWeight = 1.0 - Math.tanh(capPerCap / 20.0);
-            if (foodTaken > 0.0f) {
-                capArr[hIdx] += (float) (foodTaken * PhysicalConstants.CARCASS_MATERIAL_BYPRODUCT_FRACTION * 0.05 * foragerWeight);
+            if (foodTaken > 0.0f && capPerCap < 5.0) {
+                double portableCapCeiling = totalCellPop * 5.0;
+                double deltaToolKg = foodTaken * PhysicalConstants.CARCASS_MATERIAL_BYPRODUCT_FRACTION * 0.05 * foragerWeight;
+                capArr[hIdx] = (float) Math.min(portableCapCeiling, capArr[hIdx] + deltaToolKg);
             }
 
             // Smooth C^infty internal somatic energy store update in [0, 100] scaled by dt
@@ -268,27 +270,28 @@ public class DemographicKernel {
             float nutritionalFactor = Math.clamp(0.15f + 0.85f * (energy[i] / 75.0f) * foodSatisfaction, 0.05f, 1.25f);
             float culturalFertilityMultiplier = 0.40f + 1.20f * kinshipNatalism;
 
-            // 3. Malthusian density-dependent negative feedback from physical edible biomass + capital nutrient cycling
-            double wildHarvestFrac = 0.005 + 0.003 * foragerWeight;
-            double edibleAgriBiomassGJ = bioAgriArr[hIdx] * 0.70 * (PhysicalConstants.BIOMASS_ENERGY_DENSITY_GRAIN_DRY_MJ_PER_KG * 1e-3);
+            // 3. Malthusian density-dependent negative feedback from Holling Type II foraging + cultivated biomass
+            double cellAreaKm2 = Math.max(1e-3, world.getCellAreaKm2(hIdx));
+            double edibleAgriBiomassGJ = org.ether.society.model.PhysicalUnitsHelper.biomassKgToEnergyGJ(
+                    bioAgriArr[hIdx] * 0.70, PhysicalConstants.BIOMASS_ENERGY_DENSITY_GRAIN_DRY_MJ_PER_KG);
             double livestockBioCell = (bioLivestockArr != null && hIdx < bioLivestockArr.length) ? bioLivestockArr[hIdx] : 0.0;
             double renewableAnnualFlowGJ = computeAnnualEdibleFoodFluxGJ(
-                    bioNatArr[hIdx], bioAgriArr[hIdx], livestockBioCell, fishBio, wildHarvestFrac);
+                    bioNatArr[hIdx], bioAgriArr[hIdx], livestockBioCell, fishBio, totalCellPop, cellAreaKm2);
             double annualCellProductivityGJ = renewableAnnualFlowGJ + Math.min(renewableAnnualFlowGJ * 0.20, food[hIdx] * 0.15);
 
-            // Smooth Boserupian & synthetic nitrogen intensification driven by physical capital per capita (Smil 2001)
+            // Smooth Boserupian intensification driven by physical capital per capita (synthetic N is already in bioAgriArr via EnvironmentalKernel)
             double boserupIntensification = 1.0 + 0.36 * Math.tanh(capPerCap / 80.0);
-            double syntheticNitrogenBoost = 1.0 + 3.5 * SmoothMath.sigmoid(capPerCap, 800.0, 250.0);
-            double carryingCapacity = Math.max(1.0, (annualCellProductivityGJ * boserupIntensification * syntheticNitrogenBoost) / annualMetabolicGJ);
+            double carryingCapacity = Math.max(1.0, (annualCellProductivityGJ * boserupIntensification) / annualMetabolicGJ);
             double malthusianPressure = totalCellPop / carryingCapacity;
             float densityFeedback = (float) (1.0 / (1.0 + malthusianPressure * malthusianPressure));
 
             // 4. Bocquet-Appel (2011) Neolithic Demographic Transition driven smoothly by cultivated agrarian caloric share
-            // followed by van de Kaa (1987) modern fertility transition at post-industrial capital depths (K/N > 2400$)
+            // with Paleolithic mobility lactational-amenorrhea IBI (Bentley et al. 1993; Gurven & Kaplan 2007)
+            // followed by van de Kaa (1987) modern fertility transition at post-industrial capital depths (K/N > 2400)
             double agriCaloricShare = edibleAgriBiomassGJ / (renewableAnnualFlowGJ + 1e-4);
             double neolithicWeight = SmoothMath.sigmoid(agriCaloricShare + 0.35 * Math.tanh(capPerCap / 30.0), 0.25, 0.10);
             double baseCadence = 1.0 / lifespanScale;
-            double foragerFertility = 0.026 * baseCadence;
+            double foragerFertility = 0.022 * baseCadence;
             double agrarianFertility = (0.042 - 0.016 * SmoothMath.sigmoid(capPerCap, 2400.0, 600.0)) * baseCadence;
             float maxBiologicalFertility = (float) ((1.0 - neolithicWeight) * foragerFertility + neolithicWeight * agrarianFertility);
             float fertilityModulation = fecundityAgeFactor * Math.min(1.0f, nutritionalFactor) * culturalFertilityMultiplier * densityFeedback;
@@ -395,14 +398,41 @@ public class DemographicKernel {
     }
 
     /**
+     * Computes annual wild foraging caloric harvest flux (\(\text{GJ}\cdot\text{yr}^{-1}\)) under a
+     * Holling Type II functional response (Holling 1959; Charnov 1976; Kelly 2013; Tallavaara et al. 2018).
+     * Only the non-lignocellulosic edible fraction (\(\eta_{\text{edible}} = 5 \times 10^{-4}\)) of standing
+     * terrestrial phytomass is human-digestible, and per-forager intake saturates with handling time \(h\).
+     *
+     * @param bioNaturalTons standing wild terrestrial biomass in metric tonnes
+     * @param cellPop        human population in the cell (persons)
+     * @param cellAreaKm2    geodesic cell area in \(\text{km}^2\)
+     * @return annual wild edible food flux in \(\text{GJ}\cdot\text{yr}^{-1}\)
+     */
+    static double computeHollingTypeIIWildHarvestGJ(double bioNaturalTons, double cellPop, double cellAreaKm2) {
+        if (bioNaturalTons <= 0.0 || cellPop <= 0.0) {
+            return 0.0;
+        }
+        final double edibleTrophicFraction = 0.0005;
+        double maxEdibleWildGJ = org.ether.society.model.PhysicalUnitsHelper.biomassTonnesToEnergyGJ(
+                bioNaturalTons * edibleTrophicFraction, PhysicalConstants.BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG);
+        double edibleDensityGJPerKm2 = maxEdibleWildGJ / Math.max(1e-3, cellAreaKm2);
+        // Holling Type II parameters: search efficiency a = 1.8 km^2/yr, handling time h = 0.20 yr/GJ (max 5.0 GJ/pers/yr)
+        final double searchRateKm2PerYr = 1.8;
+        final double handlingTimeYrPerGJ = 0.20;
+        double perCapitaIntakeGJ = (searchRateKm2PerYr * edibleDensityGJPerKm2)
+                / (1.0 + searchRateKm2PerYr * handlingTimeYrPerGJ * edibleDensityGJPerKm2);
+        return Math.min(maxEdibleWildGJ, cellPop * perCapitaIntakeGJ);
+    }
+
+    /**
      * Computes annual edible caloric food harvest flux (GJ/yr) from cellular agricultural grain stocks
      * (stored in kg dry grain) and terrestrial/aquatic biomass pools (stored in metric tonnes)
      * via {@link org.ether.society.model.PhysicalUnitsHelper}.
      */
     static double computeAnnualEdibleFoodFluxGJ(
-            double bioNaturalTons, double bioAgriKg, double bioLivestockTons, double bioFishTons, double wildHarvestFrac) {
-        double edibleNaturalGJ = org.ether.society.model.PhysicalUnitsHelper.biomassTonnesToEnergyGJ(
-                bioNaturalTons * wildHarvestFrac, PhysicalConstants.BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG);
+            double bioNaturalTons, double bioAgriKg, double bioLivestockTons, double bioFishTons,
+            double cellPop, double cellAreaKm2) {
+        double edibleNaturalGJ = computeHollingTypeIIWildHarvestGJ(bioNaturalTons, cellPop, cellAreaKm2);
         double edibleAgriGJ = org.ether.society.model.PhysicalUnitsHelper.biomassKgToEnergyGJ(
                 bioAgriKg * 0.70, PhysicalConstants.BIOMASS_ENERGY_DENSITY_GRAIN_DRY_MJ_PER_KG);
         double edibleFaunaGJ = org.ether.society.model.PhysicalUnitsHelper.biomassTonnesToEnergyGJ(

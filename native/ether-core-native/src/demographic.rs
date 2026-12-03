@@ -148,9 +148,12 @@ pub unsafe fn process_demographics_full(
                 * (dt_in_years as f64)) as f32;
             cell_demand[h] = demand;
 
+            let cell_area_km2 = (1770.49 * area_scale).max(1e-3);
+            let max_edible_wild = (bio_natural[h] as f64) * 0.0005 * (BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG as f64);
+            let edible_density = max_edible_wild / cell_area_km2;
+            let per_cap_wild = (1.8 * edible_density) / (1.0 + 1.8 * 0.20 * edible_density);
+            let edible_nat = max_edible_wild.min((pop_h as f64) * per_cap_wild) as f32;
             let edible_agri = bio_agri[h] * 0.70 * (BIOMASS_ENERGY_DENSITY_GRAIN_DRY_MJ_PER_KG * 1e-3);
-            let wild_harvest_frac = 0.005 + 0.003 / (1.0 + pop_h / (1500.0 * area_scale as f32).max(1.0e-3));
-            let edible_nat = bio_natural[h] * wild_harvest_frac * BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG;
             let edible_livestock = livestock_bio * 0.15 * BIOMASS_ENERGY_DENSITY_FAUNA_MJ_PER_KG;
             let edible_fish = fish_bio * 0.25 * BIOMASS_ENERGY_DENSITY_MARINE_MJ_PER_KG;
             let total_annual_food_flux_gj = edible_agri + edible_nat + edible_livestock + edible_fish;
@@ -197,8 +200,10 @@ pub unsafe fn process_demographics_full(
         let food_taken = (base_metabolic_need * trophic_ratio * (food_satisfaction as f64)) as f32;
 
         let forager_weight = 1.0 - (cap_per_cap / 20.0).tanh();
-        if food_taken > 0.0 {
-            capital[h] += ((food_taken as f64) * (CARCASS_MATERIAL_BYPRODUCT_FRACTION as f64) * 0.05 * forager_weight) as f32;
+        if food_taken > 0.0 && cap_per_cap < 5.0 {
+            let portable_cap_ceiling = (total_cell_pop as f64) * 5.0;
+            let delta_tool_kg = (food_taken as f64) * (CARCASS_MATERIAL_BYPRODUCT_FRACTION as f64) * 0.05 * forager_weight;
+            capital[h] = ((capital[h] as f64) + delta_tool_kg).min(portable_cap_ceiling) as f32;
         }
 
         // Smooth C^infty somatic energy store update scaled by dt monthly equivalent
@@ -223,9 +228,12 @@ pub unsafe fn process_demographics_full(
         let nutritional_factor = (0.15 + 0.85 * (energy[i] / 75.0) * food_satisfaction).clamp(0.05, 1.25);
         let cultural_fertility_mult = 0.40 + 1.20 * kinship_natalism;
 
-        // 3. Malthusian density feedback
-        let wild_harvest_frac = 0.005 + 0.003 * forager_weight;
-        let edible_nat = (bio_natural[h] as f64) * wild_harvest_frac * (BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG as f64);
+        // 3. Malthusian density feedback under Holling Type II foraging + cultivated biomass
+        let cell_area_km2 = (1770.49 * area_scale).max(1e-3);
+        let max_edible_wild = (bio_natural[h] as f64) * 0.0005 * (BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG as f64);
+        let edible_density = max_edible_wild / cell_area_km2;
+        let per_cap_wild = (1.8 * edible_density) / (1.0 + 1.8 * 0.20 * edible_density);
+        let edible_nat = max_edible_wild.min((total_cell_pop as f64) * per_cap_wild);
         let edible_agri = (bio_agri[h] as f64) * 0.70 * ((BIOMASS_ENERGY_DENSITY_GRAIN_DRY_MJ_PER_KG as f64) * 1e-3);
         let livestock_cell = if !bio_livestock.is_empty() { bio_livestock[h] as f64 } else { 0.0 };
         let edible_livestock = livestock_cell * 0.15 * (BIOMASS_ENERGY_DENSITY_FAUNA_MJ_PER_KG as f64);
@@ -234,17 +242,14 @@ pub unsafe fn process_demographics_full(
         let annual_cell_prod = renewable_flow + (renewable_flow * 0.20).min((food[h] as f64) * 0.15);
 
         let boserup_intensification = 1.0 + 0.36 * (cap_per_cap / 80.0).tanh();
-        let synthetic_nitrogen_boost = 1.0 + 3.5 * sigmoid(cap_per_cap, 800.0, 250.0);
-        let carrying_capacity = ((annual_cell_prod * boserup_intensification * synthetic_nitrogen_boost)
-            / annual_metabolic_gj)
-            .max(1.0);
+        let carrying_capacity = ((annual_cell_prod * boserup_intensification) / annual_metabolic_gj).max(1.0);
         let malthusian_pressure = (total_cell_pop as f64) / carrying_capacity;
         let density_feedback = (1.0 / (1.0 + malthusian_pressure * malthusian_pressure)) as f32;
 
-        // 4. Bocquet-Appel Neolithic fertility transition from cultivated agrarian caloric share
+        // 4. Bocquet-Appel Neolithic fertility transition with Paleolithic mobility IBI
         let agri_caloric_share = edible_agri / (renewable_flow + 1e-4);
         let neolithic_weight = sigmoid(agri_caloric_share + 0.35 * (cap_per_cap / 30.0).tanh(), 0.25, 0.10);
-        let forager_fertility = 0.026_f64 / lifespan_scale;
+        let forager_fertility = 0.022_f64 / lifespan_scale;
         let agrarian_fertility = (0.042 - 0.016 * sigmoid(cap_per_cap, 2400.0, 600.0)) / lifespan_scale;
         let max_bio_fertility = ((1.0 - neolithic_weight) * forager_fertility + neolithic_weight * agrarian_fertility) as f32;
         let fertility_modulation = fecundity_age_factor * nutritional_factor.min(1.0) * cultural_fertility_mult * density_feedback;

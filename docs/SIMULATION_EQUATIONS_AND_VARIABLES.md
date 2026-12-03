@@ -433,14 +433,17 @@ The numerical solver architecture partitions differential systems based on their
 * **Epistemic Invariant**: Replaces arbitrary linear drought yield losses with the universal non-linear cavitation physics responsible for major historical agrarian collapses (Akkad 4.2 ka BP, Maya Classic drought, 1876-1878 Great Drought).
 * **Computational Complexity**: $O(1)$ per cell.
 
-#### 17. Soil N-P-K Stoichiometry & Liebig Minimum Law (`SoilNutrientNPKEngine`)
+#### 17. Soil N-P-K Stoichiometry, Liebig Minimum Law & Haber-Bosch Ammonia Synthesis (`SoilNutrientNPKEngine`)
 * **Model Classification**: Tier 1 (Fundamental Invariant Physics)
-* **Academic Literature Reference**: von Liebig, J. (1840). *Die organische Chemie in ihrer Anwendung auf Agricultur und Physiologie*. Vieweg; Smil, V. (2000). *Enriching the Earth: Fritz Haber, Carl Bosch, and the Transformation of World Food Production*. MIT Press.
+* **Academic Literature Reference**: von Liebig, J. (1840). *Die organische Chemie in ihrer Anwendung auf Agricultur und Physiologie*. Vieweg; Mitscherlich, E. A. (1909). *Das Gesetz des Minimums und das Gesetz des abnehmenden Bodenertrages*. Landwirtschaftliche Jahrbücher, 38, 537-552; Smil, V. (2001). *Enriching the Earth: Fritz Haber, Carl Bosch, and the Transformation of World Food Production*. MIT Press.
 * **Governing Equations**:
-  $$\frac{dN}{dt} = R_{\text{biofix}} + F_{\text{manure}} + F_{\text{mineral}} - Y_{\text{crop}} \kappa_N - \lambda_{\text{leach}} N$$
+  $$\sigma_{\text{HB}}(P_{\text{pc}}) = \frac{1}{1 + \exp\!\left(-0.004\,(P_{\text{pc}} - P_{\text{HB}})\right)}, \qquad \Delta M_{\text{fuel}} = \frac{\Delta N_{\text{HB}} \cdot e_{\text{NH}_3}}{\text{LHV}_{\text{fuel}}}$$
+  $$\frac{dN}{dt} = R_{\text{biofix}} + F_{\text{manure}} + F_{\text{HB}}(\Delta M_{\text{fuel}}) - Y_{\text{crop}} \kappa_N - \lambda_{\text{leach}} N$$
   $$\frac{dP}{dt} = W_{\text{weathering}} + F_{\text{phosphorus}} - Y_{\text{crop}} \kappa_P, \quad \frac{dK_{\text{soil}}}{dt} = W_K - Y_{\text{crop}} \kappa_K$$
   $$Y_{\text{crop}} = Y_{\text{pot}} \cdot \min\left( \frac{N}{N_0}, \frac{P}{P_0}, \frac{K_{\text{soil}}}{K_0}, \frac{\theta}{\theta_0} \right)$$
 * **Parameters & Physical Units**:
+  * $P_{\text{HB}} = 1\,200\,\text{W/cap}$: Industrial grid per-capita power threshold unlocking catalytic ammonia synthesis (Smil 2001, 2017).
+  * $e_{\text{NH}_3} = 35\,\text{GJ/t N}$: Specific enthalpy requirement for Haber-Bosch nitrogen fixation, debited from `resourceGas` ($\text{LHV} = 50\,\text{GJ/t}$) and `resourceCoal` ($\text{LHV} = 24\,\text{GJ/t}$) under Lavoisier conservation.
   * $N, P, K_{\text{soil}}$: Plant-available bio-element soil stocks [$\text{kg/ha}$].
   * $Y_{\text{crop}}$: Actual agricultural crop yield [$\text{metric tons/ha}$].
   * $Y_{\text{pot}}$: Potential yield under optimal climate and unlimited nutrients [$\text{t/ha}$].
@@ -1788,3 +1791,42 @@ Runtime simulation kernels integrate only conserved physical, chemical, thermody
 * **Parameters & Physical Units**:
   * $\tau_{\text{aer}}$: Stratospheric sulfate/soot optical depth [dimensionless] with e-folding residence time $\tau_{\text{washout}} \approx 1\text{-}2\,\text{yr}$ (Robock 2000).
   * $T_{1/2,k}$: Radionuclide half-life ($^{137}\text{Cs}$: $30.17\,\text{yr}$; $^{90}\text{Sr}$: $28.79\,\text{yr}$; $^{131}\text{I}$: $8.02\,\text{d}$).
+
+### 8.4. Core Kernel Trophic, Transport & Organic-to-Mineral Closure Laws
+
+#### 11. Holling Type II Human Wild Foraging & Paleolithic Mobility IBI (`DemographicKernel`, `demographic.rs`)
+* **Model Classification**: Tier 1 (Universal Cross-Taxa Trophic Ecology)
+* **Academic Literature Reference**: Holling, C. S. (1959). *Some characteristics of simple types of predation and parasitism*. The Canadian Entomologist, 91(7), 385-398; Charnov, E. L. (1976). *Optimal foraging, the marginal value theorem*. Theoretical Population Biology, 9(2), 129-136; Bentley, G. R., Goldberg, T., & Jasieńska, G. (1993). *The fertility of agricultural and non-agricultural traditional societies*. Population Studies, 47(2), 269-281; Binford, L. R. (2001). *Constructing Frames of Reference*; Kelly, R. L. (2013). *The Lifeways of Hunter-Gatherers*; Tallavaara, M., Eronen, J. T., & Luoto, M. (2018). *Productivity, biodiversity, and pathogens influence the global hunter-gatherer population density*. PNAS, 115(6), 1232-1237.
+* **Governing Equations**:
+  $$E_{\text{wild,max}} = \eta_{\text{edible}} \cdot B_{\text{nat}} \cdot e_{\text{wild}}, \qquad \rho_E = \frac{E_{\text{wild,max}}}{A_{\text{cell}}}$$
+  $$H_{\text{pc}}(\rho_E) = \frac{a \, \rho_E}{1 + a \, h \, \rho_E}, \qquad H_{\text{wild,cell}} = \min\!\left(E_{\text{wild,max}}, \, N_{\text{cell}} \cdot H_{\text{pc}}(\rho_E)\right)$$
+* **Parameters & Physical Units**:
+  * $\eta_{\text{edible}} = 5 \times 10^{-4}$: Non-lignocellulosic human-digestible fraction of standing terrestrial phytomass [dimensionless].
+  * $a = 1.8\,\text{km}^2\cdot\text{yr}^{-1}$: Effective foraging search efficiency rate.
+  * $h = 0.20\,\text{yr}\cdot\text{GJ}^{-1}$: Handling/processing time saturating per-forager intake at $1/h = 5.0\,\text{GJ}\cdot\text{pers}^{-1}\cdot\text{yr}^{-1}$.
+  * Portable carcass-derived toolkit capital is bounded to $\le 5.0\,\text{kg/cap}$ in mobile foraging regimes, and mobile forager baseline fertility is constrained by lactational-amenorrhea inter-birth intervals ($b_{\text{forager}} = 0.022\,\text{yr}^{-1}$).
+* **Computational Complexity**: $O(1)$ per cell.
+
+#### 12. Non-Local Constructal / Gravity Food Trade Advection (`FluxKernel`, `flux.rs`)
+* **Model Classification**: Tier 1 (Conservative Transport Physics)
+* **Academic Literature Reference**: Bejan, A. (1996, 2016). *Constructal Law*; Tinbergen, J. (1962). *Shaping the World Economy*; Scheidel, W. (2014). *The shape of the Roman world: modelling imperial connectivity (ORBIS)*. Journal of Roman Archaeology, 27, 7-32.
+* **Governing Equations**:
+  $$\kappa_i = \tanh\!\left(\frac{k_{\text{pc},i}}{120}\right) \cdot \left(0.35 + 0.65 \tanh\!\left(\frac{W_i}{5\,A_{\text{scale},i}}\right)\right)$$
+  $$s_i = \kappa_i \, \tau(\Delta t) \, \max(0, F_i - 1.5 B_i), \qquad d_i = \kappa_i \, \max(0, B_i - F_i)$$
+  $$V_{\text{trade}} = \min\!\left(\sum_i s_i, \sum_i d_i\right), \qquad \Delta F_i = d_i \frac{V_{\text{trade}}}{\sum_k d_k} - s_i \frac{V_{\text{trade}}}{\sum_k s_k}, \qquad \sum_i \Delta F_i = 0$$
+* **Parameters & Physical Units**:
+  * $F_i$: Stored cellular food stock [$\text{GJ}$]; $B_i = N_i \cdot E_{\text{met}} \cdot \max(\Delta t, 0.25\,\text{yr})$: Target metabolic food buffer [$\text{GJ}$].
+  * $\kappa_i \in [0, 1]$: Infrastructure and waterway transport connectivity [dimensionless]; vanishes in low-capital foraging societies ($k_{\text{pc}} \to 0$).
+* **Computational Complexity**: $O(N)$ linear two-pass conservation (zero $O(N^2)$ loops).
+
+#### 13. Wrigley-Carnot Organic-to-Mineral Prime-Mover Power Gate (`WorldBufferComponentAdapter`, `urban.rs`)
+* **Model Classification**: Tier 1 (Thermodynamic Conservation Law)
+* **Academic Literature Reference**: Carnot, S. (1824); Wrigley, E. A. (1988). *Continuity, Chance and Change*; Wrigley, E. A. (2010). *Energy and the English Industrial Revolution*. Cambridge University Press; Allen, R. C. (2009); Smil, V. (2017). *Energy and Civilization*.
+* **Governing Equation**:
+  $$\eta_{\text{mineral}} = \tanh\!\left(\frac{M_{\text{coal}} + M_{\text{oil}} + M_{\text{gas}} + 500 M_{\text{U}}}{50 + 0.05 N}\right) \cdot \left(0.15 + 0.85 \, \sigma(P_{\text{fire,pc}}; 180\,\text{W}, 60\,\text{W})\right)$$
+  $$P_{\text{mineral,pc}} = \eta_{\text{mineral}} \cdot \left(P_{\text{steam}}(k_{\text{pc}}) + P_{\text{grid}}(k_{\text{pc}})\right)$$
+* **Parameters & Physical Units**:
+  * $M_{\text{coal}}, M_{\text{oil}}, M_{\text{gas}}, M_{\text{U}}$: Cellular mineral energy stocks [$\text{metric tonnes}$].
+  * $P_{\text{fire,pc}}$: Active per-capita thermal combustion power from `energyFire` [$\text{W/cap}$].
+  * Prevents unphysical *ex nihilo* steam/grid capital bootstrapping in organic pre-industrial economies lacking active fossil combustion.
+* **Computational Complexity**: $O(1)$ per cell.

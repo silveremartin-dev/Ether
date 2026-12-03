@@ -654,6 +654,73 @@ public class LocalTriScenarioAuditTest {
     }
 
     @Test
+    @DisplayName("Execute Cycle 9 Long-Horizon High-Resolution Quad Audit (Great Acceleration 1950-2025, Columbian Contact 1492-1692, Green Sahara -6000 to -5500, Maurya Empire -300 to -100)")
+    public void testExecuteCycle9LongHorizonHighResAudit() throws IOException {
+        System.out.println("================================================================================");
+        System.out.println("🚀 CYCLE 9 LONG-HORIZON HIGH-RESOLUTION AUDIT (GREAT ACCELERATION, COLUMBIAN, GREEN SAHARA, MAURYA)");
+        System.out.println("================================================================================");
+
+        List<ScenarioAuditResult> results = new ArrayList<>();
+
+        // 1. Contemporary Fossil-Industrial & Demographic Transition: Great Acceleration (1950 -> 2025 CE, 75 years, Global H3 Res 4, dt = 90d quarterly)
+        results.add(executeHighResScenarioRun(
+                "great_acceleration_1950",
+                1950, 2025,
+                20000,
+                4,
+                90.0,
+                true,
+                "data/maps/ether/earth/2025/earth_2025_density.png"
+        ));
+
+        // 2. Transatlantic Pathogen & Agrarian Diffusion: Columbian Contact (1492 -> 1692 CE, 200 years, Global H3 Res 3, dt = 90d quarterly)
+        results.add(executeHighResScenarioRun(
+                "columbian_contact",
+                1492, 1692,
+                2000,
+                3,
+                90.0,
+                true,
+                "data/maps/ether/earth/1700/earth_1700_density.png"
+        ));
+
+        // 3. African Humid Period & Charney Albedo-Vegetation Bifurcation: Green Sahara (-6000 -> -5500 BCE, 500 years, Regional H3 Res 5, dt = 365.25d annual)
+        results.add(executeHighResScenarioRun(
+                "green_sahara",
+                -6000, -5500,
+                500,
+                5,
+                365.25,
+                true,
+                "data/maps/ether/earth/-5500/earth_-5500_density.png"
+        ));
+
+        // 4. South Asian Monsoon & Gangetic Hydraulic Empire Hold-Out: Maurya Empire (-300 -> -100 BCE, 200 years, Regional H3 Res 5, dt = 90d quarterly)
+        results.add(executeHighResScenarioRun(
+                "maurya_empire",
+                -300, -100,
+                1500,
+                5,
+                90.0,
+                true,
+                "data/maps/ether/earth/-100/earth_-100_density.png"
+        ));
+
+        generateTriScenarioAuditReport(results, "LOCAL_CYCLE9_LONG_HORIZON_AUDIT_REPORT.md",
+                "4 Long-Horizon High-Resolution Unexplored Scenarios (Great Acceleration 1950->2025 [Global Res 4, quarterly], Columbian Contact 1492->1692 [Global Res 3, quarterly], Green Sahara -6000->-5500 [Regional Res 5, annual], Maurya Empire -300->-100 [Regional Res 5, quarterly])");
+
+        assertEquals(4, results.size());
+        for (ScenarioAuditResult r : results) {
+            assertNotNull(r);
+            assertTrue(r.snapshotsCount() > 0, "Scenario " + r.key() + " must produce telemetry snapshots");
+            assertTrue(r.endPopulation() > 0, "Scenario " + r.key() + " population must remain positive");
+            assertFalse(Double.isNaN(r.endPopulation()), "Population must not be NaN");
+            assertFalse(Double.isInfinite(r.endPopulation()), "Population must not be Infinite");
+            assertTrue(r.categoryAAnomalies().isEmpty(), "No Category A code bugs or crashes allowed in " + r.key());
+        }
+    }
+
+    @Test
     @DisplayName("Execute Single Carolingian Macro-Horizon Verification Audit (800 -> 820 CE, 20 yrs, Global Res 4)")
     public void testExecuteSingleCarolingianVerificationAudit() throws IOException {
         System.out.println("================================================================================");
@@ -781,6 +848,12 @@ public class LocalTriScenarioAuditTest {
     private ScenarioAuditResult executeHighResScenarioRun(String presetKey, long startYear, long endYear,
                                                           int targetCohortSize, int h3Resolution, double maxDtDays,
                                                           String targetRasterPath) {
+        return executeHighResScenarioRun(presetKey, startYear, endYear, targetCohortSize, h3Resolution, maxDtDays, false, targetRasterPath);
+    }
+
+    private ScenarioAuditResult executeHighResScenarioRun(String presetKey, long startYear, long endYear,
+                                                          int targetCohortSize, int h3Resolution, double maxDtDays,
+                                                          boolean forceDtDays, String targetRasterPath) {
         System.out.println("\n--------------------------------------------------------------------------------");
         System.out.printf(Locale.US, "▶ Executing Scenario: %s (Years %d -> %d | H3 Res %d)%n", presetKey, startYear, endYear, h3Resolution);
         System.out.println("--------------------------------------------------------------------------------");
@@ -794,8 +867,8 @@ public class LocalTriScenarioAuditTest {
         if (h3Resolution > 0) {
             scenario.setH3Resolution(h3Resolution);
         }
-        if (maxDtDays > 0.0 && (scenario.getTemporalResolutionDays() <= 0 || scenario.getTemporalResolutionDays() > maxDtDays)) {
-            scenario.setTemporalResolutionDays((int) Math.round(maxDtDays));
+        if (maxDtDays > 0.0 && (forceDtDays || scenario.getTemporalResolutionDays() <= 0 || scenario.getTemporalResolutionDays() > maxDtDays)) {
+            scenario.setTemporalResolutionDays(maxDtDays);
         }
 
         // Pre-run Cultural Matrix Snapshot
@@ -1050,6 +1123,44 @@ public class LocalTriScenarioAuditTest {
             String name = s.getName() != null ? s.getName().toLowerCase(Locale.ROOT) : "";
             if (pk.equalsIgnoreCase(q) || pk.contains(q) || name.contains(q)) {
                 return s;
+            }
+        }
+        for (Scenario s : org.ether.society.persistence.PresetStorageService.loadAllScenarios()) {
+            String pk = s.getPresetKey() != null ? s.getPresetKey().toLowerCase(Locale.ROOT) : "";
+            String name = s.getName() != null ? s.getName().toLowerCase(Locale.ROOT) : "";
+            if (pk.equalsIgnoreCase(q) || pk.contains(q) || name.contains(q)) {
+                return s;
+            }
+        }
+        java.nio.file.Path presetsDir = org.ether.society.config.EtherPaths.getPresetsScenariosDir();
+        if (presetsDir != null && java.nio.file.Files.exists(presetsDir)) {
+            try (java.util.stream.Stream<java.nio.file.Path> stream = java.nio.file.Files.list(presetsDir)) {
+                List<java.nio.file.Path> jsonFiles = stream.filter(p -> p.toString().endsWith(".json")).toList();
+                for (java.nio.file.Path p : jsonFiles) {
+                    String fn = p.getFileName().toString().toLowerCase(Locale.ROOT);
+                    if (fn.contains(q) || q.contains(fn.replace(".json", ""))) {
+                        Scenario loaded = org.ether.society.persistence.PresetStorageService.getMapper().readValue(p.toFile(), Scenario.class);
+                        if (loaded != null) {
+                            return loaded;
+                        }
+                    }
+                }
+                for (java.nio.file.Path p : jsonFiles) {
+                    try {
+                        Scenario loaded = org.ether.society.persistence.PresetStorageService.getMapper().readValue(p.toFile(), Scenario.class);
+                        if (loaded != null) {
+                            String pk = loaded.getPresetKey() != null ? loaded.getPresetKey().toLowerCase(Locale.ROOT) : "";
+                            String name = loaded.getName() != null ? loaded.getName().toLowerCase(Locale.ROOT) : "";
+                            if (pk.equalsIgnoreCase(q) || pk.contains(q) || name.contains(q)) {
+                                return loaded;
+                            }
+                        }
+                    } catch (Exception ignored) {
+                        // Skip non-Scenario JSON files
+                    }
+                }
+            } catch (IOException ignored) {
+                // Fall through
             }
         }
         return null;

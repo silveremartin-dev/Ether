@@ -95,5 +95,75 @@ pub unsafe fn process_flux(world: &mut WorldBufferRaw, dt_seconds: f32) {
     for i in 0..capacity {
         food[i] = (food[i] + delta_food[i]).max(0.0);
     }
+
+    // 4. Non-local Constructal / Gravity Food Trade Redistribution (Bejan 1996, 2016; Tinbergen 1962; Scheidel 2014)
+    // Strictly O(N) zero-sum mass-conserving advection (\sum \Delta F = 0)
+    if !world.resource_capital.is_null() {
+        let capital = std::slice::from_raw_parts(world.resource_capital, capacity);
+        let water = if !world.water_resource.is_null() {
+            std::slice::from_raw_parts(world.water_resource, capacity)
+        } else {
+            &[]
+        };
+        let annual_metabolic_gj = if !world.organism_profile.is_null() {
+            (*world.organism_profile).annual_metabolic_gj
+        } else {
+            3.6525
+        };
+        let dt_years = (dt_days as f64) / 365.25;
+        let target_horizon_yr = dt_years.max(0.25);
+        let transfer_rate = (0.35 * (dt_years * 4.0).min(1.0)).min(0.45);
+
+        let mut export_cap = vec![0.0_f32; capacity];
+        let mut import_dem = vec![0.0_f32; capacity];
+        let mut total_export_pool = 0.0_f64;
+        let mut total_import_pool = 0.0_f64;
+
+        for i in 0..capacity {
+            let p = pop[i];
+            if p <= 0.001 {
+                continue;
+            }
+            let kpc = ((capital[i] / p) as f64).max(0.0);
+            let water_val = if !water.is_empty() { (water[i] as f64).max(0.0) } else { 0.0 };
+            let waterway_bonus = 0.35 + 0.65 * (water_val / (5.0 * (area_scale as f64))).tanh();
+            let connectivity = (kpc / 120.0).tanh() * waterway_bonus;
+            if connectivity < 0.02 {
+                continue;
+            }
+            let target_buffer_gj = (p as f64) * annual_metabolic_gj * target_horizon_yr;
+            let f = (food[i] as f64).max(0.0);
+            let exp_c = (f - 1.5 * target_buffer_gj).max(0.0) * transfer_rate * connectivity;
+            let imp_d = (target_buffer_gj - f).max(0.0) * connectivity;
+            export_cap[i] = exp_c as f32;
+            import_dem[i] = imp_d as f32;
+            total_export_pool += exp_c;
+            total_import_pool += imp_d;
+        }
+
+        let matched_volume = total_export_pool.min(total_import_pool);
+        if matched_volume > 1e-4 && total_export_pool > 1e-6 && total_import_pool > 1e-6 {
+            let export_ratio = matched_volume / total_export_pool;
+            let import_ratio = matched_volume / total_import_pool;
+            for i in 0..capacity {
+                let exp_c = export_cap[i];
+                if exp_c > 0.0 {
+                    let shipped = (exp_c as f64 * export_ratio) as f32;
+                    food[i] = (food[i] - shipped).max(0.0);
+                    if let Some(ref mut cf) = comm_flux {
+                        cf[i] += shipped / dt_days;
+                    }
+                }
+                let imp_d = import_dem[i];
+                if imp_d > 0.0 {
+                    let received = (imp_d as f64 * import_ratio) as f32;
+                    food[i] += received;
+                    if let Some(ref mut cf) = comm_flux {
+                        cf[i] += received / dt_days;
+                    }
+                }
+            }
+        }
+    }
 }
 

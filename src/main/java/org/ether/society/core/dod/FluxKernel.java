@@ -23,6 +23,8 @@ public class FluxKernel {
 
     private final float baseConductivity;
     private float[] cachedDeltaFood;
+    private float[] cachedExportCapacity;
+    private float[] cachedImportDemand;
 
     /**
      * Constructs a FluxKernel with baseline transport conductivity \(\sigma_0 = 0.05\).
@@ -135,9 +137,78 @@ public class FluxKernel {
             }
         }
 
-        // 3. Final state update bounded below by 0
+        // 3. Apply local Fickian neighbor diffusion bounded below by 0
         for (int i = 0; i < capacity; i++) {
             food[i] = Math.max(0.0f, food[i] + cachedDeltaFood[i]);
+        }
+
+        // 4. Non-local Constructal / Gravity Food Trade Redistribution (Bejan 1996, 2016; Tinbergen 1962; Scheidel 2014)
+        // Strictly O(N) zero-sum mass-conserving advection (\sum \Delta F = 0) connecting agricultural surplus basins
+        // to high-density urban deficit centers proportionally to physical transport infrastructure connectivity \kappa_i.
+        float[] capital = world.getResourceCapital();
+        float[] water = world.getWaterResource();
+        if (pop != null && capital != null) {
+            if (cachedExportCapacity == null || cachedExportCapacity.length < capacity) {
+                cachedExportCapacity = new float[capacity];
+                cachedImportDemand = new float[capacity];
+            }
+            double dtYears = org.ether.society.model.PhysicalUnitsHelper.daysToYears(dtSafeDays);
+            double annualMetabolicGJ = world.getOrganismProfile().annualBasalMetabolicEnergyGJ();
+            double targetHorizonYr = Math.max(0.25, dtYears);
+            double transferRate = Math.min(0.45, 0.35 * Math.min(1.0, dtYears * 4.0));
+
+            double totalExportPool = 0.0;
+            double totalImportPool = 0.0;
+            for (int i = 0; i < capacity; i++) {
+                float p = pop[i];
+                if (p <= 0.001f) {
+                    cachedExportCapacity[i] = 0.0f;
+                    cachedImportDemand[i] = 0.0f;
+                    continue;
+                }
+                double kpc = Math.max(0.0, capital[i] / p);
+                double areaScale = Math.max(1e-4, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
+                double waterVal = (water != null && i < water.length) ? Math.max(0.0, water[i]) : 0.0;
+                double waterwayBonus = 0.35 + 0.65 * Math.tanh(waterVal / (5.0 * areaScale));
+                double connectivity = Math.tanh(kpc / 120.0) * waterwayBonus;
+                if (connectivity < 0.02) {
+                    cachedExportCapacity[i] = 0.0f;
+                    cachedImportDemand[i] = 0.0f;
+                    continue;
+                }
+                double targetBufferGJ = p * annualMetabolicGJ * targetHorizonYr;
+                double f = Math.max(0.0, food[i]);
+                double expCap = Math.max(0.0, f - 1.5 * targetBufferGJ) * transferRate * connectivity;
+                double impDem = Math.max(0.0, targetBufferGJ - f) * connectivity;
+                cachedExportCapacity[i] = (float) expCap;
+                cachedImportDemand[i] = (float) impDem;
+                totalExportPool += expCap;
+                totalImportPool += impDem;
+            }
+
+            double matchedVolume = Math.min(totalExportPool, totalImportPool);
+            if (matchedVolume > 1e-4 && totalExportPool > 1e-6 && totalImportPool > 1e-6) {
+                double exportRatio = matchedVolume / totalExportPool;
+                double importRatio = matchedVolume / totalImportPool;
+                for (int i = 0; i < capacity; i++) {
+                    float expCap = cachedExportCapacity[i];
+                    if (expCap > 0.0f) {
+                        float shipped = (float) (expCap * exportRatio);
+                        food[i] = Math.max(0.0f, food[i] - shipped);
+                        if (commFlux != null && i < commFlux.length) {
+                            commFlux[i] += shipped / dtSafeDays;
+                        }
+                    }
+                    float impDem = cachedImportDemand[i];
+                    if (impDem > 0.0f) {
+                        float received = (float) (impDem * importRatio);
+                        food[i] += received;
+                        if (commFlux != null && i < commFlux.length) {
+                            commFlux[i] += received / dtSafeDays;
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -223,26 +223,30 @@ public class EnvironmentalKernel {
                     : 0.0f;
             float fodderFactor = 1.0f - (float) PhysicalConstants.PREINDUSTRIAL_FODDER_LAND_FRACTION * animalTractionRatio;
 
-            // Smooth C^infty physical capital intensification (tools, irrigation, machinery, nutrient cycling)
-            float industrialBoost = 1.0f + 2.5f * (float) Math.tanh(capPerCap / 600.0f);
-            float agroClimaticFactor = (float) SmoothMath.smoothClamp(
-                    fvcbFactor * moistureAridityRatio * fodderFactor * industrialBoost, 0.40, 2.0, 6.0);
+            // Pure biophysical Farquhar-Priestley-Taylor climate factor (applies to wild flora & crops alike)
+            float biophysicalClimateFactor = (float) SmoothMath.smoothClamp(
+                    fvcbFactor * moistureAridityRatio, 0.40, 2.0, 6.0);
 
+            // Cultivated agrarian mechanical & irrigation intensification (never applied to wild NPP, and not crushed by climate 2.0 clamp;
+            // synthetic Haber-Bosch nitrogen & Liebig NPK stoichiometry are solely owned by SoilNutrientNPKEngine)
+            float industrialBoost = 1.0f + 2.5f * (float) Math.tanh(capPerCap / 600.0f);
+            float agroCropFactor = biophysicalClimateFactor * fodderFactor * industrialBoost;
             float arableLandCap = 0.08f + 0.92f * (float) Math.tanh(capPerCap / 80.0f);
+
             // Biophysical crop calorie ceiling per Res-4 reference area (177,049 ha; Lieth 1975 Miami NPP & Smil 2008 harvest index)
             float baseAgPotential = Math.clamp(npp * 1800.0f * slopeRetention * frostFactor, 500.0f, 3_600_000.0f);
-            float maxAgPotential = baseAgPotential * areaScale * agroClimaticFactor * arableLandCap
+            float maxAgPotential = baseAgPotential * areaScale * agroCropFactor * arableLandCap
                     * (1.0f + 0.20f * (float) Math.log1p(capPerCap / 50.0f));
             float agDemandPotential = humanPop * 6.5f;
             float agRatio = (maxAgPotential > 0.0f) ? (agDemandPotential / maxAgPotential) : 0.0f;
             float agProd = (humanPop > 0.0f && maxAgPotential > 0.0f)
                     ? (maxAgPotential * (1.0f - (float) Math.exp(-2.0f * agRatio)) * dtInYears)
                     : 0.0f;
-            float naturalProd = baseProd * agroClimaticFactor * dtInYears;
+            float naturalProd = baseProd * biophysicalClimateFactor * dtInYears;
 
-            // Wild foraging granary replenishment only; cultivated biomassAgriculture is harvested once in DemographicKernel
-            // (preventing double-harvesting of agricultural grain on the same tick).
-            float wildForageAddition = naturalProd * 0.15f;
+            // Wild foraging granary replenishment bounded to human-edible fraction of wild NPP (Kelly 2013; Holling 1959);
+            // cultivated biomassAgriculture is harvested once in DemographicKernel (preventing double-harvesting).
+            float wildForageAddition = naturalProd * 0.004f;
             float retainedFood = food[i] * foodRetentionFactor;
             float maxCellFoodCeiling = Math.max(50000.0f * areaScale, humanPop * 6.5f);
             food[i] = Math.clamp(retainedFood + wildForageAddition, 0.0f, maxCellFoodCeiling);

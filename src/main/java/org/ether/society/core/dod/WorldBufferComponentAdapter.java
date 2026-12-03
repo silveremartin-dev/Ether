@@ -199,10 +199,23 @@ public final class WorldBufferComponentAdapter {
         }
         double millAndCharcoalW = 220.0 * Math.tanh(SmoothMath.softplus(kpc - 320.0, 0.05) / 420.0)
                 + explicitWindSolarW;
-        // 4. Coal/steam & early internal combustion prime movers (activates smoothly above kpc ~ 1000 kg/cap, up to +600 W/cap)
-        double steamCoalW = 600.0 * Math.tanh(SmoothMath.softplus(kpc - 1000.0, 0.02) / 1800.0);
+        // 4. Wrigley (1988, 2010) / Carnot (1824) Organic-to-Mineral Thermodynamic Gate:
+        // Mineral prime movers (steam/coal & modern hydrocarbon/nuclear grids) require actual physical fossil/nuclear
+        // stocks and active thermal combustion flux (energyFire) rather than bootstrapping ex nihilo from K/N alone.
+        double coalT = buffer.getResourceCoal() != null ? Math.max(0.0, buffer.getResourceCoal()[index]) : 0.0;
+        double oilT = buffer.getResourceOil() != null ? Math.max(0.0, buffer.getResourceOil()[index]) : 0.0;
+        double gasT = buffer.getResourceGas() != null ? Math.max(0.0, buffer.getResourceGas()[index]) : 0.0;
+        double uraniumT = buffer.getResourceUranium() != null ? Math.max(0.0, buffer.getResourceUranium()[index]) : 0.0;
+        double mineralStockEqT = coalT + oilT + gasT + uraniumT * 500.0;
+        double activeFireW = buffer.getEnergyFire() != null
+                ? org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(Math.max(0.0, buffer.getEnergyFire()[index])) / pop
+                : 0.0;
+        double mineralGate = Math.tanh(mineralStockEqT / (50.0 + 0.05 * pop))
+                * (0.15 + 0.85 * SmoothMath.sigmoid(activeFireW, 180.0, 60.0));
+        // Coal/steam & early internal combustion prime movers (activates smoothly above kpc ~ 1000 kg/cap, up to +600 W/cap)
+        double steamCoalW = 600.0 * Math.tanh(SmoothMath.softplus(kpc - 1000.0, 0.02) / 1800.0) * mineralGate;
         // 5. Modern electric/hydrocarbon/nuclear/solar grid (activates smoothly above kpc ~ 4000 kg/cap, up to +1350 W/cap)
-        double modernGridW = 1350.0 * Math.tanh(SmoothMath.softplus(kpc - 4000.0, 0.01) / 10000.0);
+        double modernGridW = 1350.0 * Math.tanh(SmoothMath.softplus(kpc - 4000.0, 0.01) / 10000.0) * mineralGate;
         return (float) (basalW + 39.0 + woodThermalW + draftAnimalW + draftToolW + millAndCharcoalW + steamCoalW + modernGridW);
     }
 
@@ -232,7 +245,7 @@ public final class WorldBufferComponentAdapter {
         double edibleFishGJ = org.ether.society.model.PhysicalUnitsHelper.biomassTonnesToEnergyGJ(
                 bioFishTons * 0.25, org.ether.society.model.PhysicalConstants.BIOMASS_ENERGY_DENSITY_MARINE_MJ_PER_KG);
         double edibleWildGJ = org.ether.society.model.PhysicalUnitsHelper.biomassTonnesToEnergyGJ(
-                bioNatTons * 0.005, org.ether.society.model.PhysicalConstants.BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG);
+                bioNatTons * 0.0005, org.ether.society.model.PhysicalConstants.BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG);
 
         return storedFoodGJ + edibleAgriGJ + edibleLivestockGJ + edibleFishGJ + edibleWildGJ;
     }

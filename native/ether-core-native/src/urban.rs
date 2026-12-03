@@ -28,6 +28,11 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
     let agri = if !world.biomass_agriculture.is_null() { std::slice::from_raw_parts(world.biomass_agriculture, n) } else { &[] };
     let e_wind = if !world.energy_wind.is_null() { std::slice::from_raw_parts(world.energy_wind, n) } else { &[] };
     let e_solar = if !world.energy_solar.is_null() { std::slice::from_raw_parts(world.energy_solar, n) } else { &[] };
+    let e_fire = if !world.energy_fire.is_null() { std::slice::from_raw_parts(world.energy_fire, n) } else { &[] };
+    let coal = if !world.resource_coal.is_null() { std::slice::from_raw_parts(world.resource_coal, n) } else { &[] };
+    let oil = if !world.resource_oil.is_null() { std::slice::from_raw_parts(world.resource_oil, n) } else { &[] };
+    let gas = if !world.resource_gas.is_null() { std::slice::from_raw_parts(world.resource_gas, n) } else { &[] };
+    let uranium = if !world.resource_uranium.is_null() { std::slice::from_raw_parts(world.resource_uranium, n) } else { &[] };
     let profile_basal_w = if !world.organism_profile.is_null() {
         (*world.organism_profile).basal_power_watts
     } else {
@@ -110,8 +115,21 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         };
         let mill_and_charcoal_w = 220.0 * (softplus(kpc_pos - 320.0, 0.05) / 420.0).tanh()
             + explicit_wind_solar_w;
-        let steam_coal_w = 600.0 * (softplus(kpc_pos - 1000.0, 0.02) / 1800.0).tanh();
-        let modern_grid_w = 1350.0 * (softplus(kpc_pos - 4000.0, 0.01) / 10000.0).tanh();
+        // Wrigley (1988, 2010) / Carnot (1824) Organic-to-Mineral Thermodynamic Gate
+        let coal_t = if !coal.is_empty() { (coal[i] as f64).max(0.0) } else { 0.0 };
+        let oil_t = if !oil.is_empty() { (oil[i] as f64).max(0.0) } else { 0.0 };
+        let gas_t = if !gas.is_empty() { (gas[i] as f64).max(0.0) } else { 0.0 };
+        let uranium_t = if !uranium.is_empty() { (uranium[i] as f64).max(0.0) } else { 0.0 };
+        let mineral_stock_eq_t = coal_t + oil_t + gas_t + uranium_t * 500.0;
+        let active_fire_w = if !e_fire.is_empty() {
+            ((e_fire[i].max(0.0) as f64) * WATTS_PER_GJ_PER_YEAR) / p_f64
+        } else {
+            0.0
+        };
+        let mineral_gate = (mineral_stock_eq_t / (50.0 + 0.05 * p_f64)).tanh()
+            * (0.15 + 0.85 * sigmoid(active_fire_w, 180.0, 60.0));
+        let steam_coal_w = 600.0 * (softplus(kpc_pos - 1000.0, 0.02) / 1800.0).tanh() * mineral_gate;
+        let modern_grid_w = 1350.0 * (softplus(kpc_pos - 4000.0, 0.01) / 10000.0).tanh() * mineral_gate;
         let power_per_capita_w = (profile_basal_w + 39.0 + wood_thermal_w + draft_animal_w + draft_tool_w
             + mill_and_charcoal_w + steam_coal_w + modern_grid_w) as f32 as f64;
 

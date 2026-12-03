@@ -244,19 +244,23 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
         };
         let fodder_factor = 1.0 - PREINDUSTRIAL_FODDER_LAND_FRACTION * animal_traction_ratio;
 
-        let industrial_boost = 1.0 + 2.5 * (((cap_per_cap / 600.0) as f64).tanh() as f32);
-        let agro_climatic_factor = smooth_clamp(
-            (fvcb_factor * moisture_aridity_ratio * fodder_factor * industrial_boost) as f64,
+        // Pure biophysical Farquhar-Priestley-Taylor climate factor (applies to wild flora & crops alike)
+        let biophysical_climate_factor = smooth_clamp(
+            (fvcb_factor * moisture_aridity_ratio) as f64,
             0.40,
             2.0,
             6.0,
         ) as f32;
 
+        // Cultivated agrarian intensification (never applied to wild NPP; Haber-Bosch NPK is owned by SoilNutrientNPKEngine)
+        let industrial_boost = 1.0 + 2.5 * (((cap_per_cap / 600.0) as f64).tanh() as f32);
+        let agro_crop_factor = biophysical_climate_factor * fodder_factor * industrial_boost;
         let arable_land_cap = 0.08 + 0.92 * (((cap_per_cap / 80.0) as f64).tanh() as f32);
+
         let base_ag_potential = (npp * 1800.0 * slope_retention * frost_factor).clamp(500.0, 3_600_000.0);
         let max_ag_potential = base_ag_potential
             * area_scale
-            * agro_climatic_factor
+            * agro_crop_factor
             * arable_land_cap
             * (1.0 + 0.20 * (((1.0 + (cap_per_cap as f64) / 50.0).ln()) as f32));
         let ag_demand_potential = pop * 6.5;
@@ -270,9 +274,9 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
         } else {
             0.0
         };
-        let natural_prod = base_prod * agro_climatic_factor * dt;
+        let natural_prod = base_prod * biophysical_climate_factor * dt;
 
-        let wild_forage_addition = natural_prod * 0.15;
+        let wild_forage_addition = natural_prod * 0.004;
         let food_val = *((food_ptr as *mut f32).add(i));
         let retained_food = food_val * food_retention_factor;
         let max_cell_food = (50000.0 * area_scale).max(pop * 6.5);

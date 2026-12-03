@@ -31,8 +31,8 @@ public class SoilNutrientNPKEngine extends AbstractSimulationEngine {
 
     private static final Logger logger = LoggerFactory.getLogger(SoilNutrientNPKEngine.class);
 
-    /** Haber-Bosch power requirement in Watts per capita */
-    public static final double HABER_BOSCH_POWER_WATTS = 5000.0;
+    /** Haber-Bosch catalytic power threshold in Watts per capita (Smil 2001, 2017: ~1,200 W/cap global 1950 industrial threshold) */
+    public static final double HABER_BOSCH_POWER_WATTS = 1200.0;
 
     /**
      * Calculates continuous agro-ecological arability suitability $S_{\text{arable}} \in [0.05, 1.0]$
@@ -114,6 +114,8 @@ public class SoilNutrientNPKEngine extends AbstractSimulationEngine {
         float[] agriArr = buffer.getBiomassAgriculture();
         float[] capArr = buffer.getResourceCapital();
         float[] metalArr = buffer.getMetalResource();
+        float[] gasArr = buffer.getResourceGas();
+        float[] coalArr = buffer.getResourceCoal();
 
         int haberBoschActive = 0;
 
@@ -147,16 +149,41 @@ public class SoilNutrientNPKEngine extends AbstractSimulationEngine {
             double totalMinedOre = (extractedMiningP + extractedMiningK) * dtFactor;
             metalArr[i] = (float) Math.max(0.0, metalOre - totalMinedOre);
 
-            double haberBoschShare = 1.0 / (1.0 + Math.exp(-0.01 * (powerPerCapita - HABER_BOSCH_POWER_WATTS)));
+            double haberBoschShare = 1.0 / (1.0 + Math.exp(-0.004 * (powerPerCapita - HABER_BOSCH_POWER_WATTS)));
             double bioFixationN = Math.max(0.0, nNorm - soilNBase) * (1.0 - haberBoschShare);
-            if (haberBoschShare > 0.5) {
-                haberBoschActive++;
+            // Lavoisier feedstock debit for Haber-Bosch NH3 synthesis (Smil 2001: e_NH3 = 35 GJ/t N; gas 50 GJ/t, coal 24 GJ/t)
+            double realizedHaberBoschShare = 0.0;
+            if (haberBoschShare > 1.0e-3) {
+                double targetNitrogenTonnes = industrialBonusN * haberBoschShare * safeDt;
+                double requiredEnthalpyGJ = targetNitrogenTonnes * 35.0;
+                double suppliedEnthalpyGJ = 0.0;
+                double maxStockFrac = Math.min(0.05, 0.02 * safeDt);
+                if (gasArr != null && i < gasArr.length && gasArr[i] > 0.0f && requiredEnthalpyGJ > 0.0) {
+                    double debitedGasT = Math.min(gasArr[i] * maxStockFrac, requiredEnthalpyGJ / 50.0);
+                    gasArr[i] = (float) Math.max(0.0, gasArr[i] - debitedGasT);
+                    suppliedEnthalpyGJ += debitedGasT * 50.0;
+                }
+                double remGJ = Math.max(0.0, requiredEnthalpyGJ - suppliedEnthalpyGJ);
+                if (remGJ > 0.0 && coalArr != null && i < coalArr.length && coalArr[i] > 0.0f) {
+                    double debitedCoalT = Math.min(coalArr[i] * maxStockFrac, remGJ / 24.0);
+                    coalArr[i] = (float) Math.max(0.0, coalArr[i] - debitedCoalT);
+                    suppliedEnthalpyGJ += debitedCoalT * 24.0;
+                }
+                // Industrial maritime/rail fertilizer trade supplies up to 65% of catalytic N where local fossil deposits are absent
+                double tradeFertilizerBackstop = 0.65 * Math.tanh(capPerCap / 1200.0);
+                double localFuelShare = requiredEnthalpyGJ > 1.0e-9 ? Math.clamp(suppliedEnthalpyGJ / requiredEnthalpyGJ, 0.0, 1.0) : 0.0;
+                realizedHaberBoschShare = haberBoschShare * Math.max(localFuelShare, tradeFertilizerBackstop);
+                if (realizedHaberBoschShare > 0.5) {
+                    haberBoschActive++;
+                }
             }
-            double synthesizedN = baselineN + bioFixationN + (industrialBonusN * haberBoschShare);
+            double synthesizedN = baselineN + bioFixationN + (industrialBonusN * realizedHaberBoschShare);
 
+            // Mitscherlich-Liebig saturating industrial NPK response: phosphate/potash industrial fertilization scales with Haber-Bosch
+            double industrialPKBonus = 20.0 * areaScale * realizedHaberBoschShare;
             double effectiveSoilN = soilNBase + synthesizedN;
-            double effectiveSoilP = Math.min(pNorm * 1.5, soilPBase + extractedMiningP);
-            double effectiveSoilK = Math.min(kNorm * 1.5, soilKBase + extractedMiningK);
+            double effectiveSoilP = Math.min(pNorm * 2.2, soilPBase + extractedMiningP + industrialPKBonus);
+            double effectiveSoilK = Math.min(kNorm * 2.2, soilKBase + extractedMiningK + industrialPKBonus);
 
             double liebigFactor = Math.min(effectiveSoilN / nNorm, Math.min(effectiveSoilP / pNorm, effectiveSoilK / kNorm));
 
