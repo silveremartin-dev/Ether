@@ -34,22 +34,28 @@ public class MegafaunaEcosystemEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         if (dtYears <= 0.0) return;
-        byte biome = buffer.getBiomes()[i];
-        boolean isCryosphericSteppe = (biome == (byte) Biome.SNOW.ordinal() || biome == (byte) Biome.TUNDRA.ordinal());
-        boolean isOpenGrassland = (biome == (byte) Biome.PLAINS.ordinal());
-        if (!isCryosphericSteppe && !isOpenGrassland) return;
+        // Smooth C^infty open-steppe/grassland habitat suitability (zero discrete biome switch; Zimov et al. 2012)
+        double rain = buffer.getRainfall()[i];
+        double openHabitatWeight = org.ether.society.core.math.SmoothMath.sigmoid(rain, 150.0, 60.0)
+                * (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(rain, 900.0, 200.0));
+        if (openHabitatWeight < 1e-4) return;
         double safeDt = Math.max(1e-4, dtYears);
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double humanPop = buffer.getHumanPopulation()[i];
         double naturalBiomass = buffer.getBiomassNatural()[i];
         double domesticLivestock = buffer.getBiomassLivestock()[i];
         double wildGameReliance = 1.0 / (1.0 + (domesticLivestock / Math.max(1.0, humanPop * 0.5)));
-        double huntingPressureRatio = (humanPop * wildGameReliance) / Math.max(10.0, naturalBiomass);
-        if (huntingPressureRatio > 0.10) {
-            double stepDepletion = Math.min(0.20, Math.min(0.20, huntingPressureRatio * 0.02) * safeDt);
-            double newBio = Math.max(10.0, naturalBiomass * (1.0 - stepDepletion));
+        double huntingPressureRatio = (humanPop * wildGameReliance) / Math.max(10.0 * areaScale, naturalBiomass);
+        double excessPressure = org.ether.society.core.math.SmoothMath.softplus(huntingPressureRatio - 0.10, 0.05) * openHabitatWeight;
+        if (excessPressure > 1e-4) {
+            double annualDepletionRate = Math.min(0.20, excessPressure * 0.02);
+            double retention = Math.exp(-annualDepletionRate * safeDt);
+            double minBio = 10.0 * areaScale;
+            double newBio = minBio + Math.max(0.0, naturalBiomass - minBio) * retention;
             acc.dBiomassNatural += (float) (newBio - naturalBiomass);
             double soc = buffer.getSoilOrganicCarbon()[i];
-            acc.dSoilOrganicCarbon += (float) (Math.max(2.0, soc - stepDepletion * 0.5) - soc);
+            double newSoc = 2.0 + Math.max(0.0, soc - 2.0) * Math.exp(-annualDepletionRate * 0.5 * safeDt);
+            acc.dSoilOrganicCarbon += (float) (newSoc - soc);
         }
     }
 }

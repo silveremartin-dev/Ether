@@ -185,16 +185,21 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
         &[]
     };
 
-    let mut area_scale = 1.0_f32;
+    let mut fallback_area_scale = 1.0_f32;
     if !world.h3_indexes.is_null() {
         let first_h3 = *world.h3_indexes as u64;
         if first_h3 != 0 {
             let res = ((first_h3 >> 52) & 0x0F) as usize;
             if res <= 15 {
-                area_scale = ((H3_AVG_AREA_KM2[res] / 1770.49).clamp(1.0e-5, 20.0)) as f32;
+                fallback_area_scale = ((H3_AVG_AREA_KM2[res] / 1770.49).clamp(1.0e-5, 20.0)) as f32;
             }
         }
     }
+    let cell_areas = if !world.cell_area_km2.is_null() {
+        std::slice::from_raw_parts(world.cell_area_km2, n)
+    } else {
+        &[]
+    };
 
     let food_ptr = world.food_resource as usize;
     let bio_nat_ptr = world.biomass_natural as usize;
@@ -202,6 +207,11 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
     let baseline_co2 = 280.0_f32;
 
     (0..n).into_par_iter().for_each(|i| {
+        let area_scale = if i < cell_areas.len() && cell_areas[i].is_finite() && cell_areas[i] > 0.0 {
+            ((cell_areas[i] as f64 / 1770.49).clamp(1.0e-5, 20.0)) as f32
+        } else {
+            fallback_area_scale
+        };
         let b = biomes[i];
         if b <= 1 {
             return;

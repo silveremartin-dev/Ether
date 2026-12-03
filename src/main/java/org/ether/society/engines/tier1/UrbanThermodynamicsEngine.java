@@ -35,13 +35,17 @@ public class UrbanThermodynamicsEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
-        if (buffer == null || acc == null) return;
+        if (buffer == null || acc == null || dtYears <= 0.0) return;
         double pop = buffer.getHumanPopulation()[i];
+        if (pop <= 0.0) return;
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-        if ((pop / areaScale) > 50000.0) {
+        double popEq = pop / areaScale;
+        double urbanDrawdownGate = org.ether.society.core.math.SmoothMath.sigmoid(popEq, 50000.0, 10000.0);
+        if (urbanDrawdownGate > 1e-4) {
             double dtSafe = Math.max(0.0001, dtYears);
-            double aquifer = buffer.getFreshwaterAquifer()[i];
-            double nextAquifer = Math.max(0.0, aquifer - (pop * 0.001) * dtSafe);
+            double popDensityKm2 = buffer.getPopulationDensityPerKm2(i);
+            double aquifer = Math.max(0.0, buffer.getFreshwaterAquifer()[i]);
+            double nextAquifer = Math.max(0.0, aquifer - (popDensityKm2 * 0.05 * urbanDrawdownGate) * dtSafe);
             acc.dFreshwaterAquifer += (float) (nextAquifer - aquifer);
         }
     }
@@ -52,7 +56,7 @@ public class UrbanThermodynamicsEngine extends AbstractSimulationEngine {
     }
 
     /**
-     * Process urban thermodynamics across DoD buffer.
+     * Process urban thermodynamics across DoD buffer (Oke 1973 Urban Heat Island anchored to baseline temperature).
      *
      * @param buffer WorldBuffer DoD state
      * @param deltaYears time step in years
@@ -65,21 +69,30 @@ public class UrbanThermodynamicsEngine extends AbstractSimulationEngine {
 
         float[] bioHuman = buffer.getHumanPopulation();
         float[] tempArr = buffer.getTemperature();
+        float[] baseTempArr = buffer.getBaselineTemperature();
         float[] aquiferArr = buffer.getFreshwaterAquifer();
         int n = buffer.getCapacity();
 
         for (int i = 0; i < n; i++) {
             double pop = bioHuman[i];
+            if (pop <= 0.0) continue;
             double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
             double popEq = pop / areaScale;
-            if (popEq < 5000.0) continue;
+            double uhiWeight = org.ether.society.core.math.SmoothMath.sigmoid(popEq, 5000.0, 1500.0);
+            if (uhiWeight > 1e-4) {
+                // Oke (1973) Urban Heat Island anchored smoothly to baselineTemperature (zero cumulative divergence)
+                double uhiDeltaT = 0.5 * Math.log10(Math.max(1.0, popEq / 1000.0)) * uhiWeight;
+                double baseTemp = (baseTempArr != null && i < baseTempArr.length && !Float.isNaN(baseTempArr[i]))
+                        ? baseTempArr[i]
+                        : tempArr[i];
+                double targetTemp = baseTemp + uhiDeltaT;
+                tempArr[i] = (float) (tempArr[i] + (targetTemp - tempArr[i]) * thermalRelaxationFactor);
+            }
 
-            // Oke (1973) Urban Heat Island scales with intensive urban population density
-            double uhiDeltaT = 0.5 * Math.log10(popEq / 1000.0);
-            tempArr[i] = (float) (tempArr[i] + uhiDeltaT * thermalRelaxationFactor);
-
-            if (popEq > 50000.0) {
-                aquiferArr[i] = (float) Math.max(0.0, aquiferArr[i] - (pop * 0.001) * dtSafe);
+            double urbanDrawdownGate = org.ether.society.core.math.SmoothMath.sigmoid(popEq, 50000.0, 10000.0);
+            if (urbanDrawdownGate > 1e-4) {
+                double popDensityKm2 = buffer.getPopulationDensityPerKm2(i);
+                aquiferArr[i] = (float) Math.max(0.0, aquiferArr[i] - (popDensityKm2 * 0.05 * urbanDrawdownGate) * dtSafe);
             }
         }
     }

@@ -77,8 +77,9 @@ public class DraftAnimalFodderAllocationEngine extends AbstractSimulationEngine 
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || buffer.getHumanPopulation() == null || dtYears <= 0.0) return;
         double pop = buffer.getHumanPopulation()[i];
+        if (pop <= 0.0) return;
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-        if (pop <= 0.0 || (pop / areaScale) < 50.0) return;
+        double densityGate = org.ether.society.core.math.SmoothMath.sigmoid(pop / areaScale, 50.0, 15.0);
 
         double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 10.0;
         double kpc = capital / pop;
@@ -89,24 +90,30 @@ public class DraftAnimalFodderAllocationEngine extends AbstractSimulationEngine 
         double powerW = Math.max(85.0, org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(fire + wind + solar + foodE) / pop);
         double food = buffer.getFoodResource() != null ? buffer.getFoodResource()[i] : 1000.0;
 
-        double draftPresence = (1.0 / (1.0 + Math.exp(-(kpc - 40.0) / 15.0)))
-                * (1.0 / (1.0 + Math.exp((powerW - 1400.0) / 300.0)));
+        double draftPresence = densityGate
+                * org.ether.society.core.math.SmoothMath.sigmoid(kpc, 40.0, 15.0)
+                * (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(powerW, 1400.0, 300.0));
 
-        if (draftPresence > 0.02) {
+        if (draftPresence > 1e-4) {
             double animalRatio = Math.min(0.35, (capital / (pop * 20.0)));
             double fodderCostFraction = 0.20 * animalRatio * draftPresence;
             double productivityBoost = 0.02 * animalRatio * draftPresence * dtYears;
             acc.dFoodResource -= (float) (food * (1.0 - Math.exp(-fodderCostFraction * dtYears * 0.1)));
             acc.dResourceCapital += (float) (capital * productivityBoost);
-        } else if (powerW >= 1400.0 || kpc >= 2800.0) {
+        }
+
+        // Smooth C^infty tractor substitution (replaces discontinuous else-if cliff at powerW >= 1400 || kpc >= 2800)
+        double tractorSubstitution = densityGate
+                * Math.max(
+                        org.ether.society.core.math.SmoothMath.sigmoid(powerW, 1400.0, 300.0),
+                        org.ether.society.core.math.SmoothMath.sigmoid(kpc, 2800.0, 700.0));
+        if (tractorSubstitution > 1e-4) {
             double agriBiomass = buffer.getBiomassAgriculture() != null ? Math.max(0.0, buffer.getBiomassAgriculture()[i]) : 0.0;
             double livestock = buffer.getBiomassLivestock() != null ? Math.max(0.0, buffer.getBiomassLivestock()[i]) : 0.0;
             if (agriBiomass > 0.0 && livestock > 0.0) {
-                // Tractor substitution frees pasture/fodder previously consumed by draft livestock [t] -> grain [kg] (Lavoisier SI conservation)
-                double tractorSubstitution = 1.0 / (1.0 + Math.exp(-(kpc - 2800.0) / 700.0));
                 double desiredReclamationTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(
                         Math.min(0.02 * agriBiomass, 0.015 * agriBiomass * tractorSubstitution * dtYears));
-                double retiredLivestockTonnes = Math.min(livestock * 0.10 * Math.min(1.0, dtYears), desiredReclamationTonnes);
+                double retiredLivestockTonnes = Math.min(livestock * (1.0 - Math.exp(-0.10 * dtYears)), desiredReclamationTonnes);
                 acc.dBiomassLivestock -= (float) retiredLivestockTonnes;
                 acc.dBiomassAgriculture += (float) org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(retiredLivestockTonnes);
             }

@@ -284,14 +284,16 @@ The foundational purpose of this registry is **epistemic transparency, parsimony
 
 ---
 
-### Entry 22: Multi-Theory Capital Envelope & Cellular Institutional Closures
-* **Subsystems**: `TypeBEnginePassRunner.java`, `EnvironmentalKernel.java` / `environmental.rs`, `TasmanianCulturalRegressionEngine.java`, `AcemogluRobinsonInstitutionsEngine.java`, `AxialAgeMoralizingGodsEngine.java`, `PolanyiFictitiousCommoditiesEngine.java`, `BagehotFractionalReserveEngine.java`, `CordenNearyDutchDiseaseEngine.java`, `InnisStaplesThesisEngine.java`
-* **Canonical Literature**: Krausmann et al. (2017); Lieth (1975); Henrich (2004); Acemoglu, Johnson & Robinson (2005); Whitehouse et al. (2019); Polanyi (1944); Bagehot (1873); Corden & Neary (1982); Innis (1930).
-* **Canonical Published Formulation**: Standalone macro-institutional models that do not define simultaneous co-execution budgets or conserved cellular material debits.
+### Entry 22: Multi-Theory Capital Envelope & Lavoisier-Carnot Closure (`TypeBEnginePassRunner`)
+* **Subsystem**: `TypeBEnginePassRunner.java` *(the sole Tier 2 Type B orchestrator; Tier 1 DOD kernels run in `SimulationPipeline` and Tier 2 Type A debates are mutually exclusive)*
+* **Canonical Literature**: Krausmann, F. et al. (2017). *PNAS*, 114(8), 1880–1885; Smil, V. (2017). *Energy and Civilization*.
+* **Canonical Published Formulation**: Independent additive capital accumulation across $M$ standalone economic/institutional theories ($\Delta K_{\text{sum}} = \sum_{e=1}^M \Delta K_e$) with no cross-theory double-counting guard or cellular material stoichiometry debit.
 * **Calibrated Simulation Formulation**:
-  1. `TypeBEnginePassRunner` combines overlapping Tier 2 capital derivatives via upper/lower envelopes ($\Delta K_{\text{env}}^+ = \max_e \Delta K_e^+$, $\Delta K_{\text{env}}^- = \min_e \Delta K_e^-$), bounds net positive deepening by remaining Carnot exergy surplus ($s_{\text{marg}} = 0.12$, $e_{\text{embodied}} = 15\,\text{MJ/kg}$), and debits Krausmann stoichiometry ($5\%$ metal, $7\%$ timber, $10\%$ clay).
-  2. `TasmanianCulturalRegressionEngine` regularizes Henrich's (2004, Eq. 3) logarithmic loss $\beta \ln(N^* / N_e)$ ($N^* = 5\,000$, $\beta = 0.025\,\text{yr}^{-1}$) via `softplus` so connected populations ($N_e \ge N^*$) incur zero capital atrophy; `AcemogluRobinsonInstitutionsEngine` maps `Gini` onto elite expropriation wedge $\tau_{\text{extr}}$ ($r_K = 0.020\,\text{yr}^{-1}$, $\delta_{\text{inst}} = 0.007\,\text{yr}^{-1}$) gated by $\sigma(k_{\text{pc}}; 100, 30)$; qualitative institutional Type B engines use smooth $C^1$ functions of $(N_i, k_{\text{pc},i}, \text{Trade}_i)$ while debiting upstream stocks; `EnvironmentalKernel` scales Miami NPP to Res-4 reference crop potential ($1\,770.49\,\text{km}^2$).
-* **Root Cause of Divergence**: Prevents $M$-fold capital double-counting and *ex nihilo* mass creation when multiple Tier 2 theories are active (`AGENTS.md` §4.2).
+  Combines overlapping Tier 2 Type B capital derivatives via non-diluting upper/lower envelopes, bounds net positive capital deepening by remaining Carnot exergy surplus above Phase 1 Solow-Swan replacement, and debits Krausmann in-use stock stoichiometry:
+  $$\Delta K_{\text{env}}^+ = \max_{e \in \mathcal{E}_B} \Delta K_e^+, \qquad \Delta K_{\text{env}}^- = \min_{e \in \mathcal{E}_B} \Delta K_e^-, \qquad \Delta K_{\text{Carnot}} = s_{\text{marg}}\,\frac{\max(0, E_{\text{cell}} - E_{\text{basal}} - E_{\text{maint}} - E_{\text{repl,P1}})\,\Delta t}{e_{\text{embodied}}}$$
+  $$\Delta K_{\text{phys}}^+ = \min(\Delta K_{\text{env}}^+,\, \Delta K_{\text{Carnot}}), \qquad (\Delta M_{\text{metal}}, \Delta M_{\text{wood}}, \Delta M_{\text{clay}}) = -(0.05, 0.07, 0.10)\cdot 10^{-3}\Delta K_{\text{phys}}^+$$
+* **Physical Units**: $s_{\text{marg}} = 0.12$ [dimensionless], $e_{\text{embodied}} = 15\,\text{MJ/kg}$, $\Delta K$ [$\text{kg}$], $\Delta M$ [$\text{t}$].
+* **Root Cause of Divergence**: Prevents $M$-fold capital double-counting and *ex nihilo* mass creation when multiple Tier 2 Type B institutional theories are co-executed (`AGENTS.md` §4.2). *(Individual institutional engine closures such as `TasmanianCulturalRegressionEngine` [Henrich 2004, Eq. 3: $\Delta z = \beta\ln(N^*/N_e)$ regularized via `softplus`] and `AcemogluRobinsonInstitutionsEngine` [expropriation wedge $\tau_{\text{extr}}(\text{Gini})$] operate strictly inside this envelope.)*
 * **Empirical Validation Grounding**: Krausmann et al. (2017); Falsification Debates 5, 7 & 11; HYDE 3.4 & Maddison (2020).
 
 ---
@@ -396,14 +398,14 @@ The foundational purpose of this registry is **epistemic transparency, parsimony
 ---
 
 ### Entry 30: Bocquet-Appel & van de Kaa Demographic Fertility Transition Closure
-* **Subsystems**: `DemographicKernel.java`, `native/ether-core-native/src/demographic.rs`
-* **Canonical Literature**: Bocquet-Appel, J.-P. (2011). "When the World's Population Took Off: The Springboard of the Neolithic Demographic Transition". *Science*, 333(6042), 560–561 (DOI: `10.1126/science.1208880`); van de Kaa, D. J. (1987). "Europe's Second Demographic Transition". *Population Bulletin*, 42(1), 1–59.
-* **Canonical Published Formulation**: Empirical paleodemographic birth-rate surge ($b \approx 26 \to 42\,\text{‰/yr}$) during the Neolithic transition followed by industrial/post-industrial fertility decline ($b \approx 42 \to 26\,\text{‰/yr}$) without a single closed-form differential equation over physical capital.
+* **Subsystems**: `DemographicKernel.java` / `native/ether-core-native/src/demographic.rs` *(single kernel: Java + Rust FFI mirror)*
+* **Canonical Literature**: Bocquet-Appel, J.-P. (2011). "When the World's Population Took Off: The Springboard of the Neolithic Demographic Transition". *Science*, 333(6042), 560–561 (DOI: `10.1126/science.1208880`); Bentley, G. R., Goldberg, T., & Jasieńska, G. (1993). *Population Studies*, 47(2), 269–281; van de Kaa, D. J. (1987). *Population Bulletin*, 42(1), 1–59.
+* **Canonical Published Formulation**: Discrete empirical fertility regimes without a continuous state-space equation: mobile foragers $b \approx 20\text{--}25\,\text{‰/yr}$ (3.5–4.5 yr lactational-amenorrhea IBI), Neolithic/agrarian $b \approx 40\text{--}45\,\text{‰/yr}$, post-industrial $b \approx 10\text{--}20\,\text{‰/yr}$.
 * **Calibrated Simulation Formulation**:
-  $$b_{\text{forager}} = 0.026\,\text{yr}^{-1}, \qquad b_{\text{agr}}(k_{\text{pc}}) = 0.042 - 0.016\,\sigma(k_{\text{pc}};\, 2400.0,\, 600.0)$$
+  $$b_{\text{forager}} = 0.022\,\text{yr}^{-1}, \qquad b_{\text{agr}}(k_{\text{pc}}) = 0.042 - 0.016\,\sigma(k_{\text{pc}};\, 2400.0,\, 600.0)$$
   smoothly interpolated by the cellular agrarian sedentarization fraction $w_{\text{agr}} \in [0, 1]$.
 * **Physical Units**: $b$ [$\text{yr}^{-1}$], $k_{\text{pc}}$ [$\text{kg/cap}$].
-* **Root Cause of Divergence**: Expresses both the Neolithic Fertility Surge and the Modern Demographic Transition strictly as $C^1$ functions of conserved physical capital per capita (`AGENTS.md` §5.2) without calendar year gates.
+* **Root Cause of Divergence**: Expresses both the Neolithic Fertility Surge and the Modern Demographic Transition strictly as $C^\infty$ functions of conserved physical capital per capita (`AGENTS.md` §5.2) without calendar year gates.
 * **Empirical Validation Grounding**: HYDE 3.4 global population trajectory ($-10\,000\,\text{BCE}$ to $2025\,\text{CE}$).
 
 ---
@@ -456,58 +458,114 @@ The foundational purpose of this registry is **epistemic transparency, parsimony
 
 ---
 
-### Entry 34: Hybrid & Specialized Tier 1/Tier 2 Engine Closures (100% Engine Catalog Coverage)
-* **Subsystems**: `NordhausDiceHybridEngine`, `World3HybridEngine`, `CoGovernanceTradeEngine`, `DraftAnimalFodderAllocationEngine`, `TerraformingEngine`, `InfrastructureInertiaEngine`, `PhysicalSupplyChainEngine`
-* **Canonical Literature**: Nordhaus (2017, DICE-2016R, *PNAS* 114:1518); Meadows et al. (1972, *The Limits to Growth*); Myhre et al. (1998, *GRL* 25:2715); Smil (2017); Wrigley (2010); Jancovici (2011).
+### Entry 34: Cellular World3 Non-Renewable Resource Extraction Drag (`World3HybridEngine`)
+* **Subsystems**: `World3HybridEngine.java`
+* **Canonical Literature**: Meadows, D. H., Meadows, D. L., Randers, J., & Behrens, W. W. (1972). *The Limits to Growth*. Universe Books.
+* **Canonical Published Formulation**: 0D global non-renewable resource pool $R(t)$ with piecewise tabular FCAOR (Fraction of Capital Allocated to Obtaining Resources) curve $f_{\text{FCAOR}}(R/R_0)$ and pollution-induced life expectancy multiplier table.
 * **Calibrated Simulation Formulation**:
-  * `NordhausDiceHybridEngine`: exact Nordhaus (2017) quadratic damage coefficient $\psi_2 = 0.00236\,\Delta T^2$ applied via exponential decay to `resourceCapital`.
-  * `World3HybridEngine`: cellular FCAOR extraction drag $0.05 + 0.85(1 - M/(50 s_{\text{area}}))^2$ and pollution lifespan penalty ($>20$).
-  * `DraftAnimalFodderAllocationEngine`: Smil (2017) / Wrigley (2010) draft animal fodder competition ($20\%$ share, $\le 0.35$) and Lavoisier tractor substitution (`biomassLivestock` [t] $\to$ `biomassAgriculture` [kg]) above $1400\,\text{W/cap}$ or $2800\,\text{kg/cap}$.
-  * `TerraformingEngine`: exact Myhre et al. (1998) CO₂ radiative forcing $5.35\ln(C/280)$, IPCC AR6 climate sensitivity $0.8\,\text{K/(W/m}^2)$, ICAO lapse rate $6.5\,\text{K/km}$, and area-scaled off-world asteroid metal import.
-  * `InfrastructureInertiaEngine`: 35-year structural turnover half-life modeling only unmet maintenance deficits (`metalKg * 0.05 + work`) with area-scaled settlement gate `pop / areaScale`.
-  * `PhysicalSupplyChainEngine` & `CoGovernanceTradeEngine`: maritime ($0.001$) vs. overland ($0.05$) friction energy drag damped by $1/(1 + 0.25 k_{\text{pc}})$, and optional global carbon-quota exponential pollution abatement ($-0.02\,\text{yr}^{-1}$).
-* **Root Cause of Divergence**: Adapts global 0D integrated assessment and logistics models to per-cell H3 `WorldBuffer` derivative accumulators under Contracts 2–4.
+  $$f_{\text{FCAOR},i} = 0.05 + 0.85 \max\!\left(0,\, 1 - \frac{M_{\text{metal},i}}{50\,s_{\text{area},i}}\right)^2, \qquad K_{i,k+1} = K_{i,k}\,e^{-f_{\text{FCAOR},i}\,\Delta t_{\text{yr}}}$$
+  $$L_{i,k+1} = 20 + \max(0, L_{i,k} - 20)\,\exp\!\left(-0.005\,\text{softplus}_{5.0}(P_i - 20)\,\Delta t_{\text{yr}}\right)$$
+* **Physical Units**: $M_{\text{metal},i}$ [$\text{t}$], $K_i$ [$\text{kg}$], $L_i$ [$\text{yr}$], $P_i$ [dimensionless pollution index], $s_{\text{area},i}$ [dimensionless].
+* **Root Cause of Divergence**: Adapts a 0D global tabular System Dynamics model onto variable-area H3 cells with $C^\infty$ smooth thresholds and $L$-stable exponential decay (`AGENTS.md` Contracts 1 & 3, §5). *(Note: exact literature formulations such as Nordhaus DICE $\psi_2 = 0.00236\Delta T^2$ and Myhre $\Delta F = 5.35\ln(C/280)$ are implemented verbatim and documented solely in `SIMULATION_EQUATIONS_AND_VARIABLES.md`.)*
+* **Empirical Validation Grounding**: `Tier2NewEnginesValidationTest` & Meadows et al. (1972) Standard Run collapse sensitivity.
 
 ---
 
-## 📊 4. Central Summary Matrix of All Calibrated Subsystems (Entries 1 to 34)
+### Entry 35: Smooth Draft-Animal Fodder Competition & Tractor Reclamation (`DraftAnimalFodderAllocationEngine`)
+* **Subsystems**: `DraftAnimalFodderAllocationEngine.java`
+* **Canonical Literature**: Wrigley, E. A. (1988). *Continuity, Chance and Change*; Smil, V. (2017). *Energy and Civilization: A History*. MIT Press.
+* **Canonical Published Formulation**: Historical accounting estimates showing draft animals consume $20\text{--}35\%$ of arable land/fodder in pre-industrial agrarian economies, followed by discrete 20th-century mechanization replacing draft livestock with tractors.
+* **Calibrated Simulation Formulation**:
+  $$w_{\text{draft}} = \sigma(p_{\text{eq}}; 50, 15)\,\sigma(k_{\text{pc}}; 40, 15)\,(1 - \sigma(P_{\text{pc}}; 1400, 300))$$
+  $$w_{\text{tractor}} = \sigma(p_{\text{eq}}; 50, 15)\,\max\!\left(\sigma(P_{\text{pc}}; 1400, 300),\, \sigma(k_{\text{pc}}; 2800, 700)\right)$$
+  with Lavoisier SI conservation debiting retired `biomassLivestock` [$\text{t}$] and crediting reclaimed `biomassAgriculture` [$\text{kg}$].
+* **Physical Units**: $P_{\text{pc}}$ [$\text{W/cap}$], $k_{\text{pc}}$ [$\text{kg/cap}$], `biomassLivestock` [$\text{t}$], `biomassAgriculture` [$\text{kg}$].
+* **Root Cause of Divergence**: Replaces a discrete historical regime switch with $C^\infty$-smooth physical-observable sigmoids (`AGENTS.md` §5.2).
+* **Empirical Validation Grounding**: Wrigley (1988) English arable fodder share & US/European 1910–1960 horse-to-tractor transition (Smil 2017).
 
-| # | Category | Subsystem | Canonical Literature | Calibrated Formulation | Root Cause / Mesh Closure |
-|---|---|---|---|---|---|
-| **1** | Tier 1 | `DynamicEnergyBudgetEngine` | Kooijman (2010), Cahill (1970) | Cohort $(V, E)$ ODE & quadratic $\mu_{\text{starv}}$ | $O(1)$ cellular cohort aggregation of individual DEB |
-| **2** | Tier 1 | `EcologicalStoichiometryEngine` | Sterner & Elser (2002), Loladze (2014) | $C^\infty$ `softmin` Liebig & `biomassAgriculture` debit | Smooth gradient & Lavoisier grain-to-GJ mass balance |
-| **3** | Tier 1 | `ThermohalineStommelAMOCEngine` | Stommel (1961), Broecker (1998) | Dimensional Sverdrup 2-box & $-0.22$ seesaw | Physical units & orbital meltwater without 3D OGCM |
-| **4** | Tier 1 | `CharneyVegetationAlbedoEngine` | Charney (1975), Claussen (1999) | Analytical Sahara $\alpha(V)$ fold bifurcation | $O(1)$ cusp catastrophe replacing 3D AGCMs |
-| **5** | Tier 1 | `StreamPowerErosionEngine` | Whipple & Tucker (1999), Hack (1957) | $\dot{E} = K A^m S^n$ via inverted Hack law | $O(1)$ catchment area without global DEM routing |
-| **6** | Tier 1 | `UrbanKernel` / `urban.rs` | Solow (1956), Garrett (2011), Krausmann (2017) | $\dot{k}_{\text{pc}} = \delta_0 k^*(P, B_{\text{agr}}, N) - \delta_{\text{eff}} k_{\text{pc}}$ | Exergy-grounded capital without $A(t)$ + Lavoisier debit |
-| **7** | Tier 1 | `EcologicalDegradationEngine` | UNSCEAR (2000), Steinhauser (2014) | Chemical ($0.92^{\Delta t_{\text{mo}}}$) + $^{137}\text{Cs}$ ($T_{1/2}=30\,\text{yr}$) | Single-array closure preserving $>80\,\text{yr}$ nuclear zones |
-| **8** | Tier 1 | `ThermodynamicPrimeMoversEngine` | Carnot (1824), Betz (1926), Shockley (1961) | $k_{\text{pc}} \mapsto (A_{\text{rotor}}, A_{\text{PV}}, T_H)$ & fuel LHV debit | Closes converter geometry without `technologyLevel` array |
-| **9** | Tier 2 | `H3CellPhysicsAndStateHelper` | Garrett (2011), Lotka (1922) | $\Phi_{\text{exergy}}(p, k_{\text{active}})$ diagnostic | Currency-free thermodynamic diagnostic index |
-| **10** | Tier 2 | `AquiferDepletionEngine` | Darcy (1856), Wada et al. (2010) | Ring-1 $\sum T_{ij}\Delta h_{ij}/d_{ij}$ & areal pumping | Unstructured geodesic H3 Boussinesq discretization |
-| **11** | Tier 2 | `ArthurCombinatorialTechnologyEngine` | Arthur & Polak (2006), Kremer (1993) | $dK/dt \propto N(1 + k_{\text{pc}}/120)^{1.35}$ | Embodies abstract module counts into conserved kg |
-| **12** | Tier 2 | `HotellingResourceDepletionEngine` | Hotelling (1931), Radivojević (2010) | Hill furnace gate $k_{\text{pc}}^3/(k_{\text{pc}}^3 + 65^3)$ | Enforces zero Pleistocene smelting without calendar checks |
-| **13** | Tier 2 | `InformationEntropyEngine` | Shannon (1948), Brillouin (1956) | $B_{\text{carrier}}(k_{\text{pc}}, p)$ bandwidth closure | Grounds channel capacity in physical roads & power |
-| **14** | Tier 2 | `TurchinGoldstoneSDTEngine` | Goldstone (1991), Turchin (2016) | Bounded spatial $\Psi_i$ over $E_{\text{cal},i}/N_i$ | Singularity-free cellular SDT without currency wages |
-| **15** | Tier 2 | `KrugmanCorePeripheryEngine` | Krugman (1991), Fujita et al. (1999) | Ring-1 + RoW Dixit-Stiglitz $(G_i, w_i, \omega_i)$ | $O(6)$ geodesic closure replacing $O(N^2)$ all-pairs matrix |
-| **16** | Tier 2 | `EntropicMetalDissipationEngine` | Bihouix (2014), Baccini & Brunner (2012) | $\Delta P_i = 0.10\,\Delta M_i / A_{\text{cell},i}$ | Resolution-invariant areal concentration (`Contract 3`) |
-| **17** | Tier 2 | `RicardoDifferentialLandRentEngine` | Ricardo (1817), Samuelson (1959) | $MP_L = \beta_A(B_{\text{agr}}/N)$, `softplus` sharpness $8.0$ | Physical grain/capita profit squeeze without prices |
-| **18** | Tier 2 | `LewisDualSectorTurningPointEngine` | Lewis (1954), Ranis & Fei (1961) | $C^\infty$ transition across $MP_{L,A} \lessgtr \bar{w}_S$ | Regularizes piecewise wage kink on single-cell arrays |
-| **19** | Tier 2 | `KondratievSchumpeterLongWaveEngine` | Kondratiev (1925), Schumpeter (1939) | $\sin(2\pi(\tau \bmod 52)/52)$ & $15\%$ scrap recovery | Calendar-free infrastructure phase & Lavoisier metal scrap |
-| **20** | Tier 2 | `PomeranzGreatDivergenceEngine` | Pomeranz (2000), Wrigley (2010) | $A_{\text{coal}} = M_{\text{coal}}\text{LHV}/y_{\text{wood}}$ & wood drawdown | Cellular subterranean forest & colonial ghost acreage |
-| **21** | Tier 2 | `VonThunenAgriculturalRingsEngine` | von Thünen (1826), Bairoch (1988) | $L_{\text{disk}}(c_{\text{eff}}R_{\text{ring}})$ analytical integral | Sub-grid circular hinterland integration on H3 cells |
-| **22** | Tier 2 | `TypeBEnginePassRunner` & Type B | Krausmann (2017), Henrich (2004), Acemoglu | $\Delta K^+_{\text{phys}} = \min(\max_e \Delta K^+_e, \Delta K_{\text{Carnot}})$ | Zero $M$-fold double-counting & Carnot/Krausmann bounds |
-| **23** | Telemetry | `CliodynamicFormulasRegistry` | Maddison (2020), Smil (2017), Montgomery | Read-only $C^1$ diagnostics over $(p, k_{\text{active}})$ | Maps conserved SI states to 27 historical series |
-| **24** | Tier 2 | `CulturalEntity` & `WarDiplomacyEngine` | Shepard (1987), Axelrod (1997), Allport (1954) | Directed $A(i \to j)$ prior & $1.6\times$ war grievance | Asymmetric prestige/dogma & $\Delta t_{\text{yr}}$-scaled conflict |
-| **25** | Tier 2 / Transport | `CliodynamicFormulasRegistry` | Scheidel (2014), Standage (1998), Bejan, Amdahl | $v_{\text{eff}} = [ (1-\phi)/v_{\text{mat}} + \phi/v_{\text{wave}} ]^{-1}$ | Amdahl dual-channel & equine aerobic limit $v \le 120\,\text{km/d}$ |
-| **26** | Tier 2 / Energy | `CliodynamicFormulasRegistry` | Wrigley (2010), Allen (2009), Smil (2017) | $s_{\text{outcrop}} \le 1.5\%$ & $\sigma(\Phi; 2.05)$ deep dewatering lock | Blocks ancient coal takeoff without steam aquifer pumping |
-| **27** | Tier 2 / Fiscal | `CliodynamicFormulasRegistry` | Bolt & van Zanden (2020), Sargent & Velde (2002) | $\sigma(S_{\text{capacity}} - S^*)$ bullion reform vs. Gresham | Strong imperial monetary purity vs. fiscal distress debasement |
-| **28** | Tier 1 / Mesh | `EnvironmentalKernel` & `DemographicKernel` | Omran (1971), Cutler & Miller (2005), Smil (2017) | $F_{\max} = \max(50\,000\,s_{\text{area}}, 6.5\,N)$; $W_{1/2} = 10\,s_{\text{area}}$ | Restores Res 4 vs. Res 7 urban granary & water scale invariance |
-| **29** | Events | `EventSystem` | Historical Intervention Catalog | Lavoisier SOC boost + embodied `GJ/0.015` Krausmann-debited capital | Eliminates *ex nihilo* food/capital compounding & GJ/kg mismatch |
-| **30** | Tier 1 | `DemographicKernel` / `demographic.rs` | Bocquet-Appel (2011), van de Kaa (1987) | $b_{\text{forager}}=0.026$, $b_{\text{agr}}=0.042-0.016\sigma(k_{\text{pc}};2400,600)$ | Smooth $C^1$ Neolithic & modern fertility transition without calendar gates |
-| **31** | Tier 1 | `EnvironmentalKernel` / `environmental.rs` | Smil (2017), Lieth (1975) | $e_{\text{edible}}=0.0105\,\text{GJ/kg}$; $Y_{\max}=3.6\times 10^6 s_{\text{area}}$ GJ/yr | Dry-grain net edible conversion & area-scaled arable yield ceiling |
-| **32** | Tier 1 | `DemographicKernel` / `demographic.rs` | Boserup (1965), Smil (2017) | $M_{\text{trophic}} = 1 + 1.22\sigma(45,18) + 5.60\sigma(1200,450)$ | Smooth $C^1$ harvest/processing intensification without `technologyLevel` |
-| **33** | Tier 1 | `UrbanKernel`, `DemographicKernel`, `EnvironmentalKernel` | Garrett (2011), Krausmann (2017), Erisman (2008), Wood (1994), Carvalhais (2014) | Explicit $k^*(P)$ fit, Boserup/Haber-Bosch, $\sigma_{\text{fert}}=13$, IMR $[15,320]\text{‰}$, $\lambda_{\text{spoil}}=0.03$ | Full transparency on all core DOD kernel empirical closure parameters |
-| **34** | Tier 1/2 | `NordhausDiceHybrid`, `World3Hybrid`, `DraftAnimalFodder`, `Terraforming`, `InfrastructureInertia`, `PhysicalSupplyChain`, `CoGovernanceTrade` | Nordhaus (2017), Meadows (1972), Myhre (1998), Smil (2017), Jancovici (2011) | $\psi_2=0.00236\Delta T^2$, $5.35\ln(C/280)$, 35-yr inertia, maritime/land friction | Completes 100% documentation coverage (141/141 Tier 1/2 engines) |
+---
+
+### Entry 36: $O(N)$ Zero-Sum Constructal Multi-Commodity Trade Advection (`FluxKernel` / `flux.rs`)
+* **Subsystems**: `FluxKernel.java` / `native/ether-core-native/src/flux.rs` *(single kernel: Java + Rust FFI mirror)*
+* **Canonical Literature**: Tinbergen, J. (1962). *Shaping the World Economy*; Bejan, A. (1996, 2016). *Constructal Law*; Scheidel, W. (2014). *ORBIS*.
+* **Canonical Published Formulation**: All-pairs gravity trade matrix $\Phi_{ij} = G \frac{Y_i Y_j}{d_{ij}^\gamma}$ requiring $O(N^2)$ pairwise evaluations across all $N$ grid cells.
+* **Calibrated Simulation Formulation**:
+  Two-pass $O(N)$ zero-sum pool matching across each conserved commodity $c \in \{\text{food}, \text{wood}, \text{metal}, \text{coal}, \text{oil}, \text{gas}\}$ directly on `WorldBuffer`:
+  $$\kappa_{c,i} = \tanh\!\left(\frac{k_{\text{pc},i}}{k_{1/2,c}}\right)\!\left(0.35 + 0.65\tanh\!\left(\frac{W_i}{5\,s_{\text{area},i}}\right)\right), \qquad \tau(\Delta t) = 1 - e^{-1.4\,\Delta t_{\text{yr}}}$$
+  $$V_c = \min\!\left(\sum_i s_{c,i},\, \sum_i d_{c,i}\right), \qquad \Delta M_{c,i} = d_{c,i}\frac{V_c}{\sum_k d_{c,k}} - s_{c,i}\frac{V_c}{\sum_k s_{c,k}}, \qquad \sum_i \Delta M_{c,i} = 0$$
+* **Physical Units**: `foodResource` [$\text{GJ}$]; `woodResource`, `metalResource`, `resourceCoal`, `resourceOil`, `resourceGas` [$\text{t}$]; $k_{1/2,c}$ [$\text{kg/cap}$].
+* **Root Cause of Divergence**: $O(N^2)$ pairwise gravity loops are prohibited by the Computational ROI Filter (`AGENTS.md` §1.2, $N \approx 288\,122$ at H3 Res 4); two-pass pool matching achieves exact zero-sum mass conservation in $O(N)$ linear time and eliminates `H3Cell` split-brain.
+* **Empirical Validation Grounding**: `Cycle9BiophysicalEquationsTest.testFluxKernelMultiCommodityZeroSumAdvection` (exact mass conservation to $<10^{-4}$ & Res-4 urban supply parity).
+
+---
+
+### Entry 37: Holling Type II Human Wild Foraging & Imported-Food Carrying Capacity (`DemographicKernel` / `demographic.rs`)
+* **Subsystems**: `DemographicKernel.java` / `native/ether-core-native/src/demographic.rs` *(single kernel: Java + Rust FFI mirror)*
+* **Canonical Literature**: Holling, C. S. (1959). *Canadian Entomologist*, 91(7), 385–398; Kelly, R. L. (2013). *The Lifeways of Hunter-Gatherers*; Tallavaara, M. et al. (2018). *PNAS*, 115(6), 1232–1237.
+* **Canonical Published Formulation**: Holling Type II functional response $H(\rho) = \frac{a \rho}{1 + a h \rho}$ over directly consumable prey density $\rho$ (not total terrestrial lignocellulosic forest phytomass).
+* **Calibrated Simulation Formulation**:
+  Applies the non-lignocellulosic human-edible fraction $\eta_{\text{edible}} = 5 \times 10^{-4}$ to `biomassNatural` ($a = 1.8\,\text{km}^2/\text{yr}$, $h = 0.20\,\text{yr/GJ}$), bounds portable carcass-derived toolkit capital to $\le 5.0\,\text{kg/cap}$, includes traded granary stock $F_i / \max(0.25, \Delta t_{\text{yr}})$ in cellular carrying capacity $Q_{\text{avail}}$, and integrates somatic `energy[i]` via $L$-stable relaxation $E_{k+1} = E^* + (E_k - E^*)e^{-\lambda(s)\Delta t_{\text{yr}}}$.
+* **Physical Units**: $B_{\text{nat}}$ [$\text{t}$], $A_{\text{cell}}$ [$\text{km}^2$], $H_{\text{pc}}$ [$\text{GJ/(pers}\cdot\text{yr)}$], $F_i$ [$\text{GJ}$].
+* **Root Cause of Divergence**: `WorldBuffer` stores aggregate standing terrestrial phytomass (`biomassNatural`), >99.9% of which is indigestible lignocellulose; without $\eta_{\text{edible}}$, savannas yield $20\text{--}100\times$ historical forager densities. Including traded `food[h]` in $Q_{\text{avail}}$ restores Contract 3 spatial invariance for high-res urban hexes.
+* **Empirical Validation Grounding**: Binford (2001) & Kelly (2013) savanna forager density ($\sim 0.05\text{--}0.25\,\text{hab/km}^2$); `Cycle9BiophysicalEquationsTest.testHollingTypeIIWildForagingBounds`.
+
+---
+
+### Entry 38: Wrigley-Carnot Organic-to-Mineral Prime-Mover Power Gate (`WorldBufferComponentAdapter` / `urban.rs`)
+* **Subsystems**: `WorldBufferComponentAdapter.java` / `native/ether-core-native/src/urban.rs` *(single power evaluator: Java + Rust FFI mirror)*
+* **Canonical Literature**: Carnot, S. (1824); Wrigley, E. A. (1988, 2010). *Energy and the English Industrial Revolution*. Cambridge University Press; Smil, V. (2017).
+* **Canonical Published Formulation**: Historical energy-regime classification distinguishing solar-photosynthetic organic economies ($P_{\text{pc}} \lesssim 400\text{--}600\,\text{W}$) from fossil-mineral economies ($P_{\text{pc}} > 1\,000\text{--}3\,000\,\text{W}$) without a single cellular switching equation.
+* **Calibrated Simulation Formulation**:
+  $$\eta_{\text{mineral}} = \tanh\!\left(\frac{M_{\text{coal}} + M_{\text{oil}} + M_{\text{gas}} + 500 M_{\text{U}}}{50 + 0.05 N}\right)\!\left(0.15 + 0.85\,\sigma(P_{\text{fire,pc}}; 180\,\text{W}, 60\,\text{W})\right)$$
+  $$P_{\text{mineral,pc}} = \eta_{\text{mineral}}\cdot\left(P_{\text{steam}}(k_{\text{pc}}) + P_{\text{grid}}(k_{\text{pc}})\right)$$
+* **Physical Units**: $M_{\text{coal}}, M_{\text{oil}}, M_{\text{gas}}, M_{\text{U}}$ [$\text{t}$], $P_{\text{fire,pc}}, P_{\text{mineral,pc}}$ [$\text{W/cap}$].
+* **Root Cause of Divergence**: Prevents `UrbanKernel` from spontaneously bootstrapping steam/grid power *ex nihilo* from $k_{\text{pc}}$ alone in pre-industrial scenarios (e.g., `columbian_contact` 1692 CE) when no active fossil combustion is occurring.
+* **Empirical Validation Grounding**: Cycle 9 before/after audit (`columbian_contact` `fossilSharePrimaryEnergy` MAPE reduced from $849.7\%$ to $33.0\%$; `maurya_empire` `informationSpeed` MAPE reduced from $13\,489\%$ to $27.0\%$).
+
+---
+
+## 📊 4. Central Summary Matrix of All Calibrated Subsystems (Entries 1 to 38 — Canonical vs. Calibrated Side-by-Side)
+
+| # | Category | Subsystem | Canonical Literature | Canonical Published Formulation | Calibrated Simulation Formulation | Root Cause / Mesh Closure |
+|---|---|---|---|---|---|---|
+| **1** | Tier 1 | `DynamicEnergyBudgetEngine` | Kooijman (2010), Cahill (1970) | Individual $(E, V)$ reserve/structure ODEs | Cohort $(V, E)$ ODE & quadratic $\mu_{\text{starv}}$ | $O(1)$ cellular cohort aggregation of individual DEB |
+| **2** | Tier 1 | `EcologicalStoichiometryEngine` | Sterner & Elser (2002), Loladze (2014) | Piecewise Liebig $\min(N/N_0, P/P_0, K/K_0)$ | $C^\infty$ `softmin` Liebig & `biomassAgriculture` debit | Smooth gradient & Lavoisier grain-to-GJ mass balance |
+| **3** | Tier 1 | `ThermohalineStommelAMOCEngine` | Stommel (1961), Broecker (1998) | Dimensionless 2-box $(T, S)$ flow $q = k|\alpha\Delta T - \beta\Delta S|$ | Dimensional Sverdrup 2-box & $-0.22$ seesaw anchored to $T_{\text{base}}$ | Physical units & orbital meltwater without 3D OGCM |
+| **4** | Tier 1 | `CharneyVegetationAlbedoEngine` | Charney (1975), Claussen (1999) | Radiative subsidence $\Delta R = -S_0\Delta\alpha \Rightarrow \Delta w = \Delta R/(c_p\Gamma)$ & $P^*(V)$ | Analytical Sahara $\alpha(V)$ fold bifurcation normalized by $A_{\text{cell}}$ | $O(1)$ cusp catastrophe replacing 3D AGCMs |
+| **5** | Tier 1 | `StreamPowerErosionEngine` | Whipple & Tucker (1999), Hack (1957) | $\dot{E} = K A_{\text{DEM}}^m S^n$ over routed drainage graph | $\dot{E} = K A_{\text{Hack}}^m S(z)^n$ via inverted Hack law | $O(1)$ catchment area without global DEM routing |
+| **6** | Tier 1 | `UrbanKernel` / `urban.rs` | Solow (1956), Garrett (2011), Krausmann (2017) | $\dot{k} = s A k^\alpha - (\delta + n)k$ with abstract TFP $A(t)$ | $\dot{k}_{\text{pc}} = \delta_0 k^*(P, B_{\text{agr}}, N) - \delta_{\text{eff}} k_{\text{pc}}$ | Exergy-grounded capital without $A(t)$ + Lavoisier debit |
+| **7** | Tier 1 | `EcologicalDegradationEngine` | UNSCEAR (2000), Steinhauser (2014) | Multi-species chemical + radionuclide decay pools | Two-pool $e^{-\Delta t}$ chem + $\text{softplus}(P-1000)e^{-0.0231\Delta t}$ $^{137}\text{Cs}$ | Single-array closure preserving $>80\,\text{yr}$ nuclear zones |
+| **8** | Tier 1 | `ThermodynamicPrimeMoversEngine` | Carnot (1824), Betz (1926), Shockley (1961) | $\eta_C = 1 - T_C/T_H$, $P_w = \frac{1}{2}\rho A v^3 C_p$ given explicit $(A, T_H)$ | $k_{\text{pc}} \mapsto (A_{\text{rotor}}, A_{\text{PV}}, T_H)$ & fuel LHV debit | Closes converter geometry without `technologyLevel` array |
+| **9** | Tier 2 | `H3CellPhysicsAndStateHelper` | Garrett (2011), Lotka (1922) | $P = \lambda W$ linking power to monetary wealth $W$ | $\Phi_{\text{exergy}}(p, k_{\text{active}})$ read-only diagnostic | Currency-free thermodynamic diagnostic index |
+| **10** | Tier 1 | `AquiferDepletionEngine` | Darcy (1856), Gleeson et al. (2012) | 2D Boussinesq PDE $S_y \partial_t h = \nabla\cdot(T\nabla h) + R - Q$ | Ring-1 $\sum T_{ij}\Delta h_{ij}/d_{ij}$ & areal pumping | Unstructured geodesic H3 Boussinesq discretization |
+| **11** | Tier 2 | `ArthurCombinatorialTechnologyEngine` | Arthur & Polak (2006), Kremer (1993) | Discrete combinatorial graph of $N_m$ technology modules | $dK/dt \propto N(1 + k_{\text{pc}}/120)^{1.35}$ | Embodies abstract module counts into conserved kg |
+| **12** | Tier 2 | `HotellingResourceDepletionEngine` | Hotelling (1931), Radivojević (2010) | $\dot{p}/p = r$ optimal extraction without smelting threshold | Hill furnace gate $k_{\text{pc}}^3/(k_{\text{pc}}^3 + 65^3)$ | Enforces zero Pleistocene smelting without calendar checks |
+| **13** | Tier 2 | `InformationEntropyEngine` | Shannon (1948), Brillouin (1956) | $C = B\log_2(1 + S/N)$ given explicit bandwidth $B$ | $B_{\text{carrier}}(k_{\text{pc}}, p)$ bandwidth closure | Grounds channel capacity in physical roads & power |
+| **14** | Tier 2 | `TurchinGoldstoneSDTEngine` | Goldstone (1991), Turchin (2016) | $\Psi = \text{MMP} \cdot \text{EMP} \cdot \text{SFD}$ over currency wages | Bounded spatial $\Psi_i$ over $E_{\text{cal},i}/N_i$ | Singularity-free cellular SDT without currency wages |
+| **15** | Tier 2 | `KrugmanCorePeripheryEngine` | Krugman (1991), Fujita et al. (1999) | $O(N^2)$ Dixit-Stiglitz all-pairs price/wage equilibrium | Ring-1 + RoW Dixit-Stiglitz $(G_i, w_i, \omega_i)$ | $O(6)$ geodesic closure replacing $O(N^2)$ all-pairs matrix |
+| **16** | Tier 1 | `EntropicMetalDissipationEngine` | Bihouix (2014), Baccini & Brunner (2012) | Mass-flow dissipation $\dot{M}_{\text{loss}} = \delta_{\text{diss}} M$ | $\Delta P_i = 0.10\,\Delta M_i / A_{\text{cell},i}$ | Resolution-invariant areal concentration (`Contract 3`) |
+| **17** | Tier 2 | `RicardoDifferentialLandRentEngine` | Ricardo (1817), Samuelson (1959) | Monetary land rent $R = p\cdot MP_L - w$ | $MP_L = \beta_A(B_{\text{agr}}/N)$, `softplus` sharpness $8.0$ | Physical grain/capita profit squeeze without prices |
+| **18** | Tier 2 | `LewisDualSectorTurningPointEngine` | Lewis (1954), Ranis & Fei (1961) | Piecewise kink at $MP_{L,A} = \bar{w}_S$ | $C^\infty$ `sigmoid` transition across $MP_{L,A} \lessgtr \bar{w}_S$ | Regularizes piecewise wage kink on single-cell arrays |
+| **19** | Tier 2 | `KondratievSchumpeterLongWaveEngine` | Kondratiev (1925), Schumpeter (1939) | Empirical 45–60 yr calendar wave | $\sin(2\pi(\tau \bmod 52)/52)\,\sigma(k_{\text{pc}})$ & $15\%$ scrap | Calendar-free infrastructure phase & Lavoisier metal scrap |
+| **20** | Tier 2 | `PomeranzGreatDivergenceEngine` | Pomeranz (2000), Wrigley (2010) | Ghost-acreage land balance $A_{\text{ghost}} = E_{\text{coal}}/y_{\text{wood}}$ | $A_{\text{coal}} = M_{\text{coal}}\text{LHV}/y_{\text{wood}}$ & wood drawdown | Cellular subterranean forest & colonial ghost acreage |
+| **21** | Tier 2 | `VonThunenAgriculturalRingsEngine` | von Thünen (1826), Bairoch (1988) | Continuous 2D radial rent $R(r) = Y(p - c - t r)$ | $L_{\text{disk}}(c_{\text{eff}}R_{\text{ring}})$ analytical integral | Sub-grid circular hinterland integration on H3 cells |
+| **22** | Tier 2 | `TypeBEnginePassRunner` | Krausmann (2017), Smil (2017) | Additive multi-theory sum $\Delta K = \sum_{e=1}^M \Delta K_e$ | $\Delta K^+_{\text{phys}} = \min(\max_e \Delta K^+_e, \Delta K_{\text{Carnot}})$ + Krausmann debit | Zero $M$-fold double-counting & Carnot/Krausmann bounds |
+| **23** | Telemetry | `CliodynamicFormulasRegistry` | Maddison (2020), Smil (2017) | Empirical national accounts $Y_{\text{Int\$}}(t), L(t), D/Y(t)$ | Read-only $C^1$ diagnostics over $(p, k_{\text{active}})$ | Maps conserved SI states to 27 historical series |
+| **24** | Tier 2 | `CulturalEntity` & `WarDiplomacyEngine` | Shepard (1987), Axelrod (1997), Allport (1954) | Symmetric $s_{ij} = \exp(-d_{ij})$ homophily | Directed $A(i \to j)$ prior & $1.6\times$ war grievance | Asymmetric prestige/dogma & $\Delta t_{\text{yr}}$-scaled conflict |
+| **25** | Telemetry | `CliodynamicFormulasRegistry` | Scheidel (2014), Standage (1998), Amdahl | Separate courier ($v_{\text{mat}}$) & EM ($v_{\text{wave}}$) speeds | $v_{\text{eff}} = [ (1-\phi)/v_{\text{mat}} + \phi/v_{\text{wave}} ]^{-1}$ | Amdahl dual-channel & equine aerobic limit $v \le 120\,\text{km/d}$ |
+| **26** | Telemetry | `CliodynamicFormulasRegistry` | Wrigley (2010), Allen (2009), Smil (2017) | Price/reserve-driven logistic fuel substitution | $s_{\text{outcrop}} \le 1.5\%$ & $\sigma(\Phi; 2.05)$ deep dewatering lock | Blocks ancient coal takeoff without steam aquifer pumping |
+| **27** | Telemetry | `CliodynamicFormulasRegistry` | Bolt & van Zanden (2020), Sargent & Velde (2002) | Monotonic Gresham debasement $dP/dt < 0$ | $\sigma(S_{\text{capacity}} - S^*)$ bullion reform vs. Gresham | Strong imperial monetary purity vs. fiscal distress debasement |
+| **28** | Tier 1 | `EnvironmentalKernel` & `DemographicKernel` | Omran (1971), Cutler & Miller (2005), Smil (2017) | Intensive per-capita water & food storage rates | $F_{\max} = \max(50\,000\,s_{\text{area}}, 6.5\,N)$; $W_{1/2} = 10\,s_{\text{area}}$ | Restores Res 4 vs. Res 7 urban granary & water scale invariance |
+| **29** | Events | `EventSystem` | Historical Intervention Catalog | Aggregate window multiplier & `capitalBonusGJ` | Lavoisier SOC boost + embodied `GJ/0.015` Krausmann-debited capital | Eliminates *ex nihilo* food/capital compounding & GJ/kg mismatch |
+| **30** | Tier 1 | `DemographicKernel` / `demographic.rs` | Bocquet-Appel (2011), Bentley (1993), van de Kaa (1987) | Discrete empirical CBR regimes ($22 \to 42 \to 26\,\text{‰}$) | $b_{\text{forager}}=0.022$, $b_{\text{agr}}=0.042-0.016\sigma(k_{\text{pc}};2400,600)$ | Smooth $C^\infty$ Neolithic & modern fertility transition |
+| **31** | Tier 1 | `EnvironmentalKernel` / `environmental.rs` | Smil (2017), Lieth (1975) | Gross grain $15\,\text{MJ/kg}$ ($\sim 30\%$ loss), $20\text{--}25\,\text{GJ/ha/yr}$ | $e_{\text{edible}}=0.0105\,\text{GJ/kg}$; $Y_{\max}=3.6\times 10^6 s_{\text{area}}$ GJ/yr | Dry-grain net edible conversion & area-scaled arable yield ceiling |
+| **32** | Tier 1 | `DemographicKernel` / `demographic.rs` | Boserup (1965), Smil (2017) | Discrete foraging $\to$ plow $\to$ industrial stages | $M_{\text{trophic}} = 1 + 1.22\sigma(45,18) + 5.60\sigma(1200,450)$ | Smooth $C^\infty$ harvest intensification without `technologyLevel` |
+| **33** | Tier 1 | `UrbanKernel`, `DemographicKernel`, `EnvironmentalKernel` | Garrett (2011), Krausmann (2017), Wood (1994), Carvalhais (2014) | Monetary $P=\lambda W$, Coale-Trussell $\sigma\approx 10$, FAO spoilage | Explicit $k^*(P)$, $\sigma_{\text{fert}}=13$, IMR $[15,320]\text{‰}$, $\lambda_{\text{spoil}}=0.03$ | Explicit core DOD kernel empirical closure parameters |
+| **34** | Tier 2 | `World3HybridEngine` | Meadows et al. (1972) | 0D tabular FCAOR($R/R_0$) & pollution lifespan table | $f_{\text{FCAOR},i}$ quadratic in $M_{\text{metal}}/(50s_{\text{area}})$ & $e^{-\lambda\Delta t}$ | Cellular H3 & $L$-stable $C^\infty$ System Dynamics closure |
+| **35** | Tier 2 | `DraftAnimalFodderAllocationEngine` | Wrigley (1988), Smil (2017) | Discrete pre-industrial fodder share ($20\text{--}35\%$) vs. tractors | $w_{\text{draft}}, w_{\text{tractor}}$ `sigmoid` blend + Lavoisier t$\to$kg shift | Smooth $C^\infty$ mechanization without calendar or step cliffs |
+| **36** | Tier 1 | `FluxKernel` / `flux.rs` | Tinbergen (1962), Bejan (1996), Scheidel (2014) | $O(N^2)$ pairwise gravity matrix $\Phi_{ij} = G Y_i Y_j / d_{ij}^\gamma$ | $O(N)$ two-pass zero-sum advection across 6 bulk commodities | Satisfies §1.2 ROI filter & eliminates `H3Cell` split-brain |
+| **37** | Tier 1 | `DemographicKernel` / `demographic.rs` | Holling (1959), Kelly (2013), Tallavaara (2018) | Holling II $H(\rho) = a\rho/(1+ah\rho)$ over edible prey | $\eta_{\text{edible}}=5\times 10^{-4}$, $Q_{\text{avail}}=Q_{\text{renew}}+F_i/\Delta t$, $L$-stable $E_k$ | Lignocellulose trophic filter & Res 4–7 urban fertility invariance |
+| **38** | Tier 1 | `WorldBufferComponentAdapter` / `urban.rs` | Carnot (1824), Wrigley (1988, 2010), Smil (2017) | Organic ($<600\,\text{W}$) vs. mineral ($>1000\,\text{W}$) regimes | $\eta_{\text{mineral}} = \tanh(M_{\text{foss}}/(50+0.05N))(0.15+0.85\sigma(P_{\text{fire}}))$ | Prevents pre-industrial *ex nihilo* steam/grid bootstrapping |
 
 ---
 
@@ -525,4 +583,4 @@ To guarantee full epistemic transparency, a **three-pass independent audit** acr
 | `MetallurgyEnthalpyEngine`, `HotellingResourceDepletionEngine`, `ResourceRecyclingEngine` | `PhysicalUnitsHelper.metricTonnesToKg` for wood/coal/ore (fixed 1,000x wood bug), `wood / (25 * areaScale)`, `metal / (metal + 100 * areaScale)` | Smelting enthalpy, ore depletion & scrap recycling | ✅ **Remediated** (Contract 2 & 3 compliant) |
 | `HydrologicalEngineeringEngine`, `EventSystem`, `NaturalDisasterHelper` | Removed *ex nihilo* `foodArr` injection (replaced with SOC fertility boost), converted `capitalBonusGJ / 0.015` with Krausmann debit & `areaScale`, replaced calendar cliffs (`year < -10000`, `>= -3000/-5000/-8000`) with physical observables | Chinampa hydrology, historical leader reforms, natural disasters | ✅ **Remediated** (Contract 2, 3, 4 & 5 compliant) |
 | 35+ Tier 1 & Tier 2 Engines (`Albedo`, `Siltation`, `UrbanThermodynamics`, `WestBettencourt`, `WarDiplomacy`, `Pomeranz`, `SelfDomestication`, `FrontierAsabiyyah`, `CrustalGeothermal`, `ThermodynamicMigration`, `DynamicMaritimeRoutingGraph`, `Innis`, `Polanyi`, `Amerindian`, `Crosby`, `SDT`, `Tainter`, `World3Hybrid`, `Ostrom`, `Ricardo`, `Lewis`, `Bagehot`, `Barfield`, `Kondratiev`, etc.) | Extensive per-cell `pop`, `capital`, `water`, `livestock`, `coal`, `trade` thresholds & erosion/crisis floors (`Math.min(cur, Math.max(floor * areaScale, ...))`) | Scale-invariant density activation across H3 Res 4–7 | ✅ **Remediated** (zero Res-7 floor-increase bugs; `NativeWorldArena` defaults aligned) |
-| `environmental.rs`, `demographic.rs`, `urban.rs`, `flux.rs`, `culture.rs` | Global `area_scale` from `first_h3` Earth table | Spherical area scaling in Rust FFI | 🟡 **Tracked (`LIM-04`)** (Earth H3 resolution parity achieved; per-cell `cell_area_km2` FFI pointer queued for off-Earth planets) |
+| `environmental.rs`, `demographic.rs`, `urban.rs`, `flux.rs`, `culture.rs` & `NativeWorldArena.java` | Per-cell `cell_area_km2` FFI pointer (`WorldBufferRaw` offset `320`, 328 bytes) | Exact geodesic spherical area per cell in Rust (Earth pentagons + off-Earth planets) | ✅ **Remediated (`LIM-04` Closed)** (exact per-cell Java ↔ Rust parity with fallback) |

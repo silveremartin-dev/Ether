@@ -40,13 +40,14 @@ public class World3HybridEngine extends AbstractSimulationEngine {
         double pollution = buffer.getPollutionLevel()[i];
 
         double fcaor = 0.05 + 0.85 * Math.pow(Math.max(0.0, 1.0 - (metal / (50.0 * areaScale))), 2.0);
-        double netCapitalOutput = Math.max(0.0, capital * (1.0 - fcaor * dtYears));
+        double netCapitalOutput = capital * Math.exp(-fcaor * Math.max(0.0001, dtYears));
         acc.dResourceCapital += (float) (netCapitalOutput - capital);
 
-        if (pollution > 20.0) {
+        double pollExcess = org.ether.society.core.math.SmoothMath.softplus(pollution - 20.0, 5.0);
+        if (pollExcess > 1e-4) {
             float lifespan = buffer.getLifespan()[i];
-            double pollPenalty = Math.min(0.40, (pollution - 20.0) * 0.005 * dtYears);
-            double newLifespan = Math.max(20.0, lifespan * (1.0 - pollPenalty));
+            double retention = Math.exp(-0.005 * pollExcess * Math.max(0.0001, dtYears));
+            double newLifespan = 20.0 + Math.max(0.0, lifespan - 20.0) * retention;
             acc.dLifespan += (float) (newLifespan - lifespan);
         }
     }

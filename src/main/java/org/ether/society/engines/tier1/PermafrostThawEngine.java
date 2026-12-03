@@ -43,16 +43,19 @@ public class PermafrostThawEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
-        if (buffer == null || acc == null) return;
-        byte biomeOrd = buffer.getBiomes()[i];
-        if (biomeOrd != (byte) Biome.SNOW.ordinal() && biomeOrd != (byte) Biome.TUNDRA.ordinal()) {
-            return;
-        }
-        double temp = buffer.getTemperature()[i];
-        if (temp > 0.0) {
+        if (buffer == null || acc == null || dtYears <= 0.0) return;
+        // Smooth C^infty cryogenic baseline gate & thaw activation (Schuur et al. 2015; zero discrete biome switch)
+        float[] baseTempArr = buffer.getBaselineTemperature();
+        double baseTemp = (baseTempArr != null && i < baseTempArr.length && !Float.isNaN(baseTempArr[i]))
+                ? baseTempArr[i]
+                : buffer.getTemperature()[i];
+        double permafrostPresence = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(baseTemp, -1.0, 2.0);
+        double thawActivation = org.ether.society.core.math.SmoothMath.sigmoid(buffer.getTemperature()[i], 0.0, 1.0);
+        double thawRate = permafrostPresence * thawActivation;
+        if (thawRate > 1e-4) {
             double dtSafe = Math.max(0.0001, dtYears);
             double soc = buffer.getSoilOrganicCarbon()[i];
-            double nextSoc = Math.max(5.0, soc - 0.2 * dtSafe);
+            double nextSoc = 5.0 + Math.max(0.0, soc - 5.0) * Math.exp(-0.02 * thawRate * dtSafe);
             acc.dSoilOrganicCarbon += (float) (nextSoc - soc);
         }
     }

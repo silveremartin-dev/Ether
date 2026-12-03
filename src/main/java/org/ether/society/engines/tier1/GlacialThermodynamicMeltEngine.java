@@ -84,14 +84,22 @@ public class GlacialThermodynamicMeltEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         if (dtYears <= 0.0) return;
-        byte biome = buffer.getBiomes()[i];
-        boolean isGlacial = (biome == (byte) Biome.GLACIER.ordinal() || biome == (byte) Biome.SNOW.ordinal() || biome == (byte) Biome.TUNDRA.ordinal() || buffer.getElevation()[i] > 2500.0f);
-        double tempC = buffer.getTemperature()[i];
-        if (isGlacial && tempC > 0.0) {
-            double meltDepthM = calculateGlacialMeltDepthMeters(tempC, dtYears);
+        // Smooth C^infty cryospheric presence (baseline cold or high-altitude snowpack) & positive degree-day ablation
+        float[] baseTempArr = buffer.getBaselineTemperature();
+        double baseTemp = (baseTempArr != null && i < baseTempArr.length && !Float.isNaN(baseTempArr[i]))
+                ? baseTempArr[i]
+                : buffer.getTemperature()[i];
+        double coldPresence = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(baseTemp, -2.0, 2.0);
+        double alpinePresence = org.ether.society.core.math.SmoothMath.sigmoid(buffer.getElevation()[i], 2500.0, 400.0);
+        double glacialWeight = Math.max(coldPresence, alpinePresence);
+        double effectiveMeltTempC = org.ether.society.core.math.SmoothMath.softplus(buffer.getTemperature()[i], 1.0);
+        if (glacialWeight > 1e-4 && effectiveMeltTempC > 1e-4) {
+            double meltDepthM = calculateGlacialMeltDepthMeters(effectiveMeltTempC, dtYears) * glacialWeight;
             if (meltDepthM > 0.0) {
+                double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
                 double currentWater = buffer.getWaterResource()[i];
-                double newWater = Math.min(1000.0, currentWater + Math.min(100.0, meltDepthM * 10.0));
+                double maxWater = 1000.0 * areaScale;
+                double newWater = Math.min(maxWater, currentWater + Math.min(100.0 * areaScale, meltDepthM * 10.0 * areaScale));
                 acc.dWaterResource += (float) (newWater - currentWater);
             }
         }

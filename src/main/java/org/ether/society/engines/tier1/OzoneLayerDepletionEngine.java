@@ -36,14 +36,16 @@ public class OzoneLayerDepletionEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
-        if (buffer == null || acc == null) return;
+        if (buffer == null || acc == null || dtYears <= 0.0) return;
         double pollution = buffer.getPollutionLevel()[i];
-        if (pollution > 5000.0) {
+        double uvbGate = org.ether.society.core.math.SmoothMath.sigmoid(pollution, 5000.0, 500.0);
+        if (uvbGate > 1e-4) {
             double dtSafe = Math.max(0.0001, dtYears);
-            double cropDecay = Math.exp(-0.999 * dtSafe);
+            double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+            double cropDecay = Math.exp(-0.999 * uvbGate * dtSafe);
             double currentAgri = buffer.getBiomassAgriculture()[i];
             if (currentAgri > 0.0) {
-                double nextAgri = Math.max(1.0, currentAgri * cropDecay);
+                double nextAgri = Math.max(1.0 * areaScale, currentAgri * cropDecay);
                 acc.dBiomassAgriculture += (float) (nextAgri - currentAgri);
             }
         }
@@ -72,14 +74,14 @@ public class OzoneLayerDepletionEngine extends AbstractSimulationEngine {
 
         for (int i = 0; i < n; i++) {
             double pollution = pollutionArr[i];
-
-            // High industrial chemical pollution releases CFCs destroying O3
-            if (pollution > 5000.0) {
+            double uvbGate = org.ether.society.core.math.SmoothMath.sigmoid(pollution, 5000.0, 500.0);
+            if (uvbGate > 1e-4) {
                 ozoneDepletionEvents++;
-                // UV-B damage to crop DNA
                 double currentAgri = agriArr[i];
                 if (currentAgri > 0.0) {
-                    agriArr[i] = (float) Math.max(1.0, currentAgri * cropDecay);
+                    double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+                    double localDecay = Math.exp(-0.999 * uvbGate * dtSafe);
+                    agriArr[i] = (float) Math.max(1.0 * areaScale, currentAgri * localDecay);
                 }
             }
         }

@@ -112,17 +112,17 @@ public class PhysicsTransportEngine extends AbstractSimulationEngine {
         if (buffer == null || acc == null) return;
         double pop = buffer.getHumanPopulation()[i];
         if (pop > 0.0) {
-            double dtMonthlyRatio = Math.max(0.001, dtYears / (1.0 / 12.0));
+            double dtMonthlyRatio = Math.max(0.001, org.ether.society.model.PhysicalUnitsHelper.yearsToMonths(dtYears));
             double workPerKgKm = calculateTransportWorkJoules(buffer, i);
             double cargoMassKg = pop * 2.0 * dtMonthlyRatio;
-            double cellWorkGJ = (workPerKgKm * cargoMassKg) / 1.0e9;
+            double cellWorkGJ = org.ether.society.model.PhysicalUnitsHelper.joulesToGigajoules(workPerKgKm * cargoMassKg);
             acc.dFluxPressure += (float) cellWorkGJ;
         }
     }
 
     /** Executes one monthly transport work evaluation step across DoD buffer. */
     public static void processPhysicsTransport(WorldBuffer buffer) {
-        processPhysicsTransport(buffer, 1.0 / 12.0);
+        processPhysicsTransport(buffer, org.ether.society.model.PhysicalUnitsHelper.monthsToYears(1.0));
     }
 
     /**
@@ -130,7 +130,7 @@ public class PhysicsTransportEngine extends AbstractSimulationEngine {
      */
     public static void processPhysicsTransport(WorldBuffer buffer, double dtYears) {
         if (buffer == null || buffer.getCapacity() == 0) return;
-        double dtMonthlyRatio = Math.max(0.001, dtYears / (1.0 / 12.0));
+        double dtMonthlyRatio = Math.max(0.001, org.ether.society.model.PhysicalUnitsHelper.yearsToMonths(dtYears));
 
         double totalWorkExpendedJoules = 0.0;
         int activeTransportCells = 0;
@@ -147,14 +147,14 @@ public class PhysicsTransportEngine extends AbstractSimulationEngine {
                 totalWorkExpendedJoules += cellWorkJoules;
                 activeTransportCells++;
 
-                double cellWorkGJ = cellWorkJoules / 1.0e9;
+                double cellWorkGJ = org.ether.society.model.PhysicalUnitsHelper.joulesToGigajoules(cellWorkJoules);
                 fluxArr[i] = (float) Math.max(0.0, fluxArr[i] + cellWorkGJ);
             }
         }
 
         if (activeTransportCells > 0) {
             logger.debug("Physics Transport: Expended {} GJ of mechanical freight work across {} cells.",
-                    String.format(java.util.Locale.ROOT, "%.3f", totalWorkExpendedJoules / 1.0e9), activeTransportCells);
+                    String.format(java.util.Locale.ROOT, "%.3f", org.ether.society.model.PhysicalUnitsHelper.joulesToGigajoules(totalWorkExpendedJoules)), activeTransportCells);
         }
     }
 }

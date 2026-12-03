@@ -179,29 +179,34 @@ public class XylemHydraulicCavitationEngine extends AbstractSimulationEngine {
         double moistureSaturation = Math.clamp((rainfall / petDemand) * 0.75, 0.02, 1.0);
         double psiSoil = estimateSoilWaterPotentialMPa(moistureSaturation);
 
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double agriBiomass = buffer.getBiomassAgriculture()[i];
         if (agriBiomass > 0.0) {
             double plcCrop = calculatePLC(psiSoil, PSI_50_CROPS_MPA, VULNERABILITY_SHAPE_EXPONENT);
-            if (plcCrop > 60.0) {
-                double cropLossFactor = Math.pow((plcCrop - 60.0) / 40.0, 1.5) * 0.85 * dtSafe;
-                double survivingAgri = Math.max(0.0, agriBiomass * (1.0 - cropLossFactor));
+            double cropExcess = org.ether.society.core.math.SmoothMath.softplus(plcCrop - 60.0, 5.0);
+            if (cropExcess > 1e-4) {
+                double annualCropLossRate = Math.pow(cropExcess / 40.0, 1.5) * 0.85;
+                double survivingAgri = agriBiomass * Math.exp(-annualCropLossRate * dtSafe);
                 acc.dBiomassAgriculture += (float) (survivingAgri - agriBiomass);
-                double currentFood = buffer.getFoodResource()[i];
-                double survivingFood = Math.max(0.0, currentFood * (1.0 - cropLossFactor * 0.5));
-                acc.dFoodResource += (float) (survivingFood - currentFood);
             }
         }
 
         double naturalBiomass = buffer.getBiomassNatural()[i];
-        if (naturalBiomass > 1.0) {
-            byte biomeOrd = buffer.getBiomes()[i];
-            Biome biome = (biomeOrd >= 0 && biomeOrd < Biome.values().length) ? Biome.values()[biomeOrd] : Biome.PLAINS;
-            double psi50 = getBiomePsi50MPa(biome);
+        if (naturalBiomass > 1.0 * areaScale) {
+            // Smooth C^infty climatic xylem vulnerability Psi_50(T, P) (Choat et al. 2012; zero discrete biome switch)
+            double aridWeight = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(rainfall, 300.0, 100.0);
+            double borealWeight = (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(tempC, 4.0, 3.0)) * (1.0 - aridWeight);
+            double temperateWeight = Math.max(0.0, 1.0 - aridWeight - borealWeight);
+            double psi50 = aridWeight * PSI_50_ARID_SHRUB_MPA
+                    + borealWeight * PSI_50_BOREAL_FOREST_MPA
+                    + temperateWeight * PSI_50_TEMPERATE_FOREST_MPA;
             double plcForest = calculatePLC(psiSoil, psi50, VULNERABILITY_SHAPE_EXPONENT);
-            if (plcForest > 50.0) {
-                double normalizedStress = (plcForest - 50.0) / 50.0;
+            double forestExcess = org.ether.society.core.math.SmoothMath.softplus(plcForest - 50.0, 5.0);
+            if (forestExcess > 1e-4) {
+                double normalizedStress = forestExcess / 50.0;
                 double diebackRate = MAX_CANOPY_DIEBACK_RATE * (normalizedStress * normalizedStress);
-                double survivingBiomass = Math.max(0.5, naturalBiomass * Math.exp(-diebackRate * dtSafe));
+                double floorBio = 0.5 * areaScale;
+                double survivingBiomass = floorBio + Math.max(0.0, naturalBiomass - floorBio) * Math.exp(-diebackRate * dtSafe);
                 acc.dBiomassNatural += (float) (survivingBiomass - naturalBiomass);
             }
         }

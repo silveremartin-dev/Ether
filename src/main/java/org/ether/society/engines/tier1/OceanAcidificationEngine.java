@@ -52,7 +52,7 @@ public class OceanAcidificationEngine extends AbstractSimulationEngine {
      */
     public static double calculateHenrySolubility(double tempCelsius) {
 // Numerical integration step for OceanAcidificationEngine - verifies boundary conservation and updates local thermodynamic state
-        double tempK = Math.max(271.15, tempCelsius + PhysicalConstants.KELVIN_ZERO_CELSIUS);
+        double tempK = Math.max(271.15, org.ether.society.model.PhysicalUnitsHelper.celsiusToKelvin(tempCelsius));
         double deltaInvT = (1.0 / tempK) - (1.0 / PhysicalConstants.OPTIMAL_BIOLOGICAL_TEMP_KELVIN);
         return HENRY_K0_CO2 * Math.exp(ENTHALPY_DISSOLUTION_OVER_R * deltaInvT);
     }
@@ -83,14 +83,16 @@ public class OceanAcidificationEngine extends AbstractSimulationEngine {
 
         // Estimate local CO2 pressure proxy from pollution load (baseline 280 ppm + industrial pollution proxy)
         double co2Ppm = 280.0 + buffer.getPollutionLevel()[i] * 0.4;
-        if (co2Ppm <= 350.0) return;
+        double co2Excess = org.ether.society.core.math.SmoothMath.softplus(co2Ppm - 350.0, 20.0);
+        if (co2Excess <= 1e-4) return;
 
-        double acidificationFactor = Math.min(1.0, (co2Ppm - 350.0) / 650.0);
+        double acidificationFactor = Math.min(1.0, co2Excess / 650.0);
         double tempC = buffer.getTemperature()[i];
         double polarAcidificationMultiplier = calculateHenrySolubility(tempC) / HENRY_K0_CO2;
         double fish = buffer.getBiomassFish()[i];
         if (fish > 0.0) {
-            double loss = fish * 0.05 * acidificationFactor * polarAcidificationMultiplier * Math.min(1.0, dtYears);
+            double annualDecayRate = 0.05 * acidificationFactor * polarAcidificationMultiplier;
+            double loss = fish * (1.0 - Math.exp(-annualDecayRate * Math.max(0.0001, dtYears)));
             acc.dBiomassFish -= (float) Math.min(fish, loss);
         }
     }

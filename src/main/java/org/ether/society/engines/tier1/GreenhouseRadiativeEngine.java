@@ -85,9 +85,10 @@ public class GreenhouseRadiativeEngine extends AbstractSimulationEngine {
      * Calculates saturation vapor pressure $e_s(T)$ in Pascals using Clausius-Clapeyron.
      */
     public static double calculateClausiusClapeyronVaporPressurePa(double tempCelsius) {
-        double tempK = SmoothMath.softmax(150.0, tempCelsius + PhysicalConstants.KELVIN_ZERO_CELSIUS, 0.2);
+        double tempK = SmoothMath.softmax(150.0, org.ether.society.model.PhysicalUnitsHelper.celsiusToKelvin(tempCelsius), 0.2);
+        double refZeroK = org.ether.society.model.PhysicalUnitsHelper.celsiusToKelvin(0.0);
         double exponent = (LATENT_HEAT_VAPORIZATION_LV / GAS_CONSTANT_VAPOR_RV)
-                * ((1.0 / PhysicalConstants.KELVIN_ZERO_CELSIUS) - (1.0 / tempK));
+                * ((1.0 / refZeroK) - (1.0 / tempK));
         return REFERENCE_VAPOR_PRESSURE_E0 * Math.exp(Math.clamp(exponent, -15.0, 15.0));
     }
 

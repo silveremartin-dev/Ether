@@ -103,11 +103,15 @@ public class ManningStricklerHydrodynamicsEngine extends AbstractSimulationEngin
             double dischargeQ = calculateDischarge(estimatedWidth, estimatedDepth, slope);
             double overbankGate = SmoothMath.sigmoid(dischargeQ, 50.0, 15.0) * lowlandFactor;
             if (overbankGate > 0.01) {
-                double pop = popArr[i];
-                double currentAgri = agriArr[i] > 0.0f ? agriArr[i] : Math.min(2000.0, Math.max(50.0, pop * 2.5));
-                double floodplainFertilityBoost = SmoothMath.softmin(25.0, dischargeQ * 0.05 * dtYears, 0.2) * overbankGate;
-                agriArr[i] = (float) (currentAgri + floodplainFertilityBoost);
-                double alluvialWater = SmoothMath.softmin(1000.0, dischargeQ * 2.5 * overbankGate, 0.02);
+                // Contract 4 & §4 Conservation: alluvial flooding deposits silt SOC and seasonal runoff water
+                // (never seeds biomassAgriculture ex nihilo in uncultivated/Paleolithic cells; owned by EnvironmentalKernel)
+                double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
+                float[] socArr = buf.getSoilOrganicCarbon();
+                if (socArr != null && i < socArr.length) {
+                    double socDeposit = SmoothMath.softmin(2.0, dischargeQ * 0.004 * dtYears, 0.5) * overbankGate;
+                    socArr[i] = (float) Math.min(120.0, socArr[i] + socDeposit);
+                }
+                double alluvialWater = SmoothMath.softmin(1000.0 * areaScale, dischargeQ * 2.5 * areaScale * overbankGate, 0.02);
                 waterArr[i] = (float) Math.max(waterArr[i], alluvialWater);
             }
         }

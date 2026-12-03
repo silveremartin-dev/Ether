@@ -54,8 +54,7 @@ public class AquiferDepletionEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         if (dtYears <= 0.0) return;
-        double rawAquifer = buffer.getFreshwaterAquifer()[i];
-        double aquifer = (rawAquifer <= 2.0) ? (400.0 + Math.max(0.0, rawAquifer) * 1000.0) : rawAquifer;
+        double rawAquifer = Math.max(0.0, buffer.getFreshwaterAquifer()[i]);
         double rain = buffer.getRainfall()[i];
         double pop = buffer.getHumanPopulation()[i];
         double humanDensity = buffer.getPopulationDensityPerKm2(i);
@@ -64,13 +63,13 @@ public class AquiferDepletionEngine extends AbstractSimulationEngine {
         double groundwaterFraction = 0.05 + 0.75 / (1.0 + Math.exp((rain - 550.0) / 120.0));
         double irrigationExtraction = (humanDensity * 0.80 * groundwaterFraction) * dtYears;
 
-        double newAquifer = Math.clamp(aquifer + naturalRecharge - irrigationExtraction, 0.0, 2000.0);
+        double newAquifer = Math.clamp(rawAquifer + naturalRecharge - irrigationExtraction, 0.0, 2000.0);
         acc.dFreshwaterAquifer += (float) (newAquifer - rawAquifer);
 
         double aquiferStress = 1.0 / (1.0 + Math.exp((newAquifer - 80.0) / 25.0));
         double aridityStress = 1.0 / (1.0 + Math.exp((rain - 400.0) / 60.0));
         double irrigationStress = aquiferStress * aridityStress;
-        if (irrigationStress > 0.05 && pop > 0.0) {
+        if (irrigationStress > 1e-4 && pop > 0.0) {
             double currentAgri = buffer.getBiomassAgriculture()[i];
             if (currentAgri > 0.0) {
                 double newAgri = Math.max(0.0, currentAgri * Math.exp(-0.15 * irrigationStress * dtYears));

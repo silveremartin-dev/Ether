@@ -159,4 +159,66 @@ public class Cycle9BiophysicalEquationsTest {
         assertTrue(mineralPowerW > organicPowerW + 250.0f,
                 "Active fossil stocks + thermal combustion must unlock significantly higher mineral prime-mover power than an organic economy");
     }
+
+    @Test
+    @DisplayName("FluxKernel: multi-commodity zero-sum advection delivers coal/oil/gas/metal to industrial cities")
+    public void testFluxKernelMultiCommodityZeroSumAdvection() {
+        WorldBuffer world = new WorldBuffer(2);
+        for (int i = 0; i < 2; i++) {
+            Arrays.fill(world.getNeighborIndexes()[i], -1);
+            world.getCellAreaKm2Array()[i] = 1770.49f;
+            world.getWaterResource()[i] = 50.0f;
+            world.getHumanPopulation()[i] = 100_000.0f;
+            world.getResourceCapital()[i] = 100_000.0f * 1500.0f; // 1500 kg/cap industrial
+        }
+        // Cell 0: resource basin with large coal/oil/gas/metal surplus; Cell 1: urban center with zero local mines
+        world.getResourceCoal()[0] = 500_000.0f;
+        world.getResourceOil()[0] = 300_000.0f;
+        world.getResourceGas()[0] = 200_000.0f;
+        world.getMetalResource()[0] = 100_000.0f;
+
+        double coalBefore = world.getResourceCoal()[0] + world.getResourceCoal()[1];
+        double oilBefore = world.getResourceOil()[0] + world.getResourceOil()[1];
+        double gasBefore = world.getResourceGas()[0] + world.getResourceGas()[1];
+        double metalBefore = world.getMetalResource()[0] + world.getMetalResource()[1];
+
+        new FluxKernel().tick(world, SimulationTimeStep.ofDays(90.0));
+
+        assertEquals(coalBefore, world.getResourceCoal()[0] + world.getResourceCoal()[1], 1.0, "Coal mass strictly conserved");
+        assertEquals(oilBefore, world.getResourceOil()[0] + world.getResourceOil()[1], 1.0, "Oil mass strictly conserved");
+        assertEquals(gasBefore, world.getResourceGas()[0] + world.getResourceGas()[1], 1.0, "Gas mass strictly conserved");
+        assertEquals(metalBefore, world.getMetalResource()[0] + world.getMetalResource()[1], 1.0, "Metal mass strictly conserved");
+        assertTrue(world.getResourceCoal()[1] > 0.0f && world.getResourceOil()[1] > 0.0f && world.getResourceGas()[1] > 0.0f,
+                "Industrial urban hex without local mines must receive traded coal/oil/gas");
+    }
+
+    @Test
+    @DisplayName("Tier 1 Audit P0: zero human double-counting when DemographicKernel-managed & no aquifer teleportation")
+    public void testTier1AuditZeroDoubleCountingAndAquiferConservation() {
+        WorldBuffer world = new WorldBuffer(1);
+        world.setDemographicKernelManaged(true);
+        world.getCellAreaKm2Array()[0] = 1770.49f;
+        world.getHumanPopulation()[0] = 100_000.0f;
+        world.getTemperature()[0] = 20.0f;
+        world.getRainfall()[0] = 100.0f;
+        world.getFreshwaterAquifer()[0] = 1.0f; // Nearly depleted aquifer (previously teleported to 1400 mm!)
+        world.getPollutionLevel()[0] = 500.0f;
+        world.getSoilOrganicCarbon()[0] = 50.0f;
+
+        org.ether.society.core.engine.DerivativeAccumulator acc = new org.ether.society.core.engine.DerivativeAccumulator();
+        new org.ether.society.engines.tier1.LifeHistoryInvariantsEngine().accumulateCellularDerivatives(world, 0, 1.0, 12.0, acc);
+        new org.ether.society.engines.tier1.BiologicalDemographicsEngine().accumulateCellularDerivatives(world, 0, 1.0, 12.0, acc);
+        new org.ether.society.engines.tier1.EcotoxicologyFertilityEngine().accumulateCellularDerivatives(world, 0, 1.0, 12.0, acc);
+        new org.ether.society.engines.tier1.NetEnergyEROEIEngine().accumulateCellularDerivatives(world, 0, 1.0, 12.0, acc);
+        assertEquals(0.0f, acc.dHumanPopulation, 1e-6f,
+                "Tier 1 engines must not double-count human population growth/mortality when DemographicKernel manages cohorts");
+
+        new org.ether.society.engines.tier1.AquiferDepletionEngine().accumulateCellularDerivatives(world, 0, 1.0, 12.0, acc);
+        assertTrue(1.0f + acc.dFreshwaterAquifer < 50.0f,
+                "Depleted aquifer must never teleport ex nihilo to 1400-2000 mm");
+
+        new org.ether.society.engines.tier1.RadiocarbonIsotopeEngine().accumulateCellularDerivatives(world, 0, 100.0, 1200.0, acc);
+        assertEquals(0.0f, acc.dSoilOrganicCarbon, 1e-6f,
+                "Radiocarbon 14C diagnostic must not radioactively decay stable bulk 12C soil organic carbon");
+    }
 }

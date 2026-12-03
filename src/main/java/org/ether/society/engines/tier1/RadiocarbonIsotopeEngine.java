@@ -129,12 +129,8 @@ public class RadiocarbonIsotopeEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
-        if (buffer == null || acc == null || dtYears <= 0.0) return;
-        double soc = buffer.getSoilOrganicCarbon()[i];
-        if (soc > 1.0) {
-            double decayedSOC = Math.max(1.0, soc * Math.exp(-LAMBDA_14 * dtYears));
-            acc.dSoilOrganicCarbon += (float) (decayedSOC - soc);
-        }
+        // Stable bulk soil organic carbon (12C) does not undergo 14C radioactive beta-decay (AGENTS.md §4 Conservation).
+        // Radiocarbon 14C activity is strictly a diagnostic isotopic tracer via calculateRemainingC14Fraction().
     }
 
     /**

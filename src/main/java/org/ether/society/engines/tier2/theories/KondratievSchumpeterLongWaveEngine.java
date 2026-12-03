@@ -105,22 +105,23 @@ public class KondratievSchumpeterLongWaveEngine extends AbstractSimulationEngine
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || buffer.getHumanPopulation() == null || dtYears <= 0.0) return;
         double pop = buffer.getHumanPopulation()[i];
+        if (pop <= 0.0) return;
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-        if (pop <= 0.0 || (pop / areaScale) <= 20.0) return;
+        double densityGate = SmoothMath.sigmoid(pop / areaScale, 20.0, 6.0);
 
         double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
         double kpc = capital / pop;
-        if (kpc < INFRASTRUCTURE_KPC_FLOOR) return;
-
-        double waveActivation = SmoothMath.sigmoid(kpc, INFRASTRUCTURE_KPC_FLOOR, 30.0);
+        double waveActivation = densityGate * SmoothMath.sigmoid(kpc, INFRASTRUCTURE_KPC_FLOOR, 30.0);
+        if (waveActivation < 1e-4) return;
         double effectiveModulator = waveSine * waveActivation;
 
-        double capitalGrowthRate = (0.015 + 0.025 * effectiveModulator) * dtYears;
+        double capitalGrowthRate = (0.015 + 0.025 * effectiveModulator) * waveActivation * dtYears;
         double deltaK = capital * capitalGrowthRate;
         acc.dFluxPressure -= (float) (0.05 * effectiveModulator * dtYears);
 
-        if (effectiveModulator < -0.50) {
-            double scrapRate = 0.015 * Math.abs(effectiveModulator) * dtYears;
+        double scrapGate = SmoothMath.sigmoid(-effectiveModulator, 0.50, 0.10);
+        if (scrapGate > 1e-4) {
+            double scrapRate = 1.0 - Math.exp(-0.015 * Math.abs(effectiveModulator) * scrapGate * dtYears);
             deltaK -= (capital + deltaK) * scrapRate;
             // Convert scrapped physical capital mass from kg to metric tonnes (15% recoverable scrap metal)
             acc.dMetalResource += (float) org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes((capital * scrapRate) * 0.15);

@@ -75,23 +75,27 @@ public class SoilWaterRetentionEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
-        if (buffer == null || acc == null) return;
+        if (buffer == null || acc == null || dtYears <= 0.0) return;
         double pop = buffer.getHumanPopulation()[i];
         double agriBiomass = buffer.getBiomassAgriculture()[i];
         double cap = buffer.getResourceCapital()[i];
-        if (agriBiomass <= 0.0 || pop <= 0.0 || (cap / Math.max(1.0, pop)) < 0.1) return;
+        if (agriBiomass <= 0.0 || pop <= 0.0) return;
 
+        double capPerCap = cap / Math.max(1.0, pop);
+        double cultivationGate = Math.tanh(capPerCap / 5.0);
         double rainfall = buffer.getRainfall()[i];
         double elev = Math.max(0.0, buffer.getElevation()[i]);
         double slope = 0.03 + 0.35 * Math.tanh(elev / 2000.0);
 
         double awcIndex = calculatePlantAvailableWaterIndex(rainfall, slope);
-        double capPerCap = cap / Math.max(1.0, pop);
-        double potentialBiomass = Math.max(50.0, pop * (400.0 + 150.0 * SmoothMath.softmin(4.0, Math.log1p(capPerCap / 50.0), 4.0)));
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double potentialBiomass = Math.max(50.0 * areaScale, pop * (400.0 + 150.0 * SmoothMath.softmin(4.0, Math.log1p(capPerCap / 50.0), 4.0)));
         double waterStressFactor = 0.2 + 0.8 * awcIndex;
         double targetYield = potentialBiomass * waterStressFactor;
 
-        double updated = Math.max(10.0, agriBiomass + 0.25 * (targetYield - agriBiomass));
+        // L-stable dt-invariant relaxation (Contract 1) gated smoothly by cultivation
+        double relaxAlpha = (1.0 - Math.exp(-0.85 * Math.max(0.0001, dtYears))) * cultivationGate;
+        double updated = Math.max(10.0 * areaScale, agriBiomass + relaxAlpha * (targetYield - agriBiomass));
         acc.dBiomassAgriculture += (float) (updated - agriBiomass);
     }
 

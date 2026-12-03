@@ -81,7 +81,11 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
 
             double bioNat = bioNatArr[i];
             double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
-            double albedo = (biome == (byte) Biome.DESERT.ordinal()) ? 0.35 : Math.max(0.12, 0.25 - 0.10 * Math.tanh(bioNat / (500.0 * areaScale)));
+            // Smooth C^infty surface albedo from vegetation canopy density & aridity (zero discrete biome switch)
+            double rain = rainArr[i];
+            double aridWeight = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(rain, 250.0, 80.0);
+            double vegAlbedo = Math.max(0.12, 0.25 - 0.10 * Math.tanh(bioNat / (500.0 * areaScale)));
+            double albedo = aridWeight * 0.35 + (1.0 - aridWeight) * vegAlbedo;
             double currentTemp = tempArr[i];
             if (Float.isNaN(baseTempArr[i])) {
                 baseTempArr[i] = (float) currentTemp;
@@ -91,12 +95,6 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
             double targetTemp = baselineTemp + equilibriumTempAnomaly + aerosolCooling;
             double updatedTemp = currentTemp + (targetTemp - currentTemp) * thermalRelaxationFactor;
             tempArr[i] = (float) Math.clamp(updatedTemp, -250.0, 600.0);
-
-            double rain = rainArr[i];
-            if (rain > 900.0 && elev < 30.0 && (biome == beachOrd || elev < 10.0)) {
-                capArr[i] = (float) (capArr[i] * capRetention);
-                waterArr[i] = (float) Math.max(50.0 * areaScale, waterArr[i] * waterRetention);
-            }
         }
     }
 }

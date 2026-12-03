@@ -152,8 +152,10 @@ public class CharneyVegetationAlbedoEngine extends AbstractSimulationEngine {
             }
             double localRelaxation = relaxationFactor * saharaWeight;
             double curRain = rainArr[i];
-            double curBiomass = bioNatArr[i];
-            double curVeg = Math.clamp(curBiomass / SAVANNA_MAX_BIOMASS, 0.0, 1.0);
+            double curBiomassTons = Math.max(0.0, bioNatArr[i]);
+            // Contract 2 & 3: SAVANNA_MAX_BIOMASS is in g/m^2 == t/km^2; normalize by geodesic cellAreaKm2
+            double cellAreaKm2 = Math.max(0.01, buffer.getCellAreaKm2(i));
+            double curVeg = Math.clamp((curBiomassTons / cellAreaKm2) / SAVANNA_MAX_BIOMASS, 0.0, 1.0);
             double curAlbedo = calculateSurfaceAlbedo(curVeg);
 
             double basePrecip = 80.0 + orbitalRainAnomaly * saharaWeight;
@@ -162,9 +164,9 @@ public class CharneyVegetationAlbedoEngine extends AbstractSimulationEngine {
             double targetVeg = calculateEquilibriumVegetation(targetPrecip);
 
             double newVeg = curVeg + (targetVeg - curVeg) * localRelaxation;
-            double newBiomass = Math.max(5.0, newVeg * SAVANNA_MAX_BIOMASS);
+            double newBiomassTons = Math.max(5.0 * cellAreaKm2, newVeg * SAVANNA_MAX_BIOMASS * cellAreaKm2);
 
-            bioNatArr[i] = (float) newBiomass;
+            bioNatArr[i] = (float) newBiomassTons;
             rainArr[i] = (float) (curRain + (targetPrecip - curRain) * localRelaxation);
         }
     }

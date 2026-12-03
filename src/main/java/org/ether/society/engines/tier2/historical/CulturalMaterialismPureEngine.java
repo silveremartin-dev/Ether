@@ -34,10 +34,13 @@ public class CulturalMaterialismPureEngine extends AbstractSimulationEngine {
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         double food = buffer.getFoodResource()[i];
         double pop = buffer.getHumanPopulation()[i];
-        if (pop > 0.0 && (food / pop) < 0.05) {
-            double decay = Math.max(0.0, 1.0 - 0.10 * dtYears);
-            float capital = buffer.getResourceCapital()[i];
-            acc.dResourceCapital += (float) (Math.max(0.0, capital * decay) - capital);
+        if (pop > 0.0 && dtYears > 0.0) {
+            double scarcityGate = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(food / pop, 0.05, 0.02);
+            if (scarcityGate > 1e-4) {
+                double retention = Math.exp(-0.10 * scarcityGate * dtYears);
+                float capital = buffer.getResourceCapital()[i];
+                acc.dResourceCapital += (float) (capital * (retention - 1.0));
+            }
         }
     }
 }

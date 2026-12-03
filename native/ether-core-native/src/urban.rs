@@ -52,21 +52,31 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         0.737327598, 0.105332513, 0.015047502, 0.002149643,
         0.000307092, 0.000043870, 0.000006267, 0.000000895,
     ];
-    let mut area_scale = 1.0_f64;
+    let mut fallback_area_scale = 1.0_f64;
     if !world.h3_indexes.is_null() {
         let first_h3 = *world.h3_indexes as u64;
         if first_h3 != 0 {
             let res = ((first_h3 >> 52) & 0xF) as usize;
             if res <= 15 {
-                area_scale = (H3_AVG_AREA_KM2[res] / 1770.49).clamp(1.0e-5, 20.0);
+                fallback_area_scale = (H3_AVG_AREA_KM2[res] / 1770.49).clamp(1.0e-5, 20.0);
             }
         }
     }
+    let cell_areas = if !world.cell_area_km2.is_null() {
+        std::slice::from_raw_parts(world.cell_area_km2, n)
+    } else {
+        &[]
+    };
 
     (0..n).into_par_iter().for_each(|i| {
         if !biomes.is_empty() && biomes[i] <= 1 {
             return;
         }
+        let area_scale = if i < cell_areas.len() && cell_areas[i].is_finite() && cell_areas[i] > 0.0 {
+            (cell_areas[i] as f64 / 1770.49).clamp(1.0e-5, 20.0)
+        } else {
+            fallback_area_scale
+        };
         let p = pop[i];
         let cap_val = *((cap_ptr as *mut f32).add(i));
         let comp_val = *((comp_ptr as *mut f32).add(i));

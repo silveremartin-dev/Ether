@@ -59,10 +59,12 @@ public class PhysicalEnergyGridEngine extends AbstractSimulationEngine {
         // 1. Somatic basal + mechanical labor (~135 W continuous somatic metabolism + work output, Smil 2017)
         double somaticWatts = 135.0;
 
-        // 2. Smooth domestic hearth & wood/biomass thermal flux (~212 W/cap in foraging & agrarian regimes, Smil 2017)
+        // 2. Smooth domestic hearth & wood/biomass thermal flux (~212 W/cap, strictly 0 W at 0 wood stock, Smil 2017)
         double woodBiomassKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(
-                Math.max(cell.getBiomassNaturalOr(0.0), cell.getWoodResourceOr(0.0)));
-        double woodThermalWatts = 212.0 * Math.tanh((woodBiomassKg + 50.0) / 50.0);
+                Math.max(0.0, Math.max(cell.getBiomassNaturalOr(0.0), cell.getWoodResourceOr(0.0))));
+        double woodThermalWatts = woodBiomassKg > 0.0
+                ? 212.0 * Math.tanh(woodBiomassKg / (50.0 * Math.max(1.0, pop)))
+                : 0.0;
 
         // 3. Smooth draft animal traction & plows (activates smoothly above kpc ~ 150 kg/cap, up to +25 W/cap)
         double animalTractionWatts = 25.0 * Math.tanh(SmoothMath.softplus(capitalPerCapita - 150.0, 0.05) / 250.0);

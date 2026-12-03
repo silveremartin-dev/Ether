@@ -56,14 +56,16 @@ public class EcotoxicologyFertilityEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         if (dtYears <= 0.0) return;
-        double pollution = buffer.getPollutionLevel()[i];
-        if (pollution > 100.0) {
-            double fertilityFactor = calculateEcotoxicFertilityFactor(pollution);
-            if (fertilityFactor < 0.999) {
-                double humanPopulation = buffer.getHumanPopulation()[i];
-                if (humanPopulation > 0.0) {
-                    acc.dHumanPopulation -= (float) (humanPopulation * BASELINE_CRUDE_BIRTH_RATE * (1.0 - fertilityFactor) * dtYears);
-                    acc.dFertility -= (float) (0.2 * (1.0 - fertilityFactor) * dtYears);
+        double pollution = Math.max(0.0, buffer.getPollutionLevel()[i]);
+        double fertilityFactor = calculateEcotoxicFertilityFactor(pollution);
+        if (fertilityFactor < 0.9999) {
+            double humanPopulation = buffer.getHumanPopulation()[i];
+            if (humanPopulation > 0.0) {
+                double suppressRate = 1.0 - Math.exp(-0.20 * (1.0 - fertilityFactor) * dtYears);
+                acc.dFertility -= (float) suppressRate;
+                if (!buffer.isDemographicKernelManaged()) {
+                    double birthSuppression = 1.0 - Math.exp(-BASELINE_CRUDE_BIRTH_RATE * (1.0 - fertilityFactor) * dtYears);
+                    acc.dHumanPopulation -= (float) (humanPopulation * birthSuppression);
                 }
             }
         }

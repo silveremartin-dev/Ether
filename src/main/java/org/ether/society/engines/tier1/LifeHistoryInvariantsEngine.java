@@ -136,24 +136,21 @@ public class LifeHistoryInvariantsEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
-        if (dtYears <= 0.0) return;
+        if (dtYears <= 0.0 || buffer.isDemographicKernelManaged()) return;
         double dtSafe = Math.max(1e-4, dtYears);
         double humanPopulation = buffer.getHumanPopulation()[i];
         if (humanPopulation <= 0.0) return;
 
         double tempC = buffer.getTemperature()[i];
-        double thermalMortalityHazard = 0.0;
-        if (tempC < -10.0) {
-            thermalMortalityHazard = Math.min(0.15, (-10.0 - tempC) * 0.005);
-        } else if (tempC > 38.0) {
-            thermalMortalityHazard = Math.min(0.20, (tempC - 38.0) * 0.015);
-        }
+        double coldExcess = org.ether.society.core.math.SmoothMath.softplus(-10.0 - tempC, 0.5);
+        double heatExcess = org.ether.society.core.math.SmoothMath.softplus(tempC - 38.0, 0.5);
+        double thermalMortalityHazard = Math.min(0.20, coldExcess * 0.005 + heatExcess * 0.015);
 
         double totalAdultMortality = BASELINE_ADULT_MORTALITY_RATE + thermalMortalityHazard;
         double optAlpha = calculateOptimalReproductiveAge(totalAdultMortality);
         double baselineAlpha = calculateOptimalReproductiveAge(BASELINE_ADULT_MORTALITY_RATE);
         double adaptiveMitigation = optAlpha / baselineAlpha;
         double netGrowthRate = Math.clamp(0.005 - thermalMortalityHazard * adaptiveMitigation, -0.15, 0.03);
-        acc.dHumanPopulation += (float) (humanPopulation * netGrowthRate * dtSafe);
+        acc.dHumanPopulation += (float) (humanPopulation * (Math.exp(netGrowthRate * dtSafe) - 1.0));
     }
 }

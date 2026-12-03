@@ -169,10 +169,9 @@ public class SoilNutrientNPKEngine extends AbstractSimulationEngine {
                     coalArr[i] = (float) Math.max(0.0, coalArr[i] - debitedCoalT);
                     suppliedEnthalpyGJ += debitedCoalT * 24.0;
                 }
-                // Industrial maritime/rail fertilizer trade supplies up to 65% of catalytic N where local fossil deposits are absent
-                double tradeFertilizerBackstop = 0.65 * Math.tanh(capPerCap / 1200.0);
+                // Strictly Lavoisier-conserving: gas/coal stocks arrive via local deposits or FluxKernel multi-commodity trade
                 double localFuelShare = requiredEnthalpyGJ > 1.0e-9 ? Math.clamp(suppliedEnthalpyGJ / requiredEnthalpyGJ, 0.0, 1.0) : 0.0;
-                realizedHaberBoschShare = haberBoschShare * Math.max(localFuelShare, tradeFertilizerBackstop);
+                realizedHaberBoschShare = haberBoschShare * localFuelShare;
                 if (realizedHaberBoschShare > 0.5) {
                     haberBoschActive++;
                 }

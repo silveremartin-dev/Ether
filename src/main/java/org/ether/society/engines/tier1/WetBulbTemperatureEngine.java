@@ -55,18 +55,20 @@ public class WetBulbTemperatureEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
-        if (buffer == null || acc == null) return;
+        if (buffer == null || acc == null || dtYears <= 0.0) return;
         double tempC = buffer.getTemperature()[i];
         double rain = buffer.getRainfall()[i];
         double rh = Math.min(100.0, Math.max(20.0, (rain / 1200.0) * 100.0));
         double wetBulbTempC = calculateWetBulbTemperatureStull(tempC, rh);
 
-        if (wetBulbTempC >= 35.0) {
+        // Smooth C^infty Sherwood & Huber (2010) hyperthermia hazard with L-stable exponential survival (Contract 1)
+        double wbExcess = org.ether.society.core.math.SmoothMath.softplus(wetBulbTempC - 35.0, 2.0);
+        if (wbExcess > 1e-4) {
             double bioHuman = buffer.getHumanPopulation()[i];
             if (bioHuman > 0.0) {
-                double mortalityHazard = 1.0 - Math.exp(-0.25 * (wetBulbTempC - 35.0));
-                double exposureScale = Math.clamp(dtYears * 12.0, 0.05, 1.0);
-                acc.dHumanPopulation -= (float) (bioHuman * mortalityHazard * exposureScale);
+                double annualHazardRate = 0.60 * wbExcess;
+                double mortalityFraction = 1.0 - Math.exp(-annualHazardRate * Math.max(0.0001, dtYears));
+                acc.dHumanPopulation -= (float) (bioHuman * mortalityFraction);
             }
         }
     }
@@ -93,17 +95,18 @@ public class WetBulbTemperatureEngine extends AbstractSimulationEngine {
         float[] bioHuman = buffer.getHumanPopulation();
         int n = buffer.getCapacity();
 
+        double dtSafe = Math.max(0.0001, deltaYears);
         for (int i = 0; i < n; i++) {
             double tempC = tempArr[i];
             double rain = rainArr[i];
             double rh = Math.min(100.0, Math.max(20.0, (rain / 1200.0) * 100.0));
             double wetBulbTempC = calculateWetBulbTemperatureStull(tempC, rh);
 
-            if (wetBulbTempC >= 35.0 && bioHuman[i] > 0.0f) {
+            double wbExcess = org.ether.society.core.math.SmoothMath.softplus(wetBulbTempC - 35.0, 2.0);
+            if (wbExcess > 1e-4 && bioHuman[i] > 0.0f) {
                 hyperthermiaCasualties++;
-                double mortalityHazard = 1.0 - Math.exp(-0.25 * (wetBulbTempC - 35.0));
-                double exposureScale = Math.clamp(deltaYears * 12.0, 0.05, 1.0);
-                bioHuman[i] = (float) Math.max(0.0, bioHuman[i] * (1.0 - mortalityHazard * exposureScale));
+                double annualHazardRate = 0.60 * wbExcess;
+                bioHuman[i] = (float) Math.max(0.0, bioHuman[i] * Math.exp(-annualHazardRate * dtSafe));
             }
         }
 

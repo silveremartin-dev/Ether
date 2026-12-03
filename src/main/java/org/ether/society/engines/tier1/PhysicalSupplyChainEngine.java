@@ -116,9 +116,9 @@ public class PhysicalSupplyChainEngine extends AbstractSimulationEngine {
             double infraFrictionDamping = Math.clamp(1.0 / (1.0 + 0.25 * capPerCap), 0.15, 1.0);
 
             double effectiveFriction = baseFrictionCoeff * blockadeMultiplier * infraFrictionDamping;
-            double logisticsLossFactor = Math.clamp(effectiveFriction * deltaYears, 0.0, 0.95);
+            double retentionFactor = Math.exp(-effectiveFriction * Math.max(0.0001, deltaYears));
 
-            energyFireArr[i] = (float) Math.max(0.0, energyFireArr[i] * (1.0 - logisticsLossFactor));
+            energyFireArr[i] = (float) Math.max(0.0, energyFireArr[i] * retentionFactor);
         }
     }
 

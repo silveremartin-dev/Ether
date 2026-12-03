@@ -64,6 +64,7 @@ public class NativeWorldArena implements AutoCloseable {
         private final MemorySegment soilOrganicCarbonSeg;
         private final MemorySegment commercialFluxVolumeSeg;
         private final MemorySegment organismProfileSeg;
+        private final MemorySegment cellAreaKm2Seg;
 
         // Agent primitive arrays segments
         private final MemorySegment hexIdsSeg;
@@ -130,9 +131,10 @@ public class NativeWorldArena implements AutoCloseable {
             this.soilOrganicCarbonSeg = arena.allocate(cap * Float.BYTES, 64);
             this.commercialFluxVolumeSeg = arena.allocate(cap * Float.BYTES, 64);
             this.organismProfileSeg = arena.allocate(5L * Double.BYTES, 64);
+            this.cellAreaKm2Seg = arena.allocate(cap * Float.BYTES, 64);
 
-            // Populate WorldBufferRaw struct in native memory (320 bytes)
-            this.worldStructSeg = arena.allocate(320, 8);
+            // Populate WorldBufferRaw struct in native memory (328 bytes)
+            this.worldStructSeg = arena.allocate(328, 8);
             worldStructSeg.set(ValueLayout.JAVA_LONG, 0, cap);
             worldStructSeg.set(ValueLayout.ADDRESS, 8, h3IndexesSeg);
             worldStructSeg.set(ValueLayout.ADDRESS, 16, neighborIndexesSeg);
@@ -173,6 +175,7 @@ public class NativeWorldArena implements AutoCloseable {
             worldStructSeg.set(ValueLayout.ADDRESS, 296, soilOrganicCarbonSeg);
             worldStructSeg.set(ValueLayout.ADDRESS, 304, commercialFluxVolumeSeg);
             worldStructSeg.set(ValueLayout.ADDRESS, 312, organismProfileSeg);
+            worldStructSeg.set(ValueLayout.ADDRESS, 320, cellAreaKm2Seg);
 
             // Initialize organism profile segment with canonical Homo sapiens baseline
             syncOrganismProfile(org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS);
@@ -230,6 +233,7 @@ public class NativeWorldArena implements AutoCloseable {
             syncOrganismProfile(wb.getOrganismProfile());
             int count = Math.min(capacity, wb.getCapacity());
             if (wb.getH3Indexes() != null) MemorySegment.copy(wb.getH3Indexes(), 0, h3IndexesSeg, ValueLayout.JAVA_LONG, 0, count);
+            if (wb.getCellAreaKm2Array() != null) MemorySegment.copy(wb.getCellAreaKm2Array(), 0, cellAreaKm2Seg, ValueLayout.JAVA_FLOAT, 0, count);
             if (wb.getElevation() != null) MemorySegment.copy(wb.getElevation(), 0, elevationSeg, ValueLayout.JAVA_FLOAT, 0, count);
             if (wb.getTemperature() != null) MemorySegment.copy(wb.getTemperature(), 0, temperatureSeg, ValueLayout.JAVA_FLOAT, 0, count);
             if (wb.getRainfall() != null) MemorySegment.copy(wb.getRainfall(), 0, rainfallSeg, ValueLayout.JAVA_FLOAT, 0, count);

@@ -88,12 +88,14 @@ public class LewisDualSectorTurningPointEngine extends AbstractSimulationEngine 
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || buffer.getHumanPopulation() == null || dtYears <= 0.0) return;
         double pop = buffer.getHumanPopulation()[i];
+        if (pop <= 0.0) return;
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-        if (pop <= 0.0 || (pop / areaScale) <= 50.0) return;
+        double densityGate = SmoothMath.sigmoid(pop / areaScale, 50.0, 15.0);
 
         double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
         double kpc = capital / pop;
-        if (kpc < DUAL_SECTOR_KPC_ONSET) return;
+        double onsetGate = densityGate * SmoothMath.sigmoid(kpc, DUAL_SECTOR_KPC_ONSET, 25.0);
+        if (onsetGate < 1e-4) return;
 
         double agriOutput = buffer.getBiomassAgriculture() != null ? Math.max(0.0, buffer.getBiomassAgriculture()[i]) : 0.0;
         double mpLaborAgri = AGRARIAN_ELASTICITY_BETA * ((agriOutput + 1.0) / pop);
@@ -105,16 +107,16 @@ public class LewisDualSectorTurningPointEngine extends AbstractSimulationEngine 
         double marketIntegration = SmoothMath.sigmoid(trade, 20.0, 5.0);
 
         // Phase 1: Unlimited supplies of labor (MP_L,A < w_bar, early industrial capital widening)
-        double surplusLaborPhase = SmoothMath.sigmoid(kpc, DUAL_SECTOR_KPC_ONSET, 25.0) * (1.0 - modernCapitalDepth);
-        if (surplusLaborPhase > 0.05) {
+        double surplusLaborPhase = onsetGate * (1.0 - modernCapitalDepth);
+        if (surplusLaborPhase > 1e-4) {
             double wideningDeltaK = capital * 0.030 * surplusLaborPhase * dtYears;
             acc.dResourceCapital += (float) wideningDeltaK;
             capital += wideningDeltaK;
         }
 
         // Phase 2: Post-Lewis Turning Point (exhausted rural surplus + commercialized capital deepening)
-        double turningPointIntensity = modernCapitalDepth * marketIntegration * (0.50 + 0.50 * ruralScarcityTransition);
-        if (turningPointIntensity > 0.05) {
+        double turningPointIntensity = densityGate * modernCapitalDepth * marketIntegration * (0.50 + 0.50 * ruralScarcityTransition);
+        if (turningPointIntensity > 1e-4) {
             acc.dResourceCapital += (float) (capital * 0.045 * turningPointIntensity * dtYears);
             acc.dGiniIndex -= (float) (0.015 * turningPointIntensity * dtYears);
             acc.dInstitutionalComplexity += (float) (0.012 * turningPointIntensity * dtYears);

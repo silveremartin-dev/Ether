@@ -40,15 +40,21 @@ public class DeforestationErosionEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         if (dtYears <= 0.0) return;
-        double dtMonthlyRatio = Math.max(0.001, dtYears / (1.0 / 12.0));
-        double effectiveCanopy = Math.max(buffer.getBiomassNatural()[i], buffer.getWoodResource()[i]);
+        double safeDt = Math.max(0.0001, dtYears);
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double effectiveCanopyEq = Math.max(buffer.getBiomassNatural()[i], buffer.getWoodResource()[i]) / areaScale;
         double soc = buffer.getSoilOrganicCarbon()[i];
         double rain = buffer.getRainfall()[i];
         double elev = buffer.getElevation()[i];
 
-        if (effectiveCanopy < 100.0 && elev > 200.0 && rain > 400.0 && soc > 2.0) {
-            double socLoss = (rain / 1000.0) * 0.5 * dtMonthlyRatio;
-            double newSoc = Math.max(2.0, soc - socLoss);
+        // Smooth C^infty RUSLE C-factor & topographic/rainfall erosivity (Wischmeier & Smith 1978; Renard et al. 1997)
+        double bareSoilGate = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(effectiveCanopyEq, 100.0, 30.0);
+        double slopeGate = org.ether.society.core.math.SmoothMath.sigmoid(elev, 200.0, 60.0);
+        double rainGate = org.ether.society.core.math.SmoothMath.sigmoid(rain, 400.0, 100.0);
+        double erosionGate = bareSoilGate * slopeGate * rainGate;
+        if (erosionGate > 1e-4 && soc > 2.0) {
+            double annualDecayRate = (rain / 1000.0) * 0.12 * erosionGate;
+            double newSoc = 2.0 + (soc - 2.0) * Math.exp(-annualDecayRate * safeDt);
             acc.dSoilOrganicCarbon += (float) (newSoc - soc);
         }
     }

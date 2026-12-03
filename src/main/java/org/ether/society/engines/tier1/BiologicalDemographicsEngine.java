@@ -55,7 +55,7 @@ public class BiologicalDemographicsEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
-        if (dtYears <= 0.0) return;
+        if (dtYears <= 0.0 || buffer.isDemographicKernelManaged()) return;
         double humanPopulation = buffer.getHumanPopulation()[i];
         double pop = humanPopulation;
         if (pop <= 0.0) return;
@@ -64,18 +64,18 @@ public class BiologicalDemographicsEngine extends AbstractSimulationEngine {
         double tempC = buffer.getTemperature()[i];
 
         double epas1Adaptation = 0.05;
-        double excessElevKm = Math.max(0.0, (elev - 3000.0) / 1000.0);
+        double excessElevKm = org.ether.society.core.math.SmoothMath.softplus((elev - 3000.0) / 1000.0, 2.0);
         double altitudeVulnerability = Math.max(0.10, 1.0 - epas1Adaptation * 0.85);
         double hypoxiaHazard = excessElevKm * 0.08 * altitudeVulnerability;
 
         double capPerCap = buffer.getResourceCapital()[i] / Math.max(1.0, pop);
         double shelterProtection = 1.0 - 0.70 * Math.tanh(capPerCap / 150.0);
-        double subZeroExcess = Math.max(0.0, -10.0 - tempC);
+        double subZeroExcess = org.ether.society.core.math.SmoothMath.softplus(-10.0 - tempC, 0.5);
         double coldHazard = Math.min(0.25, subZeroExcess * 0.012 * shelterProtection);
 
         double environmentalHazard = hypoxiaHazard + coldHazard;
         if (environmentalHazard > 1e-6) {
-            double survivalRate = Math.exp(-environmentalHazard * Math.max(0.001, dtYears));
+            double survivalRate = Math.exp(-environmentalHazard * Math.max(0.0001, dtYears));
             acc.dHumanPopulation += (float) (humanPopulation * (survivalRate - 1.0));
         }
     }

@@ -73,6 +73,36 @@ pub struct WorldBufferRaw {
 
     // Multi-taxon organism profile (offset 312)
     pub organism_profile: *const OrganismProfileRaw,
+
+    // Per-cell exact geodesic spherical area in km^2 (offset 320, total 328 bytes; Contract 3 LIM-04 closure)
+    pub cell_area_km2: *mut c_float,
+}
+
+impl WorldBufferRaw {
+    /// Resolves exact per-cell geodesic surface area in km^2 from `cell_area_km2[i]`,
+    /// falling back to `fallback_area_km2` if the FFI pointer is null or uninitialized (<= 0).
+    #[inline(always)]
+    pub unsafe fn resolve_cell_area_km2(&self, i: usize, fallback_area_km2: f64) -> f64 {
+        if !self.cell_area_km2.is_null() && i < self.capacity {
+            let a = (*self.cell_area_km2.add(i)) as f64;
+            if a.is_finite() && a > 0.0 {
+                return a;
+            }
+        }
+        fallback_area_km2
+    }
+
+    /// Resolves per-cell area scale relative to H3 Res 4 reference area (1770.49 km^2).
+    #[inline(always)]
+    pub unsafe fn resolve_area_scale(&self, i: usize, fallback_scale: f64) -> f64 {
+        if !self.cell_area_km2.is_null() && i < self.capacity {
+            let a = (*self.cell_area_km2.add(i)) as f64;
+            if a.is_finite() && a > 0.0 {
+                return (a / 1770.49).clamp(1.0e-5, 20.0);
+            }
+        }
+        fallback_scale
+    }
 }
 
 unsafe impl Send for WorldBufferRaw {}

@@ -248,12 +248,12 @@ public class DemographicKernel {
                 capArr[hIdx] = (float) Math.min(portableCapCeiling, capArr[hIdx] + deltaToolKg);
             }
 
-            // Smooth C^infty internal somatic energy store update in [0, 100] scaled by dt
+            // Smooth C^infty L-stable exponential somatic energy relaxation in [0, 100] (Contract 1 dt-invariant)
             double satGate = SmoothMath.sigmoid(foodSatisfaction, 0.80, 0.05);
-            double energyGain = 5.0 * foodSatisfaction;
-            double energyLoss = 15.0 * (1.0 - foodSatisfaction);
-            double deltaEnergy = (satGate * energyGain - (1.0 - satGate) * energyLoss) * dtMonthlyEquivalent;
-            energy[i] = Math.clamp((float) (energy[i] + deltaEnergy), 0.0f, 100.0f);
+            double targetEnergy = 100.0 * satGate * foodSatisfaction;
+            double energyRelaxRateYr = 1.8 * satGate + 3.6 * (1.0 - satGate);
+            double relaxAlpha = 1.0 - Math.exp(-energyRelaxRateYr * dtInYears);
+            energy[i] = Math.clamp((float) (energy[i] + (targetEnergy - energy[i]) * relaxAlpha), 0.0f, 100.0f);
 
             // 1. Smooth Primiparity & Fecundity Curve (Zero step discontinuity at primiparityAge - 1.5)
             float kinshipNatalism = (culture != null && culture.length > 1 && culture[1] != null)
@@ -277,7 +277,10 @@ public class DemographicKernel {
             double livestockBioCell = (bioLivestockArr != null && hIdx < bioLivestockArr.length) ? bioLivestockArr[hIdx] : 0.0;
             double renewableAnnualFlowGJ = computeAnnualEdibleFoodFluxGJ(
                     bioNatArr[hIdx], bioAgriArr[hIdx], livestockBioCell, fishBio, totalCellPop, cellAreaKm2);
-            double annualCellProductivityGJ = renewableAnnualFlowGJ + Math.min(renewableAnnualFlowGJ * 0.20, food[hIdx] * 0.15);
+            // Contract 3 spatial invariance: carrying capacity reflects actual available caloric supply
+            // (local renewable harvest + traded/imported food stock) so high-res urban hexes fed by trade remain viable
+            double importedFoodFlowGJ = food[hIdx] / Math.max(0.25, dtInYears);
+            double annualCellProductivityGJ = renewableAnnualFlowGJ + importedFoodFlowGJ;
 
             // Smooth Boserupian intensification driven by physical capital per capita (synthetic N is already in bioAgriArr via EnvironmentalKernel)
             double boserupIntensification = 1.0 + 0.36 * Math.tanh(capPerCap / 80.0);

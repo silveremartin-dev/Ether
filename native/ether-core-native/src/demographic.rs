@@ -148,7 +148,7 @@ pub unsafe fn process_demographics_full(
                 * (dt_in_years as f64)) as f32;
             cell_demand[h] = demand;
 
-            let cell_area_km2 = (1770.49 * area_scale).max(1e-3);
+            let cell_area_km2 = world.resolve_cell_area_km2(h, (1770.49 * area_scale).max(1e-3));
             let max_edible_wild = (bio_natural[h] as f64) * 0.0005 * (BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG as f64);
             let edible_density = max_edible_wild / cell_area_km2;
             let per_cap_wild = (1.8 * edible_density) / (1.0 + 1.8 * 0.20 * edible_density);
@@ -193,7 +193,8 @@ pub unsafe fn process_demographics_full(
         let total_cell_pop = m.max(cell_pop[h]);
         let cap_per_cap = (capital[h] / total_cell_pop) as f64;
         let fish_bio = if !bio_fish.is_empty() { bio_fish[h] as f64 } else { 0.0 };
-        let trophic_ratio = compute_smooth_trophic_ratio(cap_per_cap, fish_bio, area_scale);
+        let cell_area_scale = world.resolve_area_scale(h, area_scale);
+        let trophic_ratio = compute_smooth_trophic_ratio(cap_per_cap, fish_bio, cell_area_scale);
 
         let food_satisfaction = cell_satisfaction[h];
         let base_metabolic_need = (m as f64) * annual_metabolic_gj * (dt_in_years as f64);
@@ -206,13 +207,12 @@ pub unsafe fn process_demographics_full(
             capital[h] = ((capital[h] as f64) + delta_tool_kg).min(portable_cap_ceiling) as f32;
         }
 
-        // Smooth C^infty somatic energy store update scaled by dt monthly equivalent
-        let dt_monthly_equivalent = (dt_in_years as f64) * 12.0;
+        // Smooth C^infty L-stable exponential somatic energy relaxation in [0, 100] (Contract 1 dt-invariant)
         let sat_gate = sigmoid(food_satisfaction as f64, 0.80, 0.05);
-        let energy_gain = 5.0 * (food_satisfaction as f64);
-        let energy_loss = 15.0 * (1.0 - food_satisfaction as f64);
-        let delta_energy = (sat_gate * energy_gain - (1.0 - sat_gate) * energy_loss) * dt_monthly_equivalent;
-        energy[i] = ((energy[i] as f64 + delta_energy) as f32).clamp(0.0, 100.0);
+        let target_energy = 100.0 * sat_gate * (food_satisfaction as f64);
+        let energy_relax_rate_yr = 1.8 * sat_gate + 3.6 * (1.0 - sat_gate);
+        let relax_alpha = 1.0 - (-energy_relax_rate_yr * (dt_in_years as f64)).exp();
+        energy[i] = (((energy[i] as f64) + (target_energy - energy[i] as f64) * relax_alpha) as f32).clamp(0.0, 100.0);
 
         // 1. Smooth Primiparity & Fecundity Curve (allometric lifespan_scale alignment)
         let kinship_natalism = if c_dims > 1 { culture_slice[a_cap + i].clamp(0.0, 1.0) } else { 0.5_f32 };
@@ -229,7 +229,7 @@ pub unsafe fn process_demographics_full(
         let cultural_fertility_mult = 0.40 + 1.20 * kinship_natalism;
 
         // 3. Malthusian density feedback under Holling Type II foraging + cultivated biomass
-        let cell_area_km2 = (1770.49 * area_scale).max(1e-3);
+        let cell_area_km2 = world.resolve_cell_area_km2(h, (1770.49 * area_scale).max(1e-3));
         let max_edible_wild = (bio_natural[h] as f64) * 0.0005 * (BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG as f64);
         let edible_density = max_edible_wild / cell_area_km2;
         let per_cap_wild = (1.8 * edible_density) / (1.0 + 1.8 * 0.20 * edible_density);
@@ -239,7 +239,9 @@ pub unsafe fn process_demographics_full(
         let edible_livestock = livestock_cell * 0.15 * (BIOMASS_ENERGY_DENSITY_FAUNA_MJ_PER_KG as f64);
         let edible_fish = fish_bio * 0.25 * (BIOMASS_ENERGY_DENSITY_MARINE_MJ_PER_KG as f64);
         let renewable_flow = edible_nat + edible_agri + edible_livestock + edible_fish;
-        let annual_cell_prod = renewable_flow + (renewable_flow * 0.20).min((food[h] as f64) * 0.15);
+        // Contract 3 spatial invariance: include traded/imported food stock in carrying capacity
+        let imported_food_flow_gj = (food[h] as f64) / (dt_in_years as f64).max(0.25);
+        let annual_cell_prod = renewable_flow + imported_food_flow_gj;
 
         let boserup_intensification = 1.0 + 0.36 * (cap_per_cap / 80.0).tanh();
         let carrying_capacity = ((annual_cell_prod * boserup_intensification) / annual_metabolic_gj).max(1.0);

@@ -60,13 +60,14 @@ public class GlacialIsostaticAdjustmentEngine extends AbstractSimulationEngine {
     @Override
     public void tick(org.ether.society.core.dod.WorldBuffer buffer, double dtYears, double dtMonthly) {
         if (buffer == null || buffer.getCapacity() == 0 || dtYears <= 0.0) return;
-        byte[] biomes = buffer.getBiomes();
         float[] elevArr = buffer.getElevation();
-        byte glacierOrd = (byte) Biome.GLACIER.ordinal();
-        double decayFactor = 1.0 - Math.exp(-Math.max(0.001, dtYears) / GIA_RELAXATION_TIME_YEARS);
+        float[] tempArr = buffer.getTemperature();
+        double decayFactor = 1.0 - Math.exp(-Math.max(0.0001, dtYears) / GIA_RELAXATION_TIME_YEARS);
         int n = buffer.getCapacity();
         for (int i = 0; i < n; i++) {
-            double iceThickness = (biomes[i] == glacierOrd) ? 1000.0 : 0.0;
+            // Smooth C^infty glacial load from surface temperature (zero discrete biome switch; Peltier 2004)
+            double iceFraction = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(tempArr[i], -6.0, 2.5);
+            double iceThickness = 1000.0 * iceFraction;
             double targetDeflection = calculateEquilibriumDeflectionMeters(iceThickness);
             if (Math.abs(targetDeflection) > 1e-3) {
                 elevArr[i] += (float) (targetDeflection * decayFactor * 0.01);

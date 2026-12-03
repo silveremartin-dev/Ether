@@ -301,13 +301,17 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
             double southEnvelope = southLatWeight * southLonWeight;
 
             double curTemp = tempArr[i];
+            float[] baseTempArr = buffer.getBaselineTemperature();
+            double baseTemp = (baseTempArr != null && i < baseTempArr.length && !Float.isNaN(baseTempArr[i]))
+                    ? baseTempArr[i]
+                    : curTemp;
 
             if (northEnvelope > 1e-3) {
-                double deltaTNorth = state.northAtlanticCoolingShiftC() * northEnvelope;
-                tempArr[i] = (float) (curTemp + deltaTNorth * thermalRelaxationFactor);
+                double targetTemp = baseTemp + state.northAtlanticCoolingShiftC() * northEnvelope;
+                tempArr[i] = (float) (curTemp + (targetTemp - curTemp) * thermalRelaxationFactor);
             } else if (southEnvelope > 1e-3) {
-                double deltaTSouth = state.southernOceanWarmingShiftC() * southEnvelope;
-                tempArr[i] = (float) (curTemp + deltaTSouth * thermalRelaxationFactor);
+                double targetTemp = baseTemp + state.southernOceanWarmingShiftC() * southEnvelope;
+                tempArr[i] = (float) (curTemp + (targetTemp - curTemp) * thermalRelaxationFactor);
             }
         }
     }

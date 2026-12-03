@@ -104,6 +104,18 @@ pub unsafe fn process_culture_full(
             }
         }
     }
+    let cell_areas = if !world.cell_area_km2.is_null() {
+        std::slice::from_raw_parts(world.cell_area_km2, w_cap)
+    } else {
+        &[]
+    };
+    let area_scale_at = |idx: usize| -> f32 {
+        if idx < cell_areas.len() && cell_areas[idx].is_finite() && cell_areas[idx] > 0.0 {
+            ((cell_areas[idx] as f64 / 1770.49).clamp(1.0e-5, 20.0)) as f32
+        } else {
+            area_scale
+        }
+    };
 
     let dims = if agents.culture_dims >= 1 && agents.culture_dims <= 32 {
         agents.culture_dims
@@ -222,14 +234,14 @@ pub unsafe fn process_culture_full(
                         let neighbor_mean = if hex_agent_count[n_u] > 0 {
                             hex_culture_mean[d * w_cap + n_u]
                         } else {
-                            get_spatial_tensor_anchor(elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, n_u, d, area_scale)
+                            get_spatial_tensor_anchor(elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, n_u, d, area_scale_at(n_u))
                         };
                         delta += (neighbor_mean - my_val) * diff_coeff;
                     }
                 }
             }
 
-            let target_spatial_val = get_spatial_tensor_anchor(elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, my_hex, d, area_scale);
+            let target_spatial_val = get_spatial_tensor_anchor(elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, my_hex, d, area_scale_at(my_hex));
             delta += (target_spatial_val - my_val) * force_coeff;
 
             culture[d * a_cap + i] = (my_val + delta).clamp(0.0, 1.0);

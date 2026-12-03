@@ -1794,30 +1794,34 @@ Runtime simulation kernels integrate only conserved physical, chemical, thermody
 
 ### 8.4. Core Kernel Trophic, Transport & Organic-to-Mineral Closure Laws
 
-#### 11. Holling Type II Human Wild Foraging & Paleolithic Mobility IBI (`DemographicKernel`, `demographic.rs`)
+#### 11. Holling Type II Human Wild Foraging, Paleolithic Mobility IBI & $L$-Stable Somatic Energy (`DemographicKernel`, `demographic.rs`)
 * **Model Classification**: Tier 1 (Universal Cross-Taxa Trophic Ecology)
 * **Academic Literature Reference**: Holling, C. S. (1959). *Some characteristics of simple types of predation and parasitism*. The Canadian Entomologist, 91(7), 385-398; Charnov, E. L. (1976). *Optimal foraging, the marginal value theorem*. Theoretical Population Biology, 9(2), 129-136; Bentley, G. R., Goldberg, T., & Jasieńska, G. (1993). *The fertility of agricultural and non-agricultural traditional societies*. Population Studies, 47(2), 269-281; Binford, L. R. (2001). *Constructing Frames of Reference*; Kelly, R. L. (2013). *The Lifeways of Hunter-Gatherers*; Tallavaara, M., Eronen, J. T., & Luoto, M. (2018). *Productivity, biodiversity, and pathogens influence the global hunter-gatherer population density*. PNAS, 115(6), 1232-1237.
 * **Governing Equations**:
   $$E_{\text{wild,max}} = \eta_{\text{edible}} \cdot B_{\text{nat}} \cdot e_{\text{wild}}, \qquad \rho_E = \frac{E_{\text{wild,max}}}{A_{\text{cell}}}$$
   $$H_{\text{pc}}(\rho_E) = \frac{a \, \rho_E}{1 + a \, h \, \rho_E}, \qquad H_{\text{wild,cell}} = \min\!\left(E_{\text{wild,max}}, \, N_{\text{cell}} \cdot H_{\text{pc}}(\rho_E)\right)$$
+  $$Q_{\text{avail}} = Q_{\text{renew}} + \frac{F_i}{\max(0.25\,\text{yr}, \Delta t_{\text{yr}})}, \qquad E_{k+1} = E^*(s) + \left(E_k - E^*(s)\right) e^{-\lambda(s)\,\Delta t_{\text{yr}}}$$
 * **Parameters & Physical Units**:
   * $\eta_{\text{edible}} = 5 \times 10^{-4}$: Non-lignocellulosic human-digestible fraction of standing terrestrial phytomass [dimensionless].
   * $a = 1.8\,\text{km}^2\cdot\text{yr}^{-1}$: Effective foraging search efficiency rate.
   * $h = 0.20\,\text{yr}\cdot\text{GJ}^{-1}$: Handling/processing time saturating per-forager intake at $1/h = 5.0\,\text{GJ}\cdot\text{pers}^{-1}\cdot\text{yr}^{-1}$.
+  * $Q_{\text{avail}}$ [$\text{GJ}\cdot\text{yr}^{-1}$]: Resolution-invariant caloric carrying capacity combining local renewable harvest and traded/imported granary stock $F_i$, preventing artificial urban fertility collapse at high H3 resolutions (Res 4–7).
+  * $E_k \in [0, 100]$: Cohort somatic energy reserve integrated via an $L$-stable exponential relaxer ($\lambda(s) = 1.8\,\sigma_s + 3.6\,(1 - \sigma_s)\,\text{yr}^{-1}$) invariant to $\Delta t$.
   * Portable carcass-derived toolkit capital is bounded to $\le 5.0\,\text{kg/cap}$ in mobile foraging regimes, and mobile forager baseline fertility is constrained by lactational-amenorrhea inter-birth intervals ($b_{\text{forager}} = 0.022\,\text{yr}^{-1}$).
 * **Computational Complexity**: $O(1)$ per cell.
 
-#### 12. Non-Local Constructal / Gravity Food Trade Advection (`FluxKernel`, `flux.rs`)
+#### 12. Non-Local Constructal / Gravity Multi-Commodity Trade Advection (`FluxKernel`, `flux.rs`)
 * **Model Classification**: Tier 1 (Conservative Transport Physics)
 * **Academic Literature Reference**: Bejan, A. (1996, 2016). *Constructal Law*; Tinbergen, J. (1962). *Shaping the World Economy*; Scheidel, W. (2014). *The shape of the Roman world: modelling imperial connectivity (ORBIS)*. Journal of Roman Archaeology, 27, 7-32.
-* **Governing Equations**:
-  $$\kappa_i = \tanh\!\left(\frac{k_{\text{pc},i}}{120}\right) \cdot \left(0.35 + 0.65 \tanh\!\left(\frac{W_i}{5\,A_{\text{scale},i}}\right)\right)$$
-  $$s_i = \kappa_i \, \tau(\Delta t) \, \max(0, F_i - 1.5 B_i), \qquad d_i = \kappa_i \, \max(0, B_i - F_i)$$
-  $$V_{\text{trade}} = \min\!\left(\sum_i s_i, \sum_i d_i\right), \qquad \Delta F_i = d_i \frac{V_{\text{trade}}}{\sum_k d_k} - s_i \frac{V_{\text{trade}}}{\sum_k s_k}, \qquad \sum_i \Delta F_i = 0$$
+* **Governing Equations** (applied independently to each conserved bulk commodity $c \in \{\text{food}, \text{wood}, \text{metal}, \text{coal}, \text{oil}, \text{gas}\}$ directly on `WorldBuffer`):
+  $$\kappa_{c,i} = \tanh\!\left(\frac{k_{\text{pc},i}}{k_{1/2,c}}\right) \cdot \left(0.35 + 0.65 \tanh\!\left(\frac{W_i}{5\,A_{\text{scale},i}}\right)\right), \qquad \tau(\Delta t) = 1 - e^{-1.4\,\Delta t_{\text{yr}}}$$
+  $$s_{c,i} = \kappa_{c,i} \, \tau_c(\Delta t) \, \max(0, M_{c,i} - \alpha_c B_{c,i}), \qquad d_{c,i} = \kappa_{c,i} \, \max(0, B_{c,i} - M_{c,i})$$
+  $$V_c = \min\!\left(\sum_i s_{c,i}, \sum_i d_{c,i}\right), \qquad \Delta M_{c,i} = d_{c,i} \frac{V_c}{\sum_k d_{c,k}} - s_{c,i} \frac{V_c}{\sum_k s_{c,k}}, \qquad \sum_i \Delta M_{c,i} = 0$$
 * **Parameters & Physical Units**:
-  * $F_i$: Stored cellular food stock [$\text{GJ}$]; $B_i = N_i \cdot E_{\text{met}} \cdot \max(\Delta t, 0.25\,\text{yr})$: Target metabolic food buffer [$\text{GJ}$].
-  * $\kappa_i \in [0, 1]$: Infrastructure and waterway transport connectivity [dimensionless]; vanishes in low-capital foraging societies ($k_{\text{pc}} \to 0$).
-* **Computational Complexity**: $O(N)$ linear two-pass conservation (zero $O(N^2)$ loops).
+  * $M_{c,i}$: Cellular stock of commodity $c$ (`foodResource` [$\text{GJ}$]; `woodResource`, `metalResource`, `resourceCoal`, `resourceOil`, `resourceGas` [$\text{t}$]).
+  * $k_{1/2,c}$: Capital-depth half-saturation for trade connectivity ($120\,\text{kg/cap}$ food, $150$ wood, $180$ metal, $400$ coal, $600$ oil/gas), ensuring zero pre-industrial hydrocarbon shipping and full modern industrial commodity integration.
+  * $\kappa_{c,i} \in [0, 1]$: Infrastructure and waterway transport connectivity [dimensionless]; vanishes in low-capital foraging societies ($k_{\text{pc}} \to 0$).
+* **Computational Complexity**: $O(N)$ linear two-pass conservation per commodity (zero $O(N^2)$ loops, zero `H3Cell` split-brain).
 
 #### 13. Wrigley-Carnot Organic-to-Mineral Prime-Mover Power Gate (`WorldBufferComponentAdapter`, `urban.rs`)
 * **Model Classification**: Tier 1 (Thermodynamic Conservation Law)
@@ -1826,7 +1830,39 @@ Runtime simulation kernels integrate only conserved physical, chemical, thermody
   $$\eta_{\text{mineral}} = \tanh\!\left(\frac{M_{\text{coal}} + M_{\text{oil}} + M_{\text{gas}} + 500 M_{\text{U}}}{50 + 0.05 N}\right) \cdot \left(0.15 + 0.85 \, \sigma(P_{\text{fire,pc}}; 180\,\text{W}, 60\,\text{W})\right)$$
   $$P_{\text{mineral,pc}} = \eta_{\text{mineral}} \cdot \left(P_{\text{steam}}(k_{\text{pc}}) + P_{\text{grid}}(k_{\text{pc}})\right)$$
 * **Parameters & Physical Units**:
-  * $M_{\text{coal}}, M_{\text{oil}}, M_{\text{gas}}, M_{\text{U}}$: Cellular mineral energy stocks [$\text{metric tonnes}$].
+  * $M_{\text{coal}}, M_{\text{oil}}, M_{\text{gas}}, M_{\text{U}}$: Cellular mineral energy stocks [$\text{metric tonnes}$], supplied either by local geological reserves or by non-local `FluxKernel` trade.
   * $P_{\text{fire,pc}}$: Active per-capita thermal combustion power from `energyFire` [$\text{W/cap}$].
   * Prevents unphysical *ex nihilo* steam/grid capital bootstrapping in organic pre-industrial economies lacking active fossil combustion.
 * **Computational Complexity**: $O(1)$ per cell.
+
+#### 14. $L$-Stable Exponential Integration & Baseline-Anchored Thermal Relaxation Invariants (Tier 1 & Tier 2 Closure)
+* **Model Classification**: Numerical & Thermodynamic Invariant (Contracts 1, 3, 4)
+* **Governing Equations**:
+  * **Baseline-Anchored Thermal Relaxation** (`ThermohalineStommelAMOCEngine`, `UrbanThermodynamicsEngine`, `AlbedoClimateEngine`):
+    $$T_{k+1} = T_k + \left((T_{\text{base}} + \Delta T_{\text{eq}}) - T_k\right)\left(1 - e^{-\Delta t / \tau_T}\right)$$
+    eliminating cumulative multi-tick temperature divergence.
+  * **$L$-Stable Survival & Decay Integration** (`WetBulbTemperatureEngine`, `NetEnergyEROEIEngine`, `SoilWaterRetentionEngine`, `DeforestationErosionEngine`, `BioMolecularEpidemiologyEngine`, `PermafrostThawEngine`, `EcologicalDegradationEngine`, `OzoneLayerDepletionEngine`, `OceanAcidificationEngine`, `PhysicalSupplyChainEngine`, `World3HybridEngine`, `CulturalMaterialismPureEngine`):
+    $$X_{k+1} = X_{\min} + (X_k - X_{\min}) \, e^{-\lambda \Delta t_{\text{yr}}}$$
+    guaranteeing strict $\Delta t$-invariance across daily, monthly, quarterly, and annual time steps.
+  * **Single-Responsibility Demographic Closure**: When `WorldBuffer.isDemographicKernelManaged()` is active, `DemographicKernel` is the sole owner of baseline human cohort births and mortality; `LifeHistoryInvariantsEngine`, `BiologicalDemographicsEngine`, `EcotoxicologyFertilityEngine`, and `NetEnergyEROEIEngine` never double-count `dHumanPopulation`.
+
+#### 15. Complete Registry of $C^\infty$ Smooth Threshold & Regime Transition Functions (Replacing Former Piecewise `if/else` & `switch(biome)`)
+Per `AGENTS.md` §2 and §5, all piecewise `if/else` cliffs, discrete `switch(biome)` lookup tables, and artificial ceilings across Tier 1 and Tier 2 engines are replaced by $C^\infty$-differentiable sigmoid ($\sigma(x; x_0, s) = [1 + \exp(-(x - x_0)/s)]^{-1}$) and softplus ($\text{softplus}_k(x) = \frac{1}{k}\ln(1 + e^{kx})$) operators anchored to published physical scales:
+
+| Engine | Former Discontinuity / Ceiling | Canonical $C^\infty$ Replacement Formula & Physical Units | Literature Reference |
+| :--- | :--- | :--- | :--- |
+| `EnvironmentalKernel` / `environmental.rs` | Artificial `2.0` clamp crushing `industrialBoost` & leaking into `naturalProd` | Pure climate $f_{\text{clim}} = \text{smoothClamp}(f_{\text{FvCB}} \cdot r_{\text{arid}}, 0.4, 2.0)$ on wild NPP; uncapped $f_{\text{crop}} = f_{\text{clim}} \cdot f_{\text{fodder}} \cdot (1 + 2.5\tanh(k_{\text{pc}}/600))$ on crops | Farquhar et al. (1980); Lieth (1975); Smil (2008) |
+| `WetBulbTemperatureEngine` | `if (T_wb >= 35.0)` cliff + `0.05` `dt` floor | $\mu(T_{\text{wb}}) = 0.60\,\text{softplus}_{2.0}(T_{\text{wb}} - 35^\circ\text{C})\,[\text{yr}^{-1}]$, survival $e^{-\mu\Delta t}$ | Sherwood & Huber (2010) |
+| `XylemHydraulicCavitationEngine` | `switch(biome)` for $\Psi_{50}$ & `PLC > 60 / 50` cliffs | $\Psi_{50}(T, P) = w_{\text{arid}}\Psi_{\text{shrub}} + w_{\text{bor}}\Psi_{\text{bor}} + w_{\text{temp}}\Psi_{\text{temp}}$ [$\text{MPa}$]; $\text{softplus}_{5}(\text{PLC} - \text{PLC}_0)$ + $e^{-\lambda\Delta t}$ | Choat et al. (2012) |
+| `DeforestationErosionEngine` | 4 hard cliffs (`canopy < 100`, `elev > 200`, `rain > 400`, `soc > 2`) | $g = (1 - \sigma(C_{\text{eq}}; 100, 30))\,\sigma(z; 200, 60)\,\sigma(P; 400, 100)$, $SOC_{k+1} = 2 + (SOC_k - 2)e^{-0.12 (P/1000) g \Delta t}$ | Wischmeier & Smith (1978); Renard et al. (1997) |
+| `PermafrostThawEngine` | `SNOW/TUNDRA` biome check & `T > 0` cliff | $r_{\text{thaw}} = (1 - \sigma(T_{\text{base}}; -1^\circ\text{C}, 2))\,\sigma(T; 0^\circ\text{C}, 1)$, $SOC_{k+1} = 5 + (SOC_k - 5)e^{-0.02 r_{\text{thaw}}\Delta t}$ | Schuur et al. (2015) |
+| `GlacialThermodynamicMeltEngine` | `GLACIER/SNOW/TUNDRA` biome check & `T > 0` cliff | $w_{\text{glac}} = \max(1 - \sigma(T_{\text{base}}; -2^\circ\text{C}, 2), \sigma(z; 2500\,\text{m}, 400))$; $T_{\text{eff}} = \text{softplus}_1(T)$ | Hock (2003) PDD Melt |
+| `GlacialIsostaticAdjustmentEngine` | `Biome.GLACIER` binary `1000 m / 0 m` | $h_{\text{ice}}(T) = 1000\,(1 - \sigma(T; -6^\circ\text{C}, 2.5))\,[\text{m}]$ | Peltier (2004) |
+| `MegafaunaEcosystemEngine` | `SNOW/TUNDRA/PLAINS` check & `pressure > 0.10` | $w_{\text{hab}} = \sigma(P; 150, 60)(1 - \sigma(P; 900, 200))$; $\text{softplus}_{0.05}(\rho_{\text{hunt}} - 0.10)$ + $e^{-\lambda\Delta t}$ | Zimov et al. (2012) |
+| `AlbedoClimateEngine` | `Biome.DESERT` discrete albedo & coastal capital wipeout | $\alpha = (1 - \sigma(P; 250, 80))\cdot 0.35 + \sigma(P; 250, 80)\,\alpha_{\text{veg}}$ (capital depreciation solely in `UrbanKernel`) | Charney (1975); Claussen et al. (1999) |
+| `StreamPowerErosionEngine` | `MOUNTAINS/HILLS` biome slope switch & tonnes+kg bug | $S(z) = 0.005 + 0.145\tanh(z/1800)$; $B_{\text{tot}} = (B_{\text{nat}} + 10^{-3} B_{\text{agri}}) / A_{\text{cell}}$ [$\text{t/km}^2 = \text{g/m}^2$] | Whipple & Tucker (1999) |
+| `UrbanThermodynamicsEngine` | `popEq < 5000 / > 50000` cliffs & cumulative $\Delta T$ drift | $w_{\text{UHI}} = \sigma(p_{\text{eq}}; 5000, 1500)$; $w_{\text{aq}} = \sigma(p_{\text{eq}}; 50000, 10000)$; $T$ anchored to $T_{\text{base}}$ | Oke (1973) |
+| `EcologicalDegradationEngine` | `pollution > 1000` emission cliff & linear washout | Two-pool split: $P_{\text{nuc}} = \text{softplus}_{20}(P - 1000)$ ($e^{-0.0231\Delta t}$) + $P_{\text{chem}}$ ($e^{-\Delta t}$) | Steinhauser et al. (2014) |
+| `OzoneLayerDepletionEngine` & `OceanAcidificationEngine` | `pollution > 5000` & `co2Ppm <= 350` cliffs | $\sigma(P; 5000, 500)$ + $e^{-\lambda\Delta t}$; $\text{softplus}_{20}(C_{\text{CO}_2} - 350\,\text{ppm})$ + $e^{-\lambda\Delta t}$ | Molina & Rowland (1974); Orr et al. (2005) |
+| `LifeHistoryInvariantsEngine`, `BiologicalDemographicsEngine`, `NetEnergyEROEIEngine`, `EcotoxicologyFertilityEngine` | `tempC < -10 / > 38`, `eroei < 1.0`, `pollution > 100` cliffs + double-counting | `SmoothMath.softplus` / `sigmoid` + $e^{-\lambda\Delta t}$ + `!buffer.isDemographicKernelManaged()` guard | Charnov (1993); Gompertz (1825); Hall et al. (2014); Swan et al. (2000) |
+| Tier 2 (`DraftAnimal`, `Kondratiev`, `Lewis`, `World3Hybrid`, `CulturalMaterialism`) | `powerW >= 1400`, `kpc < floor`, `pollution > 20`, `food/pop < 0.05` cliffs | `SmoothMath.sigmoid` / `softplus` + $e^{-\lambda\Delta t}$ | Wrigley (1988); Kondratiev (1925); Lewis (1954); Meadows (1972); Harris (1979) |
