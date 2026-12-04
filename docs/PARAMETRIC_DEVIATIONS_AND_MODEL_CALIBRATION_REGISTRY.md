@@ -672,3 +672,21 @@ To guarantee full epistemic transparency, a **three-pass independent audit** acr
 * **Physical Units**: Power `[W/cap]`, surviving children `[dimensionless]`, sovereign debt `[% GDP]`.
 * **Root Cause of Divergence**: Out-of-sample Cycle 10b audit (`antonine_plague_165`, `song_dynasty`, `black_death_1347`) showed `millPowerW = 160 W/cap` + `220 W/cap` fallback drove medieval $k^*$ to `841 kg/cap` (causing `+128%` to `+587%` 20-year inflation in `metalSmelting`, `literacy`, `urbanization`, and `GWP`), while `desiredSurvivingChildren = 3.30` produced overly fast `+1.2%/yr` pre-industrial growth and `preModernDebt = 8.5%` created a `479%` T0 offset in 1000 CE Song China.
 * **Empirical Validation Grounding**: Verified via `Cycle9BiophysicalEquationsTest`, `DemographicKernelTest`, `ArchitectureConstitutionTest`, `cargo test --release`, and multi-epoch validation across pre-industrial, industrial, and contemporary scenarios.
+
+---
+
+### 36. Cycle 10d Resolution-Invariant Polity Asabiyyah, State-Breakdown Strife Threshold & Domestic Hearth Exergy Deduction
+
+* **Models & Authors**: Ibn Khaldun (1377); Taagepera (1978, *Social Science Research* 7:108); Turchin (2003, *Historical Dynamics*); Turchin & Nefedov (2009, *Secular Cycles*); Carnot (1824); Ayres & Warr (2009); Smil (2017, *Energy and Civilization*).
+* **Canonical Published Formulation**:
+  * Imperial administrative reach decays with **physical territory area** $[\text{km}^2]$ (Taagepera 1978), never H3 cell count (`AGENTS.md` §3 Contract 3); Asabiyyah follows a bounded mean-reverting secular cycle rather than a one-way ratchet toward zero.
+  * Civil strife excess mortality occurs only during active state breakdown when political instability exceeds state capacity ($\Psi > C_{\text{state}}$; Turchin & Nefedov 2009), not continuously during integrative/peaceful regimes.
+  * Low-grade domestic cooking/space-heating firewood ($\sim 212\,\text{W/cap}$ above $135\,\text{W/cap}$ somatic metabolism $= 348\,\text{W/cap}$; Smil 2017) cannot be converted into industrial built physical capital (Carnot 1824; Ayres & Warr 2009).
+* **Calibrated Simulation Formulation**:
+  * `Polity.updateCliodynamicsCycle` (both `H3Cell` and `WorldBuffer` overloads): Replaced H3 cell-count `sizePenalty = log10(valid) * 0.015` (which guaranteed negative Asabiyyah derivative for every polity $> 10$ cells) with true physical area `totalAreaKm2` (`0.08 * log10(1 + totalAreaKm2 / 5e5)`), $L$-stable generational relaxation ($\tau = 40\,\text{yr}$) toward $A^* \in [0.15, 0.92]$, smooth $C^\infty$ `scalePressure = 0.25 * tanh(totalPop / 1e7)` (removing the binary `totalPop > 1_000_000` cliff), and bounded `politicalInstability`.
+  * `CliodynamicsEngine.updateCliodynamics`: Gated civil strife mortality smoothly on `breakdownExcess = SmoothMath.softplus(psi - stateCap, 10.0)` when `psi > stateCap`, eliminating the unconditional `-1.5%/yr` planetary population drain on every polity.
+  * `TypeBEnginePassRunner`: Deducted the somatic + domestic hearth baseline (`348 W/cap`) from `cellEnergyGjYr` before computing `netExergySurplusGj` for Tier 2 capital deepening, preventing pre-industrial firewood heat from manufacturing industrial capital stocks in Antiquity.
+  * `CliodynamicFormulasRegistry.computeInformationTravelSpeed`: Tightened electromagnetic wave sigmoid width (`0.07 -> 0.025`) to prevent pre-industrial telegraph velocity leakage below $\Phi < 2.0$.
+* **Physical Units**: Area $[\text{km}^2]$, time $[\text{yr}]$, exergy flux $[\text{GJ/yr}]$, power $[\text{W/cap}]$, velocity $[\text{km/day}]$.
+* **Root Cause of Divergence**: Direct inspection of `maurya_empire` and `great_acceleration_1950` `history.json` revealed: (1) `Polity.java` collapsed `asabiyyah -> 0.05` and pegged `PSI = 1.0` on every state $> 10$ cells, causing `CliodynamicsEngine` to kill `-1.5%/yr` across all polities (`-90%` in Maurya, `-43%` in 1950–2025); (2) `TypeBEnginePassRunner` converted domestic firewood into `+56 kg/cap/yr` capital, inflating Maurya `kpc` from `200` to `32,011 kg/cap` in -107 BCE.
+* **Empirical Validation Grounding**: Verified via `Cycle9BiophysicalEquationsTest`, `DemographicKernelTest`, `ArchitectureConstitutionTest`, and the 4-scenario multi-epoch long-horizon audit (`great_acceleration_1950`, `columbian_contact`, `green_sahara`, `maurya_empire`).

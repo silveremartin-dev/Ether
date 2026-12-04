@@ -421,7 +421,7 @@ public final class CliodynamicFormulasRegistry {
         double vWave = telegraphSpeed + radioSpeed + opticalSpeed;
 
         // 3. Thermodynamic channel transition fraction (requires industrial prime movers & drawn metal wire)
-        double phiWave = SmoothMath.sigmoid(phiExergy, 2.25, 0.07);
+        double phiWave = SmoothMath.sigmoid(phiExergy, 2.25, 0.025);
 
         // 4. Parallel channel superposition: electromagnetic networks operate in parallel with physical couriers
         // (a telegram or fiber-optic signal never waits in series for a horse courier)

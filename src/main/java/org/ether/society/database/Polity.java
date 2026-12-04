@@ -284,22 +284,31 @@ public class Polity {
         this.monetaryInflation = Math.clamp(Math.max(0.0, bullionToRealOutputRatio - 0.35) * 0.50, 0.0, 1.0);
         double fiscalMonetizationBonus = Math.min(0.15, Math.log1p(treasuryBullion) * 0.02) * (1.0 - monetaryInflation);
 
-        // 1. Asabiyyah secular cycle: decays with large imperial radius and high inequality, replenished on frontier (Turchin 2003)
-        double sizePenalty = Math.log10(Math.max(1, territory.size())) * 0.015;
-        double inequalityPenalty = avgGini * 0.03;
-        double netAsabiyyahDerivative = (0.008 - sizePenalty - inequalityPenalty);
-        this.asabiyyah = Math.clamp(this.asabiyyah + netAsabiyyahDerivative * dtYears, 0.05, 1.0);
+        // 1. Resolution-invariant Asabiyyah secular equilibrium (Ibn Khaldun 1377; Turchin 2003; Taagepera 1978):
+        // Uses physical territory area [km^2] (Contract 3) rather than H3 cell count, with L-stable generational relaxation (tau = 40 yr)
+        double totalAreaKm2 = territory.size() * org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
+        double sizeDrag = 0.08 * Math.log10(1.0 + totalAreaKm2 / 500_000.0);
+        double inequalityDrag = 0.55 * org.ether.society.core.math.SmoothMath.softplus(avgGini - 0.40, 10.0);
+        double targetAsabiyyah = Math.clamp(0.85 - sizeDrag - inequalityDrag - 0.25 * monetaryInflation, 0.15, 0.92);
+        double asabiyyahAlpha = 1.0 - Math.exp(-dtYears / 40.0);
+        this.asabiyyah = Math.clamp(this.asabiyyah + (targetAsabiyyah - this.asabiyyah) * asabiyyahAlpha, 0.15, 1.0);
 
-        // 2. Elite Overproduction: smooth secular relaxation towards structural demographic target (Turchin 2016, normalized around 1.0)
-        double targetEliteOverproduction = Math.clamp(0.4 + avgGini * 2.5 + (totalPop > 1_000_000 ? 0.5 : 0.0) + monetaryInflation * 0.8, 0.2, 4.5);
-        this.eliteOverproduction = Math.clamp(this.eliteOverproduction + (targetEliteOverproduction - this.eliteOverproduction) * Math.min(1.0, 0.20 * dtYears), 0.2, 4.5);
+        // 2. Elite Overproduction: smooth C^infty secular relaxation (zero binary pop cliff, Turchin 2016)
+        double scalePressure = 0.25 * Math.tanh(totalPop / 10_000_000.0);
+        double targetEliteOverproduction = Math.clamp(
+                0.40 + 2.0 * org.ether.society.core.math.SmoothMath.softplus(avgGini - 0.25, 10.0)
+                        + scalePressure + monetaryInflation * 0.80,
+                0.2, 4.0);
+        double eliteAlpha = 1.0 - Math.exp(-0.20 * dtYears);
+        this.eliteOverproduction = Math.clamp(this.eliteOverproduction + (targetEliteOverproduction - this.eliteOverproduction) * eliteAlpha, 0.2, 4.0);
 
         // 3. State Capacity scales with administrative stability, Asabiyyah, and monetized tax collection (minus inflation erosion)
-        double normalizedElitePressure = Math.clamp((eliteOverproduction - 0.2) / 4.3, 0.0, 1.0);
-        this.stateCapacity = Math.clamp((0.4 * asabiyyah) + (0.6 * (1.0 - normalizedElitePressure)) + fiscalMonetizationBonus - (monetaryInflation * 0.20), 0.1, 1.0);
+        double normalizedElitePressure = Math.clamp((eliteOverproduction - 0.2) / 3.8, 0.0, 1.0);
+        this.stateCapacity = Math.clamp((0.45 * asabiyyah) + (0.55 * (1.0 - normalizedElitePressure)) + fiscalMonetizationBonus - (monetaryInflation * 0.20), 0.1, 1.0);
 
-        // 4. Political Instability Index (PSI) formulation: PSI = (1 - Asabiyyah) * (0.5 + EliteOverproduction) * (1 + Gini + 0.5*Inflation)
-        this.politicalInstability = Math.clamp((1.0 - asabiyyah) * (0.5 + eliteOverproduction) * (1.0 + avgGini + monetaryInflation * 0.5), 0.0, 1.0);
+        // 4. Political Instability Index (PSI): bounded structural stress (only exceeds stateCapacity during true crises)
+        double excessElite = org.ether.society.core.math.SmoothMath.softplus(eliteOverproduction - 0.40, 8.0);
+        this.politicalInstability = Math.clamp((1.0 - asabiyyah) * excessElite * (0.40 + avgGini + monetaryInflation * 0.50), 0.0, 1.0);
     }
 
     /**
@@ -368,10 +377,12 @@ public class Polity {
         double giniSum = 0.0;
         double totalRealCapital = 0.0;
         double totalFoodOutput = 0.0;
+        double totalAreaKm2 = 0.0;
         int valid = 0;
         for (int slot : territoryBufferIndices) {
             if (slot < 0 || slot >= cap) continue;
             valid++;
+            totalAreaKm2 += buffer.getCellAreaKm2(slot);
             if (popArr != null) totalPop += Math.max(0.0, popArr[slot]);
             if (giniArr != null) giniSum += giniArr[slot] > 0.0f ? giniArr[slot] : 0.35;
             if (capArr != null) totalRealCapital += Math.max(0.0, capArr[slot]);
@@ -384,18 +395,26 @@ public class Polity {
         this.monetaryInflation = Math.clamp(Math.max(0.0, bullionToRealOutputRatio - 0.35) * 0.50, 0.0, 1.0);
         double fiscalMonetizationBonus = Math.min(0.15, Math.log1p(treasuryBullion) * 0.02) * (1.0 - monetaryInflation);
 
-        double sizePenalty = Math.log10(Math.max(1, valid)) * 0.015;
-        double inequalityPenalty = avgGini * 0.03;
-        double netAsabiyyahDerivative = (0.008 - sizePenalty - inequalityPenalty);
-        this.asabiyyah = Math.clamp(this.asabiyyah + netAsabiyyahDerivative * dtYears, 0.05, 1.0);
+        // Resolution-invariant Ibn Khaldun / Turchin secular Asabiyyah equilibrium over true spherical area [km^2] (Contract 3)
+        double sizeDrag = 0.08 * Math.log10(1.0 + totalAreaKm2 / 500_000.0);
+        double inequalityDrag = 0.55 * org.ether.society.core.math.SmoothMath.softplus(avgGini - 0.40, 10.0);
+        double targetAsabiyyah = Math.clamp(0.85 - sizeDrag - inequalityDrag - 0.25 * monetaryInflation, 0.15, 0.92);
+        double asabiyyahAlpha = 1.0 - Math.exp(-dtYears / 40.0);
+        this.asabiyyah = Math.clamp(this.asabiyyah + (targetAsabiyyah - this.asabiyyah) * asabiyyahAlpha, 0.15, 1.0);
 
-        double targetEliteOverproduction = Math.clamp(0.4 + avgGini * 2.5 + (totalPop > 1_000_000 ? 0.5 : 0.0) + monetaryInflation * 0.8, 0.2, 4.5);
-        this.eliteOverproduction = Math.clamp(this.eliteOverproduction + (targetEliteOverproduction - this.eliteOverproduction) * Math.min(1.0, 0.20 * dtYears), 0.2, 4.5);
+        double scalePressure = 0.25 * Math.tanh(totalPop / 10_000_000.0);
+        double targetEliteOverproduction = Math.clamp(
+                0.40 + 2.0 * org.ether.society.core.math.SmoothMath.softplus(avgGini - 0.25, 10.0)
+                        + scalePressure + monetaryInflation * 0.80,
+                0.2, 4.0);
+        double eliteAlpha = 1.0 - Math.exp(-0.20 * dtYears);
+        this.eliteOverproduction = Math.clamp(this.eliteOverproduction + (targetEliteOverproduction - this.eliteOverproduction) * eliteAlpha, 0.2, 4.0);
 
-        double normalizedElitePressure = Math.clamp((eliteOverproduction - 0.2) / 4.3, 0.0, 1.0);
-        this.stateCapacity = Math.clamp((0.4 * asabiyyah) + (0.6 * (1.0 - normalizedElitePressure)) + fiscalMonetizationBonus - (monetaryInflation * 0.20), 0.1, 1.0);
+        double normalizedElitePressure = Math.clamp((eliteOverproduction - 0.2) / 3.8, 0.0, 1.0);
+        this.stateCapacity = Math.clamp((0.45 * asabiyyah) + (0.55 * (1.0 - normalizedElitePressure)) + fiscalMonetizationBonus - (monetaryInflation * 0.20), 0.1, 1.0);
 
-        this.politicalInstability = Math.clamp((1.0 - asabiyyah) * (0.5 + eliteOverproduction) * (1.0 + avgGini + monetaryInflation * 0.5), 0.0, 1.0);
+        double excessElite = org.ether.society.core.math.SmoothMath.softplus(eliteOverproduction - 0.40, 8.0);
+        this.politicalInstability = Math.clamp((1.0 - asabiyyah) * excessElite * (0.40 + avgGini + monetaryInflation * 0.50), 0.0, 1.0);
     }
 
     @Override

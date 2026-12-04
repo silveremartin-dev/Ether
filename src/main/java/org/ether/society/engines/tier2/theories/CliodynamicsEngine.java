@@ -64,10 +64,11 @@ public class CliodynamicsEngine extends AbstractSimulationEngine {
             double psi = nation.getPoliticalInstability();
             double stateCap = nation.getStateCapacity();
 
-            // 1. Continuous civil strife mortality (Lotka-Volterra SDT quadratic coupling, Turchin 2016):
-            // dN/dt = - mu_0 * Psi^2 * N * dtYears (L-stable exponential survival, zero discrete threshold)
-            if (psi > 1e-4) {
-                double strifeMortalityFraction = 1.0 - Math.exp(-STRIFE_MORTALITY_COEFF_PER_YEAR * (psi * psi) * dtYears);
+            // 1. Continuous civil strife mortality (Turchin & Nefedov 2009; Turchin 2016):
+            // Activates smoothly via C^infty softplus ONLY when instability exceeds state capacity (Psi > C_state, active state breakdown)
+            double breakdownExcess = org.ether.society.core.math.SmoothMath.softplus(psi - stateCap, 10.0);
+            if (psi > stateCap && breakdownExcess > 1e-4) {
+                double strifeMortalityFraction = 1.0 - Math.exp(-STRIFE_MORTALITY_COEFF_PER_YEAR * (breakdownExcess * breakdownExcess) * dtYears);
                 for (H3Cell cell : nation.getTerritory()) {
                     if (cell != null) {
                         int curPop = cell.getPopulationOr(0);
@@ -134,8 +135,10 @@ public class CliodynamicsEngine extends AbstractSimulationEngine {
             nation.updateCliodynamicsCycle(buffer, dtYears);
 
             double psi = nation.getPoliticalInstability();
-            if (psi > 1e-4 && popArr != null) {
-                double strifeSurvival = Math.exp(-STRIFE_MORTALITY_COEFF_PER_YEAR * (psi * psi) * dtYears);
+            double stateCap = nation.getStateCapacity();
+            double breakdownExcess = org.ether.society.core.math.SmoothMath.softplus(psi - stateCap, 10.0);
+            if (psi > stateCap && breakdownExcess > 1e-4 && popArr != null) {
+                double strifeSurvival = Math.exp(-STRIFE_MORTALITY_COEFF_PER_YEAR * (breakdownExcess * breakdownExcess) * dtYears);
                 for (int slot : nation.getTerritoryBufferIndices()) {
                     if (slot < 0 || slot >= cap) continue;
                     float curPop = popArr[slot];

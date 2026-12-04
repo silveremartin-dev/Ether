@@ -238,11 +238,13 @@ public final class TypeBEnginePassRunner {
                         double cellWatts = org.ether.society.core.dod.WorldBufferComponentAdapter.computeCellPowerWattsPerCapita(worldBuffer, i) * pop;
                         cellEnergyGjYr = Math.max(cellEnergyGjYr, org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(cellWatts));
                     }
-                    double basalGjYr = pop * org.ether.society.model.PhysicalConstants.HUMAN_ANNUAL_METABOLIC_ENERGY_GJ;
+                    // Deduct somatic metabolism + domestic cooking/heating firewood baseline (~348 W/cap; Smil 2017):
+                    // low-grade domestic hearth heat cannot be converted into industrial built physical capital (Carnot 1824; Ayres & Warr 2009).
+                    double domesticAndSomaticGjYr = org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(pop * 348.0);
                     double maintGjYr = org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(
                             curCap * org.ether.society.database.H3CellPhysicsAndStateHelper.GARRETT_CAPITAL_MAINTENANCE_WATTS_PER_UNIT);
                     double phase1ReplacementGjYr = (curCap * 0.04) * embodiedEnergyGjPerKg;
-                    double netExergySurplusGj = Math.max(0.0, cellEnergyGjYr - basalGjYr - maintGjYr - phase1ReplacementGjYr)
+                    double netExergySurplusGj = Math.max(0.0, cellEnergyGjYr - domesticAndSomaticGjYr - maintGjYr - phase1ReplacementGjYr)
                             * Math.max(0.0001, dtYears);
                     double carnotMaxDeltaKg = (maxMarginalExergyInvestmentShare * netExergySurplusGj) / embodiedEnergyGjPerKg;
 
