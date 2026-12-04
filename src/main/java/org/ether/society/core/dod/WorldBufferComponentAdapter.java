@@ -197,8 +197,9 @@ public final class WorldBufferComponentAdapter {
             explicitWindSolarW = org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(
                     Math.max(0.0, buffer.getEnergyWind()[index]) + Math.max(0.0, buffer.getEnergySolar()[index])) / pop;
         }
+        // Smil (2017): pre-industrial waterwheels, windmills & charcoal furnaces contribute ~25 W/cap above hearth & traction
         double organicExosomaticW = woodThermalW + draftAnimalW + draftToolW
-                + 220.0 * Math.tanh(SmoothMath.softplus(kpc - 320.0, 0.05) / 420.0);
+                + 25.0 * Math.tanh(SmoothMath.softplus(kpc - 320.0, 0.05) / 420.0);
         // 4. First-Law Conserved Exosomatic Power Flux (Carnot 1824; Smil 2017):
         // Active thermal & mineral prime-mover power is read directly from the conserved energyFire flux [GJ/yr]
         // produced by ThermodynamicPrimeMoversEngine (with strict Lavoisier coal/oil/gas/uranium stock debits),

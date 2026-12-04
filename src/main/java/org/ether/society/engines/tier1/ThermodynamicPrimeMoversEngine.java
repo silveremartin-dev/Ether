@@ -119,7 +119,8 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         double rawHydraulicCellWatts = wheelEfficiency * WATER_DENSITY_KG_M3 * PhysicalConstants.STANDARD_GRAVITY_M_PER_S2
                 * specificDischargeM3PerS * hydraulicHeadM;
         double millCapitalActivation = Math.tanh(SmoothMath.softplus(capitalPerCapita - 120.0, 0.04) / 300.0);
-        double millPowerW = Math.min(160.0 * millCapitalActivation, (rawHydraulicCellWatts * millCapitalActivation) / pop);
+        // Smil (2017, Energy and Civilization): pre-industrial waterwheels delivered ~5-20 W/capita regionally
+        double millPowerW = Math.min(20.0 * millCapitalActivation, (rawHydraulicCellWatts * millCapitalActivation) / pop);
 
         // 4. Carnot & Second-Law industrial heat engines (Carnot 1824; Ayres & Warr 2009)
         double tempC = buffer.getTemperature() != null ? buffer.getTemperature()[i] : 15.0;
@@ -218,7 +219,8 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         double rawHydraulicCellWatts = wheelEfficiency * WATER_DENSITY_KG_M3 * PhysicalConstants.STANDARD_GRAVITY_M_PER_S2
                 * specificDischargeM3PerS * hydraulicHeadM;
         double millCapitalActivation = Math.tanh(SmoothMath.softplus(capitalPerCapita - 120.0, 0.04) / 300.0);
-        double millPowerW = Math.min(160.0 * millCapitalActivation, (rawHydraulicCellWatts * millCapitalActivation) / pop);
+        // Smil (2017, Energy and Civilization): pre-industrial waterwheels delivered ~5-20 W/capita regionally
+        double millPowerW = Math.min(20.0 * millCapitalActivation, (rawHydraulicCellWatts * millCapitalActivation) / pop);
 
         double tempC = cell.getTemperatureOr(15.0);
         double tColdK = Math.clamp(PhysicalUnitsHelper.celsiusToKelvin(tempC), 220.0, 330.0);

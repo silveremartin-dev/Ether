@@ -654,3 +654,21 @@ To guarantee full epistemic transparency, a **three-pass independent audit** acr
 * **Physical Units**: Survival fraction `[dimensionless]`, mortality hazards `[yr^-1]`, power `[W/cap]`, energy flux `[GJ/yr]`, biomass `[t]` / `[kg]`, information speed `[km/day]`.
 * **Root Cause of Divergence**: Cycle 10 4-scenario audit exposed a systematic $-15\%$ to $-35\%$ $R_0$ deficit from omitting $\frac{\alpha_1}{\alpha_1+\mu_1}$, circular `energyFire = 0` initialization at $t_0$ (98.3% T0 offset on `fossilSharePrimaryEnergy` in 1950), series Amdahl bottlenecking on `informationSpeed` (100% MAPE), and additive $-9.2\%/\text{yr}$ Tier 2 forest extraction (`-80%` `naturalBiomass` in 26 years).
 * **Empirical Validation Grounding**: Verified via `Cycle9BiophysicalEquationsTest`, `DemographicKernelTest`, `ArchitectureConstitutionTest`, `cargo test --release`, and out-of-sample 4-scenario high-resolution validation.
+
+---
+
+### 35. Cycle 10c Pre-Industrial Waterwheel Ceiling (Smil 2017), Pure Generational-Lag Transition Fertility (Caldwell 1976) & Pre-Modern Sovereign Debt Calibration
+
+* **Models & Authors**: Smil (2017, *Energy and Civilization*, Table 4.1); Krausmann et al. (2017, *PNAS* 114:1880); Caldwell (1976); Preston et al. (2001); Reinhart & Rogoff (2009); Stasavage (2011).
+* **Canonical Published Formulation**:
+  * Pre-industrial hydraulic waterwheels delivered ~2–10 kW per mill across ~500–1,000 inhabitants (~5–20 W/capita regional average, Smil 2017), keeping organic-economy physical capital equilibrium near $150\text{–}300\,\text{kg/cap}$ (Krausmann et al. 2017).
+  * In stationary pre-industrial regimes ($\tilde{q}_0 = q_0$), desired surviving family size hovers near slow-growth replacement ($\sim 2.2\text{–}2.45$ surviving children, yielding $+0.1\text{–}0.3\%/\text{yr}$ under Malthusian pressure), while the 20th-century demographic transition boom ($+1.5\text{–}2.0\%/\text{yr}$) emerges endogenously from the 25-year generational lag $(1 - q_0)/(1 - \tilde{q}_0) > 1$ as sanitary mortality plunges.
+  * Patrimonial pre-modern states (Antiquity/Song China) carried ~1.5–3.0% GDP sovereign debt, rising to ~10–30% only with late medieval funded war loans (*Monte Comune*, *Prestiti*; Stasavage 2011).
+* **Calibrated Simulation Formulation**:
+  * `ThermodynamicPrimeMoversEngine` (both `accumulateCellularDerivatives` and `computeInitialExosomaticPowerWattsPerCapita`): Lowered pre-industrial waterwheel ceiling from `160 W/cap` to `20.0 W/cap` (Smil 2017).
+  * `WorldBufferComponentAdapter` & `native/ether-core-native/src/urban.rs`: Aligned organic watermill/wind/charcoal fallback ceiling from `220 W/cap` to `25.0 W/cap`.
+  * `DemographicKernel` & `native/ether-core-native/src/demographic.rs`: Updated stationary target to `desiredSurvivingChildren = 2.15 + 0.30 * min(1.0, perceivedImr / 0.25)`.
+  * `CliodynamicFormulasRegistry.computeSovereignDebtBurden`: Anchored patrimonial baseline to `1.5%` GDP with funded-debt transition above $\Phi \ge 1.12$.
+* **Physical Units**: Power `[W/cap]`, surviving children `[dimensionless]`, sovereign debt `[% GDP]`.
+* **Root Cause of Divergence**: Out-of-sample Cycle 10b audit (`antonine_plague_165`, `song_dynasty`, `black_death_1347`) showed `millPowerW = 160 W/cap` + `220 W/cap` fallback drove medieval $k^*$ to `841 kg/cap` (causing `+128%` to `+587%` 20-year inflation in `metalSmelting`, `literacy`, `urbanization`, and `GWP`), while `desiredSurvivingChildren = 3.30` produced overly fast `+1.2%/yr` pre-industrial growth and `preModernDebt = 8.5%` created a `479%` T0 offset in 1000 CE Song China.
+* **Empirical Validation Grounding**: Verified via `Cycle9BiophysicalEquationsTest`, `DemographicKernelTest`, `ArchitectureConstitutionTest`, `cargo test --release`, and multi-epoch validation across pre-industrial, industrial, and contemporary scenarios.

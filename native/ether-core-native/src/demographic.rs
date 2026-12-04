@@ -400,8 +400,9 @@ pub unsafe fn process_demographics_full(
         let neolithic_weight = sigmoid(agri_caloric_share + 0.35 * (cap_per_cap / 30.0).tanh(), 0.25, 0.10);
         // Exact Lotka-Leslie reproductive survival identity (Preston et al. 2001)
         let perceived_adult_surv = ((1.0 - perceived_imr) * (alpha0 / (alpha0 + mu_child)) * (alpha1 / (alpha1 + mu1))).max(0.20);
-        // Becker (1960) / Caldwell (1976) quantity-quality transition driven purely by generational perceived IMR
-        let desired_surv_children = 2.15 + 1.15 * (perceived_imr / 0.20).min(1.0);
+        // Becker (1960) / Caldwell (1976) stationary replacement target (~2.15-2.45):
+        // Boom emerges purely from the 25-year generational lag (perceived_imr > q0) during sanitary transitions
+        let desired_surv_children = 2.15 + 0.30 * (perceived_imr / 0.25).min(1.0);
         let agrarian_tfr = (desired_surv_children / perceived_adult_surv).clamp(1.5, 8.0);
         let forager_tfr = (2.35 / perceived_adult_surv).clamp(3.8, 6.2);
         let effective_tfr = ((1.0 - neolithic_weight) * forager_tfr + neolithic_weight * agrarian_tfr)

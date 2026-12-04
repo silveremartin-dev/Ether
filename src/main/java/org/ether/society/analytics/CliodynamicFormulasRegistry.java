@@ -317,16 +317,16 @@ public final class CliodynamicFormulasRegistry {
      * @return sovereign debt burden (% of GDP)
      */
     public static double computeSovereignDebtBurden(double tradeVolume, double literacy, double stability, double phiExergy) {
-        // Enforce Deep-Time Invariant (AGENTS.md A§8.2): Sovereign debt emerges with formal agrarian states (Phi >= 0.94)
-        double institutionalActivation = SmoothMath.sigmoid(phiExergy, 0.94, 0.015);
+        // Enforce Deep-Time Invariant (AGENTS.md §5.3): Sovereign debt emerges with formal agrarian states (Phi >= 0.94)
+        double institutionalActivation = SmoothMath.sigmoid(phiExergy, 0.96, 0.02);
         double fiscalShock = Math.clamp(1.0 - (stability / 100.0), 0.0, 1.0);
 
-        // Pre-modern patrimonial borrowing (Antiquity through Early Middle Ages: ~8.5-10.0%, Reinhart & Rogoff 2009)
-        double preModernDebt = 8.5 + 1.5 * Math.tanh(sp(phiExergy, 1.05) * 3.00)
+        // Pre-modern patrimonial borrowing (Antiquity/Song ~1.5-3.0% GDP; late medieval/early modern ~8-10%, Reinhart & Rogoff 2009)
+        double preModernDebt = 1.5 + 7.5 * SmoothMath.sigmoid(phiExergy, 1.12, 0.03)
                 + 3.0 * Math.tanh(sp(phiExergy, 1.10) * 3.00) * Math.pow(fiscalShock, 1.3);
 
-        // Late medieval war loans (Florentine Monte Comune, Venetian Prestiti, Hundred Years' War: 1347 CE ~30.8%)
-        double medievalWarDebt = 21.0 * Math.tanh(sp(phiExergy, 1.12) * 5.00) * (0.6 + 0.4 * fiscalShock);
+        // Late medieval war loans (Florentine Monte Comune, Venetian Prestiti, Hundred Years' War: 1347 CE ~15-30%)
+        double medievalWarDebt = 21.0 * Math.tanh(sp(phiExergy, 1.16) * 5.00) * (0.6 + 0.4 * fiscalShock);
 
         // Modern funded national debt (1694 Bank of England, Dutch renten, Napoleonic mobilization: 1800 CE ~75.0%)
         double modernFundedDebt = 42.0 * Math.tanh(sp(phiExergy, 1.22) * 10.00);

@@ -120,7 +120,7 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
             0.0
         };
         let organic_exosomatic_w = wood_thermal_w + draft_animal_w + draft_tool_w
-            + 220.0 * (softplus(kpc_pos - 320.0, 0.05) / 420.0).tanh();
+            + 25.0 * (softplus(kpc_pos - 320.0, 0.05) / 420.0).tanh();
         // First-Law Conserved Exosomatic Power Flux (Carnot 1824; Smil 2017): read directly from conserved energy_fire
         let active_fire_w = if !e_fire.is_empty() {
             ((e_fire[i].max(0.0) as f64) * WATTS_PER_GJ_PER_YEAR) / p_f64

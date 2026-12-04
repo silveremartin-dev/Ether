@@ -373,8 +373,10 @@ public class DemographicKernel {
             // Guarantees exact R_0 = 0.5 * desiredSurvivingChildren * densityFeedback across all mortality regimes (Preston et al. 2001)
             double perceivedAdultSurv = Math.max(0.20,
                     (1.0 - perceivedImr) * (alpha0 / (alpha0 + muChild)) * (alpha1 / (alpha1 + mu1)));
-            // Becker (1960) / Caldwell (1976) quantity-quality transition driven purely by generational perceived IMR (zero arbitrary kpc cliff)
-            double desiredSurvivingChildren = 2.15 + 1.15 * Math.min(1.0, perceivedImr / 0.20);
+            // Becker (1960) / Caldwell (1976) stationary replacement target (~2.15-2.45 surviving children):
+            // Pre-industrial Malthusian equilibrium grows slowly (~0.1-0.3%/yr), while the 1950-1980 demographic boom
+            // emerges purely from the 25-year generational lag (perceivedImr > q0) as infant mortality plunges.
+            double desiredSurvivingChildren = 2.15 + 0.30 * Math.min(1.0, perceivedImr / 0.25);
             double agrarianTfr = Math.clamp(desiredSurvivingChildren / perceivedAdultSurv, 1.5, 8.0);
             double foragerTfr = Math.clamp(2.35 / perceivedAdultSurv, 3.8, 6.2); // Bentley et al. (1993) lactational-amenorrhea IBI (~3.5-4 yr)
             double effectiveTfr = ((1.0 - neolithicWeight) * foragerTfr + neolithicWeight * agrarianTfr)
