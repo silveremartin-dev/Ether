@@ -70,7 +70,8 @@ public class PhysicsTransportEngine extends AbstractSimulationEngine {
         double landFriction = 0.05 + slopeImpedance + duneImpedance + canopyImpedance;
         double effectiveFriction = waterFriction + landFraction * (landFriction - waterFriction);
 
-        return effectiveFriction * 9.81 * 1000.0;
+        return effectiveFriction * org.ether.society.model.PhysicalConstants.STANDARD_GRAVITY_M_PER_S2
+                * org.ether.society.model.PhysicalUnitsHelper.METERS_PER_KM;
     }
 
     /**
@@ -99,7 +100,8 @@ public class PhysicsTransportEngine extends AbstractSimulationEngine {
         double landFriction = 0.05 + slopeImpedance + duneImpedance + canopyImpedance;
         double effectiveFriction = waterFriction + landFraction * (landFriction - waterFriction);
 
-        return effectiveFriction * 9.81 * 1000.0;
+        return effectiveFriction * org.ether.society.model.PhysicalConstants.STANDARD_GRAVITY_M_PER_S2
+                * org.ether.society.model.PhysicalUnitsHelper.METERS_PER_KM;
     }
 
     @Override

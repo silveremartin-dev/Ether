@@ -48,17 +48,23 @@ public class World3CouplingEngine extends AbstractSimulationEngine {
         if (buffer == null || buffer.getHumanPopulation() == null) return;
         float pop = buffer.getHumanPopulation()[i];
         if (pop > 0.001f) {
-            float capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0f;
+            float capitalKg = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0f;
             float resource = buffer.getMetalResource() != null ? buffer.getMetalResource()[i] : 0.0f;
             float pollution = buffer.getPollutionLevel() != null ? buffer.getPollutionLevel()[i] : 0.0f;
-            double areaKm2 = 100.0;
+            // Contract 3: exact spherical cell area; Contract 2: convert physical capital kg -> metric tonnes
+            double areaKm2 = Math.max(1e-3, buffer.getCellAreaKm2(i));
+            double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+            double capitalTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(Math.max(0.0, capitalKg));
 
-            double resourceRatio = Math.max(0.01, Math.min(1.0, resource / initialGlobalResourceStock));
+            double scaledStockRef = Math.max(1.0, initialGlobalResourceStock * areaScale);
+            double resourceRatio = Math.max(0.01, Math.min(1.0, resource / scaledStockRef));
             double fcaor = 0.05 + 0.90 * Math.pow(1.0 - resourceRatio, 2.0);
-            double industrialOutput = capital * (1.0 - fcaor);
+            double industrialOutputTonnes = capitalTonnes * (1.0 - fcaor);
 
-            double ppg = (industrialOutput / areaKm2) * 0.01 * dtYears;
-            double ppaFactor = Math.exp(-0.05 * Math.max(0.001, dtYears));
+            // Meadows et al. (1972) World3 PPG [t_eq / km^2 / yr] & continuous Monod biospheric assimilation PPA
+            double ppg = (industrialOutputTonnes / areaKm2) * 1.0e-4 * dtYears;
+            double assimRate = 0.05 / (1.0 + Math.max(0.0, pollution) / 500.0);
+            double ppaFactor = Math.exp(-assimRate * Math.max(0.001, dtYears));
             double targetPollution = Math.max(0.0, pollution * ppaFactor + ppg);
             acc.dPollutionLevel += (float) (targetPollution - pollution);
         }

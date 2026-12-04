@@ -56,20 +56,23 @@ public class GeoengineeringAlbedoFeedbackEngine extends AbstractSimulationEngine
         double totalIndustrialSaiCapacity = 0.0;
         for (int i = 0; i < n; i++) {
             double pop = popArr[i];
-            double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
-            if (pop > 0.0 && (pop / areaScale) > 1000.0) {
+            if (pop > 0.0) {
+                double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
                 double capPerCap = capArr[i] / pop;
-                if (capPerCap >= 2500.0) { totalIndustrialSaiCapacity += Math.min(10.0, (capPerCap - 2500.0) / 1000.0) * areaScale; }
+                // Crutzen (2006) / Robock et al. (2009): smooth C^infty industrial stratospheric injection capacity
+                double urbanGate = org.ether.society.core.math.SmoothMath.sigmoid(pop / areaScale, 1000.0, 300.0);
+                double saiDepth = org.ether.society.core.math.SmoothMath.softplus(capPerCap - 2500.0, 0.005);
+                totalIndustrialSaiCapacity += 10.0 * Math.tanh(saiDepth / 1000.0) * urbanGate * areaScale;
             }
         }
-        if (totalIndustrialSaiCapacity > 50.0) {
-            globalSaiAerosolLoadingTg = Math.min(20.0, totalIndustrialSaiCapacity * 0.1);
-            globalCoolingEffectCelsius = globalSaiAerosolLoadingTg * 0.10;
-        } else {
-            globalSaiAerosolLoadingTg = Math.max(0.0, globalSaiAerosolLoadingTg - dtSafe);
-            globalCoolingEffectCelsius = globalSaiAerosolLoadingTg * 0.10;
-        }
-        if (globalCoolingEffectCelsius <= 0.0) return;
+        // Smooth stratospheric aerosol loading with 1.5-yr stratospheric residence time (Robock 2000; Crutzen 2006)
+        double deployGate = org.ether.society.core.math.SmoothMath.sigmoid(totalIndustrialSaiCapacity, 50.0, 15.0);
+        double targetLoadingTg = Math.min(20.0, totalIndustrialSaiCapacity * 0.1) * deployGate;
+        double stratRelax = 1.0 - Math.exp(-dtSafe / 1.5);
+        globalSaiAerosolLoadingTg = Math.max(0.0, globalSaiAerosolLoadingTg + (targetLoadingTg - globalSaiAerosolLoadingTg) * stratRelax);
+        // Logarithmic sulfate aerosol radiative forcing (Crutzen 2006; Robock et al. 2009)
+        globalCoolingEffectCelsius = 1.5 * Math.log1p(globalSaiAerosolLoadingTg / 10.0);
+        if (globalCoolingEffectCelsius <= 1e-5) return;
         double thermalRelaxationFactor = 1.0 - Math.exp(-dtSafe / 1.5);
         double rainDecay = Math.exp(-0.02 * globalSaiAerosolLoadingTg * dtSafe);
         for (int i = 0; i < n; i++) {

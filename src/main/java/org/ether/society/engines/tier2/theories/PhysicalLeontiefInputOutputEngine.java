@@ -72,23 +72,21 @@ public class PhysicalLeontiefInputOutputEngine extends AbstractSimulationEngine 
 
         double kPerCapita = currentCapital / Math.max(1.0, pop);
 
-        double activeMaterialChannels = 0.0;
-        if (currentClay > 1.0) activeMaterialChannels += 1.0;
-        if (currentWood > 1.0) activeMaterialChannels += 1.0;
-        if (currentFish > 1.0 || currentLivestock > 1.0) activeMaterialChannels += 1.0;
-        if (currentMetal > 0.5) {
-            activeMaterialChannels += 1.0 / (1.0 + Math.exp(-(kPerCapita - 80.0) / 25.0));
-        }
-        if (coal > 0.5) {
-            activeMaterialChannels += 1.0 / (1.0 + Math.exp(-(kPerCapita - 900.0) / 250.0));
-        }
-        if (oil > 0.5 || gas > 0.5) {
-            activeMaterialChannels += 1.0 / (1.0 + Math.exp(-(kPerCapita - 2200.0) / 500.0));
-        }
-        double highTechActivation = 1.0 / (1.0 + Math.exp(-(kPerCapita - 6000.0) / 1500.0));
-        if (uranium > 0.05) {
-            activeMaterialChannels += highTechActivation;
-        }
+        // Smooth C^infty Leontief / CES (Arrow et al. 1961) intermediate material availability channels (zero binary step cliffs)
+        double clayAvail = Math.max(0.0, currentClay) / (Math.max(0.0, currentClay) + 1.0);
+        double woodAvail = Math.max(0.0, currentWood) / (Math.max(0.0, currentWood) + 1.0);
+        double faunaAvail = Math.max(0.0, currentFish + currentLivestock) / (Math.max(0.0, currentFish + currentLivestock) + 1.0);
+        double metalAvail = Math.max(0.0, currentMetal) / (Math.max(0.0, currentMetal) + 0.5);
+        double coalAvail = Math.max(0.0, coal) / (Math.max(0.0, coal) + 0.5);
+        double hydroAvail = Math.max(0.0, oil + gas) / (Math.max(0.0, oil + gas) + 0.5);
+        double uraniumAvail = Math.max(0.0, uranium) / (Math.max(0.0, uranium) + 0.05);
+
+        double highTechActivation = org.ether.society.core.math.SmoothMath.sigmoid(kPerCapita, 6000.0, 1500.0);
+        double activeMaterialChannels = clayAvail + woodAvail + faunaAvail
+                + metalAvail * org.ether.society.core.math.SmoothMath.sigmoid(kPerCapita, 80.0, 25.0)
+                + coalAvail * org.ether.society.core.math.SmoothMath.sigmoid(kPerCapita, 900.0, 250.0)
+                + hydroAvail * org.ether.society.core.math.SmoothMath.sigmoid(kPerCapita, 2200.0, 500.0)
+                + uraniumAvail * highTechActivation;
         double omegaMatMultiplier = 1.0 + 0.08 * activeMaterialChannels;
 
         double nicheBiogenicSupportTonnes = (currentWood * 0.5) + (currentClay * 0.3)

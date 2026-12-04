@@ -584,3 +584,73 @@ To guarantee full epistemic transparency, a **three-pass independent audit** acr
 | `HydrologicalEngineeringEngine`, `EventSystem`, `NaturalDisasterHelper` | Removed *ex nihilo* `foodArr` injection (replaced with SOC fertility boost), converted `capitalBonusGJ / 0.015` with Krausmann debit & `areaScale`, replaced calendar cliffs (`year < -10000`, `>= -3000/-5000/-8000`) with physical observables | Chinampa hydrology, historical leader reforms, natural disasters | ✅ **Remediated** (Contract 2, 3, 4 & 5 compliant) |
 | 35+ Tier 1 & Tier 2 Engines (`Albedo`, `Siltation`, `UrbanThermodynamics`, `WestBettencourt`, `WarDiplomacy`, `Pomeranz`, `SelfDomestication`, `FrontierAsabiyyah`, `CrustalGeothermal`, `ThermodynamicMigration`, `DynamicMaritimeRoutingGraph`, `Innis`, `Polanyi`, `Amerindian`, `Crosby`, `SDT`, `Tainter`, `World3Hybrid`, `Ostrom`, `Ricardo`, `Lewis`, `Bagehot`, `Barfield`, `Kondratiev`, etc.) | Extensive per-cell `pop`, `capital`, `water`, `livestock`, `coal`, `trade` thresholds & erosion/crisis floors (`Math.min(cur, Math.max(floor * areaScale, ...))`) | Scale-invariant density activation across H3 Res 4–7 | ✅ **Remediated** (zero Res-7 floor-increase bugs; `NativeWorldArena` defaults aligned) |
 | `environmental.rs`, `demographic.rs`, `urban.rs`, `flux.rs`, `culture.rs` & `NativeWorldArena.java` | Per-cell `cell_area_km2` FFI pointer (`WorldBufferRaw` offset `320`, 328 bytes) | Exact geodesic spherical area per cell in Rust (Earth pentagons + off-Earth planets) | ✅ **Remediated (`LIM-04` Closed)** (exact per-cell Java ↔ Rust parity with fallback) |
+
+---
+
+### Entry 31: 4-Stage Leslie Aggregation, Hill Preventive Check & Apex Foraging Off-Take (`DemographicKernel`, `demographic.rs`)
+* **Subsystems**: `DemographicKernel.java`, `native/ether-core-native/src/demographic.rs`
+* **Canonical Literature**: Leslie, P. H. (1945) *Biometrika* 33(3); Siler, W. (1979) *Ecology* 60(4); Lee, R. D. (1987); Wood, J. W. (1998); Hatton, I. A. et al. (2015) *Science* 349:aac6284; Tallavaara, M. et al. (2018) *PNAS* 115(6):1232.
+* **Canonical Published Formulation**: 100-year single-year Leslie age matrices ($100 \times 100$ per cohort) and full multispecies food-web ODEs for terrestrial herbivore off-take.
+* **Calibrated Simulation Formulation**:
+  1. Aggregates age structure into 4 continuous $L$-stable Leslie stages (`0–14`, `15–44`, `45–64`, `65+`) with closed-form abridged life-table $e_0$ (Preston et al. 2001) and generational-lag perceived IMR ($\tau_{\text{gen}} = 25\,s_{\text{life}}\,\text{yr}$, Caldwell 1976).
+  2. Macro-reduced Malthusian preventive check $f_{\text{Hill}}(P) = 1 / (1 + (P / 1.15)^4)$ centered at $P_0 = 1.15$ (preserving physiological fertility for $P \le 0.85$ while enforcing sharp saturation above carrying capacity).
+  3. Human apex off-take of Hatton $3/4$ wild herbivore standing stock fixed at $f_{\text{apex}} = 0.015\,\text{yr}^{-1}$ (~15% human share of the ~10% predator/prey annual turnover) and equatorial canopy/pathogen attenuation capped at $0.45$ (Tallavaara et al. 2018).
+* **Physical Units**: $\tau_{\text{gen}} = 25.0\,\text{yr}$, $P_0 = 1.15$ [dimensionless], $f_{\text{apex}} = 0.015\,\text{yr}^{-1}$, $e_{\text{game}} = 7.0\,\text{GJ/t}$.
+* **Root Cause of Divergence**: Achieves exact $O(1)$ per-cohort memory/CPU complexity across $2.88 \times 10^5$ H3 cells while preserving demographic momentum, delayed fertility transition, subarctic hunting viability, and equatorial pathogen bounds.
+* **Empirical Validation Grounding**: Coale-Demeny Model West life tables; UN WPP (1950–2025); Kelly (2013) Table 3-6; Tallavaara et al. (2018).
+
+---
+
+### Entry 32: Continuous Pollution Assimilation, Ozone UV-B Response & Biophysical Agronomic Ceilings
+* **Subsystems**: `World3CouplingEngine.java`, `EcologicalDegradationEngine.java`, `OzoneLayerDepletionEngine.java`, `SelectiveBreedingEngine.java`, `SoilNutrientNPKEngine.java`, `PhysicalMediaPrintingEngine.java`
+* **Canonical Literature**: Meadows, D. H. et al. (1972) *The Limits to Growth*; Molina, M. J. & Rowland, F. S. (1974) *Nature* 249:810; Teramura, A. H. & Sullivan, J. H. (1994) *Photosynthesis Research* 39:463; Caldwell, M. M. et al. (2007) *Photochem. Photobiol. Sci.* 6:252; Lieth, H. (1975) Miami NPP; Rockström, J. et al. (2009) *Nature* 461:472.
+* **Canonical Published Formulation**: Multi-compartment stratospheric chemistry (Chapman/Rowland-Molina ODEs) and separate persistent chemical vs. radionuclide transport pools.
+* **Calibrated Simulation Formulation**:
+  1. `World3CouplingEngine`: converts `resourceCapital` [kg] to metric tonnes (`PhysicalUnitsHelper.kgToMetricTonnes`), divides by exact spherical `cellAreaKm2`, and applies Monod biospheric assimilation $\lambda_{\text{ass}}(P) = 0.05 / (1 + P/500)$.
+  2. `EcologicalDegradationEngine`: replaces the single-scalar `pollution > 1000` step with continuous Michaelis-Menten assimilation $\lambda(P) = 0.023105 + (0.80 - 0.023105)\frac{600}{600+P}$ and drives emissions directly from active combustion flux `energyFire / cellAreaKm2` (zero emissions from unburned underground stocks).
+  3. `OzoneLayerDepletionEngine`: replaces the `pollution > 5000` cliff (`-63%/yr` wipeout) with continuous Hill-2 UV-B crop attenuation $\lambda_{\text{UV-B}}(P) = 0.12 \frac{(P/4000)^2}{1 + (P/4000)^2}$ (bounded to empirical 5–12%/yr crop yield penalty under severe stratospheric ozone loss).
+  4. `SelectiveBreedingEngine` & `SoilNutrientNPKEngine`: replace hardcoded `360000 + 550000` ceilings with biophysical Miami NPP $\times A_{\text{cell}} \times 250\,\text{kg/(t/km}^2\text{)}$ (`Contract 3`).
+  5. `PhysicalMediaPrintingEngine`: replaces discontinuous `kpc > 25 / 350 / 1500` steps with $C^\infty$ `softplus` + Michaelis-Menten material availability.
+* **Physical Units**: $A_{\text{cell}}$ [$\text{km}^2$], `capitalTonnes` [$\text{t}$], `energyFire` [$\text{GJ/yr}$], $\lambda$ [$\text{yr}^{-1}$].
+* **Root Cause of Divergence**: Eliminates artificial step discontinuities, kg-vs-tonne dimensional bugs, and cross-engine ceiling contradictions while maintaining $O(1)$ per-cell complexity.
+* **Empirical Validation Grounding**: Teramura & Sullivan (1994); Caldwell et al. (2007); Lieth (1975); UN FAO historical cereal yields.
+
+---
+
+### 33. Cycle 10 Second-Pass Forensic Audit: Single-Responsibility Ownership, First-Law Stock-vs-Flux Integrity, $L$-Stable Contraction & $C^\infty$ Smoothness Across All 164 Engines
+
+* **Models & Authors**: Smil (2017, *Energy and Civilization*), North (1958, *J. Econ. Hist.* 18:537), Preston et al. (2001, *Demography*), Tainter (1988, *The Collapse of Complex Societies*), Nordhaus (2017, *PNAS* 114:1518), Berger (1978, *J. Atmos. Sci.* 35:2362).
+* **Canonical Published Formulation**:
+  * Thermal fuel combustion (`coal`, `oil`, `gas`, `uranium`) is debited exactly once and credited to active power flux (`energyFire`); geological reserves (`tonnes`) are stocks, never annual power fluxes (`GJ/yr`).
+  * Period life expectancy $e_0$ (`world.lifespan`) is uniquely determined by the 4-stage abridged life table in `DemographicKernel` when `isDemographicKernelManaged()` is true; cultivated crop harvest into `foodResource` is uniquely owned by `DemographicKernel` (`AGENTS.md` §3 Contract 4).
+  * Stiff complexity contraction and systemic instability damping use $L$-stable exponential integrators ($y_{k+1} = y_k e^{-\lambda \Delta t}$) rather than explicit Euler $(1 - \lambda \Delta t)$.
+* **Calibrated Simulation Formulation**:
+  * `PhysicalEnergyGridEngine`: Replaced obsolete hardcoded `kpc` thresholds (`1800/4000/28000`) with direct delegation to `WorldBufferComponentAdapter.computeTotalPowerPerCapitaWatts(buffer, i)`, and removed duplicate `resourceGas` / `resourceUranium` debits (single-owned by `ThermodynamicPrimeMoversEngine`).
+  * `MaritimeHighwayEngine`: Removed underground `resourceCoal * 24 + resourceOil * 42` stock addition from power flux; now reads First-Law conserved `computeTotalPowerPerCapitaWatts` with `SmoothMath.softplus(powerW - 300, 0.05)`.
+  * `NavalHydrodynamicsFreightEngine`: Fixed Contract 2 dimensional mismatch (`energyFire` in `GJ/yr` converted via `PhysicalUnitsHelper.gjPerYearToWatts(fireArr[i]) / p`) and replaced binary ternary cliffs (`maxKpc > 150`, `maxKpc > 1800 && maxPw > 600`) with $C^\infty$ Michaelis-Menten / logistic curves.
+  * `BifurcationChaosEngine`: Replaced hard binary cliffs (`Lyapunov > 0.45 && Variance > 5000`, `pop/areaScale > 100 && gini > 0.6`) and linear Euler decay `pop * (1 - 0.02 * dt)` with $C^\infty$ sigmoids, $L$-stable `Math.exp(-0.02 * localChaos * dt)`, and `if (!buf.isDemographicKernelManaged())`.
+  * `StructuralDemographicBifurcationEngine` & `RicardoDifferentialLandRentEngine`: Replaced inverted industrial state-fragility formula (`sf = 1 + 1.5 * sigmoid(kpc - 500)` assigning max fragility to all modern economies) with Turchin (2003, 2016) caloric-surplus & fiscal-inequality distress (`softplus`), guarded crisis mortality with `!buffer.isDemographicKernelManaged()` (eliminating unphysical `-15%` single-tick population wipeouts during full `DemographicKernel` runs while preserving standalone Scheidel 2017 leveling tests), and upgraded `RicardoDifferentialLandRentEngine` to $L$-stable exponential decay (`Math.exp(-r * dt)`).
+  * `PublicSanitationWaterGridEngine`, `NetEnergyEROEIEngine`, `ScottAgainstTheGrainPureEngine`, `World3HybridEngine`, `WienerCyberneticHomeostasisEngine`: Guarded `acc.dLifespan` and duplicate crop-harvest `acc.dFoodResource` writes with `if (!buffer.isDemographicKernelManaged())`.
+  * `UrbanKernel.java` & `native/ether-core-native/src/urban.rs`: Upgraded Tainter complexity contraction to $L$-stable `Math.exp(-0.05 * maintenanceDrag * dtInYears)` and `PhysicalUnitsHelper.kgToMetricTonnes(netAddedKg)`.
+  * `BergmannAllenMorphologyEngine`, `PhysicsTransportEngine`, `MetallurgyEnthalpyEngine`, `ThermohalineStommelAMOCEngine`, `NordhausDiceHybridEngine`, `NordhausDicePureEngine`: Replaced inline SI literals (`* 1000.0`, `* 9.81`) with `PhysicalUnitsHelper` / `PhysicalConstants.STANDARD_GRAVITY_M_PER_S2` and $C^0$ kinks `Math.max(0, x - c)` with `SmoothMath.softplus`.
+* **Physical Units**: Power `[W/cap]`, energy flux `[GJ/yr]`, mass `[kg]` / `[t]`, gravity `[m/s^2]`, time `[yr]`.
+* **Root Cause of Divergence**: Residual legacy engines bypassed `DemographicKernel` single-ownership (`StructuralDemographicBifurcationEngine` triggered `-15%` crisis wipeouts on industrial cells via inverted `sf(kpc > 500)`, `BifurcationChaosEngine` directly decremented `popArr`, `PublicSanitationWaterGridEngine` overwrote `lifespan`) and double-debited `resourceGas`/`resourceUranium` in `PhysicalEnergyGridEngine`, causing premature population decline after 1954 in `great_acceleration_1950`.
+* **Empirical Validation Grounding**: Verified via `Cycle9BiophysicalEquationsTest`, `DemographicKernelTest`, `ArchitectureConstitutionTest`, `cargo test --release`, and the 4-scenario high-resolution long-horizon audit (`great_acceleration_1950`, `columbian_contact`, `green_sahara`, `maurya_empire`).
+
+---
+
+### 34. Cycle 10b Exact Lotka-Leslie $R_0$ Identity, Coale-Demeny Mortality, Non-Circular $t_0$ Carnot Power, Parallel Information Channels & Tier 2 Forestry Envelope
+
+* **Models & Authors**: Lotka (1922); Leslie (1945); Coale & Demeny (1983, *Regional Model Life Tables*, Model West); Preston et al. (2001); Becker (1960); Caldwell (1976); Carnot (1824); Smil (2017); Ramankutty & Foley (1999, *Global Biogeochem. Cycles* 13:997).
+* **Canonical Published Formulation**:
+  * In a continuous-time 4-stage Leslie matrix with transition rates $\alpha_0 = 1/(15 s_{\text{life}})$, $\alpha_1 = 1/(30 s_{\text{life}})$ and mortality hazards $\mu_0, \mu_1$, exact expected reproductive survival across Stage 0 and Stage 1 is $S_{\text{repro}} = (1 - \tilde{q}_0)\frac{\alpha_0}{\alpha_0+\mu_0}\frac{\alpha_1}{\alpha_1+\mu_1}$, ensuring $R_0 = \frac{1}{2}\,N_{\text{surv}}^* \cdot f_{\text{Hill}}(P)$ identically across all mortality regimes.
+  * Coale-Demeny Model West unsanitary mortality produces pre-industrial $e_0 \approx 26\text{–}32\,\text{yr}$ and sanitized modern $e_0 \approx 72\text{–}76\,\text{yr}$.
+  * Parallel physical courier and electromagnetic communication channels combine by parallel superposition $(1 - \phi_{\text{wave}}) v_{\text{mat}} + \phi_{\text{wave}} v_{\text{wave}}$, never series harmonic Amdahl coupling.
+* **Calibrated Simulation Formulation**:
+  * `DemographicKernel.java` & `native/ether-core-native/src/demographic.rs`: Upgraded `perceivedAdultSurv` to exact Lotka-Leslie $S_{\text{repro}}$, calibrated Coale-Demeny Model West unsanitary mortality (`muChild = 0.0015 + 0.0185 * unsanitaryExposure`, `muBg = 0.0012 + 0.0138 * unsanitaryExposure`, `mu3` anchored at age 78), and updated Becker-Caldwell generational target `desiredSurvivingChildren = 2.15 + 1.15 * min(1, perceivedImr / 0.20)`.
+  * `ThermodynamicPrimeMoversEngine.computeInitialExosomaticPowerWattsPerCapita(H3Cell)` & `PreComputePhase.java`: Broke circular $t_0$ `energyFire = 0` initialization by computing initial Carnot prime-mover power directly from geological reserves and installed capital.
+  * `CliodynamicFormulasRegistry.computeInformationTravelSpeed`: Replaced series Amdahl harmonic mean with parallel channel superposition.
+  * `PolanyiFictitiousCommoditiesEngine`, `InnisStaplesThesisEngine`, `PomeranzGreatDivergenceEngine`, `TypeBEnginePassRunner`: Added Ramankutty-Foley arable enclosure saturation, fixed Contract 2 tonnes-to-kg conversion in `InnisStaplesThesisEngine`, upgraded all three to $L$-stable exponential extraction, and enforced a non-diluting lower envelope (`minNegNatBio`) on Tier 2 `dBiomassNatural` in `TypeBEnginePassRunner`.
+* **Physical Units**: Survival fraction `[dimensionless]`, mortality hazards `[yr^-1]`, power `[W/cap]`, energy flux `[GJ/yr]`, biomass `[t]` / `[kg]`, information speed `[km/day]`.
+* **Root Cause of Divergence**: Cycle 10 4-scenario audit exposed a systematic $-15\%$ to $-35\%$ $R_0$ deficit from omitting $\frac{\alpha_1}{\alpha_1+\mu_1}$, circular `energyFire = 0` initialization at $t_0$ (98.3% T0 offset on `fossilSharePrimaryEnergy` in 1950), series Amdahl bottlenecking on `informationSpeed` (100% MAPE), and additive $-9.2\%/\text{yr}$ Tier 2 forest extraction (`-80%` `naturalBiomass` in 26 years).
+* **Empirical Validation Grounding**: Verified via `Cycle9BiophysicalEquationsTest`, `DemographicKernelTest`, `ArchitectureConstitutionTest`, `cargo test --release`, and out-of-sample 4-scenario high-resolution validation.

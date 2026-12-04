@@ -82,7 +82,8 @@ public class PublicSanitationWaterGridEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
-        if (buffer == null || dtYears <= 0.0 || buffer.getHumanPopulation() == null || buffer.getLifespan() == null) {
+        if (buffer == null || dtYears <= 0.0 || buffer.getHumanPopulation() == null || buffer.getLifespan() == null
+                || buffer.isDemographicKernelManaged()) {
             return;
         }
         float p = buffer.getHumanPopulation()[i];

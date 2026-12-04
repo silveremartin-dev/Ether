@@ -103,12 +103,15 @@ public class PolanyiFictitiousCommoditiesEngine extends AbstractSimulationEngine
                 * SmoothMath.sigmoid(tradeNormalized, TRADE_INTEGRATION_THRESHOLD, 5.0);
 
         if (marketCommodification > 0.02) {
-            // Land commodification & enclosure (Polanyi 1944): converts natural commons biomass [t] into
-            // cultivated agricultural stock [kg] under strict Lavoisier SI mass conservation (1 t = 1,000 kg).
+            // Land commodification & enclosure (Polanyi 1944; Ramankutty & Foley 1999 arable saturation):
+            // converts unenclosed commons biomass [t] into cultivated agricultural stock [kg] under strict Lavoisier SI conservation,
+            // smoothly saturating toward zero as arable conversion approaches equilibrium.
             double agriKg = buffer.getBiomassAgriculture() != null ? Math.max(0.0, buffer.getBiomassAgriculture()[i]) : 0.0;
             double natTonnes = buffer.getBiomassNatural() != null ? Math.max(0.0, buffer.getBiomassNatural()[i]) : 0.0;
-            double desiredConversionKg = agriKg * 0.08 * marketCommodification * dtYears;
-            double maxNatConversionKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(natTonnes * 0.05 * Math.min(1.0, dtYears));
+            double natKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(natTonnes);
+            double enclosureSaturation = Math.max(0.0, 1.0 - (agriKg / (agriKg + natKg * 0.25 + 1.0)));
+            double desiredConversionKg = agriKg * (1.0 - Math.exp(-0.02 * marketCommodification * enclosureSaturation * dtYears));
+            double maxNatConversionKg = natKg * (1.0 - Math.exp(-0.008 * marketCommodification * enclosureSaturation * dtYears));
             double actualConversionKg = Math.min(desiredConversionKg, maxNatConversionKg);
             if (actualConversionKg > 0.0) {
                 acc.dBiomassAgriculture += (float) actualConversionKg;

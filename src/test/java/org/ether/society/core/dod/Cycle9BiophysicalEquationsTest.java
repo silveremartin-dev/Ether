@@ -119,18 +119,26 @@ public class Cycle9BiophysicalEquationsTest {
     }
 
     @Test
-    @DisplayName("DemographicKernel: Holling Type II wild foraging bounds harvest to non-lignocellulosic edible fraction")
+    @DisplayName("DemographicKernel: Holling Type II wild foraging combines climate plant NPP, Hatton 3/4 wild game, and equatorial pathogen attenuation")
     public void testHollingTypeIIWildForagingBounds() {
-        // Lush Green Sahara Res-5 cell: 252.9 km^2, 20,000 t wild phytomass
-        double harvestLowPop = DemographicKernel.computeHollingTypeIIWildHarvestGJ(20_000.0, 5.0, 252.9);
-        double harvestHighPop = DemographicKernel.computeHollingTypeIIWildHarvestGJ(20_000.0, 10_000.0, 252.9);
-        double maxEdibleGJ = PhysicalUnitsHelper.biomassTonnesToEnergyGJ(
-                20_000.0 * 0.0005, org.ether.society.model.PhysicalConstants.BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG);
+        // Lush Green Sahara Res-5 cell: 252.9 km^2, 20,000 t wild phytomass at T=26°C, P=1200 mm/yr
+        double harvestLowPop = DemographicKernel.computeHollingTypeIIWildHarvestGJ(20_000.0, 5.0, 252.9, 26.0, 1200.0);
+        double harvestHighPop = DemographicKernel.computeHollingTypeIIWildHarvestGJ(20_000.0, 10_000.0, 252.9, 26.0, 1200.0);
 
         assertTrue(harvestLowPop > 0.0 && harvestLowPop <= 5.0 * 5.0,
                 "Per-forager wild harvest must saturate below 1/h = 5.0 GJ/pers/yr");
-        assertEquals(maxEdibleGJ, harvestHighPop, 1e-6,
-                "High-population wild harvest must never exceed the non-lignocellulosic edible phytomass ceiling");
+        assertTrue(harvestHighPop > harvestLowPop && harvestHighPop < 500.0,
+                "High-population wild harvest must saturate at realistic savanna carrying ceiling; got " + harvestHighPop);
+
+        // Boreal/subarctic winter survival via Hatton 3/4 terrestrial wild game even at sub-zero temperature
+        double harvestBoreal = DemographicKernel.computeHollingTypeIIWildHarvestGJ(5_000.0, 100.0, 252.9, -8.0, 350.0);
+        assertTrue(harvestBoreal > 0.0, "Subarctic foragers must retain non-zero wild game harvest even when plant growing season freezes");
+
+        // Equatorial hyper-humid pathogen & canopy attenuation (Tallavaara et al. 2018 PNAS)
+        double harvestSavanna = DemographicKernel.computeHollingTypeIIWildHarvestGJ(20_000.0, 10_000.0, 252.9, 22.0, 1000.0);
+        double harvestRainforest = DemographicKernel.computeHollingTypeIIWildHarvestGJ(20_000.0, 10_000.0, 252.9, 28.0, 3000.0);
+        assertTrue(harvestRainforest < harvestSavanna,
+                "Equatorial hyper-humid rainforest pathogen/canopy attenuation must yield lower accessible wild harvest than warm savanna");
     }
 
     @Test
@@ -149,9 +157,9 @@ public class Cycle9BiophysicalEquationsTest {
         world.getResourceGas()[0] = 0.0f;
         world.getEnergyFire()[0] = 0.0f;
 
-        // Cell 1: rich fossil reserves & active thermal combustion
+        // Cell 1: rich fossil reserves & active thermal combustion (total exosomatic flux 900 W/cap)
         world.getResourceCoal()[1] = 100_000.0f;
-        world.getEnergyFire()[1] = (float) PhysicalUnitsHelper.wattsToGjPerYear(10_000.0 * 600.0);
+        world.getEnergyFire()[1] = (float) PhysicalUnitsHelper.wattsToGjPerYear(10_000.0 * 900.0);
 
         float organicPowerW = WorldBufferComponentAdapter.computeCellPowerWattsPerCapita(world, 0);
         float mineralPowerW = WorldBufferComponentAdapter.computeCellPowerWattsPerCapita(world, 1);
@@ -220,5 +228,170 @@ public class Cycle9BiophysicalEquationsTest {
         new org.ether.society.engines.tier1.RadiocarbonIsotopeEngine().accumulateCellularDerivatives(world, 0, 100.0, 1200.0, acc);
         assertEquals(0.0f, acc.dSoilOrganicCarbon, 1e-6f,
                 "Radiocarbon 14C diagnostic must not radioactively decay stable bulk 12C soil organic carbon");
+    }
+
+    @Test
+    @DisplayName("Cycle 10: Pre-modern agrarian population sustains equilibrium without mortality double-counting or premature Hill suppression")
+    public void testPreModernAgrarianEquilibriumWithoutMortalityDoubleCounting() {
+        WorldBuffer world = new WorldBuffer(1);
+        world.getBiomes()[0] = 5;
+        world.getCellAreaKm2Array()[0] = 252.9f; // H3 Res 5 (Maurya Gangetic plain)
+        world.getWaterResource()[0] = 50.0f;
+        world.getLifespan()[0] = 30.0f; // Pre-modern life expectancy e_0 = 30 yr
+        world.getResourceCapital()[0] = 10_000.0f * 100.0f; // 100 kg/cap agrarian
+        world.getBiomassAgriculture()[0] = 3_500_000.0f; // ~350 kg/cap grain -> P ~ 0.70-0.80, foodSatisfaction = 1.0
+        world.getFoodResource()[0] = 15_000.0f;
+
+        AgentBuffer agents = new AgentBuffer(4, 4);
+        agents.getHexIds()[0] = 0;
+        agents.getMass()[0] = 10_000.0f;
+        agents.getEnergy()[0] = 90.0f;
+        agents.getAge()[0] = 25.0f;
+        agents.getCulture()[1][0] = 0.55f; // Traditional agrarian kinship natalism
+
+        DemographicKernel kernel = new DemographicKernel();
+        kernel.setTargetCohortSize(50_000.0f);
+        for (int yr = 0; yr < 20; yr++) {
+            world.getBiomassAgriculture()[0] = 3_500_000.0f;
+            kernel.tick(world, agents, SimulationTimeStep.ofYears(1.0));
+        }
+        double finalPop = world.getHumanPopulation()[0];
+        assertTrue(finalPop > 9_000.0,
+                "Well-fed pre-modern agrarian society (e_0 = 30 yr, P < 0.85) must not collapse at -0.9%/yr; got " + finalPop);
+    }
+
+    @Test
+    @DisplayName("Cycle 10: Direct First-Law conserved power flux reads ThermodynamicPrimeMoversEngine Lavoisier combustion without hardcoded kpc tiers")
+    public void testMineralGateUnlocksWithoutCircularActiveFireDeadlock() {
+        WorldBuffer world = new WorldBuffer(2);
+        for (int i = 0; i < 2; i++) {
+            world.getHumanPopulation()[i] = 10_000.0f;
+            world.getResourceCapital()[i] = 10_000.0f * 4500.0f; // 4500 kg/cap industrial
+            world.getMetalResource()[i] = 10_000.0f;
+            world.getBiomassNatural()[i] = 5_000.0f;
+            world.getWoodResource()[i] = 2_000.0f;
+            world.getTemperature()[i] = 15.0f;
+            world.getEnergyFire()[i] = 0.0f;
+        }
+        world.getResourceCoal()[0] = 0.0f;       // Pure organic (zero fossil stocks)
+        world.getResourceCoal()[1] = 500_000.0f; // Industrial with coal + oil + gas stocks
+        world.getResourceOil()[1] = 500_000.0f;
+        world.getResourceGas()[1] = 500_000.0f;
+
+        org.ether.society.engines.tier1.ThermodynamicPrimeMoversEngine pm =
+                new org.ether.society.engines.tier1.ThermodynamicPrimeMoversEngine();
+        for (int yr = 0; yr < 3; yr++) {
+            for (int c = 0; c < 2; c++) {
+                org.ether.society.core.engine.DerivativeAccumulator acc = new org.ether.society.core.engine.DerivativeAccumulator();
+                pm.accumulateCellularDerivatives(world, c, 1.0, 12.0, acc);
+                world.getEnergyFire()[c] = Math.max(0.0f, world.getEnergyFire()[c] + acc.dEnergyFire);
+                world.getResourceCoal()[c] = Math.max(0.0f, world.getResourceCoal()[c] + acc.dResourceCoal);
+                world.getResourceOil()[c] = Math.max(0.0f, world.getResourceOil()[c] + acc.dResourceOil);
+                world.getResourceGas()[c] = Math.max(0.0f, world.getResourceGas()[c] + acc.dResourceGas);
+            }
+        }
+
+        float organicW = WorldBufferComponentAdapter.computeCellPowerWattsPerCapita(world, 0);
+        float industrialW = WorldBufferComponentAdapter.computeCellPowerWattsPerCapita(world, 1);
+
+        assertTrue(world.getResourceOil()[1] < 500_000.0f && world.getResourceGas()[1] < 500_000.0f,
+                "ThermodynamicPrimeMoversEngine must debit fossil oil/gas stocks under First-Law Lavoisier conservation");
+        assertTrue(industrialW > organicW + 500.0f,
+                "Conserved fossil combustion energyFire must drive industrial power directly without arbitrary kpc tiers; diff="
+                        + (industrialW - organicW));
+    }
+
+    @Test
+    @DisplayName("Cycle 10: 4-Stage Leslie demographics produces realistic life-table e_0 and generational-lag boom when sanitation improves")
+    public void testFourStageLeslieGenerationalLagDemographicBoom() {
+        WorldBuffer world = new WorldBuffer(1);
+        world.getBiomes()[0] = 5;
+        world.getCellAreaKm2Array()[0] = 1770.49f;
+        world.getWaterResource()[0] = 500.0f;
+        world.getTemperature()[0] = 18.0f;
+        world.getRainfall()[0] = 900.0f;
+        world.getResourceCapital()[0] = 10_000.0f * 5000.0f; // Modern sanitation (q_0 drops rapidly to ~2%)
+        world.getBiomassAgriculture()[0] = 10_000_000.0f;
+        world.getFoodResource()[0] = 50_000.0f;
+
+        AgentBuffer agents = new AgentBuffer(4, 4);
+        agents.getHexIds()[0] = 0;
+        agents.getMass()[0] = 10_000.0f;
+        agents.getEnergy()[0] = 95.0f;
+        agents.getPerceivedImr()[0] = 0.25f; // Inherited pre-transition perceived IMR (Caldwell 1976 generational lag)
+        agents.getAgeStage0_14()[0] = 0.34f;
+        agents.getAgeStage15_44()[0] = 0.45f;
+        agents.getAgeStage45_64()[0] = 0.15f;
+        agents.getAgeStage65Plus()[0] = 0.06f;
+        agents.getCulture()[1][0] = 0.5f;
+
+        DemographicKernel kernel = new DemographicKernel();
+        kernel.setTargetCohortSize(100_000.0f);
+        for (int yr = 0; yr < 25; yr++) {
+            world.getBiomassAgriculture()[0] = world.getHumanPopulation()[0] > 0
+                    ? world.getHumanPopulation()[0] * 900.0f : 10_000_000.0f;
+            kernel.tick(world, agents, SimulationTimeStep.ofYears(1.0));
+        }
+        double popAfter25Yr = world.getHumanPopulation()[0];
+        double e0 = world.getLifespan()[0];
+        assertTrue(popAfter25Yr > 12_500.0,
+                "Rapid sanitation drop with 25-yr generational IMR lag must produce positive demographic boom; got " + popAfter25Yr);
+        assertTrue(e0 > 65.0 && e0 < 85.0,
+                "Abridged life-table period life expectancy e_0 under modern sanitation must lie in [65, 85] yr; got " + e0);
+    }
+
+    @Test
+    @DisplayName("Cycle 10: Virgin-soil Cocoliztli epidemic enforces realistic Mesoamerican virulence and continental radius")
+    public void testVirginSoilCocoliztliEpidemicVirulenceAndRadius() {
+        double radiusKm = org.ether.society.core.EventCellularShockHelper.calculateDefaultRadiusKm(
+                "disaster_pandemic",
+                "Première Épidémie Dévastatrice de Cocoliztli (Mexique, Fièvre Hémorragique, 12-15M Morts)",
+                8.8);
+        assertEquals(5500.0, radiusKm, 1e-6, "Virgin-soil Americas pandemic radius must cover Mesoamerica/Andes without crossing Atlantic");
+
+        org.ether.society.database.H3Cell cell = new org.ether.society.database.H3Cell();
+        cell.setPopulation(100_000);
+        cell.setResourceCapital(10_000_000.0);
+        int lost = org.ether.society.core.EventCellularShockHelper.applyCellularShock(
+                cell,
+                "DISASTER_PANDEMIC",
+                "première épidémie dévastatrice de cocoliztli (mexique, fièvre hémorragique, 12-15m morts)",
+                8.8,
+                0.90,
+                100_000);
+        assertTrue(lost >= 40_000 && lost <= 65_000,
+                "Single Cocoliztli wave at 0.90 attenuation must inflict ~45-55% virgin-soil mortality; got " + lost);
+    }
+
+    @Test
+    @DisplayName("Cycle 10: World3CouplingEngine uses exact cellAreaKm2 & metric tonnes without triggering ozone crop wipeout")
+    public void testWorld3CouplingDimensionalIntegrityAndSmoothOzoneAttenuation() {
+        WorldBuffer world = new WorldBuffer(1);
+        world.getCellAreaKm2Array()[0] = 1770.49f;
+        world.getHumanPopulation()[0] = 200_000.0f;
+        world.getResourceCapital()[0] = 200_000.0f * 5200.0f; // 1.04e9 kg = 1.04e6 t (1950 industrial cell)
+        world.getMetalResource()[0] = 50_000.0f;
+        world.getBiomassAgriculture()[0] = 100_000_000.0f;
+        world.getPollutionLevel()[0] = 0.0f;
+
+        org.ether.society.engines.tier2.theories.World3CouplingEngine w3 =
+                new org.ether.society.engines.tier2.theories.World3CouplingEngine();
+        org.ether.society.engines.tier1.OzoneLayerDepletionEngine ozone =
+                new org.ether.society.engines.tier1.OzoneLayerDepletionEngine();
+
+        for (int q = 0; q < 20; q++) { // 5 years quarterly
+            org.ether.society.core.engine.DerivativeAccumulator acc = new org.ether.society.core.engine.DerivativeAccumulator();
+            w3.accumulateCellularDerivatives(world, 0, 0.25, 3.0, acc);
+            world.getPollutionLevel()[0] = Math.max(0.0f, world.getPollutionLevel()[0] + acc.dPollutionLevel);
+
+            org.ether.society.core.engine.DerivativeAccumulator accOz = new org.ether.society.core.engine.DerivativeAccumulator();
+            ozone.accumulateCellularDerivatives(world, 0, 0.25, 3.0, accOz);
+            world.getBiomassAgriculture()[0] = Math.max(0.0f, world.getBiomassAgriculture()[0] + accOz.dBiomassAgriculture);
+        }
+
+        assertTrue(world.getPollutionLevel()[0] < 50.0f,
+                "Dimensionally correct World3 PPG (metric tonnes / cellAreaKm2) must not explode pollution; got " + world.getPollutionLevel()[0]);
+        assertTrue(world.getBiomassAgriculture()[0] > 99_000_000.0f,
+                "Normal industrial pollution must not trigger catastrophic ozone crop wipeout; remaining=" + world.getBiomassAgriculture()[0]);
     }
 }

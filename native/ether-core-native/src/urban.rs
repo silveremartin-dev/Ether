@@ -1,5 +1,5 @@
 use crate::buffers::WorldBufferRaw;
-use crate::environmental::{sigmoid, softplus};
+use crate::environmental::{sigmoid, softmax, softplus};
 use rayon::prelude::*;
 
 #[inline(always)]
@@ -29,10 +29,6 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
     let e_wind = if !world.energy_wind.is_null() { std::slice::from_raw_parts(world.energy_wind, n) } else { &[] };
     let e_solar = if !world.energy_solar.is_null() { std::slice::from_raw_parts(world.energy_solar, n) } else { &[] };
     let e_fire = if !world.energy_fire.is_null() { std::slice::from_raw_parts(world.energy_fire, n) } else { &[] };
-    let coal = if !world.resource_coal.is_null() { std::slice::from_raw_parts(world.resource_coal, n) } else { &[] };
-    let oil = if !world.resource_oil.is_null() { std::slice::from_raw_parts(world.resource_oil, n) } else { &[] };
-    let gas = if !world.resource_gas.is_null() { std::slice::from_raw_parts(world.resource_gas, n) } else { &[] };
-    let uranium = if !world.resource_uranium.is_null() { std::slice::from_raw_parts(world.resource_uranium, n) } else { &[] };
     let profile_basal_w = if !world.organism_profile.is_null() {
         (*world.organism_profile).basal_power_watts
     } else {
@@ -123,25 +119,16 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         } else {
             0.0
         };
-        let mill_and_charcoal_w = 220.0 * (softplus(kpc_pos - 320.0, 0.05) / 420.0).tanh()
-            + explicit_wind_solar_w;
-        // Wrigley (1988, 2010) / Carnot (1824) Organic-to-Mineral Thermodynamic Gate
-        let coal_t = if !coal.is_empty() { (coal[i] as f64).max(0.0) } else { 0.0 };
-        let oil_t = if !oil.is_empty() { (oil[i] as f64).max(0.0) } else { 0.0 };
-        let gas_t = if !gas.is_empty() { (gas[i] as f64).max(0.0) } else { 0.0 };
-        let uranium_t = if !uranium.is_empty() { (uranium[i] as f64).max(0.0) } else { 0.0 };
-        let mineral_stock_eq_t = coal_t + oil_t + gas_t + uranium_t * 500.0;
+        let organic_exosomatic_w = wood_thermal_w + draft_animal_w + draft_tool_w
+            + 220.0 * (softplus(kpc_pos - 320.0, 0.05) / 420.0).tanh();
+        // First-Law Conserved Exosomatic Power Flux (Carnot 1824; Smil 2017): read directly from conserved energy_fire
         let active_fire_w = if !e_fire.is_empty() {
             ((e_fire[i].max(0.0) as f64) * WATTS_PER_GJ_PER_YEAR) / p_f64
         } else {
             0.0
         };
-        let mineral_gate = (mineral_stock_eq_t / (50.0 + 0.05 * p_f64)).tanh()
-            * (0.15 + 0.85 * sigmoid(active_fire_w, 180.0, 60.0));
-        let steam_coal_w = 600.0 * (softplus(kpc_pos - 1000.0, 0.02) / 1800.0).tanh() * mineral_gate;
-        let modern_grid_w = 1350.0 * (softplus(kpc_pos - 4000.0, 0.01) / 10000.0).tanh() * mineral_gate;
-        let power_per_capita_w = (profile_basal_w + 39.0 + wood_thermal_w + draft_animal_w + draft_tool_w
-            + mill_and_charcoal_w + steam_coal_w + modern_grid_w) as f32 as f64;
+        let total_exosomatic_thermal_mech_w = softmax(active_fire_w, organic_exosomatic_w, 0.05);
+        let power_per_capita_w = (profile_basal_w + 39.0 + total_exosomatic_thermal_mech_w + explicit_wind_solar_w) as f32 as f64;
 
         let mut k_star = 5.0
             + 580.0 * (softplus(power_per_capita_w - 348.0, 0.2) / 38.0).tanh()
@@ -188,9 +175,9 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         }
         *((cap_ptr as *mut f32).add(i)) = next_cap;
 
-        // 4. Smooth Tainter Simplification: when complexity overextends beyond physical capital, complexity contracts
+        // 4. Smooth Tainter Simplification (L-stable exponential contraction when complexity overextends)
         let maintenance_drag = sigmoid(new_comp as f64, 4.0, 0.8);
         *((comp_ptr as *mut f32).add(i)) =
-            (new_comp as f64 * (1.0 - 0.05 * maintenance_drag * dt_in_years)) as f32;
+            (new_comp as f64 * (-0.05 * maintenance_drag * dt_in_years).exp()) as f32;
     });
 }

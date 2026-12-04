@@ -149,9 +149,9 @@ public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
             float[] natArr = buffer.getBiomassNatural();
             double natFloor = 10.0 * areaScale;
             if (natArr != null && natArr[i] > natFloor) {
-                double woodDrawdown = natArr[i] * 0.012 * (1.0 - coalProximityFactor) * dtYears;
+                double woodDrawdown = (natArr[i] - natFloor) * (1.0 - Math.exp(-0.012 * (1.0 - coalProximityFactor) * dtYears));
                 if (directMutate) {
-                    natArr[i] = (float) Math.min(natArr[i], Math.max(natFloor, natArr[i] - woodDrawdown));
+                    natArr[i] = (float) Math.max(natFloor, natArr[i] - woodDrawdown);
                 } else if (acc != null) {
                     acc.dBiomassNatural -= (float) woodDrawdown;
                 }

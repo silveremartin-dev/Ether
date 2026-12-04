@@ -64,11 +64,10 @@ public class CliodynamicsEngine extends AbstractSimulationEngine {
             double psi = nation.getPoliticalInstability();
             double stateCap = nation.getStateCapacity();
 
-            // 1. Continuous civil strife mortality (Lotka-Volterra SDT quadratic coupling):
-            // dN/dt = - mu_0 * Psi^2 * N * dtYears
-            // Completely continuous across all instability levels, with zero discrete thresholds.
-            if (psi > 0.05) {
-                double strifeMortalityFraction = STRIFE_MORTALITY_COEFF_PER_YEAR * (psi * psi) * dtYears;
+            // 1. Continuous civil strife mortality (Lotka-Volterra SDT quadratic coupling, Turchin 2016):
+            // dN/dt = - mu_0 * Psi^2 * N * dtYears (L-stable exponential survival, zero discrete threshold)
+            if (psi > 1e-4) {
+                double strifeMortalityFraction = 1.0 - Math.exp(-STRIFE_MORTALITY_COEFF_PER_YEAR * (psi * psi) * dtYears);
                 for (H3Cell cell : nation.getTerritory()) {
                     if (cell != null) {
                         int curPop = cell.getPopulationOr(0);
@@ -135,13 +134,13 @@ public class CliodynamicsEngine extends AbstractSimulationEngine {
             nation.updateCliodynamicsCycle(buffer, dtYears);
 
             double psi = nation.getPoliticalInstability();
-            if (psi > 0.05 && popArr != null) {
-                double strifeMortalityFraction = STRIFE_MORTALITY_COEFF_PER_YEAR * (psi * psi) * dtYears;
+            if (psi > 1e-4 && popArr != null) {
+                double strifeSurvival = Math.exp(-STRIFE_MORTALITY_COEFF_PER_YEAR * (psi * psi) * dtYears);
                 for (int slot : nation.getTerritoryBufferIndices()) {
                     if (slot < 0 || slot >= cap) continue;
                     float curPop = popArr[slot];
                     if (curPop > 0.0f) {
-                        popArr[slot] = (float) Math.max(0.0, curPop * (1.0 - Math.min(0.5, strifeMortalityFraction)));
+                        popArr[slot] = (float) Math.max(0.0, curPop * strifeSurvival);
                     }
                 }
             }

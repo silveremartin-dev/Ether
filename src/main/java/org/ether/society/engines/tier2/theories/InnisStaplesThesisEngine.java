@@ -94,9 +94,11 @@ public class InnisStaplesThesisEngine extends AbstractSimulationEngine {
 
         if (stapleIntensity > 0.05) {
             acc.dCommercialFluxVolume += (float) (0.04 * stapleIntensity * dtYears);
-            double harvestExtraction = 0.01 * stapleIntensity * naturalBiomass * dtYears;
-            acc.dBiomassNatural -= (float) harvestExtraction;
-            acc.dResourceCapital += (float) (harvestExtraction * 1.5);
+            double harvestExtractionTonnes = naturalBiomass * (1.0 - Math.exp(-0.005 * stapleIntensity * dtYears));
+            acc.dBiomassNatural -= (float) harvestExtractionTonnes;
+            // Convert extracted timber/staples [t -> kg] via Contract 2 PhysicalUnitsHelper (~1.5% embodied durable capital)
+            double extractedKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(harvestExtractionTonnes);
+            acc.dResourceCapital += (float) (extractedKg * 0.015);
         }
     }
 }

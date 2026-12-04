@@ -171,6 +171,14 @@ public abstract class AbstractSimulationEngine implements SimulationEngineModule
             float[] oil = buffer.getResourceOil();
             oil[i] = (float) Math.max(0.0, oil[i] + acc.dResourceOil);
         }
+        if (acc.dResourceGas != 0.0f && buffer.getResourceGas() != null) {
+            float[] gas = buffer.getResourceGas();
+            gas[i] = (float) Math.max(0.0, gas[i] + acc.dResourceGas);
+        }
+        if (acc.dResourceUranium != 0.0f && buffer.getResourceUranium() != null) {
+            float[] uranium = buffer.getResourceUranium();
+            uranium[i] = (float) Math.max(0.0, uranium[i] + acc.dResourceUranium);
+        }
         if (acc.dBiomassLivestock != 0.0f && buffer.getBiomassLivestock() != null) {
             float[] live = buffer.getBiomassLivestock();
             live[i] = (float) Math.max(0.0, live[i] + acc.dBiomassLivestock);

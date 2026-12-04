@@ -103,18 +103,21 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
 
         float[] giniArr = buffer.getGiniIndex();
         double gini = (giniArr != null && giniArr[i] > 0.0f) ? giniArr[i] : 0.35;
-        double emp = Math.clamp(Math.pow(Math.max(0.0, gini - 0.20) / 0.25, 2.0), 0.2, 5.0);
+        double emp = Math.clamp(Math.pow(org.ether.society.core.math.SmoothMath.softplus(gini - 0.20, 8.0) / 0.25, 2.0), 0.2, 5.0);
 
-        double kPerCap = capital / Math.max(1.0, pop);
-        double sf = Math.clamp(1.0 + 1.5 / (1.0 + Math.exp(-0.01 * (kPerCap - 500.0))), 0.5, 3.0);
+        // Turchin (2003, 2016) State Fiscal Distress (SF): driven by declining real caloric/surplus cushion
+        // and extreme fiscal inequality rather than high industrial physical capital per capita.
+        double foodDeficitStress = org.ether.society.core.math.SmoothMath.softplus(1.5 - foodPerCap, 3.0) / 1.5;
+        double fiscalInequalityStress = org.ether.society.core.math.SmoothMath.softplus(gini - 0.55, 8.0);
+        double sf = Math.clamp(0.60 + 1.20 * foodDeficitStress + 1.20 * fiscalInequalityStress, 0.5, 3.0);
 
         double psi = mmp * emp * sf;
         tickPsiAccumulator += psi;
         tickActiveCells++;
         meanPlanetaryPSI = tickPsiAccumulator / tickActiveCells;
 
-        if (psi > psiThreshold) {
-            double excessPsi = Math.min(10.0, psi - psiThreshold);
+        double excessPsi = Math.min(10.0, org.ether.society.core.math.SmoothMath.softplus(psi - psiThreshold, 2.0));
+        if (psi > psiThreshold && excessPsi > 1e-4) {
             double hazardRate = baseJumpIntensity * Math.exp(0.4 * excessPsi);
             double jumpProbability = 1.0 - Math.exp(-hazardRate * dtYears);
 
@@ -127,8 +130,10 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
                     double targetGini = Math.max(0.20, gini * 0.70);
                     acc.dGiniIndex += (float) (targetGini - gini);
                 }
-                double targetPop = Math.min(pop, Math.max(20.0 * areaScale, pop * 0.85));
-                acc.dHumanPopulation += (float) (targetPop - pop);
+                if (!buffer.isDemographicKernelManaged()) {
+                    double targetPop = Math.min(pop, Math.max(20.0 * areaScale, pop * 0.85));
+                    acc.dHumanPopulation += (float) (targetPop - pop);
+                }
             }
         }
     }

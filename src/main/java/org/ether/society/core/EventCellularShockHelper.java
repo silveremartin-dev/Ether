@@ -42,6 +42,10 @@ public final class EventCellularShockHelper {
         String upperType = type != null ? type.toUpperCase(java.util.Locale.ROOT) : "";
         String lowerName = name != null ? name.toLowerCase(java.util.Locale.ROOT) : "";
         if (upperType.contains("PANDEMIC") || upperType.contains("PLAGUE") || upperType.contains("EPIDEMIC")) {
+            if (lowerName.contains("cocoliztli") || lowerName.contains("variole") || lowerName.contains("smallpox") || lowerName.contains("virgin soil")) {
+                // Continental New World virgin-soil contagion envelope (Mesoamerica, Caribbean, Andes; Koch et al. 2019)
+                return 5500.0;
+            }
             boolean isRespiratory = lowerName.contains("influenza") || lowerName.contains("flu")
                     || lowerName.contains("grippe") || lowerName.contains("sars") || lowerName.contains("covid");
             return isRespiratory ? (180.0 * 111.32) : (85.0 * 111.32);
@@ -301,7 +305,10 @@ public final class EventCellularShockHelper {
 
             case PANDEMIC -> {
                 double virulence = 0.12;
-                if (lowerName.contains("grippe") || lowerName.contains("influenza") || lowerName.contains("flu")) {
+                if (lowerName.contains("cocoliztli") || lowerName.contains("variole") || lowerName.contains("smallpox") || lowerName.contains("virgin soil")) {
+                    // Virgin-soil immunological naivety epidemic (Black 1992; Acuna-Soto et al. 2002; Koch et al. 2019)
+                    virulence = 0.85;
+                } else if (lowerName.contains("grippe") || lowerName.contains("influenza") || lowerName.contains("flu")) {
                     virulence = 0.035;
                 } else if (lowerName.contains("peste") || lowerName.contains("black death") || lowerName.contains("plague") || lowerName.contains("pestis")) {
                     virulence = 0.35;

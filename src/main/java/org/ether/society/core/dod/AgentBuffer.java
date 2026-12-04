@@ -13,14 +13,19 @@ public class AgentBuffer {
     /** Internal state: h3indexes (long[]). */
     private final long[] h3Indexes;
     
-    // Core Demography
-    private final float[] mass;         // Population density
-    private final float[] energy;       // Internal energy stock
-    private final float[] sigmaCost;    // Entropy/Structure cost
-    private final float[] age;          // Cumulative age of the cohort
-    private final float[] births;       // Number of births since last cycle
-    private final float[] deaths;       // Number of deaths since last cycle
+    // Core Demography (4-stage Leslie age structure + generational-memory perceived IMR)
+    private final float[] mass;          // Population density
+    private final float[] energy;        // Internal energy stock
+    private final float[] sigmaCost;     // Entropy/Structure cost
+    private final float[] perceivedImr;  // Generational-memory perceived infant mortality rate (Becker/Caldwell)
+    private final float[] age;           // Mean age of the cohort (years, derived from 4 Leslie stages)
+    private final float[] births;        // Number of births since last cycle
+    private final float[] deaths;        // Number of deaths since last cycle
     private final int[] generationCount;
+    private final float[] ageStage0_14;  // Fraction of cohort mass in juvenile stage [0, 14] yr
+    private final float[] ageStage15_44; // Fraction of cohort mass in reproductive stage [15, 44] yr
+    private final float[] ageStage45_64; // Fraction of cohort mass in mature adult stage [45, 64] yr
+    private final float[] ageStage65Plus;// Fraction of cohort mass in senescent stage [65+] yr
     
     // Genetic Tensor (4 dimensions)
     private final float[][] genetics;
@@ -51,10 +56,15 @@ public class AgentBuffer {
         this.mass = new float[capacity];
         this.energy = new float[capacity];
         this.sigmaCost = new float[capacity];
+        this.perceivedImr = new float[capacity];
         this.age = new float[capacity];
         this.births = new float[capacity];
         this.deaths = new float[capacity];
         this.generationCount = new int[capacity];
+        this.ageStage0_14 = new float[capacity];
+        this.ageStage15_44 = new float[capacity];
+        this.ageStage45_64 = new float[capacity];
+        this.ageStage65Plus = new float[capacity];
         
         this.genetics = new float[4][capacity];
         int cDims = Math.max(4, Math.min(32, cultureDimensions));
@@ -103,6 +113,17 @@ public class AgentBuffer {
      * @return the resulting computation or state reference
      */
     public float[] getSigmaCost() { return sigmaCost; }
+    /** @return generational-memory perceived infant mortality rate per cohort */
+    public float[] getPerceivedImr() { return perceivedImr; }
+    /** @return juvenile [0, 14] yr mass fraction per cohort */
+    public float[] getAgeStage0_14() { return ageStage0_14; }
+    /** @return reproductive [15, 44] yr mass fraction per cohort */
+    public float[] getAgeStage15_44() { return ageStage15_44; }
+    /** @return mature adult [45, 64] yr mass fraction per cohort */
+    public float[] getAgeStage45_64() { return ageStage45_64; }
+    /** @return senescent [65+] yr mass fraction per cohort */
+    public float[] getAgeStage65Plus() { return ageStage65Plus; }
+
     /**
      * Get age.
      *

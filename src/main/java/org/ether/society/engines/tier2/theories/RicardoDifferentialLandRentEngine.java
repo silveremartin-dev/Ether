@@ -107,11 +107,11 @@ public class RicardoDifferentialLandRentEngine extends AbstractSimulationEngine 
 
         if (squeezeFactor > 0.02) {
             double marginalExhaustion = (1.0 - AGRICULTURAL_LABOR_ELASTICITY_BETA) * 0.035 * squeezeFactor * dtYears;
-            double newAgri = Math.max(20.0, agriBiomass * (1.0 - marginalExhaustion));
+            double newAgri = Math.max(20.0, agriBiomass * Math.exp(-marginalExhaustion));
             acc.dBiomassAgriculture += (float) (newAgri - agriBiomass);
 
             double capitalProfitDrag = 0.035 * squeezeFactor * dtYears;
-            double newCap = Math.max(10.0, capital * (1.0 - capitalProfitDrag));
+            double newCap = Math.max(10.0, capital * Math.exp(-capitalProfitDrag));
             acc.dResourceCapital += (float) (newCap - capital);
 
             double currentGini = buffer.getGiniIndex()[i];

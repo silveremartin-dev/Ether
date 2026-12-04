@@ -50,154 +50,70 @@ public class PhysicalEnergyGridEngine extends AbstractSimulationEngine {
         int pop = cell.getPopulationOr(0);
         if (pop <= 0) return 0.0;
 
-        double capital = cell.getResourceCapitalOr(0.0);
-        double capitalPerCapita = Math.max(0.0, capital / pop);
-
-        // Physical exosomatic power ceiling bounded smoothly by installed prime-mover capital stock (Garrett 2011; Lotka 1922)
-        double maxHarnessableWatts = 350.0 + 100000.0 * (1.0 - Math.exp(-capitalPerCapita / 5.0));
-
         // 1. Somatic basal + mechanical labor (~135 W continuous somatic metabolism + work output, Smil 2017)
         double somaticWatts = 135.0;
 
-        // 2. Smooth domestic hearth & wood/biomass thermal flux (~212 W/cap, strictly 0 W at 0 wood stock, Smil 2017)
+        // 2. Direct First-Law conserved exosomatic power flux from active energyFire + energyWind + energySolar [GJ/yr -> W/cap]
+        double activeFluxGJ = Math.max(0.0, cell.getEnergyFireOr(0.0))
+                + Math.max(0.0, cell.getEnergyWindOr(0.0))
+                + Math.max(0.0, cell.getEnergySolarOr(0.0));
+        double activeFluxWatts = org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(activeFluxGJ) / pop;
+
+        // Organic biomass hearth fallback when energyFire has not yet been populated (0 W at 0 wood stock)
         double woodBiomassKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(
                 Math.max(0.0, Math.max(cell.getBiomassNaturalOr(0.0), cell.getWoodResourceOr(0.0))));
         double woodThermalWatts = woodBiomassKg > 0.0
                 ? 212.0 * Math.tanh(woodBiomassKg / (50.0 * Math.max(1.0, pop)))
                 : 0.0;
+        double exosomaticWatts = SmoothMath.softmax(activeFluxWatts, woodThermalWatts, 0.05);
 
-        // 3. Smooth draft animal traction & plows (activates smoothly above kpc ~ 150 kg/cap, up to +25 W/cap)
-        double animalTractionWatts = 25.0 * Math.tanh(SmoothMath.softplus(capitalPerCapita - 150.0, 0.05) / 250.0);
-
-        // 4. Smooth Wind / Watermill kinetic & charcoal metallurgical harvesting (activates smoothly above kpc ~ 520 kg/cap, up to +220 W/cap)
-        double millAndCharcoalWatts = 220.0 * Math.tanh(SmoothMath.softplus(capitalPerCapita - 520.0, 0.05) / 420.0);
-
-        // 5. Smooth Industrial Fossil Power (Coal, Oil, Gas) - Gated strictly by steam/heat engine capital (kpc >= 1800 kg/cap)
-        double coalStock = cell.getResourceCoalOr(0.0);
-        double oilStock = cell.getResourceOilOr(0.0);
-        double gasStock = cell.getResourceGasOr(0.0);
-        double fossilReserves = coalStock + oilStock + gasStock;
-        double fossilAvailability = (fossilReserves > 0.0)
-                ? Math.tanh(fossilReserves / SmoothMath.softmax(5.0, pop * 0.02, 0.5))
-                : 0.0;
-        double steamCoalWatts = 600.0 * Math.tanh(SmoothMath.softplus(capitalPerCapita - 1800.0, 0.02) / 2500.0) * fossilAvailability;
-
-        // 6. Smooth Modern Electric / Hydrocarbon / Fissile Grid - Gated by 20th/21st century capital (kpc >= 4000 kg/cap)
-        double uraniumStock = cell.getResourceUraniumOr(0.0);
-        double fissileBonus = 1.0 + 0.25 * Math.tanh(Math.max(0.0, uraniumStock) / SmoothMath.softmax(1.0, pop * 0.001, 2.0));
-        double modernGridWatts = 1350.0 * Math.tanh(SmoothMath.softplus(capitalPerCapita - 4000.0, 0.01) / 10000.0) * fissileBonus;
-
-        // 7. Smooth High-Capital Post-Scarcity Solar/Fusion Grid (activates smoothly above K/N ~ 28000, plus explicit habitatEnergyKw)
-        double highFluxGate = SmoothMath.sigmoid(capitalPerCapita, 28000.0, 4000.0);
-        double postScarcityWatts = highFluxGate * 25000.0 * SmoothMath.softmin(5.0, capitalPerCapita / 28000.0, 2.0);
-
-        double mechanicalPowerWatts = somaticWatts + woodThermalWatts + animalTractionWatts
-                + millAndCharcoalWatts + steamCoalWatts + modernGridWatts + postScarcityWatts;
-
+        double mechanicalPowerWatts = somaticWatts + exosomaticWatts;
         double habitatKw = cell.getHabitatEnergyKwOr(0.0);
         if (habitatKw > 0.0) {
-            mechanicalPowerWatts += (habitatKw * 1000.0) / pop;
+            mechanicalPowerWatts += (habitatKw * org.ether.society.model.PhysicalUnitsHelper.METERS_PER_KM) / pop;
         }
-
-        return SmoothMath.softmin(maxHarnessableWatts, SmoothMath.softmax(50.0, mechanicalPowerWatts, 0.2), 0.01);
+        return SmoothMath.softmax(50.0, mechanicalPowerWatts, 0.2);
     }
 
     /**
      * Calculates available per-capita useful mechanical &amp; thermal power output (\(\text{W/capita}\))
-     * from DoD {@link WorldBuffer} arrays at cell index {@code i}.
+     * from DoD {@link WorldBuffer} arrays at cell index {@code i} via First-Law conserved energy fluxes.
+     *
+     * @param buffer contiguous world buffer
+     * @param i      cell index
+     * @return available useful power in Watts/capita
      */
     public static double calculatePerCapitaMechanicalPowerWatts(WorldBuffer buffer, int i) {
         if (buffer == null || i < 0 || i >= buffer.getCapacity()) return 0.0;
-
-        double pop = buffer.getHumanPopulation()[i];
-        if (pop <= 0.0) return 0.0;
-
-        double capital = buffer.getResourceCapital()[i];
-        double capitalPerCapita = Math.max(0.0, capital / pop);
-
-        double maxHarnessableWatts = 350.0 + 100000.0 * (1.0 - Math.exp(-capitalPerCapita / 5.0));
-        double somaticWatts = 135.0;
-
-        double woodBiomassKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(
-                Math.max(buffer.getBiomassNatural()[i], buffer.getWoodResource()[i]));
-        double woodThermalWatts = 212.0 * Math.tanh((woodBiomassKg + 50.0) / 50.0);
-
-        double animalTractionWatts = 25.0 * Math.tanh(SmoothMath.softplus(capitalPerCapita - 150.0, 0.05) / 250.0);
-        double millAndCharcoalWatts = 220.0 * Math.tanh(SmoothMath.softplus(capitalPerCapita - 520.0, 0.05) / 420.0);
-
-        double coalStock = buffer.getResourceCoal()[i];
-        double oilStock = buffer.getResourceOil()[i];
-        double gasStock = buffer.getResourceGas()[i];
-        double fossilReserves = coalStock + oilStock + gasStock;
-        double fossilAvailability = (fossilReserves > 0.0)
-                ? Math.tanh(fossilReserves / SmoothMath.softmax(5.0, pop * 0.02, 0.5))
-                : 0.0;
-        double steamCoalWatts = 600.0 * Math.tanh(SmoothMath.softplus(capitalPerCapita - 1800.0, 0.02) / 2500.0) * fossilAvailability;
-
-        double uraniumStock = buffer.getResourceUranium()[i];
-        double fissileBonus = 1.0 + 0.25 * Math.tanh(Math.max(0.0, uraniumStock) / SmoothMath.softmax(1.0, pop * 0.001, 2.0));
-        double modernGridWatts = 1350.0 * Math.tanh(SmoothMath.softplus(capitalPerCapita - 4000.0, 0.01) / 10000.0) * fissileBonus;
-
-        double highFluxGate = SmoothMath.sigmoid(capitalPerCapita, 28000.0, 4000.0);
-        double postScarcityWatts = highFluxGate * 25000.0 * SmoothMath.softmin(5.0, capitalPerCapita / 28000.0, 2.0);
-
-        double mechanicalPowerWatts = somaticWatts + woodThermalWatts + animalTractionWatts
-                + millAndCharcoalWatts + steamCoalWatts + modernGridWatts + postScarcityWatts;
-
-        return SmoothMath.softmin(maxHarnessableWatts, SmoothMath.softmax(50.0, mechanicalPowerWatts, 0.2), 0.01);
+        if (buffer.getHumanPopulation()[i] <= 0.0f) return 0.0;
+        return org.ether.society.core.dod.WorldBufferComponentAdapter.computeCellPowerWattsPerCapita(buffer, i);
     }
 
     @Override
     public void tick(WorldBuffer buf, double dtYears, double dtMonthly) {
-        processPhysicalEnergyGrid(buf, dtYears);
-    }
-
-    /** Executes one monthly physical energy grid tick across DoD buffer. */
-    public static void processPhysicalEnergyGrid(WorldBuffer buffer) {
-        processPhysicalEnergyGrid(buffer, 1.0 / 12.0);
+        // First-Law single-responsibility ownership (AGENTS.md §3 Contract 4):
+        // All thermal fuel debits (coal, oil, gas, uranium, wood) and energyFire flux relaxation are owned
+        // exclusively by ThermodynamicPrimeMoversEngine to guarantee zero double-debiting of finite reserves.
     }
 
     /**
-     * Executes physical energy grid tick, smoothly consuming finite gas and fissile uranium grid fuels
-     * according to Marchetti-Nakicenovic (1979) logistic carrier shares via {@link org.ether.society.model.PhysicalUnitsHelper}.
-     * <p>
-     * Note: Coal and crude oil prime-mover combustion is debited in {@link ThermodynamicPrimeMoversEngine},
-     * and baseline Solow-Swan physical capital equilibrium is owned exclusively by {@code UrbanKernel}
-     * ({@code AGENTS.md} §3 Contract 4 — Zero duplicate Solow-Swan capital overwrites).
-     * </p>
+     * Retained as a no-op entry point for legacy direct-call compatibility; thermal carrier debits are owned
+     * exclusively by {@link ThermodynamicPrimeMoversEngine}.
+     *
+     * @param buffer contiguous world buffer
+     */
+    public static void processPhysicalEnergyGrid(WorldBuffer buffer) {
+        // Thermal carrier debits are owned exclusively by ThermodynamicPrimeMoversEngine.
+    }
+
+    /**
+     * Retained as a no-op entry point; thermal carrier debits (coal, oil, gas, uranium) are owned
+     * exclusively by {@link ThermodynamicPrimeMoversEngine} (zero double-counting).
+     *
+     * @param buffer  contiguous world buffer
+     * @param dtYears time step in Julian years
      */
     public static void processPhysicalEnergyGrid(WorldBuffer buffer, double dtYears) {
-        if (buffer == null || buffer.getCapacity() == 0) return;
-        double dtSafe = Math.max(0.0001, dtYears);
-
-        float[] bioHuman = buffer.getHumanPopulation();
-        float[] gasArr = buffer.getResourceGas();
-        float[] uraniumArr = buffer.getResourceUranium();
-        int n = buffer.getCapacity();
-
-        for (int i = 0; i < n; i++) {
-            double pop = bioHuman[i];
-            if (pop <= 0.0) continue;
-
-            double powerPerCapitaW = calculatePerCapitaMechanicalPowerWatts(buffer, i);
-            double gasStock = gasArr[i];
-            double uraniumStock = uraniumArr[i];
-
-            double gasShare = Math.tanh(gasStock / 2.0) * 0.40 * SmoothMath.sigmoid(powerPerCapitaW, 800.0, 200.0);
-            double nuclearShare = Math.tanh(uraniumStock / 0.5) * 0.25 * SmoothMath.sigmoid(powerPerCapitaW, 1500.0, 250.0);
-
-            if (gasShare > 1e-4) {
-                // Natural gas LHV ~ 50 GJ/t, combined-cycle thermal efficiency ~ 45%
-                double gasThermalGJ = (org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(pop * powerPerCapitaW * gasShare) / 0.45) * dtSafe;
-                double gasBurnTons = gasThermalGJ / 50.0;
-                gasArr[i] = (float) Math.max(0.0, gasStock - gasBurnTons);
-            }
-            if (nuclearShare > 1e-4) {
-                // Natural uranium LWR burnup ~ 420,000 GJ_th/t U (~33% Rankine efficiency -> ~140,000 GJ_e/t U)
-                double nuclearElecGJ = org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(pop * powerPerCapitaW * nuclearShare) * dtSafe;
-                double uBurnTons = nuclearElecGJ / 140_000.0;
-                uraniumArr[i] = (float) Math.max(0.0, uraniumStock - uBurnTons);
-            }
-        }
+        // Thermal carrier debits are owned exclusively by ThermodynamicPrimeMoversEngine.
     }
 }

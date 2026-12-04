@@ -68,16 +68,19 @@ public class PhysicalMediaPrintingEngine extends AbstractSimulationEngine {
         if (pop <= 1.0) return;
 
         double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
-        double capitalPerCapita = capital / pop;
-        double woodResource = buffer.getWoodResource() != null ? buffer.getWoodResource()[i] : 0.0;
-        double metalStock = buffer.getMetalResource() != null ? buffer.getMetalResource()[i] : 0.0;
+        double capitalPerCapita = Math.max(0.0, capital / pop);
+        double woodResource = buffer.getWoodResource() != null ? Math.max(0.0, buffer.getWoodResource()[i]) : 0.0;
+        double metalStock = buffer.getMetalResource() != null ? Math.max(0.0, buffer.getMetalResource()[i]) : 0.0;
 
-        double scribal = capitalPerCapita > 25.0 ? Math.min(1.0, (capitalPerCapita - 25.0) / 100.0) * 0.05 : 0.0;
-        double print = (capitalPerCapita > 350.0 && metalStock > 0.1) ? 0.25 * Math.min(1.0, (capitalPerCapita - 350.0) / 800.0) : 0.0;
-        double industrial = (capitalPerCapita > 1500.0 && woodResource > 0.5) ? 0.65 * Math.min(1.0, (capitalPerCapita - 1500.0) / 3000.0) : 0.0;
+        // C^infty smooth media throughput transitions (AGENTS.md §5.2, zero step cliffs)
+        double scribal = 0.05 * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(capitalPerCapita - 25.0, 0.1) / 100.0);
+        double metalAvail = metalStock / (metalStock + 0.5);
+        double print = 0.25 * metalAvail * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(capitalPerCapita - 350.0, 0.02) / 800.0);
+        double woodAvail = woodResource / (woodResource + 2.0);
+        double industrial = 0.65 * woodAvail * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(capitalPerCapita - 1500.0, 0.01) / 3000.0);
 
         double totalMediaCapacity = scribal + print + industrial;
-        if (totalMediaCapacity > 0.01) {
+        if (totalMediaCapacity > 1e-4) {
             acc.dInstitutionalComplexity += (float) (0.01 * totalMediaCapacity * dtYears);
         }
     }

@@ -181,7 +181,8 @@ public class DynamicEnergyBudgetEngine extends AbstractSimulationEngine {
 
             double somaticAllocation = KAPPA_SOMA * pC;
             double reproductiveAllocation = (1.0 - KAPPA_SOMA) * pC;
-            double coldThermoregulation = tempC < 18.0 ? 1.0 + 0.015 * (18.0 - tempC) : 1.0;
+            // Scholander-Irving (1950) / Kooijman (2010): smooth C^infty endotherm thermoregulation below lower critical temp (18°C)
+            double coldThermoregulation = 1.0 + 0.015 * org.ether.society.core.math.SmoothMath.softplus(18.0 - tempC, 2.0);
             double somaticDemand = HUMAN_SOMATIC_MAINTENANCE_GJ_PER_YEAR * coldThermoregulation;
 
             if (somaticAllocation >= somaticDemand) {

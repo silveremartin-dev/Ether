@@ -52,7 +52,7 @@ public class BioMolecularEpidemiologyEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
-        if (dtYears <= 0.0) return;
+        if (dtYears <= 0.0 || buffer.isDemographicKernelManaged()) return;
         double humanPopulation = buffer.getHumanPopulation()[i];
         double pop = humanPopulation;
         if (pop <= 0.0) return;

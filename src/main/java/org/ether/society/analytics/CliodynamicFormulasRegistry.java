@@ -423,12 +423,9 @@ public final class CliodynamicFormulasRegistry {
         // 3. Thermodynamic channel transition fraction (requires industrial prime movers & drawn metal wire)
         double phiWave = SmoothMath.sigmoid(phiExergy, 2.25, 0.07);
 
-        // 4. Harmonic Amdahl velocity coupling: avoids unphysical velocity inflation prior to industrial transition
-        if (phiWave <= 1e-6) {
-            return Math.clamp(vMaterial, 4.0, 120.0);
-        }
-        double inverseSpeed = (1.0 - phiWave) / vMaterial + phiWave / vWave;
-        double vEffective = (inverseSpeed > 0.0) ? (1.0 / inverseSpeed) : vMaterial;
+        // 4. Parallel channel superposition: electromagnetic networks operate in parallel with physical couriers
+        // (a telegram or fiber-optic signal never waits in series for a horse courier)
+        double vEffective = (1.0 - phiWave) * vMaterial + phiWave * vWave;
         return Math.clamp(vEffective, 4.0, 3.0e8);
     }
 

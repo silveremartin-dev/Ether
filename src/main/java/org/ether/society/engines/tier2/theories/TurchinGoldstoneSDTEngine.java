@@ -127,9 +127,11 @@ public class TurchinGoldstoneSDTEngine extends AbstractSimulationEngine {
         double psiStress = (psi * psi) / (25.0 + psi * psi);
         double unrestDamage = Math.min(Math.max(0.0, capital - 5.0), capital * 0.08 * psiStress * dtYears);
         acc.dResourceCapital -= (float) unrestDamage;
-        if (gini > 0.25f) {
+        // Goldstone (1991) / Turchin (2016): smooth C^infty elite-leveling purge above baseline egalitarian floor 0.25
+        double excessGini = org.ether.society.core.math.SmoothMath.softplus(gini - 0.25, 25.0);
+        if (excessGini > 1e-4) {
             double purgeIntensity = Math.pow(psi, 3.0) / (200.0 + Math.pow(psi, 3.0));
-            acc.dGiniIndex -= (float) Math.min(gini - 0.25, 0.04 * purgeIntensity * (gini - 0.25) * dtYears);
+            acc.dGiniIndex -= (float) Math.min(Math.max(0.0, gini - 0.25), 0.04 * purgeIntensity * excessGini * dtYears);
         }
         if (buffer.getInstitutionalComplexity() != null) {
             float comp = buffer.getInstitutionalComplexity()[i];

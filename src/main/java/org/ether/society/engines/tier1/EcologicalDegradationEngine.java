@@ -98,34 +98,34 @@ public class EcologicalDegradationEngine extends AbstractSimulationEngine {
         double pop = buffer.getHumanPopulation()[i];
 
         double currPollution = Math.max(0.0, buffer.getPollutionLevel()[i]);
-        // Smooth two-pool attenuation: chemical washout (lambda_chem = 1.0/yr) + persistent radiotoxic tail (137Cs, lambda = 0.023105/yr)
-        double nuclearExcess = SmoothMath.softplus(currPollution - 1000.0, 20.0);
-        double baseChem = Math.max(0.0, currPollution - nuclearExcess);
-        double attenuatedChem = baseChem * Math.exp(-1.0 * safeDt);
-        double attenuatedNuclear = nuclearExcess * Math.exp(-0.023105 * safeDt);
-        double newPollution = attenuatedChem + attenuatedNuclear;
+        // Continuous C^infty Michaelis-Menten biospheric assimilation (Meadows et al. 1972; Rockström et al. 2009):
+        // fast chemical washout (lambda_0 = 0.80/yr) saturating smoothly toward slow radiolytic/geological decay
+        // (137Cs lambda_min = 0.023105/yr) at extreme persistent loading, with zero arbitrary step at 1000.
+        double lambdaWashout = 0.023105 + (0.80 - 0.023105) * (600.0 / (600.0 + currPollution));
+        double attenuatedPollution = currPollution * Math.exp(-lambdaWashout * safeDt);
+        double newPollution = attenuatedPollution;
 
         if (pop > 0.0) {
-            double capPerCapita = buffer.getResourceCapital()[i] / Math.max(1.0, pop);
+            double areaKm2 = Math.max(1e-3, buffer.getCellAreaKm2(i));
             double popDensity = buffer.getPopulationDensityPerKm2(i);
-            double industrialGate = SmoothMath.sigmoid(capPerCapita, 1500.0, 350.0);
-            double fossilCombustion = ((buffer.getResourceCoal()[i] * 0.05 + buffer.getResourceOil()[i] * 0.08 + buffer.getResourceGas()[i] * 0.04) / areaScale) * industrialGate;
-            double miningGate = SmoothMath.sigmoid(capPerCapita, 1100.0, 250.0);
-            double rawMining = (buffer.getMetalResource()[i] / areaScale) * 0.02 * SmoothMath.softmin(3.0, capPerCapita / 500.0, 4.0);
-            double miningActivity = miningGate * SmoothMath.softmin(25.0, rawMining, 0.5);
-            double industrialEmission = popDensity * 0.08 * industrialGate + miningActivity + SmoothMath.softmin(50.0, fossilCombustion, 0.2);
-            double chemWithEmission = Math.min(1000.0, attenuatedChem + industrialEmission * dtMonthlyRatio);
-            newPollution = chemWithEmission + attenuatedNuclear;
+            // First-Law combustion-driven emissions: active thermal flux energyFire [GJ/yr/km^2] rather than static underground stocks
+            double activeFireGJPerKm2 = (buffer.getEnergyFire() != null ? Math.max(0.0, buffer.getEnergyFire()[i]) : 0.0) / areaKm2;
+            double combustionEmission = 25.0 * Math.tanh(activeFireGJPerKm2 / 50_000.0);
+            double urbanEmission = 12.0 * Math.tanh(popDensity / 500.0);
+            double annualEmission = combustionEmission + urbanEmission;
+            newPollution = Math.max(0.0, attenuatedPollution + annualEmission * safeDt);
         }
         acc.dPollutionLevel += (float) (newPollution - currPollution);
 
         if (newPollution > 0.0) {
-            double pollutionToxicity = newPollution / (150.0 + newPollution);
-            acc.dLifespan -= (float) (14.4 * pollutionToxicity * (1.0 - Math.exp(-safeDt)));
-            acc.dFertility -= (float) (0.5 * pollutionToxicity * (1.0 - Math.exp(-safeDt)));
+            double pollutionToxicity = newPollution / (300.0 + newPollution);
+            if (!buffer.isDemographicKernelManaged()) {
+                acc.dLifespan -= (float) (14.4 * pollutionToxicity * (1.0 - Math.exp(-safeDt)));
+                acc.dFertility -= (float) (0.5 * pollutionToxicity * (1.0 - Math.exp(-safeDt)));
+            }
             double natBio = buffer.getBiomassNatural()[i];
             if (natBio > 0.0) {
-                double lossFrac = 1.0 - Math.exp(-0.03 * pollutionToxicity * safeDt);
+                double lossFrac = 1.0 - Math.exp(-0.02 * pollutionToxicity * safeDt);
                 acc.dBiomassNatural -= (float) (natBio * lossFrac);
             }
         }

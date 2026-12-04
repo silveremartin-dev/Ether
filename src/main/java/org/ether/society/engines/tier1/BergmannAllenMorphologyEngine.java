@@ -154,7 +154,8 @@ public class BergmannAllenMorphologyEngine extends AbstractSimulationEngine {
      * @return adapted body mass in kilograms
      */
     public static double getAdaptedBodyMassKg(double tempCelsius, boolean isIsland) {
-        double baseMassKg = calculateBergmannEquilibriumMass(tempCelsius, HUMAN_REFERENCE_MASS_TONS * 1000.0);
+        double baseMassKg = calculateBergmannEquilibriumMass(
+                tempCelsius, org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(HUMAN_REFERENCE_MASS_TONS));
         return baseMassKg * calculateFosterIslandDwarfismFactor(isIsland);
     }
 

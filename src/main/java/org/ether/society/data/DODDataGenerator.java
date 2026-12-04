@@ -219,8 +219,18 @@ public class DODDataGenerator {
                 agents.getSigmaCost()[agentIndex] = 0.1f;
 
                 long seedH3 = (seed != 0L ? (seed ^ world.getH3Indexes()[i]) : world.getH3Indexes()[i]) + (c * 31L);
-                float ageRnd = (float) DeterministicPRNG.nextDouble(seedH3, 101);
-                float initialAge = 22.0f + ageRnd * 6.0f + 8.0f * (float) modernTransitionWeight;
+                // Coale-Demeny Model West 4-stage Leslie initial age pyramid (pre-modern -> modern smooth transition)
+                float f0 = (float) (0.38 - 0.10 * modernTransitionWeight);
+                float f1 = (float) (0.43 + 0.02 * modernTransitionWeight);
+                float f2 = (float) (0.14 + 0.05 * modernTransitionWeight);
+                float f3 = Math.max(0.01f, 1.0f - f0 - f1 - f2);
+                agents.getAgeStage0_14()[agentIndex] = f0;
+                agents.getAgeStage15_44()[agentIndex] = f1;
+                agents.getAgeStage45_64()[agentIndex] = f2;
+                agents.getAgeStage65Plus()[agentIndex] = f3;
+                // Generational-memory perceived IMR lags sanitation gains by ~1 generation (Caldwell 1976)
+                agents.getPerceivedImr()[agentIndex] = (float) (0.28 - 0.12 * modernTransitionWeight);
+                float initialAge = 7.5f * f0 + 29.5f * f1 + 54.5f * f2 + 74.0f * f3;
                 agents.getAge()[agentIndex] = initialAge;
                 if (agents.getBirths() != null) {
                     agents.getBirths()[agentIndex] = cohortMass * initialAnnualCbr;

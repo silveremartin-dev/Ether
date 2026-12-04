@@ -68,8 +68,12 @@ public final class CohortMitosisProcessor {
                     hexIds[newSlot] = hexIds[i];
                     agents.getH3Indexes()[newSlot] = agents.getH3Indexes()[i];
                     agents.getGenerationCount()[newSlot] = agents.getGenerationCount()[i] + 1;
-                    float ageRnd = (float) DeterministicPRNG.nextDouble(baseSeed, 0L, newSlot, 403L);
-                    agents.getAge()[newSlot] = Math.max(16.0f, 18.0f + ageRnd * 8.0f) * scaleF;
+                    agents.getAge()[newSlot] = agents.getAge()[i];
+                    agents.getPerceivedImr()[newSlot] = agents.getPerceivedImr()[i];
+                    agents.getAgeStage0_14()[newSlot] = agents.getAgeStage0_14()[i];
+                    agents.getAgeStage15_44()[newSlot] = agents.getAgeStage15_44()[i];
+                    agents.getAgeStage45_64()[newSlot] = agents.getAgeStage45_64()[i];
+                    agents.getAgeStage65Plus()[newSlot] = agents.getAgeStage65Plus()[i];
 
                     for (int d = 0; d < genDims; d++) {
                         float mutG = (float) (DeterministicPRNG.nextDouble(baseSeed, 0L, newSlot, 405L + d) - 0.5) * 0.05f;

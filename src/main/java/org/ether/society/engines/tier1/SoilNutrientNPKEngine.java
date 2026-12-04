@@ -188,9 +188,13 @@ public class SoilNutrientNPKEngine extends AbstractSimulationEngine {
 
             double arableBiomeFactor = calculateContinuousArableSuitability(buffer, i);
             double laborCultivatedBiomass = pop * (580.0 + 150.0 * Math.min(4.0, Math.log1p(capPerCap / 50.0)));
+            float tempC = buffer.getTemperature() != null ? buffer.getTemperature()[i] : 15.0f;
+            float rainMm = buffer.getRainfall() != null ? buffer.getRainfall()[i] : 800.0f;
+            double miamiNpp = org.ether.society.core.dod.EnvironmentalKernel.calculateMiamiNPP(tempC, rainMm);
+            double nppLandCeilingKg = miamiNpp * Math.max(1e-3, planarCellAreaKm2) * 250.0 * arableBiomeFactor;
             double landCeiling = (planarCellAreaKm2 < 5.0)
                     ? (25.0 * areaScale * arableBiomeFactor)
-                    : Math.max(laborCultivatedBiomass * 1.5, (360000.0 + 550000.0 * Math.min(5.0, 1.0 + capPerCap / 100.0)) * areaScale * arableBiomeFactor);
+                    : Math.max(laborCultivatedBiomass * 1.5, nppLandCeilingKg);
             double maxCellBiomass = landCeiling;
             double potentialBiomass = (planarCellAreaKm2 < 5.0)
                     ? (25.0 * areaScale * arableBiomeFactor)

@@ -105,26 +105,32 @@ public class SoilSalinizationHydrologyEngine extends AbstractSimulationEngine {
         double temp = buffer.getTemperature()[i];
         double elevation = buffer.getElevation()[i];
 
-        if (rainfall < 450.0 && temp > 18.0 && elevation < 800.0) {
+        // Continuous Budyko (1974) / Priestley-Taylor aridity index & Rhoades (1974) / Maas-Hoffman (1977) FAO-29 leaching balance
+        double pet = org.ether.society.core.dod.EnvironmentalKernel.calculatePriestleyTaylorPET((float) temp);
+        double aridityIndex = pet / Math.max(50.0, rainfall);
+        double basinGate = org.ether.society.core.math.SmoothMath.sigmoid(aridityIndex, 1.35, 0.25)
+                * (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(elevation, 800.0, 200.0));
+        if (basinGate > 1e-4) {
             double kPerCapita = buffer.getResourceCapital()[i] / Math.max(1.0, pop);
             double food = buffer.getFoodResource()[i];
 
-            double modernDrainageActivation = 1.0 / (1.0 + Math.exp(-(kPerCapita - 1200.0) / 350.0));
+            double modernDrainageActivation = org.ether.society.core.math.SmoothMath.sigmoid(kPerCapita, 1200.0, 350.0);
             double irrigationEfficiencyFactor = 1.2 * (1.0 - modernDrainageActivation) + 0.4 * modernDrainageActivation;
-            double irrigationIntensity = Math.min(3.0, (popEq / 200.0)) * irrigationEfficiencyFactor;
+            double irrigationIntensity = Math.min(3.0, (popEq / 200.0)) * irrigationEfficiencyFactor * basinGate;
 
             double accessibleAquifer = buffer.getFreshwaterAquifer()[i];
-            double capillaryFlux = (accessibleAquifer > 10.0 * areaScale)
-                    ? Math.max(0.0, (temp - 15.0) * 0.04 * (1.0 - Math.min(1.0, rainfall / 450.0)))
-                    : 0.0;
+            double aquiferGate = accessibleAquifer / (accessibleAquifer + 10.0 * areaScale);
+            double capillaryFlux = aquiferGate
+                    * org.ether.society.core.math.SmoothMath.softplus(temp - 15.0, 0.5) * 0.04
+                    * (1.0 - Math.min(1.0, rainfall / 450.0));
 
             double saltInputRate = (irrigationIntensity * 0.15) + (capillaryFlux * 0.08);
             double drainageLeaching = (0.005 + 0.075 * modernDrainageActivation)
-                    + (rainfall > 400.0 ? (rainfall - 400.0) * 0.002 : 0.0);
+                    + org.ether.society.core.math.SmoothMath.softplus(rainfall - 400.0, 0.05) * 0.002;
 
-            // Quasi-steady salinity concentration (dS/m) clamped to [0, 30]
+            // Quasi-steady electrical conductivity EC_e (dS/m) clamped to [0, 30] (Maas & Hoffman 1977 FAO-29)
             double eqSalinity = Math.clamp(saltInputRate / Math.max(0.005, drainageLeaching), 0.0, 30.0);
-            double excessSalinity = Math.max(0.0, eqSalinity - 2.0);
+            double excessSalinity = org.ether.society.core.math.SmoothMath.softplus(eqSalinity - 2.0, 2.0);
             double yieldFactor = Math.clamp(1.0 - (0.06 * excessSalinity), 0.10, 1.0);
             double annualDegradation = Math.pow(yieldFactor, Math.min(5.0, dtYears));
 

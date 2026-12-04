@@ -86,17 +86,23 @@ public class CrosbyColumbianExchangeEngine extends AbstractSimulationEngine {
         double livestock = buffer.getBiomassLivestock()[i];
         double kpc = buffer.getResourceCapital()[i] / Math.max(1.0, pop);
 
-        if (livestock < 1.0 * areaScale && kpc < 1500.0) {
-            acc.dResourceCapital -= 0.005 * buffer.getResourceCapital()[i] * dtYears;
+        // Crosby (1972) / Diamond (1997): smooth C^infty draft-megafauna constraint & Old World microbial exposure
+        double noDraftGate = (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(livestock, 1.0 * areaScale, 0.3 * areaScale))
+                * (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(kpc, 1500.0, 300.0));
+        if (noDraftGate > 1e-4) {
+            acc.dResourceCapital -= (float) (0.005 * noDraftGate * buffer.getResourceCapital()[i] * dtYears);
             if (buffer.getInstitutionalComplexity() != null && buffer.getInstitutionalComplexity()[i] > 0.399f) {
-                acc.dInstitutionalComplexity += (0.399f - buffer.getInstitutionalComplexity()[i]);
+                acc.dInstitutionalComplexity += (float) ((0.399f - buffer.getInstitutionalComplexity()[i]) * noDraftGate);
             }
         }
 
-        if (AmerindianEcosystemEngine.isOldWorldContactTriggered() && livestock < 5.0 * areaScale) {
-            double survivalRate = Math.max(0.01, 1.0 - AmerindianEcosystemEngine.getEpidemicMortalityRate() * Math.min(1.0, 0.10 * dtYears));
-            double newBiomass = Math.min(humanPopulation, Math.max(0.60 * areaScale, humanPopulation * survivalRate));
-            acc.dHumanPopulation += (newBiomass - humanPopulation);
+        if (AmerindianEcosystemEngine.isOldWorldContactTriggered()) {
+            double naiveGate = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(livestock, 5.0 * areaScale, 1.5 * areaScale);
+            if (naiveGate > 1e-4) {
+                double survivalRate = Math.exp(-AmerindianEcosystemEngine.getEpidemicMortalityRate() * 0.10 * naiveGate * dtYears);
+                double newBiomass = Math.min(humanPopulation, Math.max(0.60 * areaScale, humanPopulation * survivalRate));
+                acc.dHumanPopulation += (float) (newBiomass - humanPopulation);
+            }
         }
     }
 

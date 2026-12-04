@@ -79,16 +79,30 @@ public class HydrologicalEngineeringEngine extends AbstractSimulationEngine {
                 socArr[i] = Math.min(150.0f, Math.max(100.0f, socArr[i] + (float) (15.0 * dtSafeYears)));
             }
 
-            if (biome == lakeOrd && rainfall < DEFAULT_ARAL_SEA_RAINFALL_THRESHOLD_MM && tempC >= 10.0f && capEq >= 100.0) {
-                waterArr[i] = (float) Math.max(10.0 * areaScale, waterArr[i] - 20.0 * areaScale * dtSafeMonths);
-                if (waterArr[i] <= 50.0 * areaScale) {
-                    biomes[i] = desertOrd;
+            // 2. Endorheic basin desiccation via Budyko (1974) aridity index Phi = PET / P (replacing hardcoded rainfall/temp cliffs)
+            if (biome == lakeOrd) {
+                double pet = org.ether.society.core.dod.EnvironmentalKernel.calculatePriestleyTaylorPET(tempC);
+                double aridityIndex = pet / Math.max(10.0, rainfall);
+                double aralDiversionGate = org.ether.society.core.math.SmoothMath.sigmoid(aridityIndex, 2.0, 0.4)
+                        * org.ether.society.core.math.SmoothMath.sigmoid(capEq, 100.0, 35.0);
+                if (aralDiversionGate > 1e-4) {
+                    waterArr[i] = (float) Math.max(10.0 * areaScale, waterArr[i] - 20.0 * aralDiversionGate * areaScale * dtSafeMonths);
+                    if (waterArr[i] <= 50.0 * areaScale) {
+                        biomes[i] = desertOrd;
+                    }
                 }
             }
 
-            if (elevation >= DEFAULT_DAM_MIN_ELEVATION_METERS && rainfall >= 200.0f && capEq >= DEFAULT_DAM_CAPITAL_THRESHOLD && biome != lakeOrd) {
-                waterArr[i] = (float) Math.min(2500.0 * areaScale, waterArr[i] + (rainfall * 0.25 * areaScale * dtSafeYears));
-                solarArr[i] = (float) Math.min(2000.0 * areaScale, solarArr[i] + (100.0 * areaScale * dtSafeYears));
+            // 3. Hydroelectric reservoir & gravitational head storage (Weisbach 1845; smooth C^infty elevation/moisture/capital gates)
+            if (biome != lakeOrd) {
+                double headGate = org.ether.society.core.math.SmoothMath.sigmoid(elevation, DEFAULT_DAM_MIN_ELEVATION_METERS, 80.0);
+                double flowGate = org.ether.society.core.math.SmoothMath.sigmoid(rainfall, 200.0, 60.0);
+                double damCapGate = org.ether.society.core.math.SmoothMath.sigmoid(capEq, DEFAULT_DAM_CAPITAL_THRESHOLD, 150.0);
+                double damActivation = headGate * flowGate * damCapGate;
+                if (damActivation > 1e-4) {
+                    waterArr[i] = (float) Math.min(2500.0 * areaScale, waterArr[i] + (rainfall * 0.25 * damActivation * areaScale * dtSafeYears));
+                    solarArr[i] = (float) Math.min(2000.0 * areaScale, solarArr[i] + (100.0 * damActivation * areaScale * dtSafeYears));
+                }
             }
         }
     }

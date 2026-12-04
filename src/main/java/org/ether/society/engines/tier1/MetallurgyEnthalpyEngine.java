@@ -72,7 +72,8 @@ public class MetallurgyEnthalpyEngine extends AbstractSimulationEngine {
             double annualThroughputKgPerWorker = 100.0 * Math.clamp(0.4 + 1.8 * Math.log1p(powerW / 100.0), 0.35, 50.0);
             double maxLaborRefinedKg = metallurgists * annualThroughputKgPerWorker * furnaceGate * dtYears;
 
-            double ironRegimeWeight = SmoothMath.sigmoid(Math.max(0.0, powerW - 340.0) / 100.0 + capPerCapita / 80.0, 1.5, 0.35);
+            double ironRegimeWeight = SmoothMath.sigmoid(
+                    SmoothMath.softplus(powerW - 340.0, 0.05) / 100.0 + capPerCapita / 80.0, 1.5, 0.35);
             double enthalpyMJPerKg = (1.0 - ironRegimeWeight) * BRONZE_SMELTING_ENTHALPY_MJ_PER_KG + ironRegimeWeight * IRON_SMELTING_ENTHALPY_MJ_PER_KG;
 
             double woodBiomassKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(woodBiomass);

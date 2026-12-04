@@ -79,14 +79,12 @@ public class NetEnergyEROEIEngine extends AbstractSimulationEngine {
         double eroei = Math.max(0.4, 2.5 * resourceAvailability * extractionEquipmentEfficiency);
 
         double energyCliffWeight = densityGate * org.ether.society.core.math.SmoothMath.sigmoid(1.0 - eroei, 0.0, 0.15);
-        if (energyCliffWeight > 1e-4) {
+        if (energyCliffWeight > 1e-4 && !buffer.isDemographicKernelManaged()) {
             double safeDt = Math.max(0.0001, dtYears);
             double lifespanLoss = 12.0 * energyCliffWeight * (1.0 - Math.exp(-0.50 * safeDt));
             acc.dLifespan -= (float) lifespanLoss;
-            if (!buffer.isDemographicKernelManaged()) {
-                double famineFraction = 1.0 - Math.exp(-0.60 * energyCliffWeight * safeDt);
-                acc.dHumanPopulation -= (float) (humanPopulation * famineFraction);
-            }
+            double famineFraction = 1.0 - Math.exp(-0.60 * energyCliffWeight * safeDt);
+            acc.dHumanPopulation -= (float) (humanPopulation * famineFraction);
         }
     }
 }

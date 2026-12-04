@@ -72,14 +72,18 @@ public class NativeWorldArena implements AutoCloseable {
         private final MemorySegment massSeg;
         private final MemorySegment energySeg;
         private final MemorySegment sigmaCostSeg;
-        /** Reserved C-ABI alignment segment (offset 48); unused by physical observables kernels. */
-        private final MemorySegment reservedAgentSlotSeg;
+        /** Generational-memory perceived infant mortality rate segment (offset 48, Becker/Caldwell). */
+        private final MemorySegment perceivedImrSeg;
         private final MemorySegment ageSeg;
         private final MemorySegment birthsSeg;
         private final MemorySegment deathsSeg;
         private final MemorySegment genCountSeg;
         private final MemorySegment geneticsSeg;
         private final MemorySegment cultureSeg;
+        private final MemorySegment ageStage0_14Seg;
+        private final MemorySegment ageStage15_44Seg;
+        private final MemorySegment ageStage45_64Seg;
+        private final MemorySegment ageStage65PlusSeg;
         private final int maxCultureDims = 32;
 
         public NativeWorldArena(int capacity) {
@@ -187,23 +191,27 @@ public class NativeWorldArena implements AutoCloseable {
             this.massSeg = arena.allocate(aCap * Float.BYTES, 64);
             this.energySeg = arena.allocate(aCap * Float.BYTES, 64);
             this.sigmaCostSeg = arena.allocate(aCap * Float.BYTES, 64);
-            this.reservedAgentSlotSeg = arena.allocate(aCap * Float.BYTES, 64);
+            this.perceivedImrSeg = arena.allocate(aCap * Float.BYTES, 64);
             this.ageSeg = arena.allocate(aCap * Float.BYTES, 64);
             this.birthsSeg = arena.allocate(aCap * Float.BYTES, 64);
             this.deathsSeg = arena.allocate(aCap * Float.BYTES, 64);
             this.genCountSeg = arena.allocate(aCap * Integer.BYTES, 64);
             this.geneticsSeg = arena.allocate(aCap * 4 * Float.BYTES, 64);
             this.cultureSeg = arena.allocate(aCap * maxCultureDims * Float.BYTES, 64);
+            this.ageStage0_14Seg = arena.allocate(aCap * Float.BYTES, 64);
+            this.ageStage15_44Seg = arena.allocate(aCap * Float.BYTES, 64);
+            this.ageStage45_64Seg = arena.allocate(aCap * Float.BYTES, 64);
+            this.ageStage65PlusSeg = arena.allocate(aCap * Float.BYTES, 64);
 
-            // Populate AgentBufferRaw struct in native memory (112 bytes)
-            this.agentStructSeg = arena.allocate(112, 8);
+            // Populate AgentBufferRaw struct in native memory (144 bytes, strictly aligned to buffers.rs)
+            this.agentStructSeg = arena.allocate(144, 8);
             agentStructSeg.set(ValueLayout.JAVA_LONG, 0, aCap);
             agentStructSeg.set(ValueLayout.ADDRESS, 8, hexIdsSeg);
             agentStructSeg.set(ValueLayout.ADDRESS, 16, agentH3Seg);
             agentStructSeg.set(ValueLayout.ADDRESS, 24, massSeg);
             agentStructSeg.set(ValueLayout.ADDRESS, 32, energySeg);
             agentStructSeg.set(ValueLayout.ADDRESS, 40, sigmaCostSeg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 48, reservedAgentSlotSeg);
+            agentStructSeg.set(ValueLayout.ADDRESS, 48, perceivedImrSeg);
             agentStructSeg.set(ValueLayout.ADDRESS, 56, ageSeg);
             agentStructSeg.set(ValueLayout.ADDRESS, 64, birthsSeg);
             agentStructSeg.set(ValueLayout.ADDRESS, 72, deathsSeg);
@@ -211,6 +219,10 @@ public class NativeWorldArena implements AutoCloseable {
             agentStructSeg.set(ValueLayout.ADDRESS, 88, geneticsSeg);
             agentStructSeg.set(ValueLayout.ADDRESS, 96, cultureSeg);
             agentStructSeg.set(ValueLayout.JAVA_LONG, 104, 9L);
+            agentStructSeg.set(ValueLayout.ADDRESS, 112, ageStage0_14Seg);
+            agentStructSeg.set(ValueLayout.ADDRESS, 120, ageStage15_44Seg);
+            agentStructSeg.set(ValueLayout.ADDRESS, 128, ageStage45_64Seg);
+            agentStructSeg.set(ValueLayout.ADDRESS, 136, ageStage65PlusSeg);
         }
 
         private void syncOrganismProfile(org.ether.society.model.OrganismBiophysicalProfile profile) {
@@ -287,10 +299,15 @@ public class NativeWorldArena implements AutoCloseable {
                 if (ab.getMass() != null) MemorySegment.copy(ab.getMass(), 0, massSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
                 if (ab.getEnergy() != null) MemorySegment.copy(ab.getEnergy(), 0, energySeg, ValueLayout.JAVA_FLOAT, 0, aCount);
                 if (ab.getSigmaCost() != null) MemorySegment.copy(ab.getSigmaCost(), 0, sigmaCostSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
+                if (ab.getPerceivedImr() != null) MemorySegment.copy(ab.getPerceivedImr(), 0, perceivedImrSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
                 if (ab.getAge() != null) MemorySegment.copy(ab.getAge(), 0, ageSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
                 if (ab.getBirths() != null) MemorySegment.copy(ab.getBirths(), 0, birthsSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
                 if (ab.getDeaths() != null) MemorySegment.copy(ab.getDeaths(), 0, deathsSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
                 if (ab.getGenerationCount() != null) MemorySegment.copy(ab.getGenerationCount(), 0, genCountSeg, ValueLayout.JAVA_INT, 0, aCount);
+                if (ab.getAgeStage0_14() != null) MemorySegment.copy(ab.getAgeStage0_14(), 0, ageStage0_14Seg, ValueLayout.JAVA_FLOAT, 0, aCount);
+                if (ab.getAgeStage15_44() != null) MemorySegment.copy(ab.getAgeStage15_44(), 0, ageStage15_44Seg, ValueLayout.JAVA_FLOAT, 0, aCount);
+                if (ab.getAgeStage45_64() != null) MemorySegment.copy(ab.getAgeStage45_64(), 0, ageStage45_64Seg, ValueLayout.JAVA_FLOAT, 0, aCount);
+                if (ab.getAgeStage65Plus() != null) MemorySegment.copy(ab.getAgeStage65Plus(), 0, ageStage65PlusSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
 
                 if (ab.getGenetics() != null) {
                     float[][] gen = ab.getGenetics();
@@ -343,10 +360,15 @@ public class NativeWorldArena implements AutoCloseable {
                 if (ab.getMass() != null) MemorySegment.copy(massSeg, ValueLayout.JAVA_FLOAT, 0, ab.getMass(), 0, aCount);
                 if (ab.getEnergy() != null) MemorySegment.copy(energySeg, ValueLayout.JAVA_FLOAT, 0, ab.getEnergy(), 0, aCount);
                 if (ab.getSigmaCost() != null) MemorySegment.copy(sigmaCostSeg, ValueLayout.JAVA_FLOAT, 0, ab.getSigmaCost(), 0, aCount);
+                if (ab.getPerceivedImr() != null) MemorySegment.copy(perceivedImrSeg, ValueLayout.JAVA_FLOAT, 0, ab.getPerceivedImr(), 0, aCount);
                 if (ab.getAge() != null) MemorySegment.copy(ageSeg, ValueLayout.JAVA_FLOAT, 0, ab.getAge(), 0, aCount);
                 if (ab.getBirths() != null) MemorySegment.copy(birthsSeg, ValueLayout.JAVA_FLOAT, 0, ab.getBirths(), 0, aCount);
                 if (ab.getDeaths() != null) MemorySegment.copy(deathsSeg, ValueLayout.JAVA_FLOAT, 0, ab.getDeaths(), 0, aCount);
                 if (ab.getGenerationCount() != null) MemorySegment.copy(genCountSeg, ValueLayout.JAVA_INT, 0, ab.getGenerationCount(), 0, aCount);
+                if (ab.getAgeStage0_14() != null) MemorySegment.copy(ageStage0_14Seg, ValueLayout.JAVA_FLOAT, 0, ab.getAgeStage0_14(), 0, aCount);
+                if (ab.getAgeStage15_44() != null) MemorySegment.copy(ageStage15_44Seg, ValueLayout.JAVA_FLOAT, 0, ab.getAgeStage15_44(), 0, aCount);
+                if (ab.getAgeStage45_64() != null) MemorySegment.copy(ageStage45_64Seg, ValueLayout.JAVA_FLOAT, 0, ab.getAgeStage45_64(), 0, aCount);
+                if (ab.getAgeStage65Plus() != null) MemorySegment.copy(ageStage65PlusSeg, ValueLayout.JAVA_FLOAT, 0, ab.getAgeStage65Plus(), 0, aCount);
 
                 if (ab.getGenetics() != null) {
                     float[][] gen = ab.getGenetics();

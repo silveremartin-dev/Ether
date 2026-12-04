@@ -195,8 +195,11 @@ public final class TypeBEnginePassRunner {
                 acc.clear();
                 double maxPosCap = 0.0;
                 double minNegCap = 0.0;
+                double maxPosNatBio = 0.0;
+                double minNegNatBio = 0.0;
                 for (int e = 0; e < engineCount; e++) {
                     float beforeCap = acc.dResourceCapital;
+                    float beforeNat = acc.dBiomassNatural;
                     cellularEngines.get(e).accumulateCellularDerivatives(worldBuffer, i, dtYears, dtMonthly, acc);
                     if (isTier2) {
                         double contrib = acc.dResourceCapital - beforeCap;
@@ -205,7 +208,17 @@ public final class TypeBEnginePassRunner {
                         } else if (contrib < minNegCap) {
                             minNegCap = contrib;
                         }
+                        double natContrib = acc.dBiomassNatural - beforeNat;
+                        if (natContrib > maxPosNatBio) {
+                            maxPosNatBio = natContrib;
+                        } else if (natContrib < minNegNatBio) {
+                            minNegNatBio = natContrib;
+                        }
                     }
+                }
+                if (isTier2 && (maxPosNatBio > 0.0 || minNegNatBio < 0.0)) {
+                    // Non-diluting envelope for Tier 2 natural biomass extraction (prevents M-fold deforestation stacking)
+                    acc.dBiomassNatural = (float) (maxPosNatBio + minNegNatBio);
                 }
                 // Lavoisier mass & Carnot exergy conservation closure (Smil 2017; Garrett 2011; Krausmann et al. 2017):
                 // 1) Tier 2 theories act strictly as marginal cliodynamic modulations above Phase 1 UrbanKernel's Solow-Swan base

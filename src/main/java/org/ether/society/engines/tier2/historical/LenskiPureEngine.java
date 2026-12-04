@@ -70,10 +70,14 @@ public class LenskiPureEngine extends AbstractSimulationEngine {
                 float currentGini = giniArr[i] > 0.0f ? giniArr[i] : 0.35f;
                 giniArr[i] = (float) Math.clamp(currentGini + 0.04 * (targetGini - currentGini) * deltaYears, 0.18, 0.80);
             }
-            // Lenski (1966) extractive rent-seeking drag in high-inequality agrarian regimes
-            if (capArr != null && targetGini > 0.45 && kPerCap > sMin) {
-                double drag = Math.min(0.25, 0.025 * (targetGini - 0.45) * deltaYears);
-                capArr[i] = (float) Math.max(p * sMin, capital * (1.0 - drag));
+            // Lenski (1966) / Milanovic (2011) IPF extractive rent-seeking drag: smooth C^infty softplus above G = 0.45 and sMin
+            if (capArr != null) {
+                double excessGini = SmoothMath.softplus(targetGini - 0.45, 20.0);
+                double surplusShare = SmoothMath.sigmoid(kPerCap, sMin + 5.0, 3.0);
+                if (excessGini > 1e-4 && surplusShare > 1e-4) {
+                    double drag = Math.min(0.25, 0.025 * excessGini * surplusShare * deltaYears);
+                    capArr[i] = (float) Math.max(p * sMin, capital * (1.0 - drag));
+                }
             }
         }
     }

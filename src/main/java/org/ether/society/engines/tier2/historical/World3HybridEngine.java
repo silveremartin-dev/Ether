@@ -44,7 +44,7 @@ public class World3HybridEngine extends AbstractSimulationEngine {
         acc.dResourceCapital += (float) (netCapitalOutput - capital);
 
         double pollExcess = org.ether.society.core.math.SmoothMath.softplus(pollution - 20.0, 5.0);
-        if (pollExcess > 1e-4) {
+        if (pollExcess > 1e-4 && !buffer.isDemographicKernelManaged()) {
             float lifespan = buffer.getLifespan()[i];
             double retention = Math.exp(-0.005 * pollExcess * Math.max(0.0001, dtYears));
             double newLifespan = 20.0 + Math.max(0.0, lifespan - 20.0) * retention;

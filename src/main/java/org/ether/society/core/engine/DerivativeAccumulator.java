@@ -72,6 +72,12 @@ public final class DerivativeAccumulator {
     /** Derivative increment for crude oil reserve (\(\Delta C_{\text{oil}}\), metric tonnes). */
     public float dResourceOil;
 
+    /** Derivative increment for natural gas reserve (\(\Delta C_{\text{gas}}\), metric tonnes). */
+    public float dResourceGas;
+
+    /** Derivative increment for uranium reserve (\(\Delta C_{\text{U}}\), metric tonnes). */
+    public float dResourceUranium;
+
     /** Derivative increment for domesticated livestock biomass (\(\Delta B_{\text{livestock}}\)). */
     public float dBiomassLivestock;
 
@@ -107,6 +113,8 @@ public final class DerivativeAccumulator {
         dBiomassFish = 0.0f;
         dResourceCoal = 0.0f;
         dResourceOil = 0.0f;
+        dResourceGas = 0.0f;
+        dResourceUranium = 0.0f;
         dBiomassLivestock = 0.0f;
         dWoodResource = 0.0f;
         dFreshwaterAquifer = 0.0f;
@@ -138,6 +146,8 @@ public final class DerivativeAccumulator {
                 || dBiomassFish != 0.0f
                 || dResourceCoal != 0.0f
                 || dResourceOil != 0.0f
+                || dResourceGas != 0.0f
+                || dResourceUranium != 0.0f
                 || dBiomassLivestock != 0.0f
                 || dWoodResource != 0.0f
                 || dFreshwaterAquifer != 0.0f

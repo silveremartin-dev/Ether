@@ -90,8 +90,11 @@ public class LenskiEcologicalEvolutionaryEngine extends AbstractSimulationEngine
             float nextGini = (float) Math.clamp(currentGini + 0.04 * (targetGini - currentGini) * dtYears, 0.18, 0.80);
             acc.dGiniIndex += (nextGini - currentGini);
         }
-        if (targetGini > 0.45 && kPerCap > sMin) {
-            double drag = Math.min(0.25, 0.025 * (targetGini - 0.45) * dtYears);
+        // Lenski (1966) / Milanovic (2011) IPF extractive rent drag: smooth C^infty softplus above G = 0.45 and subsistence sMin
+        double excessGini = org.ether.society.core.math.SmoothMath.softplus(targetGini - 0.45, 20.0);
+        double surplusShare = org.ether.society.core.math.SmoothMath.sigmoid(kPerCap, sMin + 5.0, 3.0);
+        if (excessGini > 1e-4 && surplusShare > 1e-4) {
+            double drag = Math.min(0.25, 0.025 * excessGini * surplusShare * dtYears);
             double nextCap = Math.max(p * sMin, capital * (1.0 - drag));
             acc.dResourceCapital += (float) (nextCap - capital);
         }

@@ -37,12 +37,15 @@ public class OzoneLayerDepletionEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || acc == null || dtYears <= 0.0) return;
-        double pollution = buffer.getPollutionLevel()[i];
-        double uvbGate = org.ether.society.core.math.SmoothMath.sigmoid(pollution, 5000.0, 500.0);
-        if (uvbGate > 1e-4) {
+        double pollution = Math.max(0.0, buffer.getPollutionLevel()[i]);
+        // Continuous Rowland-Molina (1974) / Teramura & Sullivan (1994) / Caldwell et al. (2007) UV-B crop attenuation:
+        // smooth Hill-2 response (zero step cliff at 5000), max 12%/yr agricultural UV-B penalty under extreme ozone loss.
+        double pNorm = pollution / 4000.0;
+        double uvbStress = (pNorm * pNorm) / (1.0 + pNorm * pNorm);
+        if (uvbStress > 1e-4) {
             double dtSafe = Math.max(0.0001, dtYears);
             double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-            double cropDecay = Math.exp(-0.999 * uvbGate * dtSafe);
+            double cropDecay = Math.exp(-0.12 * uvbStress * dtSafe);
             double currentAgri = buffer.getBiomassAgriculture()[i];
             if (currentAgri > 0.0) {
                 double nextAgri = Math.max(1.0 * areaScale, currentAgri * cropDecay);
@@ -65,7 +68,6 @@ public class OzoneLayerDepletionEngine extends AbstractSimulationEngine {
         if (buffer == null || buffer.getCapacity() == 0) return;
 
         double dtSafe = Math.max(0.0001, dtYears);
-        double cropDecay = Math.exp(-0.999 * dtSafe);
         int ozoneDepletionEvents = 0;
 
         float[] pollutionArr = buffer.getPollutionLevel();
@@ -73,14 +75,15 @@ public class OzoneLayerDepletionEngine extends AbstractSimulationEngine {
         int n = buffer.getCapacity();
 
         for (int i = 0; i < n; i++) {
-            double pollution = pollutionArr[i];
-            double uvbGate = org.ether.society.core.math.SmoothMath.sigmoid(pollution, 5000.0, 500.0);
-            if (uvbGate > 1e-4) {
+            double pollution = Math.max(0.0, pollutionArr[i]);
+            double pNorm = pollution / 4000.0;
+            double uvbStress = (pNorm * pNorm) / (1.0 + pNorm * pNorm);
+            if (uvbStress > 1e-4) {
                 ozoneDepletionEvents++;
                 double currentAgri = agriArr[i];
                 if (currentAgri > 0.0) {
                     double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-                    double localDecay = Math.exp(-0.999 * uvbGate * dtSafe);
+                    double localDecay = Math.exp(-0.12 * uvbStress * dtSafe);
                     agriArr[i] = (float) Math.max(1.0 * areaScale, currentAgri * localDecay);
                 }
             }

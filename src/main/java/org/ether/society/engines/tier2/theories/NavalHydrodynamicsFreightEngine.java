@@ -81,11 +81,17 @@ public class NavalHydrodynamicsFreightEngine extends AbstractSimulationEngine {
             if (p <= 1.0) continue;
             double kpc = (capArr != null ? capArr[i] : 0.0) / p;
             if (kpc > maxKpc) maxKpc = kpc;
-            double pw = fireArr != null ? fireArr[i] : 120.0;
+            double pw = (fireArr != null && fireArr[i] > 0.0f)
+                    ? org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(fireArr[i]) / p
+                    : 120.0;
             if (pw > maxPw) maxPw = pw;
         }
-        double sailEff = maxKpc > 150.0 ? Math.min(0.80, (maxKpc - 150.0) / 1000.0) : 0.0;
-        double steamEff = (maxKpc > 1800.0 && maxPw > 600.0) ? Math.min(0.96, (maxKpc - 1800.0) / 4000.0) : 0.0;
+        // Smooth C^infty North (1958) / Smil (2017) oceanic sail & thermal propulsion freight productivity curves
+        double sailExcess = org.ether.society.core.math.SmoothMath.softplus(maxKpc - 150.0, 0.02);
+        double sailEff = 0.80 * (sailExcess / (sailExcess + 500.0));
+        double steamKpc = org.ether.society.core.math.SmoothMath.softplus(maxKpc - 1800.0, 0.005);
+        double steamPowerGate = org.ether.society.core.math.SmoothMath.sigmoid(maxPw, 600.0, 150.0);
+        double steamEff = 0.96 * (steamKpc / (steamKpc + 2000.0)) * steamPowerGate;
         currentCostIndex = Math.clamp(1415.0 * (1.0 - sailEff * 0.82) * (1.0 - steamEff * 0.75), 15.0, 1415.0);
     }
 

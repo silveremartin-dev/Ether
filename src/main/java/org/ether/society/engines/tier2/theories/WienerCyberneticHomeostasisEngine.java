@@ -93,11 +93,10 @@ public class WienerCyberneticHomeostasisEngine extends AbstractSimulationEngine 
         double foodPerCapita = food / pop;
         double error = (foodPerCapita - TARGET_FOOD_PER_CAPITA) / TARGET_FOOD_PER_CAPITA;
 
-        // Negative feedback damping: when food deficit occurs, mobilize emergency harvest from
-        // existing agricultural/natural biomass (strict Lavoisier conservation: zero ex-nihilo food);
-        // when surplus is high, stabilize institutional/work pressure.
+        // Negative feedback damping: when DemographicKernel does not own crop harvest, mobilize emergency harvest
+        // from existing agricultural/natural biomass (strict Lavoisier conservation & Contract 4 single ownership).
         double dampingAdjustment = -DAMPING_FEEDBACK_GAIN * error * dtYears;
-        if (error < 0.0) {
+        if (error < 0.0 && !buffer.isDemographicKernelManaged()) {
             double desiredEmergencyFoodGJ = Math.min(pop * 0.1, -error * pop * 0.02 * dtYears);
             double agriKg = buffer.getBiomassAgriculture() != null ? Math.max(0.0, buffer.getBiomassAgriculture()[i]) : 0.0;
             double natTonnes = buffer.getBiomassNatural() != null ? Math.max(0.0, buffer.getBiomassNatural()[i]) : 0.0;

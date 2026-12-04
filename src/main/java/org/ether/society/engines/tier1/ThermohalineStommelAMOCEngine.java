@@ -211,12 +211,12 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
         MilankovitchOrbitalEngine.MilankovitchParameters orbital = MilankovitchOrbitalEngine.computeOrbitalParameters(currentYear);
         double summerInsolation65N = MilankovitchOrbitalEngine.calculateDailyInsolation(65.0, 172, orbital);
 
-        // Baseline summer insolation at 65A°N is ~480 W/mA². High insolation (>485 W/mA²) triggers ice sheet ablation
-        double insolationExcess = Math.max(0.0, summerInsolation65N - 485.0);
+        // Baseline summer insolation at 65°N is ~480 W/m². Smooth C^infty ablation above ~485 W/m² (Berger 1978; Ganopolski 2016)
+        double insolationExcess = org.ether.society.core.math.SmoothMath.softplus(summerInsolation65N - 485.0, 0.25);
         double orbitalMeltSv = (insolationExcess / 45.0) * 0.25;
 
-        // 2. Global temperature anomaly melting component (contemporary & prospective)
-        double greenhouseMeltSv = Math.max(0.0, globalTempAnomalyC) * 0.06;
+        // 2. Global temperature anomaly melting component (contemporary & prospective, C^infty softplus)
+        double greenhouseMeltSv = org.ether.society.core.math.SmoothMath.softplus(globalTempAnomalyC, 2.0) * 0.06;
 
         return orbitalMeltSv + greenhouseMeltSv;
     }

@@ -42,9 +42,11 @@ public class ScottAgainstTheGrainPureEngine extends AbstractSimulationEngine {
         double scottVulnerability = Math.exp(-Math.pow(kPerCapita - 150.0, 2.0) / (2.0 * 35.0 * 35.0));
 
         if (scottVulnerability > 0.01) {
-            float lifespan = buffer.getLifespan()[i];
-            if (lifespan > 22.0f) {
-                acc.dLifespan -= (float) Math.min(lifespan - 22.0, 0.5 * scottVulnerability * dtYears);
+            if (!buffer.isDemographicKernelManaged()) {
+                float lifespan = buffer.getLifespan()[i];
+                if (lifespan > 22.0f) {
+                    acc.dLifespan -= (float) Math.min(lifespan - 22.0, 0.5 * scottVulnerability * dtYears);
+                }
             }
             acc.dPollutionLevel += (float) (0.2 * scottVulnerability * dtYears);
         }

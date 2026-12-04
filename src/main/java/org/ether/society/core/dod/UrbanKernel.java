@@ -123,7 +123,7 @@ public class UrbanKernel {
             // Lavoisier mass conservation on net positive capital formation (Krausmann et al. 2017 stoichiometry: 5% metal, 7% timber, 10% clay)
             double netAddedKg = nextCap - capital[i];
             if (netAddedKg > 0.0) {
-                double consumedTonnes = netAddedKg * 1.0e-3;
+                double consumedTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(netAddedKg);
                 double dtClamped = Math.min(1.0, Math.max(0.0001, dtInYears));
                 float[] metalArr = world.getMetalResource();
                 if (metalArr != null && i < metalArr.length && metalArr[i] > 0.0f) {
@@ -140,9 +140,9 @@ public class UrbanKernel {
             }
             capital[i] = nextCap;
 
-            // 4. Smooth Tainter Simplification: when complexity overextends beyond physical capital, complexity contracts
+            // 4. Smooth Tainter Simplification (L-stable exponential contraction when complexity overextends)
             double maintenanceDrag = SmoothMath.sigmoid(newComp, 4.0, 0.8);
-            complexity[i] = (float) (newComp * (1.0 - 0.05 * maintenanceDrag * dtInYears));
+            complexity[i] = (float) (newComp * Math.exp(-0.05 * maintenanceDrag * dtInYears));
         }
     }
 }

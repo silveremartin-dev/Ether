@@ -65,10 +65,13 @@ public class SelectiveBreedingEngine extends AbstractSimulationEngine {
             double pop = buffer.getHumanPopulation()[i];
             double capPerCap = buffer.getResourceCapital()[i] / Math.max(1.0, pop);
             double breedingFactor = calculateSelectiveBreedingYieldFactor(currentAgri / areaScale, capPerCap);
-            double laborCultivatedBiomass = pop * (400.0 + 150.0 * SmoothMath.softmin(4.0, Math.log1p(capPerCap / 50.0), 4.0));
-            double landCeiling = Math.max(laborCultivatedBiomass * 1.5,
-                    (360000.0 + 550000.0 * SmoothMath.softmin(5.0, 1.0 + capPerCap / 100.0, 2.0)) * areaScale);
-            double maxBreedableBiomass = landCeiling * SmoothMath.softmin(1.5, breedingFactor * 0.85, 6.0);
+            // Biophysical Lieth (1975) Miami NPP ceiling scaled by exact spherical cell area (Contract 3)
+            float tempC = buffer.getTemperature() != null ? buffer.getTemperature()[i] : 15.0f;
+            float rainMm = buffer.getRainfall() != null ? buffer.getRainfall()[i] : 800.0f;
+            double npp = org.ether.society.core.dod.EnvironmentalKernel.calculateMiamiNPP(tempC, rainMm);
+            double cellAreaKm2 = Math.max(1e-3, buffer.getCellAreaKm2(i));
+            double biophysicalCeilingKg = Math.max(pop * 600.0, npp * cellAreaKm2 * 250.0);
+            double maxBreedableBiomass = biophysicalCeilingKg * SmoothMath.softmin(1.5, breedingFactor * 0.85, 6.0);
             double growthFactor = 1.0 + cultivationGate * (breedingFactor - 1.0) * 0.005 * dtSafe;
             double nextAgri = Math.min(maxBreedableBiomass, currentAgri * growthFactor);
             acc.dBiomassAgriculture += (float) (nextAgri - currentAgri);

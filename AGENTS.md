@@ -164,3 +164,30 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
      * `scripts/i18n/audit-i18n-and-hardcoded-strings.ps1` / `.sh` (100% key parity across all 6 bundles, 0 hardcoded UI strings).
 3. **Cross-Platform Script Parity & Subdirectory Structure (`scripts/`)**:
    * Every operational script MUST provide both Windows (`.ps1` and/or `.bat`) and POSIX (`.sh`) versions. No scripts may sit loose at the root of `scripts/`; all reside in `scripts/{build,run,test,benchmark,i18n,gcp,gis,ingest}`.
+
+---
+
+## 🔄 12. Iterative Scientific Calibration Cycle & 4-Axis Forensic Audit Protocol
+Whenever the user initiates a new scientific validation cycle or requests an engine/model audit, the agent MUST execute the following disciplined loop autonomously without skipping steps:
+
+1. **Standard Scientific Calibration Loop**:
+   1. **Run & Diagnose**: Execute representative multi-epoch high-resolution scenarios (or targeted fast Res-3 diagnostics when isolating an anomaly) and inspect full time-series telemetry (`history.json`, audit reports, spatial metrics) against empirical ground truth (`HYDE`, `Maddison`, `UN`, `Smil`, `Seshat`) and the $C^1$ uncertainty envelope $\tau(t)$ (§8.3).
+   2. **Root-Cause Physical Analysis**: Never patch symptoms with curve-fitting. Identify whether the divergence stems from a **Category A** defect (dimensional error, stock-vs-flux confusion, double-counting, step cliff, non-$L$-stable decay, Java-Rust drift) or a **Category B** missing/oversimplified biophysical mechanism.
+   3. **Literature-Grounded $C^\infty$ Implementation & Parity**: Replace oversimplified formulas, ungrounded magic constants, and step cliffs with peer-reviewed $C^\infty$ mechanistic equations. Mirror every `WorldBuffer` / `AgentBuffer` / kernel change identically in `native/ether-core-native/src/*.rs` and `NativeWorldArena.java`.
+   4. **Dual Documentation**: Document every canonical equation in `docs/SIMULATION_EQUATIONS_AND_VARIABLES.md` and every justified macroscopic calibration/reformulation in `docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md` (strict English).
+   5. **Build & Verify**: Rebuild the Rust native release library (`cargo test --release && cargo build --release`, **0 warnings**), run targeted unit tests + `ArchitectureConstitutionTest`, and re-run the high-resolution scenarios to confirm physical convergence.
+
+2. **Mandatory 4-Axis Forensic Audit Checklist** (scan all Tier 1, Tier 2, `core/dod/`, and `native/ether-core-native/src/` files):
+   * **Axis 1 — SI Units, Stock-vs-Flux & Calendar Integrity (Contracts 1–3)**:
+     * Zero inline conversion literals (`* 1000.0`, `* 1e-3`, `9.81`, `365.25`, `273.15`) — use `PhysicalUnitsHelper` and `PhysicalConstants`.
+     * Zero hardcoded cell areas (`100.0`, `1770.49`) — use `buffer.getCellAreaKm2(i)` / `SpatialSurfaceHelper`.
+     * **Strict First-Law Stock-vs-Flux Separation**: Never add static geological reserves (`resourceCoal`, `resourceOil`, `resourceGas`, `resourceUranium` in tonnes) into annual power fluxes (`energyFire` in `GJ/yr` or `W/cap`), and never compare cell-total `energyFire` (`GJ/yr`) directly against per-capita Watts (`W/cap`) without `PhysicalUnitsHelper.gjPerYearToWatts(fire) / pop`.
+   * **Axis 2 — Numerical $L$-Stability (Contract 1)**:
+     * Zero explicit linear Euler decay `x * (1.0 - rate * dt)` on stiff or unbounded rates; always use exact $L$-stable exponential relaxation `x_min + (x - x_min) * Math.exp(-rate * dt)` so trajectories remain strictly positive and $\Delta t$-invariant across daily, monthly, quarterly, and annual steps.
+   * **Axis 3 — Zero Step Cliffs, Ungrounded Constants & Oversimplified Models (§2 & §5)**:
+     * Zero binary `if (x > c)` jumps, ternary threshold cliffs, `Math.max(0.0, x - c)` kinks on regime transitions, `switch(biome)` lookup tables in Tier 1 physics, or arbitrary `kpc` regime thresholds. Replace with peer-reviewed $C^\infty$ operators (`SmoothMath.sigmoid`, `softplus`, `softmax`, Michaelis-Menten, Hill kinetics).
+     * Question every non-universal constant: it MUST either trace to a cited empirical/biophysical paper or be explicitly justified and registered in `docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md`.
+   * **Axis 4 — Single-Responsibility Ownership & Zero Double-Counting (Contract 4)**:
+     * **`DemographicKernel` Single Ownership**: When `buffer.isDemographicKernelManaged()` is true, `DemographicKernel` (synchronized with `demographic.rs`) is the **sole owner** of baseline births, mortality, abridged life-table $e_0$ (`world.lifespan`), fertility transitions, and cultivated crop harvesting into `foodResource`. Every Tier 1/Tier 2 engine writing `dHumanPopulation`, `popArr`, `dLifespan`, `dFertility`, or crop-to-food `dFoodResource` MUST guard those writes with `if (!buffer.isDemographicKernelManaged())` (discrete historical shocks in `EventCellularShockHelper` / `WarDiplomacyEngine` excluded).
+     * **`ThermodynamicPrimeMoversEngine` Single Ownership**: Sole owner of thermal fuel debits (`coal`, `oil`, `gas`, `uranium`, `wood`) credited to `energyFire`; no other engine may double-debit those fuels.
+     * **`UrbanKernel` Single Ownership**: Sole owner of baseline Solow-Swan physical capital equilibrium and Tainter turnover; Tier 2 positive capital deepening passes exclusively through `TypeBEnginePassRunner`'s non-diluting Carnot-Krausmann envelope.

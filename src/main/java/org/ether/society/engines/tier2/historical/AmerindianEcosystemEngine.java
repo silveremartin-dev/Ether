@@ -49,15 +49,20 @@ public class AmerindianEcosystemEngine extends AbstractSimulationEngine {
         double livestock = buffer.getBiomassLivestock()[i];
         double kpc = buffer.getResourceCapital()[i] / Math.max(1.0, pop);
 
-        if (livestock < 1.0 * areaScale && kpc < 1500.0) {
-            // Draft megafauna absence constraint: muscle-only ceiling dampens capital accumulation
-            acc.dResourceCapital -= 0.005 * buffer.getResourceCapital()[i] * dtYears;
+        // Diamond (1997) / Crosby (1972): smooth C^infty draft-megafauna absence constraint & virgin-soil contact exposure
+        double noDraftGate = (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(livestock, 1.0 * areaScale, 0.3 * areaScale))
+                * (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(kpc, 1500.0, 300.0));
+        if (noDraftGate > 1e-4) {
+            acc.dResourceCapital -= (float) (0.005 * noDraftGate * buffer.getResourceCapital()[i] * dtYears);
         }
 
-        if (oldWorldContactTriggered && livestock < 5.0 * areaScale) {
-            double survivalRate = Math.max(0.01, 1.0 - epidemicMortalityRate * Math.min(1.0, 0.10 * dtYears));
-            double newBiomass = Math.min(humanPopulation, Math.max(0.60 * areaScale, humanPopulation * survivalRate));
-            acc.dHumanPopulation += (newBiomass - humanPopulation);
+        if (oldWorldContactTriggered) {
+            double naiveGate = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(livestock, 5.0 * areaScale, 1.5 * areaScale);
+            if (naiveGate > 1e-4) {
+                double survivalRate = Math.exp(-epidemicMortalityRate * 0.10 * naiveGate * dtYears);
+                double newBiomass = Math.min(humanPopulation, Math.max(0.60 * areaScale, humanPopulation * survivalRate));
+                acc.dHumanPopulation += (float) (newBiomass - humanPopulation);
+            }
         }
     }
 

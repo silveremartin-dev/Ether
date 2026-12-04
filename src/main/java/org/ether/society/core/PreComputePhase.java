@@ -377,8 +377,8 @@ public class PreComputePhase {
                 c.setBiomassAgriculture(pop > 0 ? (pop * grainKgPerPerson) : 0.0);
             }
             if (pop > 0 && (c.getEnergyFire() == null || c.getEnergyFire() <= 0.0)) {
-                double totalWattsPerCap = org.ether.society.engines.tier1.PhysicalEnergyGridEngine.calculatePerCapitaMechanicalPowerWatts(c);
-                double exosomaticWattsPerCap = Math.max(0.0, totalWattsPerCap - 135.0);
+                double exosomaticWattsPerCap = org.ether.society.engines.tier1.ThermodynamicPrimeMoversEngine
+                        .computeInitialExosomaticPowerWattsPerCapita(c);
                 c.setEnergyFire(org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(pop * exosomaticWattsPerCap));
             }
 

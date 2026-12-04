@@ -79,21 +79,31 @@ public class BifurcationChaosEngine extends AbstractSimulationEngine {
         globalSystemVariance = varianceSum / count;
         globalLyapunovExponent = divergenceRate / count;
 
-        if (globalLyapunovExponent > 0.45 && globalSystemVariance > 5000.0) {
+        double lyapunovGate = org.ether.society.core.math.SmoothMath.sigmoid(globalLyapunovExponent, 0.45, 0.10);
+        double varianceGate = org.ether.society.core.math.SmoothMath.sigmoid(globalSystemVariance, 5000.0, 1000.0);
+        double systemChaosWeight = lyapunovGate * varianceGate;
+        if (systemChaosWeight > 0.25) {
             if (!tippingPointWarning) {
                 tippingPointWarning = true;
                 logger.warn("[WARNING] BIFURCATION: System approaching critical tipping point (Lyapunov={}, Variance={})",
                         String.format("%.4f", globalLyapunovExponent), String.format("%.2f", globalSystemVariance));
             }
-            for (int i = 0; i < n; i++) {
-                float pop = popArr[i];
-                double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
-                if (pop > 0.0f && (pop / areaScale) > 100.0 && giniArr[i] > 0.6f) {
-                    popArr[i] = (float) Math.max(0.0, pop * (1.0 - 0.02 * dtYears));
-                }
-            }
         } else {
             tippingPointWarning = false;
+        }
+        if (systemChaosWeight > 1e-4 && !buf.isDemographicKernelManaged()) {
+            double safeDt = Math.max(0.0001, dtYears);
+            for (int i = 0; i < n; i++) {
+                float pop = popArr[i];
+                if (pop <= 0.0f) continue;
+                double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
+                double densityGate = org.ether.society.core.math.SmoothMath.sigmoid(pop / areaScale, 100.0, 25.0);
+                double inequalityGate = org.ether.society.core.math.SmoothMath.sigmoid(giniArr[i], 0.60, 0.08);
+                double localChaos = systemChaosWeight * densityGate * inequalityGate;
+                if (localChaos > 1e-4) {
+                    popArr[i] = (float) (pop * Math.exp(-0.02 * localChaos * safeDt));
+                }
+            }
         }
     }
 

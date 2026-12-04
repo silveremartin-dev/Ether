@@ -50,12 +50,9 @@ public class MaritimeHighwayEngine extends AbstractSimulationEngine {
         if (isMaritimeBasin && buffer.getTemperature()[i] > 0.0f) {
             double currentCap = buffer.getResourceCapital()[i];
             double capPerCapita = currentCap / Math.max(1.0, pop);
-            // Convert cellular GJ/yr energy stocks (including coal ~24 GJ/t, oil ~42 GJ/t) into continuous Watts
-            double totalWatts = org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(
-                    buffer.getEnergyFire()[i] + buffer.getEnergyWind()[i] + buffer.getEnergySolar()[i]
-                    + (buffer.getResourceCoal()[i] * 24.0) + (buffer.getResourceOil()[i] * 42.0));
-            double powerW = totalWatts / Math.max(1.0, pop);
-            double propulsionFactor = 1.0 + Math.log10(1.0 + Math.max(0.0, powerW - 300.0) / 150.0);
+            // First-Law conserved per-capita active power flux [W/cap] (never conflates underground reserves with flux)
+            double powerW = org.ether.society.core.dod.WorldBufferComponentAdapter.computeCellPowerWattsPerCapita(buffer, i);
+            double propulsionFactor = 1.0 + Math.log10(1.0 + org.ether.society.core.math.SmoothMath.softplus(powerW - 300.0, 0.05) / 150.0);
             double maritimeEquilibriumCap = 120.0 * propulsionFactor * propulsionFactor;
             double saturation = Math.clamp(1.0 - (capPerCapita / maritimeEquilibriumCap), 0.02, 1.0);
             acc.dResourceCapital += (float) (currentCap * DEFAULT_CAPITAL_BOOST_RATE * dtYears * saturation);

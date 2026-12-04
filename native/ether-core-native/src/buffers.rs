@@ -139,7 +139,7 @@ mod tests {
 unsafe impl Send for WorldBufferRaw {}
 unsafe impl Sync for WorldBufferRaw {}
 
-/// High-Performance Demographic Agent Buffer (Cohorts SoA layout, 112 bytes C-ABI).
+/// High-Performance Demographic Agent Buffer (Cohorts SoA layout, 144 bytes C-ABI).
 #[repr(C)]
 pub struct AgentBufferRaw {
     pub capacity: usize,
@@ -150,7 +150,7 @@ pub struct AgentBufferRaw {
     pub mass: *mut c_float,
     pub energy: *mut c_float,
     pub sigma_cost: *mut c_float,
-    pub reserved_agent_slot: *mut c_float,
+    pub perceived_imr: *mut c_float,
     pub age: *mut c_float,
     pub births: *mut c_float,
     pub deaths: *mut c_float,
@@ -160,6 +160,12 @@ pub struct AgentBufferRaw {
     pub genetics: *mut c_float,
     pub culture: *mut c_float,
     pub culture_dims: usize,
+
+    // 4-Stage Leslie Age-Class Fractions [0-14, 15-44, 45-64, 65+] (offsets 112..136)
+    pub age_stage_0_14: *mut c_float,
+    pub age_stage_15_44: *mut c_float,
+    pub age_stage_45_64: *mut c_float,
+    pub age_stage_65_plus: *mut c_float,
 }
 
 unsafe impl Send for AgentBufferRaw {}

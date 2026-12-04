@@ -88,15 +88,14 @@ public class SoilWaterRetentionEngine extends AbstractSimulationEngine {
         double slope = 0.03 + 0.35 * Math.tanh(elev / 2000.0);
 
         double awcIndex = calculatePlantAvailableWaterIndex(rainfall, slope);
-        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-        double potentialBiomass = Math.max(50.0 * areaScale, pop * (400.0 + 150.0 * SmoothMath.softmin(4.0, Math.log1p(capPerCap / 50.0), 4.0)));
-        double waterStressFactor = 0.2 + 0.8 * awcIndex;
-        double targetYield = potentialBiomass * waterStressFactor;
-
-        // L-stable dt-invariant relaxation (Contract 1) gated smoothly by cultivation
-        double relaxAlpha = (1.0 - Math.exp(-0.85 * Math.max(0.0001, dtYears))) * cultivationGate;
-        double updated = Math.max(10.0 * areaScale, agriBiomass + relaxAlpha * (targetYield - agriBiomass));
-        acc.dBiomassAgriculture += (float) (updated - agriBiomass);
+        // van Genuchten (1980) soil moisture deficit attenuation: only penalizes standing crops under genuine
+        // plant-available water shortage (awcIndex < 0.60), preserving EnvironmentalKernel as sole owner of primary crop NPP.
+        double moistureDeficit = SmoothMath.softplus(0.60 - awcIndex, 10.0);
+        if (moistureDeficit > 1e-4) {
+            double droughtDecayRate = 0.45 * moistureDeficit * cultivationGate;
+            double updated = agriBiomass * Math.exp(-droughtDecayRate * Math.max(0.0001, dtYears));
+            acc.dBiomassAgriculture += (float) (updated - agriBiomass);
+        }
     }
 
     /**
