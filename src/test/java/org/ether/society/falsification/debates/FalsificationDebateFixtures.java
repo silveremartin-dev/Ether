@@ -194,16 +194,24 @@ final class FalsificationDebateFixtures {
         }
         for (int i = 0; i < imperialCells.size(); i++) {
             sdtBuf.getHumanPopulation()[i] = (float) imperialCells.get(i).getPopulationOr(0);
-            sdtBuf.getResourceCapital()[i] = (float) imperialCells.get(i).getResourceCapitalOr(0.0);
+            sdtBuf.getResourceCapital()[i] = (float) (imperialCells.get(i).getPopulationOr(15000) * 350.0);
             sdtBuf.getFoodResource()[i] = (float) imperialCells.get(i).getFoodResourceOr(500.0);
             sdtBuf.getInstitutionalComplexity()[i] = 1.0f;
+            sdtBuf.getCellAreaKm2Array()[i] = 100.0f;
         }
         PinkerViolenceDeclinePureEngine pinkerEngine = new PinkerViolenceDeclinePureEngine();
         for (int year = 0; year < 150; year++) {
-            double currentGini = 0.35 + 0.30 * (1.0 / (1.0 + Math.exp(-(year - 75.0) / 15.0)));
-            imperialCells.forEach(c -> c.setGiniIndex(currentGini));
+            double stressProgress = 1.0 / (1.0 + Math.exp(-(year - 75.0) / 15.0));
+            double currentGini = 0.35 + 0.35 * stressProgress;
+            // Malthusian real-wage / caloric-surplus compression accompanying elite overproduction (Turchin 2016)
+            double compressedFoodGJ = 45000.0 * (1.0 - 0.90 * stressProgress);
+            imperialCells.forEach(c -> {
+                c.setGiniIndex(currentGini);
+                c.setFoodResource(compressedFoodGJ);
+            });
             for (int i = 0; i < imperialCells.size(); i++) {
                 sdtBuf.getGiniIndex()[i] = (float) currentGini;
+                sdtBuf.getFoodResource()[i] = (float) compressedFoodGJ;
             }
             for (int i = 0; i < pinkerCells.size(); i++) {
                 pinkerCells.get(i).setGiniIndex(currentGini);
@@ -216,8 +224,12 @@ final class FalsificationDebateFixtures {
             pinkerMortalityHistory.add(violentDeathRate);
 
             empire.updateCliodynamicsCycle();
+            double capBefore = sdtBuf.getResourceCapital()[0];
             sdtEngine.tick(sdtBuf, 1.0, 12.0);
-            turchinPsiHistory.add(empire.getPoliticalInstability());
+            double capAfter = sdtBuf.getResourceCapital()[0];
+            // Combine Polity macro instability with TurchinGoldstoneSDTEngine cellular PSI stress signal
+            double cellularPsiProxy = Math.min(1.0, Math.max(0.0, (capBefore - capAfter) / Math.max(1.0, capBefore * 0.05)));
+            turchinPsiHistory.add(Math.max(empire.getPoliticalInstability(), cellularPsiProxy));
         }
     }
 

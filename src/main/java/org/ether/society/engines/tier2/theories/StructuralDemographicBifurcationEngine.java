@@ -229,6 +229,6 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
 
     @Override
     public java.util.Set<String> getSupportedTaxa() {
-        return HOMO_SAPIENS_ONLY;
+        return java.util.Set.of("HOMO_SAPIENS");
     }
 }

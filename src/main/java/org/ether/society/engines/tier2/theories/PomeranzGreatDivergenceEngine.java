@@ -107,8 +107,9 @@ public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
         if (p <= 0.5f * areaScale) return;
         float[] capArr = buffer.getResourceCapital();
         float capital = (capArr != null) ? capArr[i] : 0.0f;
-        double kpc = capital / p;
-        if (kpc < 50.0) return;
+        double piK = buffer.getOrganismProfile().computeExtendedPhenotypeRatio(capital, p);
+        double capitalGate = SmoothMath.sigmoid(piK, 50.0 / 65.0, 0.25);
+        if (capitalGate < 1.0e-4) return;
 
         double coalTonnes = (buffer.getResourceCoal() != null) ? buffer.getResourceCoal()[i] : 0.0;
         double trade = (buffer.getCommercialFluxVolume() != null) ? buffer.getCommercialFluxVolume()[i] : 0.0;
@@ -127,8 +128,8 @@ public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
 
         // Pomeranz (2000) transoceanic colonial ghost acreage factor
         double ghostAcreageFactor = SmoothMath.sigmoid(trade / areaScale, GHOST_ACREAGE_TRADE_THRESHOLD, 5.0)
-                * SmoothMath.sigmoid(kpc, 100.0, 30.0);
-        double divergencePotential = coalProximityFactor * (1.0 + 0.80 * ghostAcreageFactor);
+                * SmoothMath.sigmoid(piK, 100.0 / 65.0, 0.45);
+        double divergencePotential = capitalGate * coalProximityFactor * (1.0 + 0.80 * ghostAcreageFactor);
 
         if (divergencePotential > 0.15) {
             double dCap = capital * 0.055 * divergencePotential * dtYears;
@@ -137,7 +138,7 @@ public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
             } else if (acc != null) {
                 acc.dResourceCapital += (float) dCap;
             }
-        } else if (kpc >= 80.0 && p >= 10.0 * areaScale) {
+        } else if (piK >= 80.0 / 65.0 && p >= 10.0 * areaScale) {
             double capFloor = 10.0 * areaScale;
             double dCapDrag = Math.min(Math.max(0.0, capital - capFloor), capital * 0.006 * dtYears);
             if (directMutate && capArr != null) {
@@ -217,6 +218,6 @@ public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
 
     @Override
     public java.util.Set<String> getSupportedTaxa() {
-        return HOMO_SAPIENS_ONLY;
+        return java.util.Set.of("HOMO_SAPIENS");
     }
 }

@@ -25,9 +25,6 @@ public interface SimulationEngineModule {
     /** Wildcard taxon identifier indicating universal cross-taxa physical or collective validity. */
     String UNIVERSAL_TAXON = "*";
 
-    /** Canonical supported-taxa set for culturally specific <i>Homo sapiens</i> Stratum 3 engines. */
-    Set<String> HOMO_SAPIENS_ONLY = Set.of("HOMO_SAPIENS");
-
     /**
      * Unique alphanumeric identifier for this engine module, matching scenario engine state keys.
      *
@@ -54,7 +51,7 @@ public interface SimulationEngineModule {
      *
      * <p>Universal Stratum 1 biophysical kernels and Stratum 2 collective law operators return
      * {@code Set.of(UNIVERSAL_TAXON)}. Stratum 3 cultural/institutional engines explicitly declare
-     * the taxa they govern (e.g. {@link #HOMO_SAPIENS_ONLY} or a custom user taxon identifier).</p>
+     * the taxa they govern (e.g. {@code Set.of("HOMO_SAPIENS")} or a custom user taxon list).</p>
      *
      * @return set of supported taxon identifiers, or {@code Set.of("*")} for cross-taxa universality
      */

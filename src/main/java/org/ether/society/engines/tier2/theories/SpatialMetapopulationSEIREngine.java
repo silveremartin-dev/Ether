@@ -199,7 +199,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
 
     @Override
     public java.util.Set<String> getSupportedTaxa() {
-        return HOMO_SAPIENS_ONLY;
+        return java.util.Set.of("HOMO_SAPIENS");
     }
 }
 

@@ -1,6 +1,6 @@
 # Ether - Human Society & Cliodynamic Thermodynamic Simulation
 
-![Java](https://img.shields.io/badge/Java-21-orange.svg)
+![Java](https://img.shields.io/badge/Java-25-orange.svg)
 ![Rust](https://img.shields.io/badge/Rust-1.80+-red.svg)
 ![Build](https://img.shields.io/badge/Build-Maven%20%7C%20Cargo-blue.svg)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
@@ -291,7 +291,7 @@ Ether partitions its mathematical models into **three strictly separated strata*
    - Universal conservation laws across all epochs and taxa, expressed in dimensionless Buckingham-$\Pi$ ratios ($\Pi_P, \Pi_K, \Pi_I$) via `OrganismBiophysicalProfile` with Java–Rust bit-exact parity (`EnvironmentalKernel`, `DemographicKernel`, `UrbanKernel`, `FluxKernel`, `CultureKernel`, `ThermodynamicPrimeMoversEngine`).
    - Milankovitch orbital forcing, Stefan-Boltzmann radiative balance, Hadley/Ferrel/Polar circulation, Stommel AMOC, 2D Darcy aquifer diffusion, Farquhar FvCB photosynthesis, Liebig N-P-K stoichiometry, DEB/MTE allometry, and Gompertz-Makeham demography.
 2. **Stratum 2 — Universal Collective Law Operators (`TIER_2_COLLECTIVE_LAWS`, 5 Operators)**:
-   - Enabled by default across all species (toggleable for ablation studies), consolidating 47 overlapping universal & duplicate mechanisms without double-counting:
+   - Enabled by default across all species (toggleable for ablation studies), consolidating 47 overlapping universal & duplicate mechanisms without double-counting (with full Java–Rust parallel parity in `native/ether-core-native/src/operators.rs`):
      - `NonRivalInformationOperator` (Henrich $N_{\text{eff}}$ retention, Arthur recombination, spatial diffusion, Shannon ceilings)
      - `CollectiveExergyCapitalOperator` (Ayres-Warr useful exergy, Hotelling scarcity, Leontief physical input-output bottlenecks, Carnot-Krausmann closure)
      - `CollectiveCooperationHierarchyOperator` (Hamilton $rB > C$, Price multilevel selection, Hare self-domestication, Milanovic/Lenski extraction frontier, Granovetter cascades, Tainter overhead)

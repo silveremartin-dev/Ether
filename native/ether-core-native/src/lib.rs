@@ -4,10 +4,12 @@ pub mod culture;
 pub mod demographic;
 pub mod environmental;
 pub mod flux;
+pub mod operators;
 pub mod prng;
 pub mod urban;
 
 use buffers::{AgentBufferRaw, WorldBufferRaw};
+use operators::Stratum2BuffersRaw;
 use std::ffi::c_float;
 
 /// Complete FFI Export: Advances the full demographic & metabolic cycle in Rust.
@@ -83,4 +85,15 @@ pub unsafe extern "C" fn ether_culture_tick_full(
 ) {
     if world_ptr.is_null() || agents_ptr.is_null() { return; }
     culture::process_culture_full(&mut *world_ptr, &mut *agents_ptr, dt_years, diffusion_rate, forcing_rate, mutation_rate, seed, tick_counter);
+}
+
+/// Complete FFI Export: Advances all enabled Stratum 2 Universal Collective Law Operators in parallel Rust.
+#[no_mangle]
+pub unsafe extern "C" fn ether_stratum2_operators_tick(
+    world_ptr: *mut WorldBufferRaw,
+    s2_ptr: *mut Stratum2BuffersRaw,
+    dt_years: c_float,
+) {
+    if world_ptr.is_null() || s2_ptr.is_null() { return; }
+    operators::process_stratum2_operators(&mut *world_ptr, &mut *s2_ptr, dt_years);
 }

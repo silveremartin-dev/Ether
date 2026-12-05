@@ -23,7 +23,7 @@ import org.slf4j.LoggerFactory;
  */
 public class NuclearSafetyRadiotoxicityEngine extends AbstractSimulationEngine {
     public NuclearSafetyRadiotoxicityEngine() {
-        super("NuclearSafetyRadiotoxicityEngine", "NuclearSafetyRadiotoxicityEngine", EngineTier.TIER_1_BIOPHYSICAL);
+        super("NuclearSafetyRadiotoxicityEngine", "NuclearSafetyRadiotoxicityEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
     @Override
@@ -141,5 +141,10 @@ public class NuclearSafetyRadiotoxicityEngine extends AbstractSimulationEngine {
     @Override
     public void tick(WorldBuffer buf, double dtYears, double dtMonthly) {
         processNuclearEnergySafety(buf, 0L, dtYears);
+    }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return java.util.Set.of("HOMO_SAPIENS");
     }
 }

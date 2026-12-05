@@ -180,6 +180,11 @@ public class ScenarioSetupPanel extends BorderPane {
         this.presetManager = ScenarioHostContextFactory.createPresetManager(this, this.scenarioRepo);
         this.simulationLauncher = ScenarioHostContextFactory.createSimulationLauncher(this, this.scenarioRepo, onStartSimulation);
         ScenarioSetupLayoutAssembler.initUI(this);
+        demographicSectionBuilder.setOnTaxonChangedCallback(taxonId -> {
+            if (engineConfigSectionBuilder != null) {
+                engineConfigSectionBuilder.applyTaxonFilter(taxonId);
+            }
+        });
         updateTexts();
 
         I18n.languageProperty().addListener((obs, old, val) -> updateTexts());

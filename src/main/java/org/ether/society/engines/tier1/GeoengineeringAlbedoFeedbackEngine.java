@@ -26,7 +26,7 @@ import java.util.List;
  */
 public class GeoengineeringAlbedoFeedbackEngine extends AbstractSimulationEngine {
     public GeoengineeringAlbedoFeedbackEngine() {
-        super("GeoengineeringAlbedoFeedbackEngine", "GeoengineeringAlbedoFeedbackEngine", EngineTier.TIER_1_BIOPHYSICAL);
+        super("GeoengineeringAlbedoFeedbackEngine", "GeoengineeringAlbedoFeedbackEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
     @Override
@@ -94,5 +94,10 @@ public class GeoengineeringAlbedoFeedbackEngine extends AbstractSimulationEngine
     public static void resetState() {
         globalSaiAerosolLoadingTg = 0.0;
         globalCoolingEffectCelsius = 0.0;
+    }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return java.util.Set.of("HOMO_SAPIENS");
     }
 }

@@ -149,7 +149,7 @@ public final class CliodynamicAdvisor extends org.ether.society.core.engine.Abst
 
     @Override
     public java.util.Set<String> getSupportedTaxa() {
-        return HOMO_SAPIENS_ONLY;
+        return java.util.Set.of("HOMO_SAPIENS");
     }
 }
 

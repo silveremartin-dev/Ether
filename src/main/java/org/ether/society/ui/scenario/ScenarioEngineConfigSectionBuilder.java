@@ -292,6 +292,26 @@ public class ScenarioEngineConfigSectionBuilder {
         if (s == null) return;
         performanceSection.applyScenario(s);
         ScenarioEngineParamControlsHelper.applyScenarioEngines(s, typeBCheckBoxMap, typeBParamSpinnersMap);
+        applyTaxonFilter(s.getOrganismProfileId());
+    }
+
+    /**
+     * Dynamically enables or disables Type B engine checkboxes based on each engine's declarative
+     * {@link org.ether.society.core.engine.SimulationEngineModule#supportsTaxon(String)} contract.
+     *
+     * @param taxonId selected organism taxon identifier
+     */
+    public void applyTaxonFilter(String taxonId) {
+        var registry = org.ether.society.core.engine.SimulationEngineRegistry.getInstance();
+        for (Map.Entry<String, CheckBox> entry : typeBCheckBoxMap.entrySet()) {
+            var module = registry.getEngine(entry.getKey());
+            boolean compatible = module == null || module.supportsTaxon(taxonId);
+            CheckBox cb = entry.getValue();
+            cb.setDisable(!compatible);
+            if (!compatible) {
+                cb.setSelected(false);
+            }
+        }
     }
 
     public void exportToScenario(Scenario s) {

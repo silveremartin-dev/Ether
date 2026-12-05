@@ -25,7 +25,7 @@ import org.slf4j.LoggerFactory;
  */
 public class NuclearWarfareClimateEngine extends AbstractSimulationEngine {
     public NuclearWarfareClimateEngine() {
-        super("NuclearWarfareClimateEngine", "NuclearWarfareClimateEngine", EngineTier.TIER_1_BIOPHYSICAL);
+        super("NuclearWarfareClimateEngine", "NuclearWarfareClimateEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
     @Override
@@ -170,5 +170,10 @@ public class NuclearWarfareClimateEngine extends AbstractSimulationEngine {
 
     public static void resetState() {
         globalSootOpticalDepth = 0.0;
+    }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return java.util.Set.of("HOMO_SAPIENS");
     }
 }

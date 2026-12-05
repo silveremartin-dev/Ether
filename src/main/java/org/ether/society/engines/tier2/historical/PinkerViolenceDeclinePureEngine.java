@@ -56,10 +56,16 @@ public class PinkerViolenceDeclinePureEngine extends AbstractSimulationEngine {
         double pop = buffer.getHumanPopulation()[i];
         if (pop <= 0.0) return;
 
-        double kpc = buffer.getResourceCapital()[i] / pop;
-        double literacy = kpc < 30.0 ? 0.0 : Math.clamp(Math.tanh((kpc - 30.0) / 1500.0), 0.0, 1.0);
-        double stateStrength = kpc < 50.0 ? 0.0 : Math.clamp(Math.tanh((kpc - 50.0) / 800.0), 0.0, 1.0);
-        double tradeOpenness = 0.50;
+        var organism = buffer.getOrganismProfile();
+        double piK = organism.computeExtendedPhenotypeRatio(buffer.getResourceCapital()[i], pop);
+        double infoBits = buffer.getInformationBits() != null ? Math.max(0.0, buffer.getInformationBits()[i]) : 0.0;
+        double piI = infoBits / Math.max(1.0, organism.basalInformationBitsPerIndividual());
+        double literacy = org.ether.society.core.math.SmoothMath.sigmoid(Math.log1p(piI), 3.0, 1.0);
+        double stateStrength = org.ether.society.core.math.SmoothMath.sigmoid(piK, 50.0 / 65.0, 0.40)
+                * Math.tanh(piK / 12.0);
+        double tradeOpenness = buffer.getCommercialFluxVolume() != null
+                ? Math.tanh(Math.max(0.0, buffer.getCommercialFluxVolume()[i]) / 100.0)
+                : 0.50;
 
         double violentMortalityRate = calculateViolentDeathRatePerCapita(literacy, stateStrength, tradeOpenness);
         double violentDeaths = pop * violentMortalityRate * dtYears;
@@ -70,7 +76,7 @@ public class PinkerViolenceDeclinePureEngine extends AbstractSimulationEngine {
 
     @Override
     public java.util.Set<String> getSupportedTaxa() {
-        return HOMO_SAPIENS_ONLY;
+        return java.util.Set.of("HOMO_SAPIENS");
     }
 }
 

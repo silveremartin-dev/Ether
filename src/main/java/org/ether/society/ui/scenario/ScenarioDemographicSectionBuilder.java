@@ -71,6 +71,16 @@ public class ScenarioDemographicSectionBuilder {
     private ComboBox<String> organismTaxonCombo;
     private Button loadCustomTaxonBtn;
     private org.ether.society.model.OrganismBiophysicalProfile loadedCustomTaxonProfile;
+    private java.util.function.Consumer<String> onTaxonChangedCallback;
+
+    /**
+     * Registers a listener notified whenever the user selects a different organism taxon.
+     *
+     * @param callback consumer receiving the newly selected taxon identifier
+     */
+    public void setOnTaxonChangedCallback(java.util.function.Consumer<String> callback) {
+        this.onTaxonChangedCallback = callback;
+    }
     private RadioButton radioProcDemo;
     private RadioButton radioImportDemo;
     private Spinner<Long> initialHumanCountSpinner;
@@ -192,6 +202,9 @@ public class ScenarioDemographicSectionBuilder {
                     if (isOther && loadedCustomTaxonProfile != null) {
                         active.setCustomOrganismProfile(loadedCustomTaxonProfile);
                     }
+                }
+                if (onTaxonChangedCallback != null && newV != null) {
+                    onTaxonChangedCallback.accept(newV);
                 }
                 context.notifyParamChange();
             }
@@ -397,6 +410,9 @@ public class ScenarioDemographicSectionBuilder {
                 if (active != null) {
                     active.setOrganismProfileId(org.ether.society.model.OrganismProfilePresetRepository.OTHER_TAXON_ID);
                     active.setCustomOrganismProfile(loadedCustomTaxonProfile);
+                }
+                if (onTaxonChangedCallback != null && loadedCustomTaxonProfile != null) {
+                    onTaxonChangedCallback.accept(loadedCustomTaxonProfile.speciesIdentifier());
                 }
                 context.notifyParamChange();
             } catch (java.io.IOException ex) {

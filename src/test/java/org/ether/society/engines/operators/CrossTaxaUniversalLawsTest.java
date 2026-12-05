@@ -401,7 +401,7 @@ public class CrossTaxaUniversalLawsTest {
         // 2. Built-in Stratum 3 Type B engines explicitly declare HOMO_SAPIENS
         SimulationEngineModule roman = SimulationEngineRegistry.getInstance().getEngine("RomanImperialCliodynamicEngine");
         assertNotNull(roman);
-        assertEquals(SimulationEngineModule.HOMO_SAPIENS_ONLY, roman.getSupportedTaxa());
+        assertEquals(java.util.Set.of("HOMO_SAPIENS"), roman.getSupportedTaxa());
         assertTrue(roman.supportsTaxon("HOMO_SAPIENS"));
         assertFalse(roman.supportsTaxon("HOMO_NEANDERTHALENSIS"));
 

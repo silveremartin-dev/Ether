@@ -110,12 +110,12 @@ public class BarfieldNomadicSteppeEmpireEngine extends AbstractSimulationEngine 
             double pop = popArr[i];
             if (pop <= 1.0) continue;
             double cap = capArr != null ? capArr[i] : 0.0;
-            double kpc = cap / pop;
+            double piK = buffer.getOrganismProfile().computeExtendedPhenotypeRatio(cap, pop);
             double agri = agriArr != null ? agriArr[i] : 0.0;
             double areaScaleLoop = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-            if (kpc >= SEDENTARY_AGRARIAN_KPC_FLOOR && (agri / areaScaleLoop) > 50.0) {
-                totalSedentarySurplusCapital += cap;
-            }
+            double sedentaryWeight = SmoothMath.sigmoid(piK, SEDENTARY_AGRARIAN_KPC_FLOOR / 65.0, 0.25)
+                    * SmoothMath.sigmoid(agri / areaScaleLoop, 50.0, 15.0);
+            totalSedentarySurplusCapital += cap * sedentaryWeight;
         }
         sedentaryVulnerability = SmoothMath.sigmoid(totalSedentarySurplusCapital, 50000.0, 15000.0);
     }
@@ -151,6 +151,6 @@ public class BarfieldNomadicSteppeEmpireEngine extends AbstractSimulationEngine 
 
     @Override
     public java.util.Set<String> getSupportedTaxa() {
-        return HOMO_SAPIENS_ONLY;
+        return java.util.Set.of("HOMO_SAPIENS");
     }
 }
