@@ -53,6 +53,7 @@ public class NativeRustBridge {
     static MethodHandle cultureTickHandle = null;
     static MethodHandle cultureTickFullHandle = null;
     static MethodHandle stratum2TickHandle = null;
+    private static Stratum2NativeArena cachedStratum2Arena = null;
 
     static {
         try {
@@ -189,7 +190,7 @@ public class NativeRustBridge {
      * @param dtYears    elapsed time step in Julian years
      * @return {@code true} if executed natively in Rust; {@code false} to fall back to Java
      */
-    public static boolean executeStratum2Native(WorldBuffer buffer, int enableMask, double dtYears) {
+    public static synchronized boolean executeStratum2Native(WorldBuffer buffer, int enableMask, double dtYears) {
         if (!isStratum2NativeAvailable() || buffer == null || dtYears <= 0.0 || enableMask == 0) {
             return false;
         }
@@ -197,51 +198,14 @@ public class NativeRustBridge {
         if (n <= 0) {
             return false;
         }
-        try (NativeWorldArena worldArena = new NativeWorldArena(n, 0);
-             Arena s2Arena = Arena.ofConfined()) {
-            worldArena.syncFromJavaBuffers(buffer, null);
-
-            MemorySegment infoSeg = MemorySegment.NULL;
-            if (buffer.getInformationBits() != null) {
-                infoSeg = s2Arena.allocate(ValueLayout.JAVA_FLOAT, n);
-                MemorySegment.copy(buffer.getInformationBits(), 0, infoSeg, ValueLayout.JAVA_FLOAT, 0, n);
+        try {
+            if (cachedStratum2Arena == null || cachedStratum2Arena.getCapacity() != n) {
+                if (cachedStratum2Arena != null) {
+                    cachedStratum2Arena.close();
+                }
+                cachedStratum2Arena = new Stratum2NativeArena(n);
             }
-            MemorySegment metalFluxSeg = MemorySegment.NULL;
-            if (buffer.getMetalExtractionFlux() != null) {
-                metalFluxSeg = s2Arena.allocate(ValueLayout.JAVA_FLOAT, n);
-                MemorySegment.copy(buffer.getMetalExtractionFlux(), 0, metalFluxSeg, ValueLayout.JAVA_FLOAT, 0, n);
-            }
-            MemorySegment polSeg = MemorySegment.NULL;
-            if (buffer.getPollutionLevel() != null) {
-                polSeg = s2Arena.allocate(ValueLayout.JAVA_FLOAT, n);
-                MemorySegment.copy(buffer.getPollutionLevel(), 0, polSeg, ValueLayout.JAVA_FLOAT, 0, n);
-            }
-
-            var organism = buffer.getOrganismProfile();
-            // Stratum2BuffersRaw C-ABI layout (72 bytes, 8-byte aligned)
-            MemorySegment s2Struct = s2Arena.allocate(72, 8);
-            s2Struct.set(ValueLayout.ADDRESS, 0, infoSeg);
-            s2Struct.set(ValueLayout.ADDRESS, 8, metalFluxSeg);
-            s2Struct.set(ValueLayout.ADDRESS, 16, polSeg);
-            s2Struct.set(ValueLayout.JAVA_DOUBLE, 24, organism.adultBodyMassKg());
-            s2Struct.set(ValueLayout.JAVA_DOUBLE, 32, organism.basalInformationBitsPerIndividual());
-            s2Struct.set(ValueLayout.JAVA_DOUBLE, 40, organism.culturalCopyFidelity());
-            s2Struct.set(ValueLayout.JAVA_DOUBLE, 48, organism.meanKinRelatedness());
-            s2Struct.set(ValueLayout.JAVA_DOUBLE, 56, organism.basalLocomotionSpeedKmPerDay());
-            s2Struct.set(ValueLayout.JAVA_INT, 64, enableMask);
-
-            stratum2TickHandle.invokeExact(worldArena.getWorldStructSegment(), s2Struct, (float) dtYears);
-
-            worldArena.syncToJavaBuffers(buffer, null);
-            if (buffer.getInformationBits() != null) {
-                MemorySegment.copy(infoSeg, ValueLayout.JAVA_FLOAT, 0, buffer.getInformationBits(), 0, n);
-            }
-            if (buffer.getMetalExtractionFlux() != null) {
-                MemorySegment.copy(metalFluxSeg, ValueLayout.JAVA_FLOAT, 0, buffer.getMetalExtractionFlux(), 0, n);
-            }
-            if (buffer.getPollutionLevel() != null) {
-                MemorySegment.copy(polSeg, ValueLayout.JAVA_FLOAT, 0, buffer.getPollutionLevel(), 0, n);
-            }
+            cachedStratum2Arena.execute(buffer, enableMask, (float) dtYears);
             return true;
         } catch (Throwable t) {
             logger.warn("Native Rust Stratum 2 execution failed, falling back to JVM: {}", t.getMessage());

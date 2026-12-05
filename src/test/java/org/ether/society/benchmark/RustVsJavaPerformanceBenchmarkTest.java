@@ -97,6 +97,10 @@ public class RustVsJavaPerformanceBenchmarkTest {
             double msPerTickJava = durationMsJava / ticks;
             double latencyNsJava = (double) durationNanosJava / (ticks * cells);
 
+            assertTrue(Double.isFinite(tpsJava) && tpsJava > 0.0,
+                    "Java SIMD throughput must be finite and positive for scale " + cells);
+            assertTrue(Float.isFinite(world.getResourceCapital()[0]) && world.getResourceCapital()[0] >= 0.0f,
+                    "Java SIMD post-tick capital must remain finite and non-negative");
             sb.append(String.format(Locale.US, "| %-32s | %,9d h3 | %7.2f TPS | %8.2f ms | %8.1f ns/cell |  Baseline  |\n",
                     "Java 25 SIMD Vector DoD", cells, tpsJava, msPerTickJava, latencyNsJava));
 
@@ -123,6 +127,10 @@ public class RustVsJavaPerformanceBenchmarkTest {
                     double latencyNsRust = (double) durationNanosRust / (ticks * cells);
                     double speedup = tpsRust / Math.max(0.001, tpsJava);
 
+                    assertTrue(Double.isFinite(tpsRust) && tpsRust > 0.0,
+                            "Native Rust throughput must be finite and positive for scale " + cells);
+                    assertTrue(Float.isFinite(world.getResourceCapital()[0]) && world.getResourceCapital()[0] >= 0.0f,
+                            "Native Rust post-tick capital must remain finite and non-negative");
                     sb.append(String.format(Locale.US, "| %-32s | %,9d h3 | %7.2f TPS | %8.2f ms | %8.1f ns/cell |   %5.2fx   |\n",
                             "Native Rust Core (AVX-512)", cells, tpsRust, msPerTickRust, latencyNsRust, speedup));
                 }
@@ -133,7 +141,6 @@ public class RustVsJavaPerformanceBenchmarkTest {
 
         System.out.println(sb.toString());
         logger.info("Comparative benchmark complete.");
-        assertTrue(true);
     }
 
     private static void populateBuffers(WorldBuffer world, AgentBuffer agents, int count) {

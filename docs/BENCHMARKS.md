@@ -1,6 +1,6 @@
 # ⚡ Ether Empirical Engine Benchmark Report (6-Axis Scientific Ground Truth)
 
-**Updated:** 2026-11-11  
+**Updated:** 2026-12-05 (`v1.0.0-beta.7` — Three-Stratum Cross-Taxa Architecture + Rust Stratum 2 `operators.rs` / `Stratum2NativeArena`)  
 **Determinism Protocol:** Strict IEEE-754 Bit-Level Determinism (`strictDeterminism = true`). Zero spatial subsampling (100% full planetary hexagonal grid).  
 **Hardware Platforms Evaluated:**
 - 💻 **Local Workstation**: AMD/Intel Core (4 vCPUs / 4 Threads), 32 GB RAM, 8 GB JVM Heap, OpenJDK / Oracle HotSpot JVM 25.
@@ -32,6 +32,21 @@ With the unification of Tier 2 engines on `WorldBuffer` and the introduction of 
 | **Res 3 Global Weekly TPS** | 20.07 TPS (49.8 ms/tick) | **24.13 TPS (41.4 ms/tick)** | **+20.2% throughput increase** |
 | **Single-Cell Latency (Res 3 Baseline)** | 1.69 μs / cell | **1.01 μs / cell** | **-40.2% per-cell latency** |
 | **Pure Micro-Kernel Rust Core Throughput** | ~70 TPS (10k grid) | **76.72 TPS** (13.03 ms/tick) | **1.92x speedup vs single-thread** |
+
+### Post-Three-Stratum Cross-Taxa Refactor Verification (`v1.0.0-beta.7`, 2026-12-05, Local 4-vCPU Workstation)
+
+Measured via `RealPlanetaryEngineBenchmarkRunner` after consolidating 86 → 39 orthogonal Stratum 3 engines, adding 5 universal Stratum 2 Collective Law Operators with full Java–Rust parity (`operators.rs` + cached zero-allocation `Stratum2NativeArena`), and stabilizing industrial prime movers:
+
+| Axis & Configuration | Previous Local 4C Baseline | Current `v1.0.0-beta.7` (4 vCPUs, 8 GB Heap) | Delta |
+| :--- | :---: | :---: | :---: |
+| **Axis 1 — Res 4 Canonical Planetary (288,122 cells)** | 0.39 TPS (2,579.6 ms) | **0.39 TPS (2,564.3 ms)** | **+0.6% (zero regression)** |
+| **Axis 1 — Res 6 Regional Window (30,060 cells)** | 2.39 TPS (418.1 ms) | **2.86 TPS (350.0 ms)** | **+19.7% faster** |
+| **Axis 1 — Res 3 Global Baseline (41,162 cells)** | 2.18 TPS (458.1 ms) | **2.28 TPS (438.0 ms)** | **+4.6% faster** |
+| **Axis 1 — Res 2 Macro (5,882 cells)** | 5.80 TPS (172.5 ms) | **9.75 TPS (102.6 ms)** | **+68.1% faster** |
+| **Axis 2 — Monthly ($\Delta t = 30\text{d}$, Res 3, 10k ticks)** | 47.1 min | **39.0 min (4.27 TPS / 234.3 ms)** | **+20.8% faster** |
+| **Axis 2 — Annual ($\Delta t = 365\text{d}$, Res 3, 10k ticks)** | 69.0 min | **41.3 min (4.03 TPS / 248.1 ms)** | **+67.1% faster** |
+| **Axis 4 — Tier 2 Coupling Overhead (Res 3)** | +30.9% (86 engines) | **~0.0% (2.45 vs 2.47 TPS)** | **Overhead eliminated** |
+| **Axis 6 — Cohort Granularity Invariance (25 → 50k)** | 7.93x speedup ($\pm 0.01\%$) | **11.36x speedup ($< 0.0008\%$)** | **Tighter invariance & speedup** |
 
 ---
 
