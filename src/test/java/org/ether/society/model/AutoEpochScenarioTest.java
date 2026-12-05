@@ -30,15 +30,17 @@ class AutoEpochScenarioTest {
         Scenario plioPleistocene = AutoEpochScenarioGenerator.generateScenarioForEpoch("earth", -3000000L);
         assertNotNull(plioPleistocene);
         assertEquals(-3000000L, plioPleistocene.getStartDateYear());
+        assertEquals("AUSTRALOPITHECUS_AFARENSIS", plioPleistocene.getOrganismProfileId(),
+                "Pre -2M BP epoch must default to Australopithecus afarensis");
         Map<String, Boolean> plioEngines = plioPleistocene.getTypeBEngineStates();
-        assertTrue(plioEngines.get("SelfDomesticationEngine"));
-        assertTrue(plioEngines.get("SexualSelectionMatingEngine"));
-        assertFalse(plioEngines.get("LanguageLinguisticEngine"));
-        assertFalse(plioEngines.get("BoserupAgriculturalIntensificationEngine"));
+        // Non-Homo sapiens archaic hominin runs autonomously on Stratum 1 + Stratum 2 (all Homo sapiens Type B engines unchecked)
+        assertTrue(plioEngines.values().stream().noneMatch(Boolean::booleanValue),
+                "Archaic hominin scenario must have all Homo sapiens cultural Type B engines unchecked by default");
 
         Scenario s = AutoEpochScenarioGenerator.generateScenarioForEpoch("earth", -100000L);
         assertNotNull(s);
         assertEquals(-100000L, s.getStartDateYear());
+        assertEquals("HOMO_SAPIENS", s.getOrganismProfileId());
         assertTrue(s.getEndDateYear() > s.getStartDateYear());
         assertEquals(15_000L, s.getInitialHumanCount());
         assertTrue(s.getInitialCapitalPerCapita() < 10.0);

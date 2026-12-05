@@ -82,10 +82,12 @@ public class AutoEpochScenarioGenerator {
             s.setProceduralLeadersEnabled(false);
         }
 
-        // 2. Set Chronology
+        // 2. Set Chronology & Paleoanthropological Taxon (pre -300,000 BP -> Archaic Hominins)
         s.setStartDateYear(targetYear);
         long endYear = computeRecommendedEndYear(targetYear);
         s.setEndDateYear(endYear);
+        String defaultTaxon = OrganismProfilePresetRepository.defaultTaxonForEpoch(pKey, targetYear);
+        s.setOrganismProfileId(defaultTaxon);
 
         // 3. Name & Description
         String epochLabel = formatEpochName(targetYear);
@@ -129,8 +131,8 @@ public class AutoEpochScenarioGenerator {
         }
         s.setTensorProceduralModes(procModes);
 
-        // 6. Type B Optional Engine State Calibration
-        Map<String, Boolean> typeBStates = calibrateTypeBEngines(pKey, targetYear);
+        // 6. Type B Optional Engine State Calibration (scoped by planet, year, and modeled biological taxon)
+        Map<String, Boolean> typeBStates = AutoEpochScenarioHelper.calibrateTypeBEngines(pKey, targetYear, defaultTaxon);
         s.setTypeBEngineStates(typeBStates);
 
         // 6b. Cultural Affinity Matrix Calibration

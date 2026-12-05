@@ -136,7 +136,7 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         let pi_k_power = pi_k0
             + 8.9230769 * (softplus(pi_p - 3.5876289, 19.4) / 0.3917526).tanh()
             + 0.9538462 * (softplus(pi_p - 4.1237113, 9.7) / 1.0309278).powf(1.95);
-        let autocatalytic_deepening = 1.85 * softplus(pi_p - 6.0, 5.0).powf(1.65);
+        let autocatalytic_deepening = 45.0 * (softplus(pi_p - 6.0, 5.0) / 14.0).tanh();
         let mut pi_k_star = pi_k_power + autocatalytic_deepening;
 
         let band_constraint = sigmoid(p_density_eq, 50.0, 15.0);

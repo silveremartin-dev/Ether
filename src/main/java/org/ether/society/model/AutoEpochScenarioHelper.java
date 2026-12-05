@@ -78,9 +78,33 @@ public final class AutoEpochScenarioHelper {
      * @param year      scenario start year in astronomical calendar convention (negative = BCE/BP, positive = CE)
      * @return map of all 86 verified Type B engine identifiers to their default boolean activation state
      */
+    /**
+     * Calibrates default activation states for all 66 Stratum 3 Type B institutional engines
+     * for {@code HOMO_SAPIENS} at the given planet and year.
+     */
     public static Map<String, Boolean> calibrateTypeBEngines(String planetKey, long year) {
+        return calibrateTypeBEngines(planetKey, year, OrganismBiophysicalProfile.HOMO_SAPIENS.speciesIdentifier());
+    }
+
+    /**
+     * Calibrates default activation states for all 66 Stratum 3 Type B institutional engines
+     * according to planet, epoch year, and modeled biological taxon.
+     * <p>
+     * For non-<i>Homo sapiens</i> taxa (e.g. <i>Homo neanderthalensis</i>, <i>Homo erectus</i>,
+     * <i>Castor</i>, <i>Macrotermes</i>), all <i>Homo sapiens</i> cultural/institutional Stratum 3
+     * engines default to {@code false}, allowing Stratum 1 Kernels and Stratum 2 Collective Law
+     * Operators to run autonomously.
+     * </p>
+     *
+     * @param planetKey canonical planet identifier
+     * @param year      scenario start year in astronomical calendar convention
+     * @param taxonId   modeled species identifier (e.g. {@code "HOMO_SAPIENS"}, {@code "HOMO_NEANDERTHALENSIS"})
+     * @return map of Stratum 3 Type B engine identifiers to their default boolean activation state
+     */
+    public static Map<String, Boolean> calibrateTypeBEngines(String planetKey, long year, String taxonId) {
         Map<String, Boolean> states = new HashMap<>();
         boolean isEarth = planetKey == null || "earth".equalsIgnoreCase(planetKey.trim());
+        boolean supportsSapiensCulture = OrganismProfilePresetRepository.supportsHomoSapiensTypeBEngines(taxonId);
 
         // =========================================================================
         // 1. DEEP-TIME BIOCULTURAL, EVOLUTIONARY & FORAGER-MOBILITY ENGINES (8)
@@ -213,6 +237,10 @@ public final class AutoEpochScenarioHelper {
 
         // Remove universal engines consolidated into Stratum 2 Collective Law Operators (Core / Type A)
         states.keySet().removeIf(org.ether.society.core.TypeBEnginePassRunner::isConsolidatedByStratum2);
+        // Non-Homo sapiens taxa run autonomously on Stratum 1 + Stratum 2 (all Homo sapiens institutional engines unchecked)
+        if (!supportsSapiensCulture) {
+            states.replaceAll((k, v) -> Boolean.FALSE);
+        }
         return states;
     }
 

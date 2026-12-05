@@ -349,4 +349,42 @@ public class CrossTaxaUniversalLawsTest {
                     "Positive finite information stock required for taxon " + taxon.speciesIdentifier());
         }
     }
+
+    @Test
+    public void testJsonTaxonPresetRegistryAndAutonomousNonSapiensFiltering() throws Exception {
+        List<OrganismBiophysicalProfile> presets = org.ether.society.model.OrganismProfilePresetRepository.loadAllPresets();
+        assertTrue(presets.size() >= 10, "External JSON taxon catalog must load all 10+ canonical species");
+        assertTrue(org.ether.society.model.OrganismProfilePresetRepository.getSelectableTaxonIds().contains("OTHER"),
+                "Selectable taxon list must include OTHER for custom user JSON profiles");
+        assertEquals("HOMO_ERECTUS",
+                org.ether.society.model.OrganismProfilePresetRepository.defaultTaxonForEpoch("earth", -800_000L));
+        assertEquals("HOMO_SAPIENS",
+                org.ether.society.model.OrganismProfilePresetRepository.defaultTaxonForEpoch("earth", -100_000L));
+
+        // Verify Neanderthal scenario disables all Homo sapiens cultural Type B engines autonomously
+        Scenario neanderthal = new Scenario();
+        neanderthal.setOrganismProfileId("HOMO_NEANDERTHALENSIS");
+        Map<String, Boolean> neandStates = org.ether.society.model.AutoEpochScenarioHelper
+                .calibrateTypeBEngines("earth", -50_000L, "HOMO_NEANDERTHALENSIS");
+        assertTrue(neandStates.values().stream().noneMatch(Boolean::booleanValue),
+                "Neanderthal mode must uncheck all Homo sapiens Type B cultural engines");
+        assertEquals(OrganismBiophysicalProfile.HOMO_NEANDERTHALENSIS, neanderthal.resolveOrganismProfile());
+
+        // Verify OTHER custom JSON taxon loading
+        java.nio.file.Path tmp = java.nio.file.Files.createTempFile("custom_taxon", ".json");
+        try {
+            java.nio.file.Files.writeString(tmp, """
+                    {"speciesIdentifier":"CUSTOM_CETACEAN","adultBodyMassKg":3000.0,"kleiberNormalizationWatts":4.24,"referencePrimiparityYears":12.0,"referenceLifespanYears":80.0,"broodMetabolicMultiple":1.5}
+                    """);
+            OrganismBiophysicalProfile custom = org.ether.society.model.OrganismProfilePresetRepository.loadCustomProfileFromJson(tmp);
+            assertEquals("CUSTOM_CETACEAN", custom.speciesIdentifier());
+            assertEquals(3000.0, custom.adultBodyMassKg(), 1e-6);
+            Scenario otherScen = new Scenario();
+            otherScen.setOrganismProfileId("OTHER");
+            otherScen.setCustomOrganismProfile(custom);
+            assertEquals("CUSTOM_CETACEAN", otherScen.resolveOrganismProfile().speciesIdentifier());
+        } finally {
+            java.nio.file.Files.deleteIfExists(tmp);
+        }
+    }
 }

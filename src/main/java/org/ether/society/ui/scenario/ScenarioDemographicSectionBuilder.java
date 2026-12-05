@@ -67,6 +67,10 @@ public class ScenarioDemographicSectionBuilder {
 
     // Demographic Controls
     private Label popHeader;
+    private Label organismTaxonLabel;
+    private ComboBox<String> organismTaxonCombo;
+    private Button loadCustomTaxonBtn;
+    private org.ether.society.model.OrganismBiophysicalProfile loadedCustomTaxonProfile;
     private RadioButton radioProcDemo;
     private RadioButton radioImportDemo;
     private Spinner<Long> initialHumanCountSpinner;
@@ -162,6 +166,42 @@ public class ScenarioDemographicSectionBuilder {
         techPresetCombo = new ComboBox<>();
         ScenarioDemographicMapIOHelper.configureTechPresetCombo(techPresetCombo, customPhysicalSubPanel, context);
 
+        organismTaxonCombo = new ComboBox<>();
+        organismTaxonCombo.getItems().setAll(org.ether.society.model.OrganismProfilePresetRepository.getSelectableTaxonIds());
+        organismTaxonCombo.setValue(org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS.speciesIdentifier());
+        organismTaxonCombo.setMaxWidth(Double.MAX_VALUE);
+        organismTaxonCombo.setTooltip(new Tooltip(I18n.getOrDefault("scenario.tooltip.organism_taxon",
+                "Biological species / taxon profile (M_b, B_basal, r, eta) scaling all Stratum 1 & 2 laws. Non-Homo sapiens taxa run autonomously without Homo sapiens Type B cultural engines.")));
+
+        loadCustomTaxonBtn = new Button(I18n.getOrDefault("scenario.btn.load_custom_taxon", "📂 Load Taxon JSON"));
+        loadCustomTaxonBtn.getStyleClass().add("button-secondary");
+        loadCustomTaxonBtn.setTooltip(new Tooltip(I18n.getOrDefault("scenario.tooltip.load_custom_taxon",
+                "Load a custom OrganismBiophysicalProfile JSON file for the OTHER taxon option.")));
+        loadCustomTaxonBtn.setVisible(false);
+        loadCustomTaxonBtn.setManaged(false);
+        loadCustomTaxonBtn.setOnAction(e -> loadCustomTaxonJson());
+
+        organismTaxonCombo.valueProperty().addListener((obs, oldV, newV) -> {
+            boolean isOther = org.ether.society.model.OrganismProfilePresetRepository.OTHER_TAXON_ID.equalsIgnoreCase(newV);
+            loadCustomTaxonBtn.setVisible(isOther);
+            loadCustomTaxonBtn.setManaged(isOther);
+            if (!context.isUpdatingFromPreset()) {
+                Scenario active = context.getScenario();
+                if (active != null && newV != null) {
+                    active.setOrganismProfileId(newV);
+                    if (isOther && loadedCustomTaxonProfile != null) {
+                        active.setCustomOrganismProfile(loadedCustomTaxonProfile);
+                    }
+                }
+                context.notifyParamChange();
+            }
+        });
+
+        HBox taxonBox = new HBox(6, organismTaxonCombo, loadCustomTaxonBtn);
+        HBox.setHgrow(organismTaxonCombo, Priority.ALWAYS);
+
+        organismTaxonLabel = new Label(I18n.getOrDefault("scenario.label.organism_taxon", "Modeled Species / Taxon:"));
+
         GridPane popGrid = new GridPane();
         popGrid.setHgap(8);
         popGrid.setVgap(8);
@@ -171,9 +211,10 @@ public class ScenarioDemographicSectionBuilder {
         c2.setPercentWidth(60);
         popGrid.getColumnConstraints().addAll(c1, c2);
 
-        popGrid.addRow(0, new Label(I18n.getOrDefault("scenario.label.initial_pop", "Initial Population:")), initialHumanCountSpinner);
-        popGrid.addRow(1, new Label(I18n.getOrDefault("scenario.label.density_pattern", "Settlement Pattern:")), densityPatternCombo);
-        popGrid.addRow(2, new Label(I18n.getOrDefault("scenario.label.tech_preset", "Physical Capital & Energy Regime:")), techPresetCombo);
+        popGrid.addRow(0, organismTaxonLabel, taxonBox);
+        popGrid.addRow(1, new Label(I18n.getOrDefault("scenario.label.initial_pop", "Initial Population:")), initialHumanCountSpinner);
+        popGrid.addRow(2, new Label(I18n.getOrDefault("scenario.label.density_pattern", "Settlement Pattern:")), densityPatternCombo);
+        popGrid.addRow(3, new Label(I18n.getOrDefault("scenario.label.tech_preset", "Physical Capital & Energy Regime:")), techPresetCombo);
 
         exportDensityMapBtn = new Button(I18n.getOrDefault("scenario.btn.export_map_png", "📤 Export Raster (PNG / JPEG)"));
         exportDensityMapBtn.getStyleClass().add("button-secondary");
@@ -343,7 +384,38 @@ public class ScenarioDemographicSectionBuilder {
         }
     }
 
+    private void loadCustomTaxonJson() {
+        javafx.stage.FileChooser fc = new javafx.stage.FileChooser();
+        fc.setTitle(I18n.getOrDefault("scenario.dialog.load_custom_taxon", "Select Custom Taxon Profile (.json)"));
+        fc.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("JSON", "*.json"));
+        java.io.File file = fc.showOpenDialog(context.getWindow());
+        if (file != null) {
+            try {
+                loadedCustomTaxonProfile = org.ether.society.model.OrganismProfilePresetRepository
+                        .loadCustomProfileFromJson(file.toPath());
+                Scenario active = context.getScenario();
+                if (active != null) {
+                    active.setOrganismProfileId(org.ether.society.model.OrganismProfilePresetRepository.OTHER_TAXON_ID);
+                    active.setCustomOrganismProfile(loadedCustomTaxonProfile);
+                }
+                context.notifyParamChange();
+            } catch (java.io.IOException ex) {
+                org.slf4j.LoggerFactory.getLogger(ScenarioDemographicSectionBuilder.class)
+                        .warn("Unable to load custom taxon JSON: {}", ex.getMessage());
+            }
+        }
+    }
+
     public void applyScenario(Scenario s) {
+        if (s != null && organismTaxonCombo != null) {
+            String taxonId = s.getOrganismProfileId();
+            if (taxonId != null && !organismTaxonCombo.getItems().contains(taxonId)) {
+                organismTaxonCombo.getItems().add(0, taxonId);
+            }
+            organismTaxonCombo.setValue(taxonId != null ? taxonId
+                    : org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS.speciesIdentifier());
+            loadedCustomTaxonProfile = s.getCustomOrganismProfile();
+        }
         ScenarioDemographicMapIOHelper.applyScenario(s, this, context);
     }
 
@@ -356,6 +428,8 @@ public class ScenarioDemographicSectionBuilder {
      */
     public void updateTexts() {
         if (popHeader != null) popHeader.setText(I18n.getOrDefault("scenario.pop_section", "👥 2. INITIAL POPULATION IDENTITY CARD"));
+        if (organismTaxonLabel != null) organismTaxonLabel.setText(I18n.getOrDefault("scenario.label.organism_taxon", "Modeled Species / Taxon:"));
+        if (loadCustomTaxonBtn != null) loadCustomTaxonBtn.setText(I18n.getOrDefault("scenario.btn.load_custom_taxon", "📂 Load Taxon JSON"));
         if (radioProcDemo != null) radioProcDemo.setText(I18n.getOrDefault("scenario.radio.procedural", "▶ Procedural Mode (Algorithms & Demographic Patterns)"));
         if (radioImportDemo != null) radioImportDemo.setText(I18n.getOrDefault("scenario.radio.import", "📂 Loading Mode for Existing Density Map (PNG)"));
         if (demoSourceLabel != null) demoSourceLabel.setText(I18n.getOrDefault("resource.label.reference_source", "Reference Source:"));
@@ -365,6 +439,12 @@ public class ScenarioDemographicSectionBuilder {
     }
 
     public void collectParameters(Scenario s) {
+        if (s != null && organismTaxonCombo != null && organismTaxonCombo.getValue() != null) {
+            s.setOrganismProfileId(organismTaxonCombo.getValue());
+            if (org.ether.society.model.OrganismProfilePresetRepository.OTHER_TAXON_ID.equalsIgnoreCase(organismTaxonCombo.getValue())) {
+                s.setCustomOrganismProfile(loadedCustomTaxonProfile);
+            }
+        }
         ScenarioDemographicMapIOHelper.collectParameters(s, this);
     }
 

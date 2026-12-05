@@ -113,6 +113,9 @@ public class SimulationPipeline {
             configureScenario(activeScenario);
         }
 
+        if (activeScenario != null) {
+            worldBuffer.setOrganismProfile(activeScenario.resolveOrganismProfile());
+        }
         if (engine != null && engine.getTimeManager() != null) {
             worldBuffer.setCurrentYear(engine.getCurrentYear());
         } else if (activeScenario != null) {

@@ -60,6 +60,13 @@ public abstract class AbstractSimulationEngine implements SimulationEngineModule
             return tier != null && tier.isUniversalDefaultEnabled();
         }
 
+        // Stratum 3 cultural/institutional engines apply to Homo sapiens (and explicit custom OTHER overrides)
+        if (tier == EngineTier.TIER_2_CLIODYNAMIC
+                && !org.ether.society.model.OrganismProfilePresetRepository.supportsHomoSapiensTypeBEngines(scenario.getOrganismProfileId())
+                && !org.ether.society.model.OrganismProfilePresetRepository.OTHER_TAXON_ID.equalsIgnoreCase(scenario.getOrganismProfileId())) {
+            return false;
+        }
+
         if (scenario.getTypeBEngineStates() != null && scenario.getTypeBEngineStates().containsKey(id)) {
             return Boolean.TRUE.equals(scenario.getTypeBEngineStates().get(id));
         }

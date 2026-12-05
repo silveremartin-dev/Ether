@@ -108,8 +108,8 @@ public class UrbanKernel {
             double piKPower = piK0
                     + 8.9230769 * Math.tanh(SmoothMath.softplus(piP - 3.5876289, 19.4) / 0.3917526)
                     + 0.9538462 * Math.pow(SmoothMath.softplus(piP - 4.1237113, 9.7) / 1.0309278, 1.95);
-            // 20th-century autocatalytic high-exergy capital deepening (Garrett 2011; Cat B #3): activates strictly above Pi_P > 6
-            double autocatalyticDeepening = 1.85 * Math.pow(SmoothMath.softplus(piP - 6.0, 5.0), 1.65);
+            // 20th-century autocatalytic high-exergy capital deepening (Garrett 2011; sublinear tanh saturation prevents finite-time blow-up)
+            double autocatalyticDeepening = 45.0 * Math.tanh(SmoothMath.softplus(piP - 6.0, 5.0) / 14.0);
             double piKStar = piKPower + autocatalyticDeepening;
 
             // Mobile foraging band constraint: low areal population density limits extended phenotype to portable tools/nests

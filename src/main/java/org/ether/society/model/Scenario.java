@@ -28,16 +28,6 @@ import java.util.List;
  * @version 1.0.0-beta.3
  */
 @SuppressWarnings("serial")
-/**
- * Scenario.
- * <p>
- * Component for the Ether planetary simulation platform.
- * Adheres to the zero-defect code excellence standards and 500-line limit.
- * </p>
- *
- * @author Ether Architectural Working Group
- * @see org.ether.society.core.engine.SimulationEngineModule
- */
 public class Scenario extends AbstractScenarioTensorAndEngineConfig {
     private static final long serialVersionUID = 1L;
 
@@ -46,6 +36,10 @@ public class Scenario extends AbstractScenarioTensorAndEngineConfig {
     private Long id;
     private String presetKey;
     private String referenceTrajectoryModel;
+
+    // Modeled Biological Species / Taxon Profile (Stratum 1 & 2 cross-taxa scaling)
+    private String organismProfileId = OrganismBiophysicalProfile.HOMO_SAPIENS.speciesIdentifier();
+    private OrganismBiophysicalProfile customOrganismProfile;
 
     // Planet Configuration
     private PlanetPreset planetPreset = PlanetPreset.EARTH_LIKE;
@@ -359,4 +353,36 @@ public class Scenario extends AbstractScenarioTensorAndEngineConfig {
 
     public String getCustomDensityBase64() { return customDensityBase64; }
     public void setCustomDensityBase64(String customDensityBase64) { this.customDensityBase64 = customDensityBase64; }
+
+    /** @return canonical species/taxon identifier modeled by this scenario (default {@code "HOMO_SAPIENS"}) */
+    public String getOrganismProfileId() { return organismProfileId; }
+
+    /** @param organismProfileId canonical species/taxon identifier or {@code "OTHER"} */
+    public void setOrganismProfileId(String organismProfileId) {
+        this.organismProfileId = (organismProfileId == null || organismProfileId.isBlank())
+                ? OrganismBiophysicalProfile.HOMO_SAPIENS.speciesIdentifier()
+                : organismProfileId.trim().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /** @return custom taxon biophysical profile used when {@code organismProfileId} is {@code "OTHER"} */
+    public OrganismBiophysicalProfile getCustomOrganismProfile() { return customOrganismProfile; }
+
+    /** @param customOrganismProfile custom biophysical profile loaded from user JSON */
+    public void setCustomOrganismProfile(OrganismBiophysicalProfile customOrganismProfile) {
+        this.customOrganismProfile = customOrganismProfile;
+    }
+
+    /**
+     * Resolves the effective {@link OrganismBiophysicalProfile} for this scenario,
+     * honoring custom JSON profiles when {@code organismProfileId} is {@code "OTHER"}.
+     *
+     * @return resolved biophysical profile (never {@code null})
+     */
+    public OrganismBiophysicalProfile resolveOrganismProfile() {
+        if (OrganismProfilePresetRepository.OTHER_TAXON_ID.equalsIgnoreCase(organismProfileId)
+                && customOrganismProfile != null) {
+            return customOrganismProfile;
+        }
+        return OrganismProfilePresetRepository.resolveById(organismProfileId);
+    }
 }
