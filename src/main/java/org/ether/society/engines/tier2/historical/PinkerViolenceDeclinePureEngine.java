@@ -67,6 +67,11 @@ public class PinkerViolenceDeclinePureEngine extends AbstractSimulationEngine {
             acc.dHumanPopulation -= (float) Math.min(Math.max(0.0, pop - 1.0), violentDeaths);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }
 
 

@@ -61,4 +61,9 @@ public class CulturalSociologyEngine extends AbstractSimulationEngine {
         globalCollectivismIndex = 0.5;
         globalEnvironmentalStewardship = 0.5;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

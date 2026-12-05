@@ -118,4 +118,9 @@ public class HotellingResourceDepletionEngine extends AbstractSimulationEngine {
         double costMultiplier = 1.0 + 4.0 * Math.tanh(Math.pow(1.0 / remainingFraction, 0.5) / 5.0);
         acc.dResourceCapital += (float) (extraction * 2.0 * costMultiplier);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

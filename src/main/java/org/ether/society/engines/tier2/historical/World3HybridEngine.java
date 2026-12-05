@@ -51,4 +51,9 @@ public class World3HybridEngine extends AbstractSimulationEngine {
             acc.dLifespan += (float) (newLifespan - lifespan);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

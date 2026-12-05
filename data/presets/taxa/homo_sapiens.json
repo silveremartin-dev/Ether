@@ -1,0 +1,8 @@
+{
+    "speciesIdentifier":  "HOMO_SAPIENS",
+    "adultBodyMassKg":  65.0,
+    "kleiberNormalizationWatts":  4.24,
+    "referencePrimiparityYears":  15.5,
+    "referenceLifespanYears":  72.0,
+    "broodMetabolicMultiple":  1.40
+}

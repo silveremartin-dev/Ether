@@ -196,6 +196,11 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
     public String getCategory() {
         return "Tier 2: Metapopulation Epidemiology";
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }
 
 

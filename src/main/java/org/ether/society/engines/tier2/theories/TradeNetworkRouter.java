@@ -318,4 +318,9 @@ public final class TradeNetworkRouter extends AbstractSimulationEngine {
 
         return new TradeRoute(start, end, path, totalCost);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

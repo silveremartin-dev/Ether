@@ -236,4 +236,9 @@ public class DynamicMaritimeRoutingGraph extends AbstractSimulationEngine {
         cachedAvgCapital = -1.0;
         cachedNodeCount = -1;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

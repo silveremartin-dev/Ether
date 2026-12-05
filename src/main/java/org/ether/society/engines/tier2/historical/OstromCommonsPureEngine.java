@@ -43,6 +43,11 @@ public class OstromCommonsPureEngine extends AbstractSimulationEngine {
             acc.dFreshwaterAquifer += (float) sustainableRecharge;
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }
 
 

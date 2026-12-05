@@ -80,4 +80,9 @@ public class AcemogluRobinsonInstitutionsEngine extends AbstractSimulationEngine
         double propertyRightsActivation = SmoothMath.sigmoid(kPerCapita, 100.0, 30.0);
         acc.dResourceCapital += (float) (capital * netPrivateReturn * propertyRightsActivation * dtYears);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

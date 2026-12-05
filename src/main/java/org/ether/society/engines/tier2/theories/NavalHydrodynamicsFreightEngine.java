@@ -103,4 +103,9 @@ public class NavalHydrodynamicsFreightEngine extends AbstractSimulationEngine {
             acc.dCommercialFluxVolume += (float) (0.05 * efficiencyGain * dtYears);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

@@ -114,4 +114,9 @@ public class AxialAgeMoralizingGodsEngine extends AbstractSimulationEngine {
             acc.dFluxPressure -= (float) (MAX_TRANSACTION_FRICTION_ABATEMENT * 0.1 * moralTrustIndex * dtYears);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

@@ -1,0 +1,8 @@
+{
+    "speciesIdentifier":  "AUSTRALOPITHECUS_AFARENSIS",
+    "adultBodyMassKg":  35.0,
+    "kleiberNormalizationWatts":  3.85,
+    "referencePrimiparityYears":  11.0,
+    "referenceLifespanYears":  40.0,
+    "broodMetabolicMultiple":  1.25
+}

@@ -104,7 +104,6 @@ public final class AutoEpochScenarioHelper {
     public static Map<String, Boolean> calibrateTypeBEngines(String planetKey, long year, String taxonId) {
         Map<String, Boolean> states = new HashMap<>();
         boolean isEarth = planetKey == null || "earth".equalsIgnoreCase(planetKey.trim());
-        boolean supportsSapiensCulture = OrganismProfilePresetRepository.supportsHomoSapiensTypeBEngines(taxonId);
 
         // =========================================================================
         // 1. DEEP-TIME BIOCULTURAL, EVOLUTIONARY & FORAGER-MOBILITY ENGINES (8)
@@ -237,9 +236,22 @@ public final class AutoEpochScenarioHelper {
 
         // Remove universal engines consolidated into Stratum 2 Collective Law Operators (Core / Type A)
         states.keySet().removeIf(org.ether.society.core.TypeBEnginePassRunner::isConsolidatedByStratum2);
-        // Non-Homo sapiens taxa run autonomously on Stratum 1 + Stratum 2 (all Homo sapiens institutional engines unchecked)
-        if (!supportsSapiensCulture) {
-            states.replaceAll((k, v) -> Boolean.FALSE);
+        // Declarative taxon compatibility: query each engine's own getSupportedTaxa() contract
+        var registry = org.ether.society.core.engine.SimulationEngineRegistry.getInstance();
+        states.replaceAll((engineId, enabled) -> {
+            if (!Boolean.TRUE.equals(enabled)) {
+                return Boolean.FALSE;
+            }
+            var module = registry.getEngine(engineId);
+            return module == null || module.supportsTaxon(taxonId);
+        });
+        // Auto-enable any externally dropped-in user plugin Stratum 3 engines that explicitly support this taxon
+        for (var module : registry.getExternalPluginEngines()) {
+            if (module.tier() == org.ether.society.core.engine.EngineTier.TIER_2_CLIODYNAMIC
+                    && !states.containsKey(module.id())
+                    && module.supportsTaxon(taxonId)) {
+                states.put(module.id(), Boolean.TRUE);
+            }
         }
         return states;
     }

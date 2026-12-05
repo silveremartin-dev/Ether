@@ -121,4 +121,9 @@ public class RicardoDifferentialLandRentEngine extends AbstractSimulationEngine 
             acc.dFluxPressure += (float) (0.015 * squeezeFactor * dtYears);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

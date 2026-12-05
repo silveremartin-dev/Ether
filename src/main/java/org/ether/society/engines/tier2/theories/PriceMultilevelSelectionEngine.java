@@ -106,4 +106,9 @@ public class PriceMultilevelSelectionEngine extends AbstractSimulationEngine {
         }
         acc.dInstitutionalComplexity += (float) (netAltruismShift * 0.05);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

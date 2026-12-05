@@ -79,6 +79,11 @@ public class LanguageLinguisticEngine extends AbstractSimulationEngine {
             acc.dInstitutionalComplexity += (float) (0.01 * dtYears);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }
 
 

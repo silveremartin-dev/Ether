@@ -117,6 +117,11 @@ public class GranovetterThresholdCascadeEngine extends AbstractSimulationEngine 
         acc.dResourceCapital -= (float) (cap * 0.02 * mobilizationFraction * dtYears);
         acc.dInstitutionalComplexity -= (float) (0.04 * mobilizationFraction * dtYears);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }
 
 

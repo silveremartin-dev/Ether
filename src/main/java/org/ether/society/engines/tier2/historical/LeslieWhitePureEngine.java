@@ -60,4 +60,9 @@ public class LeslieWhitePureEngine extends AbstractSimulationEngine {
         double capitalIncrement = pop * (energyPerCapita / 50.0) * 0.005 * dtYears;
         acc.dResourceCapital += (float) capitalIncrement;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

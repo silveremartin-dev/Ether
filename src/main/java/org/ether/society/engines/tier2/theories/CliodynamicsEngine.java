@@ -156,4 +156,9 @@ public class CliodynamicsEngine extends AbstractSimulationEngine {
     public static void updateCliodynamics(List<Polity> nations, List<H3Cell> cells) {
         updateCliodynamics(nations, cells, 1.0 / 12.0);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

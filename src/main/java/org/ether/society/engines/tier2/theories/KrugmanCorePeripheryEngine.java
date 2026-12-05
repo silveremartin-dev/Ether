@@ -229,4 +229,9 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
         double netAgglomerationRate = Math.clamp(REPLICATOR_ADJUSTMENT_RATE * replicatorSignal * dtYears, -0.05 * dtYears, 0.08 * dtYears);
         acc.dResourceCapital += (float) (capI * netAgglomerationRate);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

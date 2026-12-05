@@ -158,4 +158,9 @@ public class KummelAyresExergyEngine extends AbstractSimulationEngine {
         KummelAyresExergyEngine instance = new KummelAyresExergyEngine();
         instance.tick(buffer, deltaYears, deltaYears * 12.0);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

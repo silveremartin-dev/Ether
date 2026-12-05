@@ -110,4 +110,9 @@ public class ArthurCombinatorialTechnologyEngine extends AbstractSimulationEngin
         double netDeltaK = (grossSynthesis - OBSOLESCENCE_DECAY_RATE * capital) * dtYears;
         acc.dResourceCapital += (float) netDeltaK;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

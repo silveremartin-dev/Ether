@@ -46,4 +46,9 @@ public class SelfDomesticationEngine extends AbstractSimulationEngine {
         double cooperationFactor = SmoothMath.sigmoid(popDensity, 1.0, 0.3);
         acc.dResourceCapital += (float) (pop * 0.05 * cooperationFactor * Math.log1p(popDensity) * dtYears);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

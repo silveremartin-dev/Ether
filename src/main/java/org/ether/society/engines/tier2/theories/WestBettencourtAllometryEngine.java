@@ -98,6 +98,11 @@ public class WestBettencourtAllometryEngine extends AbstractSimulationEngine {
         double sublinearFactor = Math.pow(normalizedPop, SUBLINEAR_EXPONENT - 1.0);
         acc.dFluxPressure -= 0.01 * sublinearFactor * dtYears;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }
 
 

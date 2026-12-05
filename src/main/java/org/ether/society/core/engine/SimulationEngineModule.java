@@ -7,6 +7,9 @@ package org.ether.society.core.engine;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.model.Scenario;
 
+import java.util.Locale;
+import java.util.Set;
+
 /**
  * Common operational contract for all planetary simulation engines across Tier 1 (biophysical
  * conservation laws) and Tier 2 (cliodynamic, macroeconomic, and historical scenario hypotheses).
@@ -18,6 +21,12 @@ import org.ether.society.model.Scenario;
  * @version 1.0.0-beta.3
  */
 public interface SimulationEngineModule {
+
+    /** Wildcard taxon identifier indicating universal cross-taxa physical or collective validity. */
+    String UNIVERSAL_TAXON = "*";
+
+    /** Canonical supported-taxa set for culturally specific <i>Homo sapiens</i> Stratum 3 engines. */
+    Set<String> HOMO_SAPIENS_ONLY = Set.of("HOMO_SAPIENS");
 
     /**
      * Unique alphanumeric identifier for this engine module, matching scenario engine state keys.
@@ -39,6 +48,41 @@ public interface SimulationEngineModule {
      * @return {@link EngineTier#TIER_1_BIOPHYSICAL} or {@link EngineTier#TIER_2_CLIODYNAMIC}
      */
     EngineTier tier();
+
+    /**
+     * Returns the immutable set of organism taxon identifiers supported by this engine module.
+     *
+     * <p>Universal Stratum 1 biophysical kernels and Stratum 2 collective law operators return
+     * {@code Set.of(UNIVERSAL_TAXON)}. Stratum 3 cultural/institutional engines explicitly declare
+     * the taxa they govern (e.g. {@link #HOMO_SAPIENS_ONLY} or a custom user taxon identifier).</p>
+     *
+     * @return set of supported taxon identifiers, or {@code Set.of("*")} for cross-taxa universality
+     */
+    default Set<String> getSupportedTaxa() {
+        return Set.of(UNIVERSAL_TAXON);
+    }
+
+    /**
+     * Checks whether this engine module is applicable to the specified organism taxon identifier.
+     *
+     * @param taxonId modeled species identifier (null or blank defaults to {@code "HOMO_SAPIENS"})
+     * @return {@code true} if the engine is universal or explicitly lists {@code taxonId}
+     */
+    default boolean supportsTaxon(String taxonId) {
+        Set<String> supported = getSupportedTaxa();
+        if (supported == null || supported.isEmpty() || supported.contains(UNIVERSAL_TAXON)) {
+            return true;
+        }
+        String normalized = (taxonId == null || taxonId.isBlank())
+                ? "HOMO_SAPIENS"
+                : taxonId.trim().toUpperCase(Locale.ROOT);
+        for (String candidate : supported) {
+            if (UNIVERSAL_TAXON.equals(candidate) || normalized.equalsIgnoreCase(candidate)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /**
      * Determines whether this engine is active for the specified scenario.

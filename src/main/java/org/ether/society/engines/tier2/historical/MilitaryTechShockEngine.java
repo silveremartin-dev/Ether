@@ -46,4 +46,9 @@ public class MilitaryTechShockEngine extends AbstractSimulationEngine {
             acc.dResourceCapital += (float) (pop * 5.0 * shockIntensity * dtYears);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

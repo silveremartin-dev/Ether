@@ -45,4 +45,9 @@ public class FrontierAsabiyyahEngine extends AbstractSimulationEngine {
         double netRate = (growthRate - decayRate) * dtYears;
         acc.dInstitutionalComplexity += (float) netRate;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

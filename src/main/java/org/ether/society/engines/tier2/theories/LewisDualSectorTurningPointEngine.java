@@ -122,4 +122,9 @@ public class LewisDualSectorTurningPointEngine extends AbstractSimulationEngine 
             acc.dInstitutionalComplexity += (float) (0.012 * turningPointIntensity * dtYears);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

@@ -58,6 +58,10 @@ public final class TypeBEnginePassRunner {
             // Owned by CollectiveCooperationHierarchyOperator
             Map.entry("KinSelectionHamiltonEngine", "CollectiveCooperationHierarchyOperator"),
             Map.entry("PriceMultilevelSelectionEngine", "CollectiveCooperationHierarchyOperator"),
+            Map.entry("SelfDomesticationEngine", "CollectiveCooperationHierarchyOperator"),
+            Map.entry("SexualSelectionMatingEngine", "CollectiveCooperationHierarchyOperator"),
+            Map.entry("GranovetterThresholdCascadeEngine", "CollectiveCooperationHierarchyOperator"),
+            Map.entry("SchellingAxelrodSegregationEngine", "CollectiveCooperationHierarchyOperator"),
             Map.entry("TainterComplexityCollapseEngine", "CollectiveCooperationHierarchyOperator"),
             Map.entry("LenskiEcologicalEvolutionaryEngine", "CollectiveCooperationHierarchyOperator"),
             Map.entry("HarrisCulturalMaterialismEngine", "CollectiveCooperationHierarchyOperator"),
@@ -67,7 +71,16 @@ public final class TypeBEnginePassRunner {
             Map.entry("WestBettencourtAllometryEngine", "SpatialConstructalNetworkOperator"),
             Map.entry("SpatialCityFractalEngine", "SpatialConstructalNetworkOperator"),
             Map.entry("VonThunenAgriculturalRingsEngine", "SpatialConstructalNetworkOperator"),
-            Map.entry("KrugmanCorePeripheryEngine", "SpatialConstructalNetworkOperator")
+            Map.entry("KrugmanCorePeripheryEngine", "SpatialConstructalNetworkOperator"),
+            Map.entry("DynamicMaritimeRoutingGraph", "SpatialConstructalNetworkOperator"),
+            Map.entry("MaritimeHighwayEngine", "SpatialConstructalNetworkOperator"),
+            // Owned by CollectiveEcologyAndSanitationOperator
+            Map.entry("WienerCyberneticHomeostasisEngine", "CollectiveEcologyAndSanitationOperator"),
+            Map.entry("UrbanThermodynamicsEngine", "CollectiveEcologyAndSanitationOperator"),
+            Map.entry("PublicSanitationWaterGridEngine", "CollectiveEcologyAndSanitationOperator"),
+            Map.entry("SoilSalinizationHydrologyEngine", "CollectiveEcologyAndSanitationOperator"),
+            Map.entry("EcotoxicologyFertilityEngine", "CollectiveEcologyAndSanitationOperator"),
+            Map.entry("SpatialMetapopulationSEIREngine", "CollectiveEcologyAndSanitationOperator")
     );
 
     /**

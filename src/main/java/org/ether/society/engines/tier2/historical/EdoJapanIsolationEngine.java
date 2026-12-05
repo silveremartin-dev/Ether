@@ -155,4 +155,9 @@ public class EdoJapanIsolationEngine extends AbstractSimulationEngine {
      * @param cap the cap argument (double)
      */
     public static void setSustainableEquilibriumCap(double cap) { sustainableEquilibriumCap = Math.max(1.0, cap); }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

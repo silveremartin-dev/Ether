@@ -80,4 +80,9 @@ public class SpatialCityFractalEngine extends AbstractSimulationEngine {
             assigned += newPop;
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

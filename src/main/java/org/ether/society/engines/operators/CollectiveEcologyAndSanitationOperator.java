@@ -14,20 +14,22 @@ import org.ether.society.model.PhysicalUnitsHelper;
 import org.ether.society.model.SpatialSurfaceHelper;
 
 /**
- * <h1>Stratum 2 — Collective Ecology, Land-Use Pressure &amp; Homeostasis Operator</h1>
+ * <h1>Stratum 2 — Collective Ecology, Sanitation, Hydrology &amp; Ecotoxicology Operator</h1>
  * <p>
  * Unifies Barnosky et al. (2011) anthropogenic habitat fragmentation &amp; megafauna pressure,
- * Boserup (1965) density-driven agro-ecological intensification, and Wiener (1948) cybernetic
- * pollution homeostasis into a single universal cross-taxa ecological feedback operator.
+ * Wiener (1948) cybernetic pollution homeostasis, Snow (1855) / Cutler &amp; Miller (2005)
+ * density-vs-sanitation waterborne mortality, Balcan et al. (2009) spatial metapopulation SEIR
+ * corridor transmission, Jacobsen &amp; Adams (1958) arid evaporative soil salinization,
+ * Oke (1982) built-surface urban heat island energy balance, and Colborn (1996) / Swan (2021)
+ * ecotoxicological fertility drag into a single universal cross-taxa ecological operator.
  * </p>
  * <p>
- * Couples wild standing biomass ({@code biomassNatural}) smoothly to anthropized land-use fraction
- * (monoculture conversion + dense settlement footprint), resolving modern ecological overestimation
- * ({@code megafaunaIndex} / Cat B #4) without hardcoded calendar gates.
+ * All terms are formulated in dimensionless ratios (\(\Pi_K, \Pi_I\)) and SI physical fields
+ * without calendar gates, applying seamlessly across all biological taxa.
  * </p>
  *
  * @author Silvere Martin-Michiellot
- * @version 2.0.0
+ * @version 2.1.0
  */
 public class CollectiveEcologyAndSanitationOperator extends AbstractSimulationEngine {
 
@@ -95,6 +97,56 @@ public class CollectiveEcologyAndSanitationOperator extends AbstractSimulationEn
                 double abatement = pollution * (1.0 - Math.exp(-0.08 * regulatoryCapacity * dtYears));
                 acc.dPollutionLevel -= (float) abatement;
             }
+        }
+
+        // 3. Jacobsen & Adams (1958) arid evaporative soil salinization under intensive cultivation
+        double tempC = buffer.getTemperature() != null ? buffer.getTemperature()[i] : 15.0;
+        double precipMm = buffer.getRainfall() != null ? buffer.getRainfall()[i] : 800.0;
+        if (biomassAgriT > 1.0 && tempC > 18.0 && precipMm < 400.0) {
+            double aridityFactor = SmoothMath.sigmoid(tempC, 20.0, 3.0) * SmoothMath.sigmoid(350.0 - precipMm, 50.0, 40.0);
+            double drainageMitigation = 1.0 - 0.65 * SmoothMath.sigmoid(piK, 25.0, 8.0);
+            double salinizationRateYr = 0.008 * aridityFactor * drainageMitigation;
+            double agriLossKg = buffer.getBiomassAgriculture()[i] * (1.0 - Math.exp(-salinizationRateYr * dtYears));
+            acc.dBiomassAgriculture -= (float) agriLossKg;
+        }
+
+        // 4. Snow (1855) / Cutler & Miller (2005) sanitation vs crowding + Balcan (2009) corridor SEIR + Colborn (1996) ecotoxicology
+        double crowdingRisk = SmoothMath.sigmoid(popDensityPerKm2, 250.0, 80.0);
+        double sanitationProtection = SmoothMath.sigmoid(piK, 18.0, 6.0);
+        double waterborneMortalityYr = 0.004 * crowdingRisk * (1.0 - 0.88 * sanitationProtection);
+
+        // Ecotoxicological fertility/survival drag from persistent chemical pollution (Colborn 1996; Swan 2021)
+        double ecotoxDragYr = 0.003 * SmoothMath.sigmoid(pollution, 60.0, 20.0);
+
+        // Spatial metapopulation corridor contagion from Ring-1 neighbors (Balcan et al. 2009)
+        double corridorContagionYr = 0.0;
+        double flux = buffer.getCommercialFluxVolume() != null ? Math.max(0.0, buffer.getCommercialFluxVolume()[i]) : 0.0;
+        int[][] neighbors = buffer.getNeighborIndexes();
+        if (flux > 1.0 && crowdingRisk > 0.05 && neighbors != null && i < neighbors.length && neighbors[i] != null) {
+            double neighborStress = 0.0;
+            int validNb = 0;
+            for (int nb : neighbors[i]) {
+                if (nb >= 0 && nb < buffer.getCapacity() && buffer.getHumanPopulation()[nb] > 1.0) {
+                    neighborStress += Math.min(1.0, Math.max(0.0, buffer.getPollutionLevel()[nb]) / 100.0);
+                    validNb++;
+                }
+            }
+            if (validNb > 0) {
+                corridorContagionYr = 0.0015 * crowdingRisk * (1.0 - 0.80 * sanitationProtection)
+                        * Math.tanh(flux / 500.0) * (neighborStress / validNb);
+            }
+        }
+
+        // Oke (1982) built-surface heat island thermal load adds minor energetic/pollution pressure at extreme built density
+        if (popDensityPerKm2 > 500.0 && piK > 5.0) {
+            double uhiLoad = 0.002 * Math.log10(1.0 + popDensityPerKm2 * 0.01) * SmoothMath.sigmoid(piK, 10.0, 4.0);
+            acc.dPollutionLevel += (float) (uhiLoad * dtYears);
+        }
+
+        double totalBioMortalityYr = waterborneMortalityYr + ecotoxDragYr + corridorContagionYr;
+        if (totalBioMortalityYr > 1.0e-6) {
+            double deltaPop = pop * (1.0 - Math.exp(-totalBioMortalityYr * dtYears));
+            acc.dHumanPopulation -= (float) deltaPop;
         }
     }
 }

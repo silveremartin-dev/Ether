@@ -80,4 +80,9 @@ public class CoGovernanceTradeEngine extends AbstractSimulationEngine {
     public static void setInternationalResourceTradeVolume(double volume) {
         internationalResourceTradeVolume = Math.max(0.0, volume);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

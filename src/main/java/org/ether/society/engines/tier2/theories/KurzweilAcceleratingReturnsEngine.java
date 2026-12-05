@@ -107,4 +107,9 @@ public class KurzweilAcceleratingReturnsEngine extends AbstractSimulationEngine 
         resetState();
         cachedDW = 0.0;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

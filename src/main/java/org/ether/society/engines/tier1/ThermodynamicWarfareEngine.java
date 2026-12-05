@@ -118,4 +118,9 @@ public class ThermodynamicWarfareEngine extends AbstractSimulationEngine {
     public static void processKineticWarfare(WorldBuffer buffer) {
         processKineticWarfare(buffer, 1.0 / 12.0);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

@@ -82,6 +82,11 @@ public class InformationEntropyEngine extends AbstractSimulationEngine {
         double homogenizationRate = 0.015 * (channelCapacityBitsPerSec / (channelCapacityBitsPerSec + 100.0));
         acc.dInstitutionalComplexity += (float) (homogenizationRate * dtYears);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }
 
 

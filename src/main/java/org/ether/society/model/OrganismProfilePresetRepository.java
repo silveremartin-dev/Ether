@@ -4,29 +4,33 @@
  */
 package org.ether.society.model;
 
-import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.ether.society.config.EtherPaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
- * External JSON Preset Registry for {@link OrganismBiophysicalProfile} Taxa.
- * <p>
- * Loads canonical and user-extended species profiles from {@code data/presets/taxa/organism_profiles.json}
- * (with classpath and built-in fallback), supports loading custom {@code "OTHER"} taxon profiles
- * from arbitrary JSON files, and resolves historically appropriate hominin taxa for deep-time epochs.
- * </p>
+ * Directory-Scanning JSON Preset Repository for {@link OrganismBiophysicalProfile} Taxa.
+ *
+ * <p>Follows the same drop-in directory convention as planetary, ecology, and scenario presets:
+ * automatically scans every {@code *.json} file (one JSON file per taxon) inside
+ * {@link EtherPaths#getPresetsTaxaDir()} ({@code data/presets/taxa/}) and
+ * {@link EtherPaths#getUserPresetsTaxaDir()} ({@code ~/.ether_society/user_presets/taxa/}),
+ * merging them over built-in canonical presets. Also supports ad-hoc loading of a standalone
+ * {@code "OTHER"} JSON file.</p>
  *
  * @author Silvere Martin-Michiellot
  * @version 2.0.0
@@ -34,33 +38,29 @@ import java.util.Map;
 public final class OrganismProfilePresetRepository {
 
     private static final Logger logger = LoggerFactory.getLogger(OrganismProfilePresetRepository.class);
-    private static final ObjectMapper MAPPER = new ObjectMapper();
-    private static final Path EXTERNAL_TAXA_JSON = Path.of("data/presets/taxa/organism_profiles.json");
-    private static final String CLASSPATH_TAXA_JSON = "/data/presets/taxa/organism_profiles.json";
+    private static final ObjectMapper MAPPER = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-    /** Canonical identifier for a user-supplied custom JSON taxon profile. */
+    /** Canonical identifier for an ad-hoc user-supplied JSON taxon profile. */
     public static final String OTHER_TAXON_ID = "OTHER";
 
     private OrganismProfilePresetRepository() {
     }
 
     /**
-     * Loads all available taxon profiles from {@code data/presets/taxa/organism_profiles.json},
-     * falling back to classpath resources and built-in canonical presets.
+     * Loads all available taxon profiles by merging built-in canonical presets with every
+     * {@code *.json} file found in {@code data/presets/taxa/} and the user drop-in directory
+     * {@code <user_presets>/taxa/}.
      *
      * @return ordered unmodifiable list of available biophysical taxon profiles
      */
     public static List<OrganismBiophysicalProfile> loadAllPresets() {
         Map<String, OrganismBiophysicalProfile> merged = new LinkedHashMap<>();
         for (OrganismBiophysicalProfile p : OrganismBiophysicalProfile.allPresets()) {
-            merged.put(p.speciesIdentifier(), p);
+            merged.put(p.speciesIdentifier().toUpperCase(Locale.ROOT), p);
         }
-        List<OrganismBiophysicalProfile> fromJson = readJsonList();
-        for (OrganismBiophysicalProfile p : fromJson) {
-            if (p != null && p.speciesIdentifier() != null && !p.speciesIdentifier().isBlank()) {
-                merged.put(p.speciesIdentifier().trim().toUpperCase(Locale.ROOT), p);
-            }
-        }
+        scanDirectoryInto(EtherPaths.getPresetsTaxaDir(), merged);
+        scanDirectoryInto(EtherPaths.getUserPresetsTaxaDir(), merged);
         return Collections.unmodifiableList(new ArrayList<>(merged.values()));
     }
 
@@ -79,7 +79,7 @@ public final class OrganismProfilePresetRepository {
     }
 
     /**
-     * Resolves a taxon profile by ID from the JSON preset catalog, defaulting to {@code HOMO_SAPIENS}.
+     * Resolves a taxon profile by ID from the scanned JSON directories, defaulting to {@code HOMO_SAPIENS}.
      *
      * @param speciesId species identifier
      * @return resolved {@link OrganismBiophysicalProfile}
@@ -98,12 +98,11 @@ public final class OrganismProfilePresetRepository {
     }
 
     /**
-     * Loads a single custom {@link OrganismBiophysicalProfile} from a user-provided JSON file
-     * (used when selecting the {@code "OTHER"} taxon option).
+     * Loads a single custom {@link OrganismBiophysicalProfile} from a user-provided JSON file.
      *
      * @param jsonFile path to a JSON file encoding a single {@link OrganismBiophysicalProfile}
      * @return parsed biophysical profile
-     * @throws IOException if the file cannot be read or parsed
+     * @throws IOException if the file cannot be read or contains invalid biophysical parameters
      */
     public static OrganismBiophysicalProfile loadCustomProfileFromJson(Path jsonFile) throws IOException {
         if (jsonFile == null || !Files.exists(jsonFile)) {
@@ -141,32 +140,29 @@ public final class OrganismProfilePresetRepository {
         return OrganismBiophysicalProfile.HOMO_SAPIENS.speciesIdentifier();
     }
 
-    /**
-     * Returns {@code true} if cultural/institutional Stratum 3 (Type B) human engines are applicable
-     * to the given taxon identifier. Archaic hominins and non-human social species run autonomously
-     * on Stratum 1 Kernels + Stratum 2 Collective Law Operators alone.
-     *
-     * @param taxonId taxon identifier
-     * @return {@code true} only for {@code HOMO_SAPIENS} (or null/blank default)
-     */
-    public static boolean supportsHomoSapiensTypeBEngines(String taxonId) {
-        return taxonId == null || taxonId.isBlank()
-                || OrganismBiophysicalProfile.HOMO_SAPIENS.speciesIdentifier().equalsIgnoreCase(taxonId.trim());
-    }
-
-    private static List<OrganismBiophysicalProfile> readJsonList() {
-        try {
-            if (Files.exists(EXTERNAL_TAXA_JSON)) {
-                return MAPPER.readValue(EXTERNAL_TAXA_JSON.toFile(), new TypeReference<>() {});
-            }
-            try (InputStream is = OrganismProfilePresetRepository.class.getResourceAsStream(CLASSPATH_TAXA_JSON)) {
-                if (is != null) {
-                    return MAPPER.readValue(is, new TypeReference<>() {});
+    private static void scanDirectoryInto(Path directory, Map<String, OrganismBiophysicalProfile> target) {
+        if (directory == null || !Files.isDirectory(directory)) {
+            return;
+        }
+        try (Stream<Path> stream = Files.list(directory)) {
+            List<Path> jsonFiles = stream
+                    .filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".json"))
+                    .sorted(Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT)))
+                    .toList();
+            for (Path file : jsonFiles) {
+                try {
+                    OrganismBiophysicalProfile loaded = MAPPER.readValue(file.toFile(), OrganismBiophysicalProfile.class);
+                    if (loaded != null && loaded.speciesIdentifier() != null && !loaded.speciesIdentifier().isBlank()
+                            && loaded.adultBodyMassKg() > 0.0 && loaded.kleiberNormalizationWatts() > 0.0) {
+                        target.put(loaded.speciesIdentifier().trim().toUpperCase(Locale.ROOT), loaded);
+                    }
+                } catch (IOException ex) {
+                    logger.warn("Skipping invalid taxon JSON file {}: {}", file.getFileName(), ex.getMessage());
                 }
             }
         } catch (IOException ex) {
-            logger.warn("Failed to load external taxon JSON presets, using built-in defaults: {}", ex.getMessage());
+            logger.warn("Could not scan taxa preset directory {}: {}", directory, ex.getMessage());
         }
-        return List.of();
     }
 }

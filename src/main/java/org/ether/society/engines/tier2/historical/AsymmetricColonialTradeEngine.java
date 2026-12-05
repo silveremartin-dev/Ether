@@ -49,6 +49,11 @@ public class AsymmetricColonialTradeEngine extends AbstractSimulationEngine {
             acc.dResourceCapital += capitalGain;
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }
 
 

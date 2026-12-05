@@ -63,4 +63,9 @@ public class ProtestantWorkEthicEngine extends AbstractSimulationEngine {
         capitalSavingsMultiplier = 1.30;
         techAccelerationMultiplier = 1.20;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

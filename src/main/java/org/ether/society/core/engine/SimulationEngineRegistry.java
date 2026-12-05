@@ -5,6 +5,7 @@
 package org.ether.society.core.engine;
 
 
+import org.ether.society.config.EtherPaths;
 import org.ether.society.engines.operators.*;
 import org.ether.society.engines.tier2.theories.*;
 import org.ether.society.engines.tier2.historical.*;
@@ -12,8 +13,12 @@ import org.ether.society.model.Scenario;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 /**
  * Central thread-safe registry and execution dispatcher for all {@link SimulationEngineModule} instances.
@@ -34,6 +39,7 @@ public final class SimulationEngineRegistry {
     private final List<SimulationEngineModule> tier1Engines = new ArrayList<>();
     private final List<SimulationEngineModule> collectiveLawOperators = new ArrayList<>();
     private final List<SimulationEngineModule> tier2Engines = new ArrayList<>();
+    private final Set<String> externalPluginIds = new LinkedHashSet<>();
 
     public static SimulationEngineRegistry getInstance() {
         return INSTANCE;
@@ -122,6 +128,22 @@ public final class SimulationEngineRegistry {
      */
     public synchronized List<SimulationEngineModule> getTier2Engines() {
         return Collections.unmodifiableList(new ArrayList<>(tier2Engines));
+    }
+
+    /**
+     * Returns an unmodifiable list of externally discovered user plugin engine modules.
+     *
+     * @return list of plugin {@link SimulationEngineModule} instances
+     */
+    public synchronized List<SimulationEngineModule> getExternalPluginEngines() {
+        List<SimulationEngineModule> plugins = new ArrayList<>();
+        for (String id : externalPluginIds) {
+            SimulationEngineModule mod = enginesById.get(id);
+            if (mod != null) {
+                plugins.add(mod);
+            }
+        }
+        return Collections.unmodifiableList(plugins);
     }
 
     /**
@@ -267,6 +289,47 @@ public final class SimulationEngineRegistry {
             }
         } catch (Throwable t) {
             logger.warn("Could not discover SPI engines into SimulationEngineRegistry: {}", t.getMessage());
+        }
+        // --- Discover and register external user plugin JARs from drop-in plugins directories ---
+        loadPluginJarsFromDirectory(Path.of("plugins"));
+        loadPluginJarsFromDirectory(EtherPaths.getPluginsDir());
+    }
+
+    /**
+     * Scans a drop-in directory for external {@code *.jar} plugins implementing
+     * {@link SimulationEngineModule} via {@code META-INF/services/org.ether.society.core.engine.SimulationEngineModule}.
+     *
+     * @param pluginsDir directory to scan for plugin JAR files
+     */
+    public synchronized void loadPluginJarsFromDirectory(Path pluginsDir) {
+        if (pluginsDir == null || !Files.isDirectory(pluginsDir)) {
+            return;
+        }
+        try (Stream<Path> stream = Files.list(pluginsDir)) {
+            List<URL> jarUrls = new ArrayList<>();
+            stream.filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
+                    .forEach(p -> {
+                        try {
+                            jarUrls.add(p.toUri().toURL());
+                        } catch (Exception ex) {
+                            logger.warn("Skipping invalid plugin JAR {}: {}", p.getFileName(), ex.getMessage());
+                        }
+                    });
+            if (jarUrls.isEmpty()) {
+                return;
+            }
+            URLClassLoader pluginLoader = new URLClassLoader(
+                    jarUrls.toArray(new URL[0]), SimulationEngineRegistry.class.getClassLoader());
+            ServiceLoader<SimulationEngineModule> loader = ServiceLoader.load(SimulationEngineModule.class, pluginLoader);
+            for (SimulationEngineModule module : loader) {
+                register(module);
+                externalPluginIds.add(module.id());
+                logger.info("Loaded external SimulationEngineModule plugin '{}' (taxa={})",
+                        module.id(), module.getSupportedTaxa());
+            }
+        } catch (Throwable t) {
+            logger.warn("Could not scan plugin JAR directory {}: {}", pluginsDir, t.getMessage());
         }
     }
 }

@@ -117,4 +117,9 @@ public class CrosbyColumbianExchangeEngine extends AbstractSimulationEngine {
     public static void resetState() {
         AmerindianEcosystemEngine.resetState();
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

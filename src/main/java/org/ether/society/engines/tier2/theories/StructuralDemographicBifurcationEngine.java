@@ -226,4 +226,9 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
     public double getMeanPlanetaryPSI() {
         return meanPlanetaryPSI;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

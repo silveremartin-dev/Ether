@@ -104,4 +104,9 @@ public class CordenNearyDutchDiseaseEngine extends AbstractSimulationEngine {
             acc.dResourceCapital += (float) (extractiveSurplus * 0.015 * dtYears);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

@@ -51,4 +51,9 @@ public class ScottAgainstTheGrainPureEngine extends AbstractSimulationEngine {
             acc.dPollutionLevel += (float) (0.2 * scottVulnerability * dtYears);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

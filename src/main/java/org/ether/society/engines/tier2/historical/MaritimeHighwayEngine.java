@@ -58,6 +58,11 @@ public class MaritimeHighwayEngine extends AbstractSimulationEngine {
             acc.dResourceCapital += (float) (currentCap * DEFAULT_CAPITAL_BOOST_RATE * dtYears * saturation);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }
 
 

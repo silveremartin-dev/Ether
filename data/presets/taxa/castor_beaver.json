@@ -1,0 +1,8 @@
+{
+    "speciesIdentifier":  "CASTOR_BEAVER",
+    "adultBodyMassKg":  20.0,
+    "kleiberNormalizationWatts":  4.24,
+    "referencePrimiparityYears":  2.5,
+    "referenceLifespanYears":  14.0,
+    "broodMetabolicMultiple":  1.15
+}

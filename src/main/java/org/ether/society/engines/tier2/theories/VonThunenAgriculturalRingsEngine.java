@@ -141,4 +141,9 @@ public class VonThunenAgriculturalRingsEngine extends AbstractSimulationEngine {
         }
         return false;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

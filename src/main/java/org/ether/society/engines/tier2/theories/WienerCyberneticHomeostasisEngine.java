@@ -118,4 +118,9 @@ public class WienerCyberneticHomeostasisEngine extends AbstractSimulationEngine 
         acc.dFluxPressure += Math.clamp(dampingAdjustment, -0.05, 0.05);
         acc.dInstitutionalComplexity += (float) Math.clamp(dampingAdjustment * 0.25, -0.03, 0.03);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

@@ -16,18 +16,19 @@ import org.ether.society.model.SpatialSurfaceHelper;
  * <h1>Stratum 2 — Collective Cooperation, Hierarchy &amp; Complexity Operator</h1>
  * <p>
  * Unifies Hamilton (1964) kin selection (\(rB > C\)), Price (1970) multilevel group selection,
- * Lenski (1966) / Milanovic (2011) surplus extraction inequality frontier, Tainter (1988)
- * diminishing marginal returns on complexity, and Turchin (2003, 2016) structural-demographic
- * stress into a single non-double-counting cross-taxa operator.
+ * Hare (2017) / Wrangham (2019) density-driven self-domestication (reactive aggression reduction),
+ * Trivers (1972) / Buss (1989) resource-inequality mating variance, Lenski (1966) / Milanovic (2011)
+ * surplus extraction inequality frontier, Granovetter (1978) collective-action threshold cascades,
+ * Schelling (1971) spatial homophily segregation, and Tainter (1988) diminishing marginal returns
+ * on complexity into a single non-double-counting cross-taxa operator.
  * </p>
  * <p>
  * Applies seamlessly from eusocial colonies (high relatedness \(r = 0.50\), low internal Gini,
- * high cooperative synergy) to human agrarian and industrial states (low \(r = 0.08\), surplus
- * stratification, bureaucratic overhead drag).
+ * high cooperative synergy) to archaic hominins and human agrarian/industrial states.
  * </p>
  *
  * @author Silvere Martin-Michiellot
- * @version 2.0.0
+ * @version 2.1.0
  */
 public class CollectiveCooperationHierarchyOperator extends AbstractSimulationEngine {
 
@@ -90,10 +91,17 @@ public class CollectiveCooperationHierarchyOperator extends AbstractSimulationEn
         double giniRelax = 1.0 - Math.exp(-0.08 * dtYears);
         acc.dGiniIndex += (float) ((targetGini - curGini) * giniRelax);
 
-        // 2. Price (1970) & Tainter (1988) Coordination Overhead vs Group Synergy
+        // 2. Hare (2017) / Wrangham (2019) density-driven self-domestication & Trivers (1972) mating variance
+        // High social density selects for prosocial tolerance; extreme resource monopoly (curGini) increases reproductive skew
+        double selfDomesticationCohesion = 0.12 * SmoothMath.sigmoid(popDensityEq, 60.0, 25.0) * (0.5 + 0.5 * rKin);
+        double matingSkewStress = SmoothMath.softplus(curGini - 0.58, 25.0) * (1.0 - rKin);
+
+        // 3. Price (1970), Tainter (1988) & Granovetter (1978) Threshold Cascade Coordination Overhead
         double complexity = buffer.getInstitutionalComplexity()[i];
-        // Excess stratification (curGini > 0.55) combined with high coordination complexity creates systemic friction
-        double eliteFriction = SmoothMath.softplus(curGini - 0.52, 30.0) * SmoothMath.sigmoid(complexity, 0.55, 0.15);
+        // Excess stratification (curGini > 0.52) combined with high coordination complexity triggers nonlinear cascade drag
+        double eliteFriction = (SmoothMath.softplus(curGini - 0.52, 30.0) + 0.35 * matingSkewStress)
+                * SmoothMath.sigmoid(complexity, 0.55, 0.15)
+                * Math.max(0.5, 1.0 - selfDomesticationCohesion);
         if (eliteFriction > 1.0e-4 && piP > 1.2) {
             // Coordination drag dampens capital accumulation without violating Lavoisier conservation
             double capitalDragKg = buffer.getResourceCapital()[i] * 0.012 * eliteFriction * (1.0 - rKin) * dtYears;

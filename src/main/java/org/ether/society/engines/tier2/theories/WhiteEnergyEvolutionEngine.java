@@ -86,4 +86,9 @@ public class WhiteEnergyEvolutionEngine extends AbstractSimulationEngine {
 
         acc.dResourceCapital += pop * (energyPerCapita / 50.0) * 0.005 * dtYears;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

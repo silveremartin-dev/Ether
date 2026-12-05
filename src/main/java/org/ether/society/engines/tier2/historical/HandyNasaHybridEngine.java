@@ -67,4 +67,9 @@ public class HandyNasaHybridEngine extends AbstractSimulationEngine {
         double depletion = 0.005 * density * (biomass / maxBiomass);
         acc.dBiomassNatural += (float) ((regeneration - depletion) * dtYears);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

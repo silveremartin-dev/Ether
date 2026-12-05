@@ -101,4 +101,9 @@ public class InnisStaplesThesisEngine extends AbstractSimulationEngine {
             acc.dResourceCapital += (float) (extractedKg * 0.015);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

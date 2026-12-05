@@ -129,4 +129,9 @@ public class TainterComplexityCollapseEngine extends AbstractSimulationEngine {
             acc.dInstitutionalComplexity -= 0.01 * Math.min(0.5, erosion / Math.max(1.0, capital));
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

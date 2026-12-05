@@ -84,4 +84,9 @@ public class HarrisCulturalMaterialismEngine extends AbstractSimulationEngine {
             acc.dInstitutionalComplexity -= (float) (0.05 * deficitPressure * dtYears);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

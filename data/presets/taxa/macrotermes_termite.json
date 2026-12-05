@@ -1,0 +1,8 @@
+{
+    "speciesIdentifier":  "MACROTERMES_TERMITE",
+    "adultBodyMassKg":  0.000015,
+    "kleiberNormalizationWatts":  0.14,
+    "referencePrimiparityYears":  0.25,
+    "referenceLifespanYears":  2.0,
+    "broodMetabolicMultiple":  0.60
+}

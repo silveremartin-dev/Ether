@@ -214,4 +214,9 @@ public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
             evaluateCellDivergence(buffer, i, deltaYears, null, true);
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

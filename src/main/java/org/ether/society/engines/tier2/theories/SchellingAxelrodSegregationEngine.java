@@ -84,4 +84,9 @@ public class SchellingAxelrodSegregationEngine extends AbstractSimulationEngine 
             acc.dFluxPressure += frictionIncrement;
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

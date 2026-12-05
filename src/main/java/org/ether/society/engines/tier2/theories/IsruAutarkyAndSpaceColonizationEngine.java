@@ -47,4 +47,9 @@ public class IsruAutarkyAndSpaceColonizationEngine extends AbstractSimulationEng
         acc.dMetalResource += (float) (pop * 0.50 * isruEfficiency * dt);
         acc.dResourceCapital += (float) (pop * 2.0 * isruEfficiency * dt);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

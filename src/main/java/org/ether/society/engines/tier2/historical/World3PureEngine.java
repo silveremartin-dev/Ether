@@ -100,6 +100,11 @@ public class World3PureEngine extends AbstractSimulationEngine {
      * @return the resulting computation or state reference
      */
     public double getPersistentPollution() { return persistentPollution; }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }
 
 

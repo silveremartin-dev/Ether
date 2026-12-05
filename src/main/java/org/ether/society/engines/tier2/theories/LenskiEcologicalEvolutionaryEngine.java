@@ -140,4 +140,9 @@ public class LenskiEcologicalEvolutionaryEngine extends AbstractSimulationEngine
     public void processBuffer(WorldBuffer buffer, double deltaYears) {
         LenskiPureEngine.processLenskiPikettyInequality(buffer, deltaYears);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

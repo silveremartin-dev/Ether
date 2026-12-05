@@ -119,4 +119,9 @@ public class BagehotFractionalReserveEngine extends AbstractSimulationEngine {
             }
         }
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

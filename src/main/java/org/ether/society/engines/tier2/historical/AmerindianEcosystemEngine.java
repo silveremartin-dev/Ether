@@ -116,6 +116,11 @@ public class AmerindianEcosystemEngine extends AbstractSimulationEngine {
      * @param rate the rate argument (double)
      */
     public static void setEpidemicMortalityRate(double rate) { epidemicMortalityRate = Math.max(0.1, Math.min(0.99, rate)); }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }
 
 

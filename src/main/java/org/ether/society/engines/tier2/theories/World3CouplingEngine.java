@@ -86,4 +86,9 @@ public class World3CouplingEngine extends AbstractSimulationEngine {
     public void reset() {
         resetState();
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

@@ -387,4 +387,47 @@ public class CrossTaxaUniversalLawsTest {
             java.nio.file.Files.deleteIfExists(tmp);
         }
     }
+
+    @Test
+    public void testDeclarativeSupportedTaxaAndCustomUserEngineExtension() {
+        // 1. Universal Stratum 2 operators support "*" across all taxa
+        for (SimulationEngineModule op : SimulationEngineRegistry.getInstance().getCollectiveLawOperators()) {
+            assertTrue(op.getSupportedTaxa().contains(SimulationEngineModule.UNIVERSAL_TAXON),
+                    "Stratum 2 operator must declare universal taxon support: " + op.id());
+            assertTrue(op.supportsTaxon("HOMO_NEANDERTHALENSIS"));
+            assertTrue(op.supportsTaxon("MACROTERMES_TERMITE"));
+        }
+
+        // 2. Built-in Stratum 3 Type B engines explicitly declare HOMO_SAPIENS
+        SimulationEngineModule roman = SimulationEngineRegistry.getInstance().getEngine("RomanImperialCliodynamicEngine");
+        assertNotNull(roman);
+        assertEquals(SimulationEngineModule.HOMO_SAPIENS_ONLY, roman.getSupportedTaxa());
+        assertTrue(roman.supportsTaxon("HOMO_SAPIENS"));
+        assertFalse(roman.supportsTaxon("HOMO_NEANDERTHALENSIS"));
+
+        // 3. Custom user Java engine declaring HOMO_NEANDERTHALENSIS activates only for Neanderthal scenarios
+        SimulationEngineModule customNeanderthalEngine = new org.ether.society.core.engine.AbstractSimulationEngine(
+                "CustomNeanderthalTestEngine", "Custom Neanderthal Test Engine", EngineTier.TIER_2_CLIODYNAMIC) {
+            @Override
+            public java.util.Set<String> getSupportedTaxa() {
+                return java.util.Set.of("HOMO_NEANDERTHALENSIS");
+            }
+        };
+        Scenario neandScen = new Scenario();
+        neandScen.setOrganismProfileId("HOMO_NEANDERTHALENSIS");
+        neandScen.setTypeBEngineStates(Map.of("CustomNeanderthalTestEngine", Boolean.TRUE));
+        assertTrue(customNeanderthalEngine.isEnabled(neandScen),
+                "Custom user engine declaring HOMO_NEANDERTHALENSIS must activate for Neanderthal scenarios");
+
+        Scenario sapiensScen = new Scenario();
+        sapiensScen.setOrganismProfileId("HOMO_SAPIENS");
+        sapiensScen.setTypeBEngineStates(Map.of("CustomNeanderthalTestEngine", Boolean.TRUE));
+        assertFalse(customNeanderthalEngine.isEnabled(sapiensScen),
+                "Custom user engine declaring HOMO_NEANDERTHALENSIS must stay disabled for Homo sapiens scenarios");
+
+        // 4. Verify Wave 2 Stratum 2 migration reduced optional Type B catalog from 66 -> 54
+        int optionalCount = org.ether.society.ui.scenario.ScenarioOptionalEnginesRegistry.getOptionalEngines().size();
+        assertTrue(optionalCount <= 55,
+                "Expected <= 55 remaining cultural/institutional Type B engines after Wave 2 Stratum 2 migration, got " + optionalCount);
+    }
 }

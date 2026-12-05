@@ -114,4 +114,9 @@ public class TasmanianCulturalRegressionEngine extends AbstractSimulationEngine 
         resetState();
         currentLossRate = 0.0;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

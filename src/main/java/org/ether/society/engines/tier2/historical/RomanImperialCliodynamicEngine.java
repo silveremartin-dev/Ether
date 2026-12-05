@@ -82,4 +82,9 @@ public class RomanImperialCliodynamicEngine extends AbstractSimulationEngine {
     public static void setEliteOverproductionFactor(double factor) {
         eliteOverproductionFactor = Math.max(0.0, Math.min(1.0, factor));
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

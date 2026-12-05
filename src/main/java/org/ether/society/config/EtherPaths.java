@@ -126,6 +126,9 @@ public final class EtherPaths {
         createDirSafely(getPresetsPlanetsDir(), "Presets - Planets");
         createDirSafely(getPresetsEcologyDir(), "Presets - Ecology");
         createDirSafely(getPresetsScenariosDir(), "Presets - Scenarios");
+        createDirSafely(getPresetsTaxaDir(), "Presets - Taxa");
+        createDirSafely(getUserPresetsTaxaDir(), "User Presets - Taxa");
+        createDirSafely(getPluginsDir(), "User Plugins");
 
         // Ensure Earth planetary sub-directories exist
         createDirSafely(getEarthEventsDir(), "Earth - Events");
@@ -213,6 +216,34 @@ public final class EtherPaths {
      */
     public static Path getPresetsPlanetsDir() {
         return getPresetsDir().resolve("planets");
+    }
+
+    /**
+     * Returns the factory directory containing one JSON file per biophysical taxon preset.
+     *
+     * @return path to {@code data/presets/taxa}
+     */
+    public static Path getPresetsTaxaDir() {
+        return getPresetsDir().resolve("taxa");
+    }
+
+    /**
+     * Returns the user drop-in directory for custom JSON taxon profiles.
+     *
+     * @return path to {@code <user_presets>/taxa}
+     */
+    public static Path getUserPresetsTaxaDir() {
+        return userPresetsDir.resolve("taxa");
+    }
+
+    /**
+     * Returns the user drop-in directory for custom Java {@code SimulationEngineModule} plugin JARs.
+     *
+     * @return path to {@code <user_presets>/../plugins}
+     */
+    public static Path getPluginsDir() {
+        Path parent = userPresetsDir.getParent();
+        return (parent != null ? parent : userPresetsDir).resolve("plugins");
     }
 
     /**

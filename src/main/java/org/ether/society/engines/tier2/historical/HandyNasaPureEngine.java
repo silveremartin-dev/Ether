@@ -100,4 +100,9 @@ public class HandyNasaPureEngine extends AbstractSimulationEngine {
     public void tick(org.ether.society.core.dod.WorldBuffer buf, double dtYears, double dtMonthly) {
         processTick(dtYears);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

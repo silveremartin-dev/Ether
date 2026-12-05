@@ -108,4 +108,9 @@ public class TerraformingEngine extends AbstractSimulationEngine {
         asteroidMiningFluxTonnesPerYear = 0.0;
         offWorldEroeiRatio = 15.0;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

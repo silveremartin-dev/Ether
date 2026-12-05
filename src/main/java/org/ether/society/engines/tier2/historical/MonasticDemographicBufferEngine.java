@@ -80,4 +80,9 @@ public class MonasticDemographicBufferEngine extends AbstractSimulationEngine {
     public static void resetState() {
         monasticFraction = 0.04;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

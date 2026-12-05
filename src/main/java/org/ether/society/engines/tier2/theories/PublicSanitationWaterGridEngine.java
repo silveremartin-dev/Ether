@@ -126,4 +126,9 @@ public class PublicSanitationWaterGridEngine extends AbstractSimulationEngine {
         PublicSanitationWaterGridEngine instance = new PublicSanitationWaterGridEngine();
         instance.tick(buffer, deltaYears, deltaYears * 12.0);
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

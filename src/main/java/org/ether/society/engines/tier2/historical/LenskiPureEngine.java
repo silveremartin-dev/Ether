@@ -98,6 +98,11 @@ public class LenskiPureEngine extends AbstractSimulationEngine {
         return Math.clamp(gForager + agrarianSurge + industrialShift, 0.18, 0.70);
     }
 
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }
 
 

@@ -64,4 +64,9 @@ public class BoserupAgriculturalIntensificationEngine extends AbstractSimulation
                Ref: E. Boserup (1965) "The Conditions of Agricultural Growth", Allen & Unwin
                """;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

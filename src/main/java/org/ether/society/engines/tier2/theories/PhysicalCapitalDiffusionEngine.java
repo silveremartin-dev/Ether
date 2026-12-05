@@ -173,4 +173,9 @@ public class PhysicalCapitalDiffusionEngine extends AbstractSimulationEngine {
         if (power >= NEOLITHIC.minPowerWattsPerCapita()) return NEOLITHIC;
         return PALEOLITHIC;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

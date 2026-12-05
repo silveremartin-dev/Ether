@@ -128,4 +128,9 @@ public class KondratievSchumpeterLongWaveEngine extends AbstractSimulationEngine
         }
         acc.dResourceCapital += (float) deltaK;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }

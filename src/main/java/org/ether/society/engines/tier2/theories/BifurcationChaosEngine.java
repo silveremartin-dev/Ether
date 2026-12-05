@@ -139,6 +139,11 @@ public class BifurcationChaosEngine extends AbstractSimulationEngine {
         globalSystemVariance = 0.0;
         tippingPointWarning = false;
     }
+
+    @Override
+    public java.util.Set<String> getSupportedTaxa() {
+        return HOMO_SAPIENS_ONLY;
+    }
 }
 
 
