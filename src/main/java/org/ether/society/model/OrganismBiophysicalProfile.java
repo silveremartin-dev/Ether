@@ -64,6 +64,79 @@ public record OrganismBiophysicalProfile(
     );
 
     /**
+     * Cold-adapted <i>Homo neanderthalensis</i> profile (\(M_b = 76\,\text{kg}\), elevated cold-climate basal
+     * metabolism \(B_0 = 4.65\,\text{W}\cdot\text{kg}^{-3/4}\); Froehle &amp; Churchill 2009; Sorensen &amp; Leonard 2001).
+     */
+    public static final OrganismBiophysicalProfile HOMO_NEANDERTHALENSIS = new OrganismBiophysicalProfile(
+            "HOMO_NEANDERTHALENSIS",
+            76.0,
+            4.65,
+            14.5,
+            55.0,
+            1.45
+    );
+
+    /**
+     * High-altitude / Eurasian <i>Homo denisova</i> profile (\(M_b = 72\,\text{kg}\), \(B_0 = 4.50\)).
+     */
+    public static final OrganismBiophysicalProfile HOMO_DENISOVA = new OrganismBiophysicalProfile(
+            "HOMO_DENISOVA",
+            72.0,
+            4.50,
+            15.0,
+            60.0,
+            1.42
+    );
+
+    /**
+     * Endurance-foraging <i>Homo erectus</i> profile (\(M_b = 58\,\text{kg}\), Acheulean &amp; early hearth; Antón et al. 2014).
+     */
+    public static final OrganismBiophysicalProfile HOMO_ERECTUS = new OrganismBiophysicalProfile(
+            "HOMO_ERECTUS",
+            58.0,
+            4.10,
+            13.5,
+            52.0,
+            1.35
+    );
+
+    /**
+     * Early Pleistocene <i>Homo habilis</i> profile (\(M_b = 37\,\text{kg}\), Oldowan lithic percussion).
+     */
+    public static final OrganismBiophysicalProfile HOMO_HABILIS = new OrganismBiophysicalProfile(
+            "HOMO_HABILIS",
+            37.0,
+            3.95,
+            12.0,
+            44.0,
+            1.30
+    );
+
+    /**
+     * Insular dwarf <i>Homo floresiensis</i> profile (\(M_b = 25\,\text{kg}\), Wallacean island refugium).
+     */
+    public static final OrganismBiophysicalProfile HOMO_FLORESIENSIS = new OrganismBiophysicalProfile(
+            "HOMO_FLORESIENSIS",
+            25.0,
+            4.10,
+            11.5,
+            48.0,
+            1.28
+    );
+
+    /**
+     * Plio-Pleistocene <i>Australopithecus afarensis</i> profile (\(M_b = 35\,\text{kg}\), savanna bipedal hominin).
+     */
+    public static final OrganismBiophysicalProfile AUSTRALOPITHECUS_AFARENSIS = new OrganismBiophysicalProfile(
+            "AUSTRALOPITHECUS_AFARENSIS",
+            35.0,
+            3.85,
+            11.0,
+            40.0,
+            1.25
+    );
+
+    /**
      * Canonical eusocial fungus-farming termite colony profile (<i>Macrotermes</i>, \(M_b = 1.5\times 10^{-5}\,\text{kg}\)):
      * high kin relatedness, massive extended-phenotype mound construction (\(\Pi_K \gg 1\)), ectothermic metabolism.
      */
@@ -234,21 +307,60 @@ public record OrganismBiophysicalProfile(
     }
 
     /**
+     * Returns all canonical predefined biophysical taxon profiles (hominins and non-human social species).
+     *
+     * @return immutable list of canonical taxon profiles
+     */
+    public static java.util.List<OrganismBiophysicalProfile> allPresets() {
+        return java.util.List.of(
+                HOMO_SAPIENS,
+                HOMO_NEANDERTHALENSIS,
+                HOMO_DENISOVA,
+                HOMO_ERECTUS,
+                HOMO_HABILIS,
+                HOMO_FLORESIENSIS,
+                AUSTRALOPITHECUS_AFARENSIS,
+                PAN_TROGLODYTES,
+                CASTOR_BEAVER,
+                MACROTERMES_TERMITE
+        );
+    }
+
+    /**
+     * Resolves a canonical taxon profile by its species identifier, defaulting to {@link #HOMO_SAPIENS}.
+     *
+     * @param speciesId canonical identifier (case-insensitive)
+     * @return matching biophysical profile
+     */
+    public static OrganismBiophysicalProfile fromId(String speciesId) {
+        if (speciesId == null || speciesId.isBlank()) {
+            return HOMO_SAPIENS;
+        }
+        String key = speciesId.trim().toUpperCase(java.util.Locale.ROOT);
+        for (OrganismBiophysicalProfile p : allPresets()) {
+            if (p.speciesIdentifier().equals(key)) {
+                return p;
+            }
+        }
+        return HOMO_SAPIENS;
+    }
+
+    /**
      * Returns characteristic intra-group Hamilton kin relatedness \(r \in (0, 1]\) for this taxon.
      *
      * @return mean kin relatedness coefficient \(r\)
      */
     public double meanKinRelatedness() {
-        if ("MACROTERMES_TERMITE".equals(speciesIdentifier)) {
-            return 0.50;
-        }
-        if ("CASTOR_BEAVER".equals(speciesIdentifier)) {
-            return 0.35;
-        }
-        if ("PAN_TROGLODYTES".equals(speciesIdentifier)) {
-            return 0.15;
-        }
-        return 0.08;
+        return switch (speciesIdentifier) {
+            case "MACROTERMES_TERMITE" -> 0.50;
+            case "CASTOR_BEAVER" -> 0.35;
+            case "HOMO_FLORESIENSIS" -> 0.25;
+            case "HOMO_NEANDERTHALENSIS", "HOMO_HABILIS" -> 0.22;
+            case "HOMO_ERECTUS", "AUSTRALOPITHECUS_AFARENSIS" -> 0.20;
+            case "HOMO_DENISOVA" -> 0.18;
+            case "PAN_TROGLODYTES" -> 0.15;
+            default -> 0.08;
+        };
     }
 
     /**
@@ -257,16 +369,18 @@ public record OrganismBiophysicalProfile(
      * @return transmission fidelity \(\eta\)
      */
     public double culturalCopyFidelity() {
-        if ("MACROTERMES_TERMITE".equals(speciesIdentifier)) {
-            return 0.98;
-        }
-        if ("CASTOR_BEAVER".equals(speciesIdentifier)) {
-            return 0.65;
-        }
-        if ("PAN_TROGLODYTES".equals(speciesIdentifier)) {
-            return 0.45;
-        }
-        return 0.92;
+        return switch (speciesIdentifier) {
+            case "MACROTERMES_TERMITE" -> 0.98;
+            case "HOMO_SAPIENS" -> 0.92;
+            case "HOMO_DENISOVA" -> 0.80;
+            case "HOMO_NEANDERTHALENSIS" -> 0.78;
+            case "HOMO_ERECTUS" -> 0.68;
+            case "HOMO_FLORESIENSIS", "CASTOR_BEAVER" -> 0.65;
+            case "HOMO_HABILIS" -> 0.58;
+            case "AUSTRALOPITHECUS_AFARENSIS" -> 0.48;
+            case "PAN_TROGLODYTES" -> 0.45;
+            default -> 0.85;
+        };
     }
 
     /**

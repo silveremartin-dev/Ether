@@ -318,4 +318,35 @@ public class CrossTaxaUniversalLawsTest {
         assertTrue(wb.getLifespan()[0] > 60.0f,
                 "Modern sanitary + medical knowledge transition must elevate life expectancy e0 > 60 yr, got " + wb.getLifespan()[0]);
     }
+
+    @Test
+    public void testAllTenHomininAndNonHumanTaxonPresetsStableAcrossStratum1And2() {
+        assertEquals(10, OrganismBiophysicalProfile.allPresets().size(),
+                "OrganismBiophysicalProfile must provide all 10 canonical hominin & non-human presets");
+        assertEquals(OrganismBiophysicalProfile.HOMO_NEANDERTHALENSIS,
+                OrganismBiophysicalProfile.fromId("homo_neanderthalensis"));
+        assertTrue(OrganismBiophysicalProfile.HOMO_NEANDERTHALENSIS.basalMetabolicPowerWatts()
+                        > OrganismBiophysicalProfile.HOMO_SAPIENS.basalMetabolicPowerWatts(),
+                "Cold-adapted Neanderthal basal metabolism must exceed Homo sapiens (Froehle & Churchill 2009)");
+
+        UrbanKernel urban = new UrbanKernel();
+        List<SimulationEngineModule> ops = SimulationEngineRegistry.getInstance().getCollectiveLawOperators();
+        SimulationTimeStep step = SimulationTimeStep.ofYears(0.5);
+
+        for (OrganismBiophysicalProfile taxon : OrganismBiophysicalProfile.allPresets()) {
+            float pop = "MACROTERMES_TERMITE".equals(taxon.speciesIdentifier()) ? 500_000.0f : 500.0f;
+            float cap = (float) (pop * taxon.extendedPhenotypeKgForRatio(0.5));
+            WorldBuffer wb = createTestWorld(taxon, pop, cap, 0.0f);
+            for (int t = 0; t < 10; t++) {
+                urban.tick(wb, step);
+                for (SimulationEngineModule op : ops) {
+                    op.tick(wb, 0.5, 6.0);
+                }
+            }
+            assertTrue(Float.isFinite(wb.getResourceCapital()[0]) && wb.getResourceCapital()[0] >= 0.0f,
+                    "Finite non-negative capital required for taxon " + taxon.speciesIdentifier());
+            assertTrue(Float.isFinite(wb.getInformationBits()[0]) && wb.getInformationBits()[0] > 0.0f,
+                    "Positive finite information stock required for taxon " + taxon.speciesIdentifier());
+        }
+    }
 }
