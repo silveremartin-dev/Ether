@@ -8,9 +8,18 @@
 
 ---
 
-## 1. Architectural Epistemology & Two-Tier Separation
+## 1. Architectural Epistemology & Three-Stratum Separation
 
-The **Ether Engine** strictly partitions its computational mathematical models into two ontological tiers:
+The **Ether Engine** partitions its computational mathematical models into three strictly delineated ontological strata (`EngineTier`):
+
+1. **Stratum 1 — Kernels (`TIER_1_BIOPHYSICAL`)**: Universal physical, geophysical, chemical, ecological, and bioenergetic conservation laws (`EnvironmentalKernel`, `DemographicKernel`, `UrbanKernel`, `FluxKernel`, `CultureKernel`, `ThermodynamicPrimeMoversEngine`, DEB, MTE, Stoichiometry) expressed in dimensionless Buckingham-$\Pi$ ratios via `OrganismBiophysicalProfile` ($\Pi_P = P / B_{\text{basal}}(M_b)$, $\Pi_K = K / (N \cdot M_b)$, $\Pi_I = I / I_{\text{basal}}(M_b)$).
+2. **Stratum 2 — Collective Law Operators (`TIER_2_COLLECTIVE_LAWS`, `org.ether.society.engines.operators`)**: Five consolidated, universal cross-taxa collective-system operators enabled by default across all epochs and species profiles (toggleable for ablation studies), eliminating double-counting among overlapping literature engines:
+   - **`NonRivalInformationOperator`** (`LIM-06` closure): Non-rival cultural/technical information density $I$ [$\text{bits/individual}$] combining Henrich (2004) $N_{\text{eff}}$ retention, Arthur (2009) combinatorial recombination, Cavalli-Sforza & Feldman (1981) spatial diffusion, and Landauer/Shannon energy channel ceilings.
+   - **`CollectiveExergyCapitalOperator`**: Useful work efficiency $\varepsilon(\Pi_K, \Pi_I)$ (Ayres & Warr 2009), autocatalytic capital deepening bounded by Carnot-Krausmann conservation, Hotelling scarcity attenuation, and physical `metalExtractionFlux` [$\text{t/yr}$] tracking.
+   - **`CollectiveCooperationHierarchyOperator`**: Multilevel cooperation vs. internal extraction combining Hamilton (1964) kin relatedness $r$, Price (1970) covariance, Milanovic (2011) / Lenski (1966) inequality frontier, and Tainter (1988) complexity overhead.
+   - **`SpatialConstructalNetworkOperator`**: Constructal flow conductance (Bejan 1996, $v_0 \propto M_b^{1/6}$), West-Bettencourt (2007) superlinear interaction scaling ($N^{1.15}$), and Tinbergen gravity `commercialFluxVolume`.
+   - **`CollectiveEcologyAndSanitationOperator`**: Barnosky et al. (2011) anthropized land-use fragmentation pressure on wild ecosystems and Wiener (1948) cybernetic pollution abatement.
+3. **Stratum 3 — Sociological & Institutional Modulator Engines (`TIER_2_CLIODYNAMIC`)**: Context-specific human historical and institutional regimes (`PhysicalMediaPrintingEngine`, `WarDiplomacyEngine`, `SovereignTreasuryBondEngine`, `PublicSanitationWaterGridEngine`, etc.) acting cleanly as modulators on Stratum 1/2 channels; redundant legacy engines consolidated by active Stratum 2 operators are automatically deduplicated in `TypeBEnginePassRunner`.
 
 ```
 +----------------------------------------------------------------------------------------------------------+

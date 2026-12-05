@@ -90,64 +90,72 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
             return;
         }
 
+        org.ether.society.model.OrganismBiophysicalProfile organism = buffer.getOrganismProfile();
+        double bodyMassKg = Math.max(1.0e-9, organism.adultBodyMassKg());
+        double basalPowerW = Math.max(1.0e-9, organism.basalMetabolicPowerWatts());
+
         double capital = buffer.getResourceCapital()[i];
-        double capitalPerCapita = Math.max(0.0, capital / pop);
+        // Dimensionless Extended-Phenotype Mass Ratio Pi_K = K / (N * M_b) (cross-taxa invariant)
+        double piK = organism.computeExtendedPhenotypeRatio(capital, pop);
         double metalStock = Math.max(0.0, buffer.getMetalResource()[i]);
         double coalStock = Math.max(0.0, buffer.getResourceCoal()[i]);
         double oilStock = Math.max(0.0, buffer.getResourceOil()[i]);
         double gasStock = buffer.getResourceGas() != null ? Math.max(0.0, buffer.getResourceGas()[i]) : 0.0;
         double uraniumStock = buffer.getResourceUranium() != null ? Math.max(0.0, buffer.getResourceUranium()[i]) : 0.0;
 
-        // 1. Domestic firewood/biomass hearth thermal power (Monod saturation, 0 W when wood stock == 0)
+        // 1. Domestic firewood/biomass hearth thermal power (scaled by B_basal; 2.1856 * B_basal = 212 W for 65 kg humans)
         double woodBiomassKg = PhysicalUnitsHelper.metricTonnesToKg(
                 Math.max(0.0, buffer.getBiomassNatural()[i]) + Math.max(0.0, buffer.getWoodResource()[i]));
         double woodThermalPowerW = woodBiomassKg > 0.0
-                ? 212.0 * (woodBiomassKg / (woodBiomassKg + 50.0 * pop))
+                ? organism.powerWattsForRatio(2.185567) * (woodBiomassKg / (woodBiomassKg + (0.76923 * bodyMassKg) * pop))
                 : 0.0;
 
-        // 2. Domesticated draft animal muscular work (eta_muscle ~ 0.18, Smil 2017)
+        // 2. Domesticated draft animal muscular work (eta_muscle ~ 0.18, Smil 2017; scaled by Pi_K >= 0.385)
         double livestockTonnesPerCapita = Math.max(0.0, buffer.getBiomassLivestock()[i] / pop);
-        double animalPowerW = 65.0 * (livestockTonnesPerCapita / (livestockTonnesPerCapita + 0.25))
-                * SmoothMath.sigmoid(capitalPerCapita, 25.0, 12.0);
+        double animalPowerW = organism.powerWattsForRatio(0.670103) * (livestockTonnesPerCapita / (livestockTonnesPerCapita + 0.25))
+                * SmoothMath.sigmoid(piK, 0.384615, 0.184615);
 
         // 3. Hydraulic waterwheel & turbine power P_hydro = eta_w * rho_w * g * Q * H (Weisbach 1845)
         double elevM = buffer.getElevation() != null ? Math.max(0.0, buffer.getElevation()[i]) : 0.0;
         double hydraulicHeadM = 1.5 + Math.min(25.0, elevM * 0.015);
         double aquiferMm = buffer.getFreshwaterAquifer() != null ? Math.max(0.0, buffer.getFreshwaterAquifer()[i]) : 0.0;
         double specificDischargeM3PerS = aquiferMm * 1.0e-4;
-        double wheelEfficiency = 0.25 + 0.50 * SmoothMath.sigmoid(capitalPerCapita, 400.0, 150.0);
+        double wheelEfficiency = 0.25 + 0.50 * SmoothMath.sigmoid(piK, 6.153846, 2.307692);
         double rawHydraulicCellWatts = wheelEfficiency * WATER_DENSITY_KG_M3 * PhysicalConstants.STANDARD_GRAVITY_M_PER_S2
                 * specificDischargeM3PerS * hydraulicHeadM;
-        double millCapitalActivation = Math.tanh(SmoothMath.softplus(capitalPerCapita - 120.0, 0.04) / 300.0);
-        // Smil (2017, Energy and Civilization): pre-industrial waterwheels delivered ~5-20 W/capita regionally
-        double millPowerW = Math.min(20.0 * millCapitalActivation, (rawHydraulicCellWatts * millCapitalActivation) / pop);
+        double millCapitalActivation = Math.tanh(SmoothMath.softplus(piK - 1.846154, 0.04) / 4.615385);
+        double millPowerW = Math.min(organism.powerWattsForRatio(0.206186) * millCapitalActivation,
+                (rawHydraulicCellWatts * millCapitalActivation) / pop);
 
         // 4. Carnot & Second-Law industrial heat engines (Carnot 1824; Ayres & Warr 2009)
+        // Driven by dimensionless Pi_K (no fixed 220/520/340 W/cap ceilings -> enables 20th-c. autocatalytic fossil-capital loop, Cat B #3)
         double tempC = buffer.getTemperature() != null ? buffer.getTemperature()[i] : 15.0;
         double tColdK = Math.clamp(PhysicalUnitsHelper.celsiusToKelvin(tempC), 220.0, 330.0);
-        double industrialCapitalDepth = SmoothMath.softplus(capitalPerCapita - 950.0, 0.02);
-        // Working fluid temperature T_H rises from saturated atmospheric steam (~390 K) to high-pressure turbine/ICE (~1840 K)
-        double tHotK = Math.max(tColdK + 60.0, 390.0 + 1450.0 * (industrialCapitalDepth / (industrialCapitalDepth + 2800.0)));
+        double industrialPiKDepth = SmoothMath.softplus(piK - 14.615385, 0.02);
+        // Working fluid temperature T_H rises smoothly with installed converter density Pi_K from 390 K to 1840 K
+        double tHotK = Math.max(tColdK + 60.0, 390.0 + 1450.0 * (industrialPiKDepth / (industrialPiKDepth + 43.076923)));
         double etaCarnot = 1.0 - (tColdK / tHotK);
         // Second-Law exergetic effectiveness epsilon_II rises from early Savery/Newcomen (~0.14) to combined-cycle (~0.52)
-        double secondLawEffectiveness = 0.14 + 0.38 * (industrialCapitalDepth / (industrialCapitalDepth + 3200.0));
+        double secondLawEffectiveness = 0.14 + 0.38 * (industrialPiKDepth / (industrialPiKDepth + 49.230769));
         double thermalEfficiency = Math.clamp(secondLawEffectiveness * etaCarnot, 0.02, 0.48);
 
         double metallurgyGate = metalStock / (metalStock + 2.0);
-        double coalSteamActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(capitalPerCapita - 950.0, 0.025) / 1800.0);
-        double oilIceActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(capitalPerCapita - 2200.0, 0.015) / 3000.0);
-        double gasTurbineActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(capitalPerCapita - 2600.0, 0.015) / 3500.0);
-        double nuclearActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(capitalPerCapita - 4000.0, 0.01) / 5000.0);
+        double coalSteamActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 14.615385, 0.025) / 27.692308);
+        double oilIceActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 33.846154, 0.015) / 46.153846);
+        double gasTurbineActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 40.0, 0.015) / 53.846154);
+        double nuclearActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 61.538462, 0.01) / 76.923077);
 
         double coalAvail = coalStock / (coalStock + 10.0);
         double oilAvail = oilStock / (oilStock + 5.0);
         double gasAvail = gasStock / (gasStock + 5.0);
         double uraniumAvail = uraniumStock / (uraniumStock + 0.05);
 
-        double desiredCoalShaftW = 220.0 * coalSteamActivation * coalAvail;
-        double desiredOilShaftW = 520.0 * oilIceActivation * oilAvail;
-        double desiredGasShaftW = 340.0 * gasTurbineActivation * gasAvail;
-        double desiredNuclearShaftW = 240.0 * nuclearActivation * uraniumAvail;
+        // Installed converter capacity scales endogenously with dimensionless Pi_K (bounded only by geological reserves & Carnot efficiency)
+        double installedCapacityScale = 1.0 + 0.018 * SmoothMath.softplus(piK - 15.0, 0.05);
+        double desiredCoalShaftW = basalPowerW * 2.268041 * installedCapacityScale * coalSteamActivation * coalAvail;
+        double desiredOilShaftW = basalPowerW * 5.360825 * installedCapacityScale * oilIceActivation * oilAvail;
+        double desiredGasShaftW = basalPowerW * 3.505155 * installedCapacityScale * gasTurbineActivation * gasAvail;
+        double desiredNuclearShaftW = basalPowerW * 2.474227 * installedCapacityScale * nuclearActivation * uraniumAvail;
 
         double desiredCoalThermalGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * (desiredCoalShaftW / thermalEfficiency)) * dtYears;
         double desiredOilThermalGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * (desiredOilShaftW / thermalEfficiency)) * dtYears;
@@ -155,6 +163,7 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         double desiredNuclearThermalGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * (desiredNuclearShaftW / 0.33)) * dtYears;
 
         double actualFossilThermalWattsPerCap = 0.0;
+        double actualFossilThermalGJPerYr = 0.0;
         if (desiredCoalThermalGJ > 1.0e-9 || desiredOilThermalGJ > 1.0e-9
                 || desiredGasThermalGJ > 1.0e-9 || desiredNuclearThermalGJ > 1.0e-9) {
             double actualCoalT = Math.min(coalStock, desiredCoalThermalGJ / COAL_LHV_GJ_PER_TONNE);
@@ -169,16 +178,20 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
                     + actualOilT * OIL_LHV_GJ_PER_TONNE
                     + actualGasT * GAS_LHV_GJ_PER_TONNE
                     + actualUraniumT * URANIUM_LHV_GJ_PER_TONNE;
-            actualFossilThermalWattsPerCap = PhysicalUnitsHelper.gjPerYearToWatts(
-                    actualFossilThermalGJ / Math.max(1.0e-6, dtYears)) / pop;
+            actualFossilThermalGJPerYr = actualFossilThermalGJ / Math.max(1.0e-6, dtYears);
+            actualFossilThermalWattsPerCap = PhysicalUnitsHelper.gjPerYearToWatts(actualFossilThermalGJPerYr) / pop;
         }
 
         double exosomaticWattsPerCapita = woodThermalPowerW + animalPowerW + millPowerW + actualFossilThermalWattsPerCap;
         double targetExosomaticGJPerYr = PhysicalUnitsHelper.wattsToGjPerYear(pop * exosomaticWattsPerCapita);
         double curFireGJPerYr = buffer.getEnergyFire()[i];
-        // L-stable exponential relaxation of active combustion power flux (Contract 1 dt-invariant)
+        // L-stable exponential relaxation of active combustion and fossil power fluxes (Contract 1 dt-invariant; fixes Cat A #2)
         double fireRelaxAlpha = 1.0 - Math.exp(-2.0 * dtYears);
         acc.dEnergyFire += (float) ((targetExosomaticGJPerYr - curFireGJPerYr) * fireRelaxAlpha);
+        if (buffer.getFossilEnergyFlux() != null) {
+            double curFossilGJPerYr = buffer.getFossilEnergyFlux()[i];
+            acc.dFossilEnergyFlux += (float) ((actualFossilThermalGJPerYr - curFossilGJPerYr) * fireRelaxAlpha);
+        }
     }
 
     /**
@@ -194,7 +207,12 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         double pop = cell.getPopulationOr(0);
         if (pop <= 0.0) return 0.0;
 
-        double capitalPerCapita = Math.max(0.0, cell.getResourceCapitalOr(0.0) / pop);
+        org.ether.society.model.OrganismBiophysicalProfile organism =
+                org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS;
+        double bodyMassKg = organism.adultBodyMassKg();
+        double basalPowerW = organism.basalMetabolicPowerWatts();
+
+        double piK = organism.computeExtendedPhenotypeRatio(cell.getResourceCapitalOr(0.0), pop);
         double metalStock = cell.getResourceMetal() != null ? Math.max(0.0, cell.getResourceMetal()) : 0.0;
         double coalStock = Math.max(0.0, cell.getResourceCoalOr(0.0));
         double oilStock = Math.max(0.0, cell.getResourceOilOr(0.0));
@@ -204,47 +222,48 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         double woodBiomassKg = PhysicalUnitsHelper.metricTonnesToKg(
                 Math.max(0.0, cell.getBiomassNaturalOr(0.0)) + Math.max(0.0, cell.getWoodResourceOr(0.0)));
         double woodThermalPowerW = woodBiomassKg > 0.0
-                ? 212.0 * (woodBiomassKg / (woodBiomassKg + 50.0 * pop))
+                ? organism.powerWattsForRatio(2.185567) * (woodBiomassKg / (woodBiomassKg + (0.76923 * bodyMassKg) * pop))
                 : 0.0;
 
         double livestockTonnesPerCapita = Math.max(0.0, cell.getBiomassLivestockOr(0.0) / pop);
-        double animalPowerW = 65.0 * (livestockTonnesPerCapita / (livestockTonnesPerCapita + 0.25))
-                * SmoothMath.sigmoid(capitalPerCapita, 25.0, 12.0);
+        double animalPowerW = organism.powerWattsForRatio(0.670103) * (livestockTonnesPerCapita / (livestockTonnesPerCapita + 0.25))
+                * SmoothMath.sigmoid(piK, 0.384615, 0.184615);
 
         double elevM = Math.max(0.0, cell.getElevationOr(0.0));
         double hydraulicHeadM = 1.5 + Math.min(25.0, elevM * 0.015);
         double aquiferMm = Math.max(0.0, cell.getFreshwaterAquiferOr(0.0));
         double specificDischargeM3PerS = aquiferMm * 1.0e-4;
-        double wheelEfficiency = 0.25 + 0.50 * SmoothMath.sigmoid(capitalPerCapita, 400.0, 150.0);
+        double wheelEfficiency = 0.25 + 0.50 * SmoothMath.sigmoid(piK, 6.153846, 2.307692);
         double rawHydraulicCellWatts = wheelEfficiency * WATER_DENSITY_KG_M3 * PhysicalConstants.STANDARD_GRAVITY_M_PER_S2
                 * specificDischargeM3PerS * hydraulicHeadM;
-        double millCapitalActivation = Math.tanh(SmoothMath.softplus(capitalPerCapita - 120.0, 0.04) / 300.0);
-        // Smil (2017, Energy and Civilization): pre-industrial waterwheels delivered ~5-20 W/capita regionally
-        double millPowerW = Math.min(20.0 * millCapitalActivation, (rawHydraulicCellWatts * millCapitalActivation) / pop);
+        double millCapitalActivation = Math.tanh(SmoothMath.softplus(piK - 1.846154, 0.04) / 4.615385);
+        double millPowerW = Math.min(organism.powerWattsForRatio(0.206186) * millCapitalActivation,
+                (rawHydraulicCellWatts * millCapitalActivation) / pop);
 
         double tempC = cell.getTemperatureOr(15.0);
         double tColdK = Math.clamp(PhysicalUnitsHelper.celsiusToKelvin(tempC), 220.0, 330.0);
-        double industrialCapitalDepth = SmoothMath.softplus(capitalPerCapita - 950.0, 0.02);
-        double tHotK = Math.max(tColdK + 60.0, 390.0 + 1450.0 * (industrialCapitalDepth / (industrialCapitalDepth + 2800.0)));
+        double industrialPiKDepth = SmoothMath.softplus(piK - 14.615385, 0.02);
+        double tHotK = Math.max(tColdK + 60.0, 390.0 + 1450.0 * (industrialPiKDepth / (industrialPiKDepth + 43.076923)));
         double etaCarnot = 1.0 - (tColdK / tHotK);
-        double secondLawEffectiveness = 0.14 + 0.38 * (industrialCapitalDepth / (industrialCapitalDepth + 3200.0));
+        double secondLawEffectiveness = 0.14 + 0.38 * (industrialPiKDepth / (industrialPiKDepth + 49.230769));
         double thermalEfficiency = Math.clamp(secondLawEffectiveness * etaCarnot, 0.02, 0.48);
 
         double metallurgyGate = metalStock / (metalStock + 2.0);
-        double coalSteamActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(capitalPerCapita - 950.0, 0.025) / 1800.0);
-        double oilIceActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(capitalPerCapita - 2200.0, 0.015) / 3000.0);
-        double gasTurbineActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(capitalPerCapita - 2600.0, 0.015) / 3500.0);
-        double nuclearActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(capitalPerCapita - 4000.0, 0.01) / 5000.0);
+        double coalSteamActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 14.615385, 0.025) / 27.692308);
+        double oilIceActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 33.846154, 0.015) / 46.153846);
+        double gasTurbineActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 40.0, 0.015) / 53.846154);
+        double nuclearActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 61.538462, 0.01) / 76.923077);
 
         double coalAvail = coalStock / (coalStock + 10.0);
         double oilAvail = oilStock / (oilStock + 5.0);
         double gasAvail = gasStock / (gasStock + 5.0);
         double uraniumAvail = uraniumStock / (uraniumStock + 0.05);
 
-        double fossilThermalW = (220.0 * coalSteamActivation * coalAvail
-                + 520.0 * oilIceActivation * oilAvail
-                + 340.0 * gasTurbineActivation * gasAvail) / thermalEfficiency
-                + (240.0 * nuclearActivation * uraniumAvail) / 0.33;
+        double installedCapacityScale = 1.0 + 0.018 * SmoothMath.softplus(piK - 15.0, 0.05);
+        double fossilThermalW = ((basalPowerW * 2.268041 * coalSteamActivation * coalAvail
+                + basalPowerW * 5.360825 * oilIceActivation * oilAvail
+                + basalPowerW * 3.505155 * gasTurbineActivation * gasAvail) * installedCapacityScale) / thermalEfficiency
+                + (basalPowerW * 2.474227 * installedCapacityScale * nuclearActivation * uraniumAvail) / 0.33;
 
         return woodThermalPowerW + animalPowerW + millPowerW + fossilThermalW;
     }

@@ -98,6 +98,14 @@ public class WorldBuffer {
     private final float[] institutionalComplexity;
     /** Cumulative ecotoxicological and persistent industrial pollution level. */
     private final float[] pollutionLevel;
+    /** Non-rival accumulated cultural/technical information density (\(\text{bits/individual}\); LIM-06). */
+    private final float[] informationBits;
+    /** Actual simulated fossil and nuclear thermal energy flux (\(\text{GJ/yr}\)). */
+    private final float[] fossilEnergyFlux;
+    /** Actual simulated annual metal smelting/extraction flux (\(\text{t/yr}\)). */
+    private final float[] metalExtractionFlux;
+    /** Baseline initial wild natural biomass snapshot (\(\text{t}\)), NaN until captured at \(t = t_0\). */
+    private final float[] baselineBiomassNatural;
 
     /** Allometric organism profile governing metabolic scaling across cells. */
     private org.ether.society.model.OrganismBiophysicalProfile organismProfile = org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS;
@@ -167,9 +175,14 @@ public class WorldBuffer {
         this.storage = new float[capacity];
         this.institutionalComplexity = new float[capacity];
         this.pollutionLevel = new float[capacity];
+        this.informationBits = new float[capacity];
+        this.fossilEnergyFlux = new float[capacity];
+        this.metalExtractionFlux = new float[capacity];
+        this.baselineBiomassNatural = new float[capacity];
         this.baselineTemperature = new float[capacity];
         this.cellAreaKm2 = new float[capacity];
         java.util.Arrays.fill(this.baselineTemperature, Float.NaN);
+        java.util.Arrays.fill(this.baselineBiomassNatural, Float.NaN);
     }
 
     // Getters for arrays (to be used by kernels)
@@ -377,69 +390,19 @@ public class WorldBuffer {
      * @param index cell buffer index
      * @param state climate state component
      */
-    public void setClimateState(int index, ClimateState state) {
-        WorldBufferComponentAdapter.setClimateState(this, index, state);
-    }
-
-    /**
-     * Extracts an immutable {@link BiomassState} component for a cell index.
-     *
-     * @param index cell buffer index
-     * @return biomass state component
-     */
-    public BiomassState getBiomassState(int index) {
-        return WorldBufferComponentAdapter.getBiomassState(this, index);
-    }
-
-    /**
-     * Updates buffer biomass variables from an immutable {@link BiomassState} component.
-     *
-     * @param index cell buffer index
-     * @param state biomass state component
-     */
-    public void setBiomassState(int index, BiomassState state) {
-        WorldBufferComponentAdapter.setBiomassState(this, index, state);
-    }
-
-    /**
-     * Extracts an immutable {@link DemographicState} component for a cell index.
-     *
-     * @param index cell buffer index
-     * @return demographic state component
-     */
-    public DemographicState getDemographicState(int index) {
-        return WorldBufferComponentAdapter.getDemographicState(this, index);
-    }
-
-    /**
-     * Updates buffer demographic variables from an immutable {@link DemographicState} component.
-     *
-     * @param index cell buffer index
-     * @param state demographic state component
-     */
-    public void setDemographicState(int index, DemographicState state) {
-        WorldBufferComponentAdapter.setDemographicState(this, index, state);
-    }
-
-    /**
-     * Extracts an immutable {@link MineralState} component for a cell index.
-     *
-     * @param index cell buffer index
-     * @return mineral state component
-     */
-    public MineralState getMineralState(int index) {
-        return WorldBufferComponentAdapter.getMineralState(this, index);
-    }
-
-    /**
-     * Updates buffer mineral variables from an immutable {@link MineralState} component.
-     *
-     * @param index cell buffer index
-     * @param state mineral state component
-     */
-    public void setMineralState(int index, MineralState state) {
-        WorldBufferComponentAdapter.setMineralState(this, index, state);
-    }
+    public void setClimateState(int index, ClimateState state) { WorldBufferComponentAdapter.setClimateState(this, index, state); }
+    /** @param index cell buffer index @return immutable biomass state component */
+    public BiomassState getBiomassState(int index) { return WorldBufferComponentAdapter.getBiomassState(this, index); }
+    /** @param index cell buffer index @param state biomass state component */
+    public void setBiomassState(int index, BiomassState state) { WorldBufferComponentAdapter.setBiomassState(this, index, state); }
+    /** @param index cell buffer index @return immutable demographic state component */
+    public DemographicState getDemographicState(int index) { return WorldBufferComponentAdapter.getDemographicState(this, index); }
+    /** @param index cell buffer index @param state demographic state component */
+    public void setDemographicState(int index, DemographicState state) { WorldBufferComponentAdapter.setDemographicState(this, index, state); }
+    /** @param index cell buffer index @return immutable mineral state component */
+    public MineralState getMineralState(int index) { return WorldBufferComponentAdapter.getMineralState(this, index); }
+    /** @param index cell buffer index @param state mineral state component */
+    public void setMineralState(int index, MineralState state) { WorldBufferComponentAdapter.setMineralState(this, index, state); }
 
     /** @return extractable coal reserve array */
     public float[] getResourceCoal() { return resourceCoal; }
@@ -459,6 +422,26 @@ public class WorldBuffer {
     public float[] getCommercialFluxVolume() { return commercialFluxVolume; }
     /** @return empirical cell baseline temperature array (NaN until initialized) */
     public float[] getBaselineTemperature() { return baselineTemperature; }
+    /** @return non-rival accumulated cultural/technical information density array (\(\text{bits/individual}\)) */
+    public float[] getInformationBits() { return informationBits; }
+    /** @return actual simulated fossil and nuclear thermal energy flux array (\(\text{GJ/yr}\)) */
+    public float[] getFossilEnergyFlux() { return fossilEnergyFlux; }
+    /** @return actual simulated annual metal smelting/extraction flux array (\(\text{t/yr}\)) */
+    public float[] getMetalExtractionFlux() { return metalExtractionFlux; }
+    /** @return initial wild natural biomass baseline snapshot array (\(\text{t}\)), NaN until captured */
+    public float[] getBaselineBiomassNatural() { return baselineBiomassNatural; }
+
+    /**
+     * Captures the initial wild natural biomass snapshot for any cell whose baseline is still {@code NaN}.
+     * Enables physical deforestation and anthropized land-fraction telemetry without scalar proxies.
+     */
+    public void captureInitialBiomassNaturalIfUnset() {
+        for (int i = 0; i < capacity; i++) {
+            if (Float.isNaN(baselineBiomassNatural[i])) {
+                baselineBiomassNatural[i] = Math.max(0.0f, biomassNatural[i]);
+            }
+        }
+    }
     /** @return precomputed cell surface area array in square kilometers */
     public float[] getCellAreaKm2Array() { return cellAreaKm2; }
     /** @param index cell slot index @return authoritative cell surface area in square kilometers */

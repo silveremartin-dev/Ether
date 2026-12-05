@@ -81,12 +81,13 @@ public class CliodynamicsEngineTest {
      *
      */
     public void testEcologicalDegradationAndMalthusianLimits() {
-        H3Cell cell = new H3Cell(613503380827930627L, 35.0, 15.0);
+        // Use H3 Res 4 cell index (areaScale ~ 1.0) matching the 50 t clear-cut biomass and 50,000 population scale
+        H3Cell cell = new H3Cell(0x841e805ffffffffL, 35.0, 15.0);
         cell.setElevation(300.0); // Sloped terrain
         cell.setBiome(org.ether.society.model.Biome.PLAINS);
         cell.setSoilOrganicCarbon(40.0);
         cell.setRainfall(1200.0);
-        cell.setBiomassNatural(50.0); // Clear-cut biomass
+        cell.setBiomassNatural(50.0); // Clear-cut biomass at Res 4
         cell.setPopulation(50000); // Extreme overpopulation
 
         org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);

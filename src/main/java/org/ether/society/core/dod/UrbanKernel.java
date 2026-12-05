@@ -58,6 +58,10 @@ public class UrbanKernel {
         int capacity = world.getCapacity();
         int[] landIndices = world.getLandIndices();
         int count = landIndices != null ? landIndices.length : capacity;
+        org.ether.society.model.OrganismBiophysicalProfile organism = world.getOrganismProfile();
+        double bodyMassKg = Math.max(1.0e-9, organism.adultBodyMassKg());
+        double basalPowerW = Math.max(1.0e-9, organism.basalMetabolicPowerWatts());
+
         for (int idx = 0; idx < count; idx++) {
             int i = landIndices != null ? landIndices[idx] : idx;
             if (i < 0 || i >= capacity) continue;
@@ -65,8 +69,8 @@ public class UrbanKernel {
             float p = pop[i];
             double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
             double pDensityEq = p / areaScale;
-            // Smooth C^infty settlement activation gate scaled to intensive Res-4 equivalent density (Contract 3)
-            double activeSettlement = SmoothMath.sigmoid(pDensityEq, 12.0, 0.5);
+            // Smooth C^infty settlement activation gate requiring both intensive areal density AND minimum group size (Dunbar/clan floor)
+            double activeSettlement = SmoothMath.sigmoid(pDensityEq, 12.0, 0.5) * SmoothMath.sigmoid(p, 10.0, 0.35);
 
             if (p <= 0.001f || activeSettlement < 1e-6) {
                 if (capital[i] > 0.0f) {
@@ -79,10 +83,12 @@ public class UrbanKernel {
             }
 
             float capitalPerCapita = capital[i] / p;
+            // Dimensionless Buckingham-Pi ratios: Pi_K = K / (N * M_b) and Pi_P = P_tot / B_basal(M_b)
+            double piK = organism.computeExtendedPhenotypeRatio(capital[i], p);
 
             // 1. Institutional Complexity C (Tainter 1988, West-Bettencourt urban scaling):
-            // Scales smoothly with intensive physical capital density (K/N) and areal population density
-            double targetComplexity = Math.log1p(capitalPerCapita * 0.25 + Math.log1p(pDensityEq * 0.005));
+            // Scales smoothly with dimensionless extended-phenotype ratio Pi_K and areal population density
+            double targetComplexity = Math.log1p(piK * 16.25 + Math.log1p(pDensityEq * 0.005));
             float newComp = (float) (activeSettlement * targetComplexity + (1.0 - activeSettlement) * complexity[i] * decayComplexity);
             complexity[i] = newComp;
 
@@ -92,29 +98,38 @@ public class UrbanKernel {
             double complexityOverhead = 0.0008 * Math.pow(Math.max(0.0, cappedComp), 1.5);
             double effectiveDepreciationRate = SmoothMath.softmin(0.075, baselineTurnover + complexityOverhead, 40.0);
 
-            // 3. Physical Capital Steady-State Convergence (Solow 1956, Swan 1956, Garrett 2011, Krausmann et al. 2017):
-            // Single-responsibility base physical capital ODE: \dot{k} = \delta_0 \cdot k^* - \delta_{\text{eff}}(C) \cdot k
+            // 3. Dimensionless Extended-Phenotype Steady-State Convergence (Solow 1956; Garrett 2011; Krausmann 2017; Turner 2000):
+            // Single-responsibility base physical capital ODE expressed in dimensionless ratios (Pi_P, Pi_K)
+            // so Homo sapiens (M_b=65 kg, B_0=97 W) and non-human ecosystem engineers (termites, beavers) obey identical laws.
             double powerPerCapitaW = world.computeCellPowerWattsPerCapita(i);
-            double kStar = 5.0
-                    + 580.0 * Math.tanh(SmoothMath.softplus(powerPerCapitaW - 348.0, 0.2) / 38.0)
-                    + 62.0 * Math.pow(SmoothMath.softplus(powerPerCapitaW - 400.0, 0.1) / 100.0, 1.95);
+            double piP = powerPerCapitaW / basalPowerW;
+            // Pi_K0 = 5/65 = 0.076923 (portable tool/nest baseline); Pi_P hearth = 348/97 = 3.5876; Pi_P ind = 400/97 = 4.1237
+            double piK0 = 0.0769230769;
+            double piKPower = piK0
+                    + 8.9230769 * Math.tanh(SmoothMath.softplus(piP - 3.5876289, 0.02) / 0.3917526)
+                    + 0.9538462 * Math.pow(SmoothMath.softplus(piP - 4.1237113, 0.01) / 1.0309278, 1.95);
+            // 20th-century autocatalytic high-exergy capital deepening (Garrett 2011; Cat B #3): scales superlinearly with Pi_P > 6
+            double autocatalyticDeepening = 1.85 * Math.pow(SmoothMath.softplus(piP - 6.0, 0.05), 1.65);
+            double piKStar = piKPower + autocatalyticDeepening;
 
-            // In mobile hunter-gatherer bands (low areal population density), somatic transport bounds capital to portable tools
+            // Mobile foraging band constraint: low areal population density limits extended phenotype to portable tools/nests
             double bandConstraint = SmoothMath.sigmoid(pDensityEq, 50.0, 15.0);
-            kStar = 5.0 * (1.0 - bandConstraint) + kStar * bandConstraint;
+            piKStar = piK0 * (1.0 - bandConstraint) + piKStar * bandConstraint;
 
-            // Sedentary infrastructure (mudbrick/masonry/granaries/plows) requires areal agricultural biomass density
-            // or high-power industrial grids; mobile foraging bands cannot transport stationary infrastructure.
+            // Sedentary infrastructure (masonry/granaries/mounds/dams) requires cultivated/stored biomass or high exosomatic power
             float[] agri = world.getBiomassAgriculture();
             float cellAgri = (agri != null && i < agri.length) ? agri[i] : 0.0f;
             double agriDensityEq = cellAgri / areaScale;
             double agriActivation = SmoothMath.sigmoid(agriDensityEq, 150.0, 25.0);
-            double industrialActivation = SmoothMath.sigmoid(powerPerCapitaW, 520.0, 25.0);
-            double sedentaryCapability = Math.max(agriActivation, industrialActivation);
-            // Krausmann et al. (2017): sedentary agrarian masonry, granaries, canals & plows sustain ~145 kg/cap above foraging tools
-            double agrarianMasonryStock = 145.0 * Math.tanh(Math.max(0.0, cellAgri) / (p * 180.0 + 1.0)) * bandConstraint;
-            kStar = 5.0 + (kStar - 5.0 + agrarianMasonryStock) * sedentaryCapability;
+            double industrialActivation = SmoothMath.sigmoid(piP, 5.3608247, 0.257732);
+            // Non-human ecosystem engineers (high kin relatedness r >= 0.30, e.g., termites/beavers) build stationary mounds/dams directly from wild biomass
+            double ecosystemEngineerBoost = organism.meanKinRelatedness() >= 0.30 ? 0.65 * bandConstraint : 0.0;
+            double sedentaryCapability = Math.max(Math.max(agriActivation, industrialActivation), ecosystemEngineerBoost);
+            // Krausmann et al. (2017): sedentary agrarian masonry/granaries sustain Pi_K ~ 2.23 (~145 kg/cap for 65 kg humans)
+            double agrarianMasonryPiK = 2.2307692 * Math.tanh(Math.max(0.0, cellAgri) / (p * (2.7692308 * bodyMassKg) + 1.0)) * bandConstraint;
+            piKStar = piK0 + (piKStar - piK0 + agrarianMasonryPiK) * sedentaryCapability;
 
+            double kStar = organism.extendedPhenotypeKgForRatio(piKStar);
             double dCapitalPerCapita = (baselineTurnover * kStar - effectiveDepreciationRate * capitalPerCapita) * dtInYears;
             double targetCapital = Math.max(0.0, (capitalPerCapita + dCapitalPerCapita) * p);
             double decayedCap = capital[i] * decayCapital;

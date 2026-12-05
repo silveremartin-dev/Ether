@@ -94,34 +94,20 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
         return baseFriction * declivityPenalty * barrierMultiplier;
     }
 
-    /**
-     * Executes geopolitical conflict pass across active nations without scenario override.
-     *
-     * @param nations list of active polities
-     * @param cells   list of all grid cells
-     */
+    /** Executes geopolitical conflict pass across active nations without scenario override. */
     public static void processGeopoliticalConflicts(List<Polity> nations, List<H3Cell> cells) {
         processGeopoliticalConflicts(nations, cells, null);
     }
 
-    /**
-     * Executes geopolitical conflict pass across active nations.
-     * Evaluates territorial adjacency, war desire, and resolves border skirmishes.
-     */
+    /** Executes geopolitical conflict pass across active nations with scenario affinity matrix. */
     public static void processGeopoliticalConflicts(List<Polity> nations, List<H3Cell> cells, org.ether.society.model.Scenario scenario) {
         processGeopoliticalConflicts(nations, cells, null, null, scenario);
     }
 
-    /**
-     * Executes geopolitical conflict pass across active nations, reading and writing live DOD {@link org.ether.society.core.dod.WorldBuffer}
-     * observables when present so wartime casualties, capital destruction, and camp epidemics persist in the simulation.
-     */
+    /** Executes geopolitical conflict pass with live DOD buffer persistence (monthly default step). */
     public static void processGeopoliticalConflicts(
-            List<Polity> nations,
-            List<H3Cell> cells,
-            org.ether.society.core.dod.WorldBuffer wb,
-            Map<Long, Integer> h3ToSlot,
-            org.ether.society.model.Scenario scenario) {
+            List<Polity> nations, List<H3Cell> cells, org.ether.society.core.dod.WorldBuffer wb,
+            Map<Long, Integer> h3ToSlot, org.ether.society.model.Scenario scenario) {
         processGeopoliticalConflicts(nations, cells, wb, h3ToSlot, scenario, 1.0 / 12.0);
     }
 
@@ -189,26 +175,39 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                         diplomaticRestraint = Math.max(0.0, (affinity - 55.0) / 45.0) * 0.55;
                     }
 
-                    // Topographic friction dampens opportunistic border skirmishes; high state capacity & bullion logistics overcome friction (Pax Romana engineering)
+                    // Topographic friction & Boulding (1962) Loss-of-Strength Gradient (projection cost from capital to frontline)
                     double logisticalEngineeringFactor = 1.0 + (aggressor.getStateCapacity() * 0.75) + Math.min(1.0, aggressor.getTreasuryBullion() / 2000.0);
                     double frictionDamping = 1.0 + (0.25 * Math.max(0.0, avgBorderFriction - 1.0)) / logisticalEngineeringFactor;
+                    double lsgPenalty = WarDiplomacyDeterrenceHelper.computeLossOfStrengthPenalty(
+                            aggressor, contact.contestedCell(), logisticalEngineeringFactor);
+
+                    // Exosomatic & Nuclear Deterrence (Boulding 1962; Waltz 1981): U > 0 & Pi_P > 5.2 deters direct territorial conquest
+                    double nuclearAndExosomaticDeterrence = WarDiplomacyDeterrenceHelper.computePolityDeterrence(defender, wb, h3ToSlot)
+                            + 0.35 * WarDiplomacyDeterrenceHelper.computePolityDeterrence(aggressor, wb, h3ToSlot);
+
                     double warExhaustion = Math.max(0.0, aggressor.getPoliticalInstability() - 0.40) * 1.2
                             + (aggressor.getTreasuryBullion() <= 1.0 ? 0.25 : 0.0);
-                    double warDesire = ((baseWarDesire * affinityMultiplier) / frictionDamping) - warExhaustion - diplomaticRestraint;
+                    double warDesire = ((baseWarDesire * affinityMultiplier) / frictionDamping)
+                            - warExhaustion - diplomaticRestraint - lsgPenalty - nuclearAndExosomaticDeterrence;
 
                     // Continuous escalation threshold (Bueno de Mesquita 1981): border skirmishes escalate only above positive casus belli margin
                     double escalationProbability = org.ether.society.core.math.SmoothMath.sigmoid(warDesire, 0.06, 0.12);
                     if (escalationProbability > 0.55) {
                         resolveBorderBattle(aggressor, defender, contact, wb, h3ToSlot, dtClamped);
                         if (scenario != null) {
-                            // Border clash degrades canonical bilateral diplomatic affinity scaled by dtYears
-                            double affinityDrop = (2.0 + 10.0 * escalationProbability) * dtClamped;
-                            scenario.adjustPairwiseAffinity(aggressor.getName(), defender.getName(), -affinityDrop);
+                            double curAff = scenario.getPairwiseAffinity(aggressor.getName(), defender.getName());
+                            double affinityDrop = Math.min(Math.max(0.0, curAff - 5.0), (1.5 + 6.0 * escalationProbability) * dtClamped);
+                            if (affinityDrop > 0.0) {
+                                scenario.adjustPairwiseAffinity(aggressor.getName(), defender.getName(), -affinityDrop);
+                            }
                         }
-                    } else if (scenario != null && warDesire < -0.05) {
-                        // Peacetime bilateral diplomatic reconciliation scaled by dtYears
-                        double affinityGain = 0.5 * Math.min(2.0, -warDesire) * dtClamped;
-                        scenario.adjustPairwiseAffinity(aggressor.getName(), defender.getName(), affinityGain);
+                    } else if (scenario != null) {
+                        double curAff = scenario.getPairwiseAffinity(aggressor.getName(), defender.getName());
+                        double relaxAlpha = 1.0 - Math.exp(-0.12 * dtClamped);
+                        double affinityDelta = (45.0 - curAff) * relaxAlpha;
+                        if (affinityDelta > 0.0) {
+                            scenario.adjustPairwiseAffinity(aggressor.getName(), defender.getName(), affinityDelta);
+                        }
                     }
                 }
             }
@@ -216,90 +215,21 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
     }
 
     /**
-     * Backward-compatible helper method to compute average boundary friction between two polities.
-     * Returns -1 if nations do not share a border within the projection distance (150 km).
+     * Computes average boundary friction between two polities, or -1 if non-adjacent.
      */
     public static double getAverageBorderFriction(Polity n1, Polity n2) {
         if (n1 == null || n2 == null || n1.getTerritory().isEmpty() || n2.getTerritory().isEmpty()) {
             return -1.0;
         }
-        BoundingBox b1 = BoundingBox.fromTerritory(n1.getTerritory());
-        BoundingBox b2 = BoundingBox.fromTerritory(n2.getTerritory());
-        BorderContact contact = getBorderContact(n1, n2, b1, b2);
+        BorderContact contact = getBorderContact(n1, n2, BoundingBox.fromTerritory(n1.getTerritory()), BoundingBox.fromTerritory(n2.getTerritory()));
         return contact != null ? contact.avgFriction() : -1.0;
     }
 
     /**
      * Computes boundary contact and average friction across common border cells of two nations.
-     * Uses spatial hash binning and fast equirectangular rejection in O(N1).
      */
     public static BorderContact getBorderContact(Polity n1, Polity n2, BoundingBox b1, BoundingBox b2) {
-        if (n1 == null || n2 == null || n1.getTerritory().isEmpty() || n2.getTerritory().isEmpty()) {
-            return null;
-        }
-        if (b1 != null && b2 != null && !b1.overlapsWithMargin(b2, 160.0)) {
-            return null;
-        }
-
-        // -----------------------------------------------------------------------------
-        final double binSize = 1.5;
-        Map<Long, List<H3Cell>> spatialBins2 = new HashMap<>();
-        for (H3Cell c2 : n2.getTerritory()) {
-            if (c2 == null) continue;
-            int bLat = (int) Math.floor(c2.getLatitudeOr(0.0) / binSize);
-            int bLon = (int) Math.floor(c2.getLongitudeOr(0.0) / binSize);
-            long key = (((long) bLat) << 32) | (bLon & 0xFFFFFFFFL);
-            spatialBins2.computeIfAbsent(key, k -> new ArrayList<>()).add(c2);
-        }
-
-        double totalFriction = 0.0;
-        int count = 0;
-        H3Cell bestContestedCell = null;
-        double minFoundDistSq = Double.POSITIVE_INFINITY;
-
-        for (H3Cell c1 : n1.getTerritory()) {
-            if (c1 == null) continue;
-            double lat1 = c1.getLatitudeOr(0.0);
-            double lon1 = c1.getLongitudeOr(0.0);
-            int bLat1 = (int) Math.floor(lat1 / binSize);
-            int bLon1 = (int) Math.floor(lon1 / binSize);
-
-            // Search only in the 9 adjacent spatial bins
-            for (int dLat = -1; dLat <= 1; dLat++) {
-                for (int dLon = -1; dLon <= 1; dLon++) {
-                    long neighborKey = (((long) (bLat1 + dLat)) << 32) | ((bLon1 + dLon) & 0xFFFFFFFFL);
-                    List<H3Cell> bucket = spatialBins2.get(neighborKey);
-                    if (bucket == null) continue;
-
-                    for (H3Cell c2 : bucket) {
-                        double lat2 = c2.getLatitudeOr(0.0);
-                        double lon2 = c2.getLongitudeOr(0.0);
-
-                        // Fast equirectangular distance: error < 0.1% over 150 km
-                        double dLatKm = (lat1 - lat2) * 111.0;
-                        if (Math.abs(dLatKm) > 150.0) continue;
-
-                        double meanLatRad = Math.toRadians((lat1 + lat2) * 0.5);
-                        double dLonKm = (lon1 - lon2) * 111.0 * Math.cos(meanLatRad);
-                        double distSq = dLatKm * dLatKm + dLonKm * dLonKm;
-
-                        if (distSq <= 150.0 * 150.0) {
-                            totalFriction += calculateBoundaryFriction(c1, c2);
-                            count++;
-                            if (distSq < minFoundDistSq && c2 != n2.getCapital()) {
-                                minFoundDistSq = distSq;
-                                bestContestedCell = c2;
-                            }
-                            // Central Limit Theorem: 100 border pair samples provide < 1% error on mean boundary friction
-                            if (count >= 100) {
-                                return new BorderContact(totalFriction / count, bestContestedCell);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return count > 0 ? new BorderContact(totalFriction / count, bestContestedCell) : null;
+        return WarDiplomacyDeterrenceHelper.findBorderContact(n1, n2, b1, b2);
     }
 
     /**

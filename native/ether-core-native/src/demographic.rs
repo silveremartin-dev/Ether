@@ -318,7 +318,7 @@ pub unsafe fn process_demographics_full(
         let unsanitary_exposure = (1.0 - f_clean).max(0.0).powf(1.5) * (1.0 - 0.5 * f_sewer);
         let nutritional_stress = 1.5 - 0.5 * (food_satisfaction as f64);
         let water_stress = 1.5 - 0.5 * water_security;
-        let q0 = ((0.012 + 0.295 * unsanitary_exposure) * nutritional_stress * water_stress).clamp(0.012, 0.55);
+        let q0 = ((0.008 + 0.295 * unsanitary_exposure) * nutritional_stress * water_stress).clamp(0.008, 0.55);
 
         let acute_deficit = (1.0 - food_satisfaction as f64).max(0.0);
         let deficit_mortality = if acute_deficit > 1e-4 { 0.35 * sigmoid(acute_deficit, 0.40, 0.06) } else { 0.0 };
@@ -385,10 +385,13 @@ pub unsafe fn process_demographics_full(
         let imported_food_flow_gj = (food[h] as f64) / (dt_in_years as f64).max(0.25);
         let annual_cell_prod = renewable_flow + imported_food_flow_gj;
 
-        let boserup_intensification = 1.0 + 0.36 * (cap_per_cap / 80.0).tanh();
+        let body_mass_kg = (65.0 * lifespan_scale.powi(4)).max(1.0e-9);
+        let pi_k = cap_per_cap.max(0.0) / body_mass_kg;
+        let boserup_intensification = 1.0 + 0.36 * (pi_k / 1.230769).tanh()
+            + 0.64 * sigmoid(pi_k, 25.0, 8.0);
         let carrying_capacity = ((annual_cell_prod * boserup_intensification) / annual_metabolic_gj).max(1.0);
         let malthusian_pressure = (total_cell_pop as f64) / carrying_capacity;
-        let p_norm = malthusian_pressure / 1.15;
+        let p_norm = malthusian_pressure / 0.94;
         let p_norm2 = p_norm * p_norm;
         let density_feedback = 1.0 / (1.0 + p_norm2 * p_norm2);
 
@@ -397,12 +400,12 @@ pub unsafe fn process_demographics_full(
         let alpha1 = 1.0 / (30.0 * lifespan_scale);
         let alpha2 = 1.0 / (20.0 * lifespan_scale);
         let agri_caloric_share = edible_agri / (renewable_flow + 1e-4);
-        let neolithic_weight = sigmoid(agri_caloric_share + 0.35 * (cap_per_cap / 30.0).tanh(), 0.25, 0.10);
+        let neolithic_weight = sigmoid(agri_caloric_share + 0.35 * (pi_k / 0.461538).tanh(), 0.25, 0.10);
         // Exact Lotka-Leslie reproductive survival identity (Preston et al. 2001)
         let perceived_adult_surv = ((1.0 - perceived_imr) * (alpha0 / (alpha0 + mu_child)) * (alpha1 / (alpha1 + mu1))).max(0.20);
-        // Becker (1960) / Caldwell (1976) stationary replacement target (~2.15-2.45):
+        // Becker (1960) / Caldwell (1976) stationary replacement target (~2.08-2.32):
         // Boom emerges purely from the 25-year generational lag (perceived_imr > q0) during sanitary transitions
-        let desired_surv_children = 2.15 + 0.30 * (perceived_imr / 0.25).min(1.0);
+        let desired_surv_children = 2.08 + 0.24 * (perceived_imr / 0.25).min(1.0);
         let agrarian_tfr = (desired_surv_children / perceived_adult_surv).clamp(1.5, 8.0);
         let forager_tfr = (2.35 / perceived_adult_surv).clamp(3.8, 6.2);
         let effective_tfr = ((1.0 - neolithic_weight) * forager_tfr + neolithic_weight * agrarian_tfr)

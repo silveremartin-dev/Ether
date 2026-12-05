@@ -56,16 +56,16 @@ public abstract class AbstractSimulationEngine implements SimulationEngineModule
     @Override
     public boolean isEnabled(Scenario scenario) {
         if (scenario == null) {
-            // Default: Tier 1 always enabled, Tier 2 disabled without explicit scenario
-            return tier == EngineTier.TIER_1_BIOPHYSICAL;
+            // Stratum 1 (Biophysical) and Stratum 2 (Universal Collective Laws) default to enabled
+            return tier != null && tier.isUniversalDefaultEnabled();
         }
 
         if (scenario.getTypeBEngineStates() != null && scenario.getTypeBEngineStates().containsKey(id)) {
             return Boolean.TRUE.equals(scenario.getTypeBEngineStates().get(id));
         }
 
-        // Tier 1 defaults to enabled unless explicitly disabled for ablation studies
-        return tier == EngineTier.TIER_1_BIOPHYSICAL;
+        // Stratum 1 and Stratum 2 default to enabled unless explicitly disabled for ablation studies
+        return tier != null && tier.isUniversalDefaultEnabled();
     }
 
     @Override
@@ -194,6 +194,18 @@ public abstract class AbstractSimulationEngine implements SimulationEngineModule
         if (acc.dSoilOrganicCarbon != 0.0f) {
             float[] soc = buffer.getSoilOrganicCarbon();
             soc[i] = (float) Math.max(0.0, soc[i] + acc.dSoilOrganicCarbon);
+        }
+        if (acc.dInformationBits != 0.0f && buffer.getInformationBits() != null) {
+            float[] info = buffer.getInformationBits();
+            info[i] = (float) Math.max(0.0, info[i] + acc.dInformationBits);
+        }
+        if (acc.dFossilEnergyFlux != 0.0f && buffer.getFossilEnergyFlux() != null) {
+            float[] fossil = buffer.getFossilEnergyFlux();
+            fossil[i] = (float) Math.max(0.0, fossil[i] + acc.dFossilEnergyFlux);
+        }
+        if (acc.dMetalExtractionFlux != 0.0f && buffer.getMetalExtractionFlux() != null) {
+            float[] metalFlux = buffer.getMetalExtractionFlux();
+            metalFlux[i] = (float) Math.max(0.0, metalFlux[i] + acc.dMetalExtractionFlux);
         }
     }
 }

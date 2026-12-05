@@ -70,7 +70,7 @@ public class StandardScenarioPresetsEnricherTest {
                     }
 
                     Map<String, Boolean> calibrated = AutoEpochScenarioHelper.calibrateTypeBEngines(planet, year);
-                    assertEquals(86, calibrated.size(), "Calibrated engines must contain exactly 86 engines.");
+                    assertEquals(66, calibrated.size(), "Calibrated Stratum 3 engines must contain exactly 66 engines.");
 
                     Map<String, Boolean> existing = scenario.getTypeBEngineStates();
                     if (existing == null) {
@@ -89,8 +89,8 @@ public class StandardScenarioPresetsEnricherTest {
                     }
 
                     scenario.setTypeBEngineStates(merged);
-                    assertEquals(86, scenario.getTypeBEngineStates().size(),
-                            "Scenario " + path.getFileName() + " must have exactly 86 Type-B engine definitions.");
+                    assertEquals(66, scenario.getTypeBEngineStates().size(),
+                            "Scenario " + path.getFileName() + " must have exactly 66 Stratum 3 Type-B engine definitions.");
 
                     mapper.writer(printer).writeValue(outDir.resolve(path.getFileName()).toFile(), scenario);
                 }

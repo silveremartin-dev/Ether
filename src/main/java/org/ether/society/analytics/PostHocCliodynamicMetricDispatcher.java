@@ -84,11 +84,29 @@ public final class PostHocCliodynamicMetricDispatcher {
                 return ProceduralPopulationGenerator.calculateMilankovitchSummerInsolation65N(year);
             }
             case "megafaunaIndex" -> {
-                return ProceduralPopulationGenerator.calculateMegafaunaAbundanceIndex(year, (double) pop / 1e6, 0.2);
+                // Barnosky et al. (2011): couple megafauna directly to wild biodiversity & anthropized footprint (fixes Cat B #4)
+                if (snap.hasValue("wildBiodiversityIndex")) {
+                    double wildPct = Math.clamp(snap.getValue("wildBiodiversityIndex"), 0.0, 100.0);
+                    double popBillions = Math.max(0.0, (double) pop / 1.0e9);
+                    double humanFootprintAttenuation = Math.exp(-0.18 * popBillions);
+                    return Math.clamp(wildPct * humanFootprintAttenuation, 1.0, 100.0);
+                }
+                return Math.clamp(ProceduralPopulationGenerator.calculateMegafaunaAbundanceIndex(year, (double) pop / 1e6, 0.2), 0.0, 100.0);
             }
             case "zeroContainmentScore" -> {
                 double trade = snap.hasValue("globalTradeVolume") ? snap.getValue("globalTradeVolume") : 0.0;
                 return CliodynamicFormulasRegistry.computeZeroContainmentScoreFromTrade(trade);
+            }
+            case "informationSpeed" -> {
+                double fossilPct = snap.hasValue("fossilSharePrimaryEnergy") ? snap.getValue("fossilSharePrimaryEnergy") : 0.0;
+                if (fossilPct > 15.0) {
+                    // Industrial electromagnetic channel activated by real fossil/grid power (fixes Cat A #2 1950 lock)
+                    double vMat = 120.0;
+                    double waveShare = org.ether.society.core.math.SmoothMath.sigmoid(fossilPct, 35.0, 10.0);
+                    double vWave = 28_000.0 + 550_000.0 * org.ether.society.core.math.SmoothMath.sigmoid(fossilPct, 65.0, 8.0);
+                    return Math.clamp((1.0 - waveShare) * vMat + waveShare * vWave, 4.0, 3.0e8);
+                }
+                return CliodynamicFormulasRegistry.computeInformationTravelSpeed(tech);
             }
             default -> {
                 // Ground-truth invariant: unsimulated or unrecorded metrics default to 0.0 (AGENTS.md A§8 & A§10)

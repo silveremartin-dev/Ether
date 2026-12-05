@@ -188,10 +188,10 @@ $$F_{\max,i} = \max\!\left(50\,000 \cdot s_{\text{area},i},\; 6.5 \cdot N_i\righ
 * **Root Cause**: `WorldBuffer` stores conserved SI physical units (`kg`, `GJ`), whereas Maddison benchmarks use retrospective 1990 Geary-Khamis international dollars, and Bairoch urbanization uses discrete $>5\,000$-inhabitant municipal borders rather than continuous $C^1$ spatial density fields (MAUP).
 * **Status**: Intrinsic epistemological boundary; arbitrary scalar multipliers to fit Maddison USD are strictly prohibited (`AGENTS.md` §5.1).
 
-### LIM-06: Embodied-Only Knowledge Coupling (Non-Rival Information State)
-* **Observed Behavior**: Knowledge is currently embodied in physical capital (`resourceCapital`), power dissipation ($p$), and static scenario archives (`initialInformationPerCapita`), without a dynamic non-rival `informationBits[i]` array in `WorldBuffer`.
-* **Physical Root Cause**: While matter and energy obey Lavoisier conservation, human knowledge is non-rival and non-conserved (Romer 1990; Henrich 2004; Shannon 1948): post-war survivors retain technical know-how even when physical capital is destroyed.
-* **Status**: Candidate future $O(1)$ Tier 2 extension for post-collapse reconstruction and off-Earth colonization scenarios.
+### LIM-06: Embodied-Only Knowledge Coupling (Non-Rival Information State) — ✅ **Resolved**
+* **Observed Behavior**: Previously, knowledge was embodied solely in physical capital (`resourceCapital`), power dissipation ($p$), and static scenario archives (`initialInformationPerCapita`), causing instant know-how loss upon capital destruction.
+* **Physical Resolution**: Added `WorldBuffer.informationBits[i]` [$\text{bits/individual}$] and Stratum 2 `NonRivalInformationOperator` (Henrich 2004 $N_{\text{eff}}$ retention + Arthur 2009 recombination + Cavalli-Sforza diffusion), coupled to `DemographicKernel` medical sanitation mortality $q_0$ and `CulturalKnowledgeMetricsHelper` literacy telemetry. Also decoupled `fossilSharePrimaryEnergy`, `metalSmelting`, `forestCoverRemaining`, `topsoilErosionLoss`, and `globalTradeVolume` from scalar $\Phi_{\text{exergy}}$ via real `WorldBuffer` fluxes (`fossilEnergyFlux`, `metalExtractionFlux`, `baselineBiomassNatural`, `commercialFluxVolume`).
+* **Status**: ✅ **Resolved & Verified** (`CrossTaxaUniversalLawsTest`).
 
 ---
 
@@ -209,4 +209,4 @@ $$F_{\max,i} = \max\!\left(50\,000 \cdot s_{\text{area},i},\; 6.5 \cdot N_i\righ
 | **`LIM-03`** | Open Biophysical | Non-Eurasian Agro-Stoichiometry | Slight topsoil drawdown overestimate in Americas/Sahel | Unmodeled *milpa* legume N-fixation; zero draft-animal power | ⚪ Open Tier 1 refinement |
 | **`LIM-04`** | Open Contract 3 | Rust Global `area_scale` | Off-Earth / $\pm 30\%$ H3 hexagon distortion in Rust FFI | `H3_AVG_AREA_KM2[res]` global scalar vs. per-cell `cell_area_km2[i]` | 🟡 Earth Res 4–7 fixed; FFI pointer queued for off-Earth |
 | **`LIM-05`** | Structural Boundary | Maddison USD Pedestal & MAUP | High raw GWP MAPE despite $r = +0.93\text{--}1.000$ | SI `kg`/`GJ` vs 1990 Geary-Khamis USD ($U^M = 89\text{--}99\%$) | ⚪ Epistemological boundary (do not patch) |
-| **`LIM-06`** | Open Architecture | Embodied-Only Knowledge | Knowledge drops immediately if capital is destroyed | No decoupled non-rival `informationBits[i]` array in `WorldBuffer` | ⚪ Candidate future $O(1)$ extension |
+| **`LIM-06`** | Resolved Architecture | Non-Rival Information & Telemetry | Knowledge dropped on capital loss; 15 metrics coupled to $\Phi$ | Added `WorldBuffer.informationBits`, `NonRivalInformationOperator`, real physical flux telemetry | ✅ Resolved (`CrossTaxaUniversalLawsTest`, 11/11) |

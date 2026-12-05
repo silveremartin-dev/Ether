@@ -188,29 +188,92 @@ public final class EnvironmentalMetricsHelper {
     }
 
     /**
-     * Evaluates Montgomery (2007) Cumulative Topsoil Erosion Loss (% of Holocene baseline).
+     * Evaluates Cumulative Topsoil Erosion Loss (% of pristine baseline) directly from real physical
+     * {@link org.ether.society.core.dod.WorldBuffer#getSoilOrganicCarbon()} and {@code soilDepth} tensors
+     * across inhabited land cells (Montgomery 2007; Cat B #1 decoupling from scalar \(\Phi_{\text{exergy}}\)).
      *
-     * @return topsoil loss percentage in $[0.03, 85.0]$ %
+     * @return topsoil loss percentage in $[0.0, 75.0]$ %
      */
     public double getTopsoilErosionLossPct() {
+        org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
+        if (wb != null && wb.getSoilOrganicCarbon() != null && wb.getCapacity() > 0) {
+            float[] soc = wb.getSoilOrganicCarbon();
+            float[] pop = wb.getHumanPopulation();
+            float[] agri = wb.getBiomassAgriculture();
+            double weightedLoss = 0.0;
+            double totalWeight = 0.0;
+            for (int i = 0; i < wb.getCapacity(); i++) {
+                double w = (pop != null ? Math.max(0.0, pop[i]) : 0.0)
+                        + (agri != null ? org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(Math.max(0.0, agri[i])) : 0.0);
+                if (w > 0.01) {
+                    // Pristine Holocene topsoil SOC ~ 80 t/ha; lower SOC indicates physical tillage/erosion loss
+                    double cellLossPct = Math.clamp((1.0 - (Math.max(0.0, soc[i]) / 80.0)) * 75.0, 0.0, 75.0);
+                    weightedLoss += w * cellLossPct;
+                    totalWeight += w;
+                }
+            }
+            if (totalWeight > 0.0) {
+                return Math.clamp(weightedLoss / totalWeight, 0.0, 75.0);
+            }
+        }
         return org.ether.society.analytics.CliodynamicFormulasRegistry.computeTopsoilErosionLoss(computePhysicalExergyCapitalIndex());
     }
 
     /**
-     * Evaluates HYDE 3.2 / FAO Global Forest Cover Remaining (% of post-glacial Holocene forest).
+     * Evaluates Global Forest Cover Remaining (% of initial baseline wild biomass) directly from
+     * real physical {@code biomassNatural[i] / baselineBiomassNatural[i]} (Williams 2003; Cat B #1).
      *
      * @return forest retention percentage in $[0.0, 100.0]$ %
      */
     public double getForestCoverRemainingPct() {
+        org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
+        if (wb != null && wb.getBiomassNatural() != null && wb.getBaselineBiomassNatural() != null) {
+            float[] nat = wb.getBiomassNatural();
+            float[] baseNat = wb.getBaselineBiomassNatural();
+            double sumCur = 0.0;
+            double sumBase = 0.0;
+            for (int i = 0; i < wb.getCapacity(); i++) {
+                float b0 = baseNat[i];
+                if (!Float.isNaN(b0) && b0 > 0.0f) {
+                    sumBase += b0;
+                    sumCur += Math.max(0.0, nat[i]);
+                }
+            }
+            if (sumBase > 1.0) {
+                return Math.clamp((sumCur / sumBase) * 100.0, 0.0, 100.0);
+            }
+        }
         return org.ether.society.analytics.CliodynamicFormulasRegistry.computeForestCoverRemaining(computePhysicalExergyCapitalIndex());
     }
 
     /**
-     * Evaluates Vaclav Smil (2017) / Marchetti &amp; Nakicenovic (1979) Fossil Fuel Share in Primary Energy (%).
+     * Evaluates Fossil &amp; Nuclear Share in Primary Energy (%) directly from the simulated physical flux ratio
+     * \(\sum_i \dot{E}_{\text{fossil},i} / \sum_i \dot{E}_{\text{total},i}\) produced by
+     * {@link org.ether.society.engines.tier1.ThermodynamicPrimeMoversEngine} (fixes Cat A #2 T0 offset in 1950).
      *
-     * @return fossil energy share in $[0.0, 90.0]$ %
+     * @return fossil share of primary energy in $[0.0, 95.0]$ %
      */
     public double getFossilSharePrimaryEnergyPct() {
+        org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
+        if (wb != null && wb.getFossilEnergyFlux() != null && wb.getCapacity() > 0) {
+            float[] fossilArr = wb.getFossilEnergyFlux();
+            float[] fireArr = wb.getEnergyFire();
+            float[] windArr = wb.getEnergyWind();
+            float[] solarArr = wb.getEnergySolar();
+            float[] foodArr = wb.getEnergyFoodConsumed();
+            double totalFossilGJ = 0.0;
+            double totalPrimaryGJ = 0.0;
+            for (int i = 0; i < wb.getCapacity(); i++) {
+                double f = Math.max(0.0, fossilArr[i]);
+                double tot = Math.max(0.0, fireArr[i]) + Math.max(0.0, windArr[i])
+                        + Math.max(0.0, solarArr[i]) + Math.max(0.0, foodArr[i]);
+                totalFossilGJ += f;
+                totalPrimaryGJ += Math.max(tot, f);
+            }
+            if (totalPrimaryGJ > 1.0e-3 && totalFossilGJ > 1.0e-6) {
+                return Math.clamp((totalFossilGJ / totalPrimaryGJ) * 100.0, 0.0, 95.0);
+            }
+        }
         return org.ether.society.analytics.CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(computePhysicalExergyCapitalIndex());
     }
 }

@@ -5,6 +5,7 @@
 package org.ether.society.core.engine;
 
 
+import org.ether.society.engines.operators.*;
 import org.ether.society.engines.tier2.theories.*;
 import org.ether.society.engines.tier2.historical.*;
 import org.ether.society.model.Scenario;
@@ -31,6 +32,7 @@ public final class SimulationEngineRegistry {
     private final Map<String, SimulationEngineModule> enginesById = new LinkedHashMap<>();
     private final List<SimulationEngineModule> allEngines = new ArrayList<>();
     private final List<SimulationEngineModule> tier1Engines = new ArrayList<>();
+    private final List<SimulationEngineModule> collectiveLawOperators = new ArrayList<>();
     private final List<SimulationEngineModule> tier2Engines = new ArrayList<>();
 
     public static SimulationEngineRegistry getInstance() {
@@ -55,6 +57,9 @@ public final class SimulationEngineRegistry {
         if (module.tier() == EngineTier.TIER_1_BIOPHYSICAL) {
             tier1Engines.removeIf(e -> e.id().equals(module.id()));
             tier1Engines.add(module);
+        } else if (module.tier() == EngineTier.TIER_2_COLLECTIVE_LAWS) {
+            collectiveLawOperators.removeIf(e -> e.id().equals(module.id()));
+            collectiveLawOperators.add(module);
         } else {
             tier2Engines.removeIf(e -> e.id().equals(module.id()));
             tier2Engines.add(module);
@@ -102,9 +107,18 @@ public final class SimulationEngineRegistry {
     }
 
     /**
-     * Returns an unmodifiable list of registered Tier 2 cliodynamic engines.
+     * Returns an unmodifiable list of registered Stratum 2 universal collective law operators.
      *
-     * @return list of Tier 2 engines
+     * @return list of Stratum 2 collective law operators
+     */
+    public synchronized List<SimulationEngineModule> getCollectiveLawOperators() {
+        return Collections.unmodifiableList(new ArrayList<>(collectiveLawOperators));
+    }
+
+    /**
+     * Returns an unmodifiable list of registered Stratum 3 sociological/cliodynamic engines.
+     *
+     * @return list of Stratum 3 engines
      */
     public synchronized List<SimulationEngineModule> getTier2Engines() {
         return Collections.unmodifiableList(new ArrayList<>(tier2Engines));
@@ -149,6 +163,7 @@ public final class SimulationEngineRegistry {
      */
     private SimulationEngineModule attemptDynamicEngineResolution(String id) {
         String[] searchPackages = {
+                "org.ether.society.engines.operators.",
                 "org.ether.society.engines.tier2.theories.",
                 "org.ether.society.engines.tier2.historical.",
                 "org.ether.society.engines.tier1.",
@@ -207,7 +222,14 @@ public final class SimulationEngineRegistry {
      * Registers all standard built-in Tier 1 and Tier 2 simulation engines.
      */
     private void registerBuiltInEngines() {
-        // --- Core Tier 2 Cliodynamic Theories (Data-Oriented Implementations) ---
+        // --- Stratum 2: Universal Cross-Taxa Collective Law Operators (Enabled by Default) ---
+        register(new NonRivalInformationOperator());
+        register(new CollectiveExergyCapitalOperator());
+        register(new CollectiveCooperationHierarchyOperator());
+        register(new SpatialConstructalNetworkOperator());
+        register(new CollectiveEcologyAndSanitationOperator());
+
+        // --- Stratum 3: Sociological & Historical Modulator Engines ---
         register(new KummelAyresExergyEngine());
         register(new PomeranzGreatDivergenceEngine());
         register(new TurchinGoldstoneSDTEngine());

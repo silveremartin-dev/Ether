@@ -68,33 +68,62 @@ public final class MacroeconomicMetricsHelper {
     }
 
     /**
-     * Evaluates silver coinage purity (%) based on metallurgical minting capital and state fiscal stress
-     * (Butcher &amp; Ponting 2014) using continuous smooth activation.
+     * Evaluates silver coinage purity (%) gated strictly by real physical metallurgy and urban surplus
+     * (zero Deep-Time leaks; Butcher &amp; Ponting 2014; Cat B #1 &amp; #4).
      *
      * @return coinage silver purity in $[0.0, 99.0]$ %
      */
     public double getCurrencyDebasement() {
+        double metalSmeltKgCap = getMetalSmeltingPerCapitaKg();
+        double urbanPct = aggregator.getUrbanizationRate();
+        if (metalSmeltKgCap < 0.02 && urbanPct < 0.5) {
+            return 0.0;
+        }
         double stability = aggregator.getAsabiyyahSocialCohesionScore() * 100.0;
-        return org.ether.society.analytics.CliodynamicFormulasRegistry.computeCurrencyDebasement(
-                computePhysicalExergyCapitalIndex(), stability);
+        double mintingGate = org.ether.society.core.math.SmoothMath.sigmoid(metalSmeltKgCap, 0.15, 0.08);
+        double stress = Math.clamp(1.0 - (stability / 100.0), 0.0, 1.0);
+        double bullionPurity = 96.0 * (1.0 - 0.72 * Math.pow(stress, 1.20));
+        double fossilShare = aggregator.getFossilSharePrimaryEnergyPct();
+        // Fiduciary paper/electronic currency transition follows real industrial fossil-energy share (> 55%)
+        double fiduciaryShare = 0.90 * org.ether.society.core.math.SmoothMath.sigmoid(fossilShare, 62.0, 10.0);
+        double effectivePurity = bullionPurity * (1.0 - fiduciaryShare) + 5.0 * fiduciaryShare;
+        return Math.clamp(mintingGate * effectivePurity, 0.0, 98.5);
     }
 
     /**
-     * Evaluates Robert C. Allen (2001) Real Unskilled Worker Purchasing Power (Welfare Ratio Index, $100 = \text{Subsistence}$).
+     * Evaluates Robert C. Allen (2001) Real Unskilled Worker Purchasing Power directly from physical
+     * useful work per capita, food surplus, and Gini distribution (decoupled from 1D \(\Phi_{\text{exergy}}\); Cat B #1).
      *
-     * @return real unskilled wage index
+     * @return real unskilled wage index in $[50.0, 1000.0]$
      */
     public double getRealUnskilledWageIndex() {
-        return org.ether.society.analytics.CliodynamicFormulasRegistry.computeRealUnskilledWageIndex(
-                computePhysicalExergyCapitalIndex());
+        long pop = Math.max(1L, engine.getTotalPopulation());
+        org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
+        org.ether.society.model.OrganismBiophysicalProfile organism = wb != null
+                ? wb.getOrganismProfile() : org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS;
+        double powerW = aggregator.getEnergyPerCapita();
+        double piP = organism.computeMetabolicRatio(powerW);
+        double piK = organism.computeExtendedPhenotypeRatio(aggregator.getBuiltCapitalTotal(), pop);
+        double usefulWorkEff = 0.08 + 0.34 * Math.tanh(piK / 35.0);
+        double usefulPowerRatio = Math.max(0.0, piP - 1.0) * usefulWorkEff;
+        double gini = Math.clamp(engine.getCurrentGini(), 0.05, 0.85);
+        double laborShare = 1.0 - 0.55 * gini;
+        double wage = 75.0 + 185.0 * Math.pow(usefulPowerRatio, 0.95) * laborShare;
+        return Math.clamp(wage, 50.0, 1000.0);
     }
 
     /**
-     * Evaluates Reinhart &amp; Rogoff (2009) Sovereign Debt Burden (% of GWP).
+     * Evaluates Reinhart &amp; Rogoff (2009) Sovereign Debt Burden (% of GWP), gated strictly by real
+     * urban/metallurgical state observables (eliminates Deep-Time leaks in {@code green_sahara}; Cat B #4).
      *
      * @return sovereign debt burden in $[0.0, 250.0]$ %
      */
     public double getSovereignDebtBurdenPct() {
+        double urbanPct = aggregator.getUrbanizationRate();
+        double metalSmelt = getMetalSmeltingPerCapitaKg();
+        if (urbanPct < 0.5 && metalSmelt < 0.05) {
+            return 0.0;
+        }
         double trade = getGlobalTradeVolumeIndex();
         double literacy = aggregator.getLiteracyRate();
         double stability = aggregator.getHappinessIndex();
@@ -103,22 +132,28 @@ public final class MacroeconomicMetricsHelper {
     }
 
     /**
-     * Evaluates Federico &amp; Tena-Junguito (2017) Global Trade Volume Index ($100 = 1913\text{ Level}$).
-     * Couples the maritime shipping conductance baseline with active oceanic trade corridors from
-     * {@link org.ether.society.engines.tier2.theories.TradeNetworkRouter} so that domestic inland fluvial
-     * freight (e.g. Yangtze / Grand Canal) does not inflate international trans-oceanic trade.
+     * Evaluates Global Trade Volume Index ($100 = 1913\text{ Level}$) directly from real physical
+     * {@link org.ether.society.core.dod.WorldBuffer#getCommercialFluxVolume()} and active oceanic trade corridors
+     * (decoupled from scalar \(\Phi_{\text{exergy}}\); Cat B #1).
      *
      * @return global trade volume index
      */
     public double getGlobalTradeVolumeIndex() {
-        double baseMaritimeVolume = org.ether.society.analytics.CliodynamicFormulasRegistry.computeGlobalTradeVolume(
-                computePhysicalExergyCapitalIndex());
+        org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
         double activeOceanicCorridors = org.ether.society.engines.tier2.theories.TradeNetworkRouter.getLatestMaritimeOceanicVolume();
-        if (activeOceanicCorridors > 0.0) {
-            double corridorBonus = 0.05 * Math.log1p(activeOceanicCorridors / 1000.0);
-            return Math.clamp(baseMaritimeVolume * (1.0 + Math.min(0.25, corridorBonus)), 0.0, 3500.0);
+        if (wb != null && wb.getCommercialFluxVolume() != null && wb.getCapacity() > 0) {
+            float[] flux = wb.getCommercialFluxVolume();
+            double totalFlux = 0.0;
+            for (int i = 0; i < wb.getCapacity(); i++) {
+                totalFlux += Math.max(0.0, flux[i]);
+            }
+            if (totalFlux > 1.0e-3 || activeOceanicCorridors > 0.0) {
+                double combined = totalFlux + activeOceanicCorridors * 0.25;
+                return Math.clamp(0.18 * Math.pow(combined, 0.65), 0.0, 3500.0);
+            }
         }
-        return baseMaritimeVolume;
+        return org.ether.society.analytics.CliodynamicFormulasRegistry.computeGlobalTradeVolume(
+                computePhysicalExergyCapitalIndex());
     }
 
     /**
@@ -139,11 +174,25 @@ public final class MacroeconomicMetricsHelper {
     }
 
     /**
-     * Evaluates Malandra (1990) / USGS Per-Capita Metal Smelting Output ($\text{kg/capita/yr}$).
+     * Evaluates Per-Capita Metal Smelting Output ($\text{kg/capita/yr}$) directly from real simulated
+     * {@link org.ether.society.core.dod.WorldBuffer#getMetalExtractionFlux()} (decoupled from \(\Phi_{\text{exergy}}\); Cat B #1).
      *
      * @return metal smelting output in $\text{kg/capita/yr}$
      */
     public double getMetalSmeltingPerCapitaKg() {
+        org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
+        long pop = engine.getTotalPopulation();
+        if (wb != null && wb.getMetalExtractionFlux() != null && pop > 0) {
+            float[] flux = wb.getMetalExtractionFlux();
+            double totalTonnesYr = 0.0;
+            for (int i = 0; i < wb.getCapacity(); i++) {
+                totalTonnesYr += Math.max(0.0, flux[i]);
+            }
+            if (totalTonnesYr > 1.0e-6) {
+                double kgPerCap = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(totalTonnesYr) / pop;
+                return Math.clamp(kgPerCap, 0.0, 350.0);
+            }
+        }
         return org.ether.society.analytics.CliodynamicFormulasRegistry.computeMetalSmeltingPerCapita(
                 computePhysicalExergyCapitalIndex());
     }

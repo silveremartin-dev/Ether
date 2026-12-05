@@ -37,6 +37,68 @@ public final class TypeBEnginePassRunner {
     private static final Logger logger = LoggerFactory.getLogger(TypeBEnginePassRunner.class);
 
     /**
+     * Explicit Stratum 2 -> Stratum 3 consolidation ownership table preventing double-counting.
+     * Whenever the owning Stratum 2 Collective Law Operator is enabled for a scenario, the
+     * redundant legacy Stratum 3 engine is automatically skipped in Phase 2 (while remaining
+     * runnable if the Stratum 2 operator is explicitly disabled for ablation or H0/H1 falsification).
+     */
+    private static final Map<String, String> CONSOLIDATED_BY_STRATUM_2 = Map.ofEntries(
+            // Owned by CollectiveExergyCapitalOperator
+            Map.entry("KummelAyresExergyEngine", "CollectiveExergyCapitalOperator"),
+            Map.entry("WhiteEnergyEvolutionEngine", "CollectiveExergyCapitalOperator"),
+            Map.entry("SmilMaterialTransitionsPureEngine", "CollectiveExergyCapitalOperator"),
+            Map.entry("JevonsParadoxEngine", "CollectiveExergyCapitalOperator"),
+            Map.entry("HotellingResourceDepletionEngine", "CollectiveExergyCapitalOperator"),
+            Map.entry("World3CouplingEngine", "CollectiveExergyCapitalOperator"),
+            // Owned by NonRivalInformationOperator
+            Map.entry("CulturalSociologyEngine", "NonRivalInformationOperator"),
+            Map.entry("TasmanianCulturalRegressionEngine", "NonRivalInformationOperator"),
+            Map.entry("ArthurCombinatorialTechnologyEngine", "NonRivalInformationOperator"),
+            Map.entry("InformationEntropyEngine", "NonRivalInformationOperator"),
+            // Owned by CollectiveCooperationHierarchyOperator
+            Map.entry("KinSelectionHamiltonEngine", "CollectiveCooperationHierarchyOperator"),
+            Map.entry("PriceMultilevelSelectionEngine", "CollectiveCooperationHierarchyOperator"),
+            Map.entry("TainterComplexityCollapseEngine", "CollectiveCooperationHierarchyOperator"),
+            Map.entry("LenskiEcologicalEvolutionaryEngine", "CollectiveCooperationHierarchyOperator"),
+            Map.entry("HarrisCulturalMaterialismEngine", "CollectiveCooperationHierarchyOperator"),
+            Map.entry("FrontierAsabiyyahEngine", "CollectiveCooperationHierarchyOperator"),
+            // Owned by SpatialConstructalNetworkOperator
+            Map.entry("ConstructalFlowArchitectureEngine", "SpatialConstructalNetworkOperator"),
+            Map.entry("WestBettencourtAllometryEngine", "SpatialConstructalNetworkOperator"),
+            Map.entry("SpatialCityFractalEngine", "SpatialConstructalNetworkOperator"),
+            Map.entry("VonThunenAgriculturalRingsEngine", "SpatialConstructalNetworkOperator"),
+            Map.entry("KrugmanCorePeripheryEngine", "SpatialConstructalNetworkOperator")
+    );
+
+    /**
+     * Returns {@code true} if the specified legacy engine ID has been consolidated into one of
+     * the 5 universal Stratum 2 Collective Law Operators.
+     *
+     * @param engineId engine identifier
+     * @return {@code true} if consolidated into Stratum 2
+     */
+    public static boolean isConsolidatedByStratum2(String engineId) {
+        return engineId != null && CONSOLIDATED_BY_STRATUM_2.containsKey(engineId);
+    }
+
+    /**
+     * Returns {@code true} if the specified Stratum 3 engine is superseded by an active Stratum 2
+     * Collective Law Operator in the given scenario, eliminating double-counting.
+     *
+     * @param engineId Stratum 3 engine identifier
+     * @param scenario active scenario (may be {@code null})
+     * @return {@code true} if consolidated and skipped in Phase 2
+     */
+    public static boolean isSupersededByActiveStratum2(String engineId, Scenario scenario) {
+        String ownerOpId = CONSOLIDATED_BY_STRATUM_2.get(engineId);
+        if (ownerOpId == null) {
+            return false;
+        }
+        SimulationEngineModule owner = SimulationEngineRegistry.getInstance().getEngine(ownerOpId);
+        return owner != null && owner.isEnabled(scenario);
+    }
+
+    /**
      * Resets all mutable simulation states, caches, and registries across all registered engines.
      */
     public static void resetGlobalSimulationState() {
@@ -122,6 +184,23 @@ public final class TypeBEnginePassRunner {
     }
 
     /**
+     * Executes active Stratum 2 universal cross-taxa collective law operators over the
+     * Data-Oriented {@link WorldBuffer} using Single-Pass Cellular Kernel Fusion.
+     *
+     * @param worldBuffer contiguous world memory buffer
+     * @param dtYears     time step in Julian years
+     * @param dtMonthly   monthly-scaled year fraction
+     * @param scenario    active scenario configuration (may be {@code null})
+     */
+    public void executeActiveCollectiveLawOperators(WorldBuffer worldBuffer,
+                                                    double dtYears,
+                                                    double dtMonthly,
+                                                    Scenario scenario) {
+        executeActiveEngines(org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS,
+                worldBuffer, dtYears, dtMonthly, scenario);
+    }
+
+    /**
      * Executes active Tier 1 biophysical engines over the Data-Oriented {@link WorldBuffer}
      * using the unified Single-Pass Cellular Kernel Fusion + whole-buffer pipeline.
      *
@@ -161,10 +240,15 @@ public final class TypeBEnginePassRunner {
         if (activeEngines.isEmpty()) return;
 
         // Partition active engines: fused cellular derivative engines vs whole-buffer / stencil engines
+        // Skip redundant Stratum 3 engines whose mechanism is already owned by an active Stratum 2 operator
+        boolean isStratum3 = (tier == org.ether.society.core.engine.EngineTier.TIER_2_CLIODYNAMIC);
         List<SimulationEngineModule> cellularEngines = new java.util.ArrayList<>();
         List<SimulationEngineModule> bufferEngines = new java.util.ArrayList<>();
 
         for (SimulationEngineModule engine : activeEngines) {
+            if (isStratum3 && isSupersededByActiveStratum2(engine.id(), scenario)) {
+                continue;
+            }
             if (engine.supportsCellularDerivatives()) {
                 cellularEngines.add(engine);
             } else {
@@ -187,9 +271,13 @@ public final class TypeBEnginePassRunner {
 
             /** Specific embodied energy of built physical capital (15 MJ/kg = 0.015 GJ/kg; Smil 2017, Krausmann et al. 2017). */
             final double embodiedEnergyGjPerKg = org.ether.society.model.PhysicalUnitsHelper.megajoulesToGigajoules(15.0);
-            /** Marginal exergy investment ceiling for pluggable Tier 2 theories above Phase 1 UrbanKernel base turnover (~13% base + <=12% marginal <= 25% total). */
+            /** Marginal exergy investment ceiling for Stratum 2/3 capital deepening above Phase 1 base turnover. */
             final double maxMarginalExergyInvestmentShare = 0.12;
-            final boolean isTier2 = (tier == org.ether.society.core.engine.EngineTier.TIER_2_CLIODYNAMIC);
+            final boolean isEnvelopeTier = (tier == org.ether.society.core.engine.EngineTier.TIER_2_CLIODYNAMIC
+                    || tier == org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS);
+            final org.ether.society.model.OrganismBiophysicalProfile organism = worldBuffer.getOrganismProfile();
+            // Dimensionless somatic + domestic hearth baseline: 3.588 * B_basal(M_b) (348 W for 65 kg Homo sapiens, scales allometrically across taxa)
+            final double somaticAndHearthWattsPerInd = organism.powerWattsForRatio(3.5876288659793816);
 
             for (int i = 0; i < capacity; i++) {
                 acc.clear();
@@ -201,7 +289,7 @@ public final class TypeBEnginePassRunner {
                     float beforeCap = acc.dResourceCapital;
                     float beforeNat = acc.dBiomassNatural;
                     cellularEngines.get(e).accumulateCellularDerivatives(worldBuffer, i, dtYears, dtMonthly, acc);
-                    if (isTier2) {
+                    if (isEnvelopeTier) {
                         double contrib = acc.dResourceCapital - beforeCap;
                         if (contrib > maxPosCap) {
                             maxPosCap = contrib;
@@ -216,31 +304,26 @@ public final class TypeBEnginePassRunner {
                         }
                     }
                 }
-                if (isTier2 && (maxPosNatBio > 0.0 || minNegNatBio < 0.0)) {
-                    // Non-diluting envelope for Tier 2 natural biomass extraction (prevents M-fold deforestation stacking)
+                if (isEnvelopeTier && (maxPosNatBio > 0.0 || minNegNatBio < 0.0)) {
+                    // Non-diluting envelope for natural biomass extraction (prevents M-fold deforestation stacking)
                     acc.dBiomassNatural = (float) (maxPosNatBio + minNegNatBio);
                 }
                 // Lavoisier mass & Carnot exergy conservation closure (Smil 2017; Garrett 2011; Krausmann et al. 2017):
-                // 1) Tier 2 theories act strictly as marginal cliodynamic modulations above Phase 1 UrbanKernel's Solow-Swan base
-                //    turnover, combined by upper/lower envelope (maxPosCap + minNegCap) even when a single Tier 2 engine runs.
-                // 2) Marginal positive capital formation dK+ [kg] is strictly bounded by remaining net exergy surplus (after
-                //    deducting somatic basal demand, Garrett maintenance, and Phase 1 base Solow replacement) and debits raw stocks.
-                if (isTier2 && (maxPosCap > 0.0 || minNegCap < 0.0)) {
+                if (isEnvelopeTier && (maxPosCap > 0.0 || minNegCap < 0.0)) {
                     double consensusPosK = maxPosCap;
                     double consensusNegK = minNegCap;
                     double pop = worldBuffer.getHumanPopulation()[i];
                     double curCap = worldBuffer.getResourceCapital()[i];
 
-                    // Available annual energy flux in GJ/yr: max of explicit energy buffers and Smil (2017) prime-mover cell power
+                    // Available annual energy flux in GJ/yr: max of explicit energy buffers and prime-mover cell power
                     double cellEnergyGjYr = worldBuffer.getEnergyFire()[i] + worldBuffer.getEnergyWind()[i]
                             + worldBuffer.getEnergySolar()[i] + worldBuffer.getEnergyFoodConsumed()[i];
                     if (pop > 0.0) {
                         double cellWatts = org.ether.society.core.dod.WorldBufferComponentAdapter.computeCellPowerWattsPerCapita(worldBuffer, i) * pop;
                         cellEnergyGjYr = Math.max(cellEnergyGjYr, org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(cellWatts));
                     }
-                    // Deduct somatic metabolism + domestic cooking/heating firewood baseline (~348 W/cap; Smil 2017):
-                    // low-grade domestic hearth heat cannot be converted into industrial built physical capital (Carnot 1824; Ayres & Warr 2009).
-                    double domesticAndSomaticGjYr = org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(pop * 348.0);
+                    // Deduct taxon-scaled somatic metabolism + domestic hearth baseline (Carnot 1824; Ayres & Warr 2009)
+                    double domesticAndSomaticGjYr = org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(pop * somaticAndHearthWattsPerInd);
                     double maintGjYr = org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(
                             curCap * org.ether.society.database.H3CellPhysicsAndStateHelper.GARRETT_CAPITAL_MAINTENANCE_WATTS_PER_UNIT);
                     double phase1ReplacementGjYr = (curCap * 0.04) * embodiedEnergyGjPerKg;

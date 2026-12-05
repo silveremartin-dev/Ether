@@ -1,0 +1,321 @@
+/*
+ * MIT License
+ * Copyright (c) 2024-2026 Silvere Martin-Michiellot
+ */
+package org.ether.society.engines.operators;
+
+import javafx.scene.paint.Color;
+import org.ether.society.analytics.PostHocCliodynamicMetricDispatcher;
+import org.ether.society.analytics.SimulationRunRecord;
+import org.ether.society.core.SimulationTimeStep;
+import org.ether.society.core.TypeBEnginePassRunner;
+import org.ether.society.core.dod.AgentBuffer;
+import org.ether.society.core.dod.DemographicKernel;
+import org.ether.society.core.dod.UrbanKernel;
+import org.ether.society.core.dod.WorldBuffer;
+import org.ether.society.core.engine.EngineTier;
+import org.ether.society.core.engine.SimulationEngineModule;
+import org.ether.society.core.engine.SimulationEngineRegistry;
+import org.ether.society.database.H3Cell;
+import org.ether.society.database.Polity;
+import org.ether.society.engines.tier1.ThermodynamicPrimeMoversEngine;
+import org.ether.society.engines.tier2.theories.WarDiplomacyEngine;
+import org.ether.society.model.Biome;
+import org.ether.society.model.OrganismBiophysicalProfile;
+import org.ether.society.model.Scenario;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Cross-Taxa Universal Laws &amp; Three-Stratum Architecture Verification Suite.
+ * <p>
+ * Falsifies hidden anthropocentric dimensional constants by running Stratum 1 Kernels and
+ * Stratum 2 Collective Law Operators across four distinct biological taxa:
+ * <i>Macrotermes</i> termites, <i>Castor fiber</i> beavers, <i>Pan troglodytes</i> chimpanzees,
+ * and <i>Homo sapiens</i>. Also verifies non-rival information retention ({@code LIM-06}),
+ * physical fossil flux tracking (Cat A #2), and nuclear/exosomatic diplomatic deterrence (Cat A #1).
+ * </p>
+ */
+public class CrossTaxaUniversalLawsTest {
+
+    private static WorldBuffer createTestWorld(OrganismBiophysicalProfile profile, float pop, float capKg, float agriKg) {
+        WorldBuffer wb = new WorldBuffer(2);
+        wb.setOrganismProfile(profile);
+        long res4A = 0x841e805ffffffffL;
+        long res4B = 0x841e807ffffffffL;
+        wb.getH3Indexes()[0] = res4A;
+        wb.getH3Indexes()[1] = res4B;
+        wb.getNeighborIndexes()[0] = new int[]{1, -1, -1, -1, -1, -1};
+        wb.getNeighborIndexes()[1] = new int[]{0, -1, -1, -1, -1, -1};
+        for (int i = 0; i < 2; i++) {
+            wb.getCellAreaKm2Array()[i] = 1770.49f;
+            wb.getBiomes()[i] = (byte) Biome.PLAINS.ordinal();
+            wb.getElevation()[i] = 150.0f;
+            wb.getTemperature()[i] = 22.0f;
+            wb.getRainfall()[i] = 950.0f;
+            wb.getHumanPopulation()[i] = pop;
+            wb.getResourceCapital()[i] = capKg;
+            wb.getBiomassAgriculture()[i] = agriKg;
+            wb.getBiomassNatural()[i] = 8000.0f;
+            wb.getWoodResource()[i] = 2000.0f;
+            wb.getMetalResource()[i] = 500.0f;
+            wb.getClayResource()[i] = 2000.0f;
+            wb.getWaterResource()[i] = 500.0f;
+            wb.getSoilOrganicCarbon()[i] = 70.0f;
+            wb.getGiniIndex()[i] = 0.25f;
+        }
+        wb.captureInitialBiomassNaturalIfUnset();
+        return wb;
+    }
+
+    @Test
+    public void testAllFiveStratum2OperatorsRegisteredAndDefaultEnabled() {
+        List<SimulationEngineModule> ops = SimulationEngineRegistry.getInstance().getCollectiveLawOperators();
+        assertEquals(5, ops.size(), "Exactly 5 canonical Stratum 2 Collective Law Operators must be registered");
+        for (SimulationEngineModule op : ops) {
+            assertEquals(EngineTier.TIER_2_COLLECTIVE_LAWS, op.tier());
+            assertTrue(op.isEnabled(null), "Stratum 2 operator " + op.id() + " must default to enabled");
+        }
+    }
+
+    @Test
+    public void testEusocialTermiteColonyCrossTaxaStabilityAndLowGini() {
+        // 500,000 Macrotermes termites (M_b = 1.5e-5 kg -> colony body mass = 7.5 kg) building a mound
+        WorldBuffer wb = createTestWorld(OrganismBiophysicalProfile.MACROTERMES_TERMITE, 500_000.0f, 50.0f, 0.0f);
+        UrbanKernel urban = new UrbanKernel();
+        List<SimulationEngineModule> ops = SimulationEngineRegistry.getInstance().getCollectiveLawOperators();
+        SimulationTimeStep step = SimulationTimeStep.ofYears(0.25);
+
+        for (int t = 0; t < 40; t++) {
+            urban.tick(wb, step);
+            for (SimulationEngineModule op : ops) {
+                op.tick(wb, 0.25, 3.0);
+            }
+        }
+
+        assertTrue(Float.isFinite(wb.getResourceCapital()[0]) && wb.getResourceCapital()[0] > 0.0f,
+                "Termite colony must sustain finite positive extended-phenotype mound mass");
+        assertTrue(wb.getGiniIndex()[0] < 0.35f,
+                "High kin relatedness (r=0.50) must suppress intra-colony extraction Gini, got " + wb.getGiniIndex()[0]);
+        assertTrue(wb.getInformationBits()[0] > 0.0f && Float.isFinite(wb.getInformationBits()[0]),
+                "Termite colony must maintain positive allometrically scaled information stock");
+    }
+
+    @Test
+    public void testBeaverColonyAndChimpanzeeBandCrossTaxaScaling() {
+        WorldBuffer beaverWb = createTestWorld(OrganismBiophysicalProfile.CASTOR_BEAVER, 400.0f, 1200.0f, 0.0f);
+        WorldBuffer chimpWb = createTestWorld(OrganismBiophysicalProfile.PAN_TROGLODYTES, 200.0f, 200.0f, 0.0f);
+        UrbanKernel urban = new UrbanKernel();
+        List<SimulationEngineModule> ops = SimulationEngineRegistry.getInstance().getCollectiveLawOperators();
+        SimulationTimeStep step = SimulationTimeStep.ofYears(0.5);
+
+        for (int t = 0; t < 20; t++) {
+            urban.tick(beaverWb, step);
+            urban.tick(chimpWb, step);
+            for (SimulationEngineModule op : ops) {
+                op.tick(beaverWb, 0.5, 6.0);
+                op.tick(chimpWb, 0.5, 6.0);
+            }
+        }
+
+        assertTrue(Float.isFinite(beaverWb.getResourceCapital()[0]) && beaverWb.getResourceCapital()[0] > 0.0f);
+        assertTrue(Float.isFinite(chimpWb.getResourceCapital()[0]) && chimpWb.getResourceCapital()[0] > 0.0f);
+        // Beavers (r=0.35, ecosystem engineers) sustain higher extended-phenotype ratio than fission-fusion chimpanzees
+        double beaverPiK = OrganismBiophysicalProfile.CASTOR_BEAVER.computeExtendedPhenotypeRatio(
+                beaverWb.getResourceCapital()[0], beaverWb.getHumanPopulation()[0]);
+        double chimpPiK = OrganismBiophysicalProfile.PAN_TROGLODYTES.computeExtendedPhenotypeRatio(
+                chimpWb.getResourceCapital()[0], chimpWb.getHumanPopulation()[0]);
+        assertTrue(beaverPiK > chimpPiK,
+                "Beaver extended-phenotype ratio (" + beaverPiK + ") should exceed chimpanzee (" + chimpPiK + ")");
+    }
+
+    @Test
+    public void testNonRivalInformationRetainedAfterCapitalDestruction() {
+        WorldBuffer wb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 50_000.0f, 1.5e8f, 5.0e6f);
+        NonRivalInformationOperator infoOp = new NonRivalInformationOperator();
+
+        for (int t = 0; t < 20; t++) {
+            infoOp.tick(wb, 0.5, 6.0);
+        }
+        float infoBeforeShock = wb.getInformationBits()[0];
+        assertTrue(infoBeforeShock > 5_000.0f, "Industrial society must accumulate non-rival information bits");
+
+        // Destroy 95% of physical built capital (war/catastrophe) while survivors remain
+        wb.getResourceCapital()[0] *= 0.05f;
+        infoOp.tick(wb, 1.0, 12.0);
+        float infoAfterShock = wb.getInformationBits()[0];
+        assertTrue(infoAfterShock >= infoBeforeShock * 0.90f,
+                "Non-rival know-how must be retained by surviving population despite 95% capital destruction (LIM-06)");
+    }
+
+    @Test
+    public void testPhysicalFossilEnergyFluxTrackedDirectlyInPrimeMovers() {
+        WorldBuffer wb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 20_000.0f, 1.0e8f, 1.0e6f);
+        wb.getResourceCoal()[0] = 500_000.0f;
+        wb.getResourceOil()[0] = 200_000.0f;
+        wb.getMetalResource()[0] = 50_000.0f;
+
+        ThermodynamicPrimeMoversEngine primeMovers = new ThermodynamicPrimeMoversEngine();
+        for (int t = 0; t < 12; t++) {
+            primeMovers.tick(wb, 0.25, 3.0);
+        }
+        assertTrue(wb.getFossilEnergyFlux()[0] > 0.0f,
+                "ThermodynamicPrimeMoversEngine must record positive simulated fossilEnergyFlux (Cat A #2)");
+        assertTrue(wb.getEnergyFire()[0] >= wb.getFossilEnergyFlux()[0] * 0.95f,
+                "Total combustion flux must be consistent with fossil flux");
+    }
+
+    @Test
+    public void testNuclearAndExosomaticDeterrencePreventsPerpetualBorderWar() {
+        H3Cell c1 = new H3Cell(0x841e805ffffffffL, 35.0, 105.0);
+        H3Cell c2 = new H3Cell(0x841e807ffffffffL, 35.4, 105.4);
+        c1.setPopulation(2_000_000);
+        c2.setPopulation(2_000_000);
+        c1.setResourceUranium(100.0);
+        c2.setResourceUranium(100.0);
+
+        Polity p1 = new Polity("PowerA", Color.RED, c1);
+        Polity p2 = new Polity("PowerB", Color.BLUE, c2);
+        p1.setAsabiyyah(0.85);
+        p2.setAsabiyyah(0.85);
+        p1.setStateCapacity(0.85);
+        p2.setStateCapacity(0.85);
+
+        WorldBuffer wb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 2_000_000.0f, 1.2e10f, 1.0e7f);
+        wb.getResourceUranium()[0] = 100.0f;
+        wb.getResourceUranium()[1] = 100.0f;
+        wb.getEnergyFire()[0] = 6.0e7f; // High exosomatic industrial power (Pi_P >> 5)
+        wb.getEnergyFire()[1] = 6.0e7f;
+
+        Scenario scenario = new Scenario();
+        scenario.adjustPairwiseAffinity("PowerA", "PowerB", -15.0);
+        Map<Long, Integer> h3ToSlot = Map.of(c1.getH3Index(), 0, c2.getH3Index(), 1);
+
+        for (int t = 0; t < 40; t++) {
+            WarDiplomacyEngine.processGeopoliticalConflicts(List.of(p1, p2), List.of(c1, c2), wb, h3ToSlot, scenario, 0.25);
+        }
+
+        double finalAffinity = scenario.getPairwiseAffinity("PowerA", "PowerB");
+        assertTrue(finalAffinity >= 25.0,
+                "Nuclear/exosomatic deterrence must prevent perpetual war & affinity collapse to 0.0 (Cat A #1), got " + finalAffinity);
+        assertFalse(p2.getTerritory().isEmpty(), "Defender territory must not be perpetually conquered under nuclear deterrence");
+    }
+
+    @Test
+    public void testStratum2DeduplicationPreventsDoubleCountingAndSupportsAblation() {
+        Scenario defaultScenario = new Scenario();
+        assertTrue(TypeBEnginePassRunner.isSupersededByActiveStratum2("KummelAyresExergyEngine", defaultScenario),
+                "Redundant Stratum 3 exergy engine must be superseded when Stratum 2 CollectiveExergyCapitalOperator is active");
+        assertTrue(TypeBEnginePassRunner.isSupersededByActiveStratum2("TainterComplexityCollapseEngine", defaultScenario),
+                "Redundant Stratum 3 complexity engine must be superseded when Stratum 2 CollectiveCooperationHierarchyOperator is active");
+        assertFalse(TypeBEnginePassRunner.isSupersededByActiveStratum2("PhysicalMediaPrintingEngine", defaultScenario),
+                "Genuine Stratum 3 institutional modulator (Printing) must remain active alongside Stratum 2");
+
+        // Ablation mode: explicitly disable Stratum 2 operator -> legacy Stratum 3 engine unlocks
+        Scenario ablationScenario = new Scenario();
+        ablationScenario.setTypeBEngineStates(Map.of("CollectiveExergyCapitalOperator", false));
+        assertFalse(TypeBEnginePassRunner.isSupersededByActiveStratum2("KummelAyresExergyEngine", ablationScenario),
+                "Disabling Stratum 2 operator for ablation must re-enable legacy Stratum 3 engine");
+    }
+
+    @Test
+    public void testAutocatalyticFossilCapitalScalingUnboundedByLegacyCaps() {
+        // Early industrial (Pi_K ~ 30) vs Late 20th-century (Pi_K ~ 180) with abundant geological reserves
+        WorldBuffer earlyWb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 10_000.0f, 1.95e7f, 1.0e6f);
+        WorldBuffer modernWb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 10_000.0f, 1.17e8f, 1.0e6f);
+        for (WorldBuffer wb : List.of(earlyWb, modernWb)) {
+            wb.getResourceCoal()[0] = 5_000_000.0f;
+            wb.getResourceOil()[0] = 5_000_000.0f;
+            wb.getResourceGas()[0] = 5_000_000.0f;
+            wb.getMetalResource()[0] = 500_000.0f;
+        }
+        ThermodynamicPrimeMoversEngine pm = new ThermodynamicPrimeMoversEngine();
+        for (int t = 0; t < 20; t++) {
+            pm.tick(earlyWb, 0.25, 3.0);
+            pm.tick(modernWb, 0.25, 3.0);
+        }
+        assertTrue(modernWb.getFossilEnergyFlux()[0] > earlyWb.getFossilEnergyFlux()[0] * 2.0f,
+                "Modern high-Pi_K fossil energy flux must scale autocatalytically well beyond early industrial levels (Cat B #3)");
+
+        // Verify t0 equilibrium helper matches high-Pi_K scaling
+        H3Cell modernCell = new H3Cell(0x841e805ffffffffL, 45.0, 5.0);
+        modernCell.setPopulation(10_000);
+        modernCell.setResourceCapital(1.17e8);
+        modernCell.setResourceCoal(5_000_000.0);
+        modernCell.setResourceOil(5_000_000.0);
+        modernCell.setResourceMetal(500_000.0);
+        double t0PowerW = ThermodynamicPrimeMoversEngine.computeInitialExosomaticPowerWattsPerCapita(modernCell);
+        assertTrue(t0PowerW > 2000.0, "Initial t0 modern exosomatic power must exceed legacy flat caps, got " + t0PowerW);
+    }
+
+    @Test
+    public void testDecoupledTelemetryReadsPhysicalObservablesNotPhiScalar() {
+        // Reproduce 1950 CE condition where Phi = 1.68 (< 2.05) but real simulated fossilSharePrimaryEnergy = 72%
+        Map<String, Double> metrics = Map.of(
+                "fossilSharePrimaryEnergy", 72.0,
+                "wildBiodiversityIndex", 68.0
+        );
+        SimulationRunRecord.MetricSnapshot snap1950 = new SimulationRunRecord.MetricSnapshot(
+                2_500_000_000L, 2400.0, 1.68, 70.0, 1000, metrics);
+
+        double infoSpeed = PostHocCliodynamicMetricDispatcher.computeMetric(snap1950, "informationSpeed", 1950);
+        assertTrue(infoSpeed > 20_000.0,
+                "1950 CE informationSpeed must unlock electromagnetic channel from real fossilShare (72%) despite Phi=1.68, got " + infoSpeed);
+
+        double megaIndex = PostHocCliodynamicMetricDispatcher.computeMetric(snap1950, "megafaunaIndex", 1950);
+        assertTrue(megaIndex > 0.0 && megaIndex <= 68.0,
+                "Modern megafaunaIndex must reflect anthropized attenuation (<= wildBiodiversityIndex), never 110%, got " + megaIndex);
+    }
+
+    @Test
+    public void testBarnoskyAnthropizedLandFractionReducesWildBiomass() {
+        WorldBuffer wb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 500_000.0f, 5.0e8f, 8.0e6f);
+        wb.getHumanPopulation()[1] = 0.0f; // Cell 1 is uninhabited wilderness
+        wb.getBiomassAgriculture()[1] = 0.0f;
+        float initialNat0 = wb.getBiomassNatural()[0];
+        float initialNat1 = wb.getBiomassNatural()[1];
+
+        CollectiveEcologyAndSanitationOperator ecoOp = new CollectiveEcologyAndSanitationOperator();
+        for (int t = 0; t < 20; t++) {
+            ecoOp.tick(wb, 0.5, 6.0);
+        }
+
+        assertTrue(wb.getBiomassNatural()[0] < initialNat0,
+                "Dense anthropized land use must smoothly attenuate wild biomass (Barnosky 2011)");
+        assertEquals(initialNat1, wb.getBiomassNatural()[1], 1.0e-5f,
+                "Uninhabited wilderness cell must experience zero spurious anthropogenic biomass loss");
+    }
+
+    @Test
+    public void testDemographicMedicalKnowledgeTransitionGeneratesBoom() {
+        WorldBuffer wb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 10_000.0f, 3.0e7f, 2.0e7f);
+        wb.getFoodResource()[0] = 5.0e6f;
+        wb.getInformationBits()[0] = 5.0e5f; // High modern medical/sanitation know-how (Pi_I = 500)
+
+        AgentBuffer agents = new AgentBuffer(4, 2);
+        agents.getHexIds()[0] = 0;
+        agents.getMass()[0] = 10_000.0f;
+        agents.getEnergy()[0] = 90.0f;
+        agents.getPerceivedImr()[0] = 0.25f; // Pre-transition high perceived infant mortality
+        agents.getAgeStage0_14()[0] = 0.36f;
+        agents.getAgeStage15_44()[0] = 0.44f;
+        agents.getAgeStage45_64()[0] = 0.14f;
+        agents.getAgeStage65Plus()[0] = 0.06f;
+
+        DemographicKernel demo = new DemographicKernel();
+        SimulationTimeStep step = SimulationTimeStep.ofYears(0.25);
+        for (int t = 0; t < 40; t++) {
+            wb.getFoodResource()[0] = 5.0e6f;
+            demo.tick(wb, agents, step);
+        }
+
+        assertTrue(wb.getHumanPopulation()[0] > 11_000.0f,
+                "Medical knowledge collapse of q0 with 25-year perceivedImr lag must generate demographic boom (Cat B #2), got " + wb.getHumanPopulation()[0]);
+        assertTrue(wb.getLifespan()[0] > 60.0f,
+                "Modern sanitary + medical knowledge transition must elevate life expectancy e0 > 60 yr, got " + wb.getLifespan()[0]);
+    }
+}

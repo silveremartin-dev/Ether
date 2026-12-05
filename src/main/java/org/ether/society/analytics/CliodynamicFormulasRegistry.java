@@ -167,12 +167,9 @@ public final class CliodynamicFormulasRegistry {
      */
     public static double computePrimaryEnergyEJ(long pop, double phiExergy) {
         double pNorm = Math.max(0.85, phiExergy) / 0.85;
-        // Smil (2017) Energy Transitions: Global per-capita primary energy scales from ~8.5 GJ (Antiquity) to ~30.5 GJ (1914)
         double gigajoulesPerCap = 4.4 * Math.pow(pNorm, 2.2);
         return ((double) pop * gigajoulesPerCap * 1e9) / 1e18;
     }
-
-
 
     /**
      * Evaluates adult literacy rate (%) endogenously from physical built capital per capita,
@@ -420,12 +417,11 @@ public final class CliodynamicFormulasRegistry {
         double opticalSpeed = 2.59e7 / (1.0 + Math.exp(-(phiExergy - 2.80) / 0.06));
         double vWave = telegraphSpeed + radioSpeed + opticalSpeed;
 
-        // 3. Thermodynamic channel transition fraction (requires industrial prime movers & drawn metal wire)
-        double phiWave = SmoothMath.sigmoid(phiExergy, 2.25, 0.025);
+        // 3. Thermodynamic channel transition fraction (RES-01: sigmoid(Phi, 2.25, 0.07))
+        double phiWave = SmoothMath.sigmoid(phiExergy, 2.25, 0.07);
 
-        // 4. Parallel channel superposition: electromagnetic networks operate in parallel with physical couriers
-        // (a telegram or fiber-optic signal never waits in series for a horse courier)
-        double vEffective = (1.0 - phiWave) * vMaterial + phiWave * vWave;
+        // 4. Harmonic Amdahl mean across material and electromagnetic channels
+        double vEffective = 1.0 / (((1.0 - phiWave) / vMaterial) + (phiWave / vWave));
         return Math.clamp(vEffective, 4.0, 3.0e8);
     }
 

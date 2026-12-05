@@ -31,10 +31,8 @@ class AutoEpochScenarioTest {
         assertNotNull(plioPleistocene);
         assertEquals(-3000000L, plioPleistocene.getStartDateYear());
         Map<String, Boolean> plioEngines = plioPleistocene.getTypeBEngineStates();
-        assertTrue(plioEngines.get("KinSelectionHamiltonEngine"));
         assertTrue(plioEngines.get("SelfDomesticationEngine"));
         assertTrue(plioEngines.get("SexualSelectionMatingEngine"));
-        assertTrue(plioEngines.get("PriceMultilevelSelectionEngine"));
         assertFalse(plioEngines.get("LanguageLinguisticEngine"));
         assertFalse(plioEngines.get("BoserupAgriculturalIntensificationEngine"));
 
@@ -47,10 +45,8 @@ class AutoEpochScenarioTest {
 
         Map<String, Boolean> engines = s.getTypeBEngineStates();
         assertNotNull(engines);
-        assertTrue(engines.get("KinSelectionHamiltonEngine"));
+        assertTrue(engines.get("SelfDomesticationEngine"));
         assertTrue(engines.get("LanguageLinguisticEngine"));
-        assertTrue(engines.get("CulturalSociologyEngine"));
-        assertFalse(engines.get("FrontierAsabiyyahEngine"));
         assertFalse(engines.get("WienerCyberneticHomeostasisEngine"));
     }
 
@@ -80,14 +76,11 @@ class AutoEpochScenarioTest {
         assertTrue(s.getInitialCapitalPerCapita() >= 100.0);
 
         Map<String, Boolean> engines = s.getTypeBEngineStates();
-        assertTrue(engines.get("FrontierAsabiyyahEngine"));
         assertTrue(engines.get("HydrologicalEngineeringEngine"));
         assertTrue(engines.get("TurchinGoldstoneSDTEngine"));
         assertFalse(engines.get("PhysicalMediaPrintingEngine"));
         assertFalse(engines.get("SovereignTreasuryBondEngine"));
-        assertFalse(engines.get("World3CouplingEngine"));
         assertFalse(engines.get("WienerCyberneticHomeostasisEngine"));
-        assertFalse(engines.get("TasmanianCulturalRegressionEngine"));
         assertFalse(engines.get("EdoJapanIsolationEngine"));
     }
 
@@ -106,10 +99,7 @@ class AutoEpochScenarioTest {
         assertTrue(engines.get("PomeranzGreatDivergenceEngine"));
         assertTrue(engines.get("RicardoDifferentialLandRentEngine"));
         assertTrue(engines.get("KondratievSchumpeterLongWaveEngine"));
-        assertTrue(engines.get("KummelAyresExergyEngine"));
         assertFalse(engines.get("PublicSanitationWaterGridEngine"));
-        assertFalse(engines.get("World3CouplingEngine"));
-        assertFalse(engines.get("TasmanianCulturalRegressionEngine"));
     }
 
     @Test
@@ -125,13 +115,12 @@ class AutoEpochScenarioTest {
         Map<String, Boolean> prospective2200 = AutoEpochScenarioHelper.calibrateTypeBEngines("earth", 2200L);
         Map<String, Boolean> mars = AutoEpochScenarioHelper.calibrateTypeBEngines("mars", 2026L);
 
-        // Category I: Deep-Time Biocultural, Evolutionary & Forager-Mobility Engines (-3,000,000 BP onward)
-        assertTrue(plio.get("KinSelectionHamiltonEngine"));
+        // Category I: Deep-Time Biocultural, Evolutionary & Forager-Mobility Engines (non-consolidated Stratum 3)
         assertTrue(plio.get("SelfDomesticationEngine"));
         assertFalse(plio.get("LanguageLinguisticEngine"));
         assertTrue(paleo.get("LanguageLinguisticEngine"));
         assertTrue(paleo.get("DynamicMaritimeRoutingGraph"));
-        assertTrue(mars.get("KinSelectionHamiltonEngine"));
+        assertTrue(mars.get("LanguageLinguisticEngine"));
 
         // Category II: Agrarian & classical state engines active from Neolithic/Bronze Age onward on Earth
         assertFalse(plio.get("TurchinGoldstoneSDTEngine"));
@@ -163,18 +152,14 @@ class AutoEpochScenarioTest {
         assertFalse(post1950.get("RicardoDifferentialLandRentEngine")); // Deactivates after 1950 CE
         assertFalse(medieval.get("PublicSanitationWaterGridEngine"));
         assertFalse(earlyModern.get("PublicSanitationWaterGridEngine"));
-        assertFalse(medieval.get("World3CouplingEngine"));
-        assertFalse(earlyModern.get("World3CouplingEngine"));
         assertTrue(post1950.get("LewisDualSectorTurningPointEngine")); // Active [1850, 2050 CE]
         assertTrue(post1950.get("PublicSanitationWaterGridEngine"));
-        assertTrue(post1950.get("World3CouplingEngine")); // Active [1950, 2100 CE]
         assertFalse(post1950.get("GeoengineeringAlbedoFeedbackEngine"));
         assertFalse(post1950.get("NordhausDiceHybridEngine"));
 
         // Future 2050 CE: Lewis & Kurzweil still active; speculative geoengineering, terraforming & Earth ISRU stay unchecked (false)
         assertTrue(future2050.get("LewisDualSectorTurningPointEngine"));
         assertTrue(future2050.get("KurzweilAcceleratingReturnsEngine"));
-        assertTrue(future2050.get("World3CouplingEngine"));
         assertFalse(future2050.get("GeoengineeringAlbedoFeedbackEngine"));
         assertFalse(future2050.get("IsruAutarkyAndSpaceColonizationEngine"));
         assertFalse(future2050.get("TerraformingEngine"));
@@ -183,7 +168,6 @@ class AutoEpochScenarioTest {
         assertFalse(prospective2200.get("LewisDualSectorTurningPointEngine")); // Ends 2050 CE
         assertFalse(prospective2200.get("CordenNearyDutchDiseaseEngine")); // Ends 2060 CE
         assertFalse(prospective2200.get("KurzweilAcceleratingReturnsEngine")); // Ends 2060 CE
-        assertFalse(prospective2200.get("World3CouplingEngine")); // Ends 2100 CE
         assertTrue(prospective2200.get("PublicSanitationWaterGridEngine"));
         assertFalse(prospective2200.get("GeoengineeringAlbedoFeedbackEngine"));
         assertFalse(prospective2200.get("IsruAutarkyAndSpaceColonizationEngine"));
@@ -194,7 +178,6 @@ class AutoEpochScenarioTest {
 
         // Category VI: Specialized regional, counterfactual, speculative & pure-theory sandbox engines ALWAYS unchecked by default
         for (Map<String, Boolean> cfg : List.of(plio, paleo, medieval, earlyModern, industrial1800, post1950, future2050, prospective2200, mars)) {
-            assertFalse(cfg.get("TasmanianCulturalRegressionEngine"));
             assertFalse(cfg.get("AmerindianEcosystemEngine"));
             assertFalse(cfg.get("EdoJapanIsolationEngine"));
             assertFalse(cfg.get("RomanImperialCliodynamicEngine"));
@@ -216,11 +199,11 @@ class AutoEpochScenarioTest {
         List<EngineMeta> uiCatalog = ScenarioEngineRegistry.getOptionalEngines();
         Map<String, Boolean> calibrated = AutoEpochScenarioHelper.calibrateTypeBEngines("earth", 1800L);
 
-        assertEquals(86, uiCatalog.size(), "UI Optional Engines Catalog must contain the exact 86 verified Type B engines");
-        assertEquals(86, calibrated.size(), "AutoEpochScenarioHelper must calibrate the exact 86 verified Type B engines");
+        assertEquals(66, uiCatalog.size(), "UI Optional Engines Catalog must contain the 66 Stratum 3 institutional/historical engines");
+        assertEquals(66, calibrated.size(), "AutoEpochScenarioHelper must calibrate the 66 Stratum 3 institutional/historical engines");
 
         Set<String> uiIds = uiCatalog.stream().map(EngineMeta::id).collect(Collectors.toSet());
-        assertEquals(86, uiIds.size(), "UI Optional Engines Catalog must not contain duplicate engine IDs");
+        assertEquals(66, uiIds.size(), "UI Optional Engines Catalog must not contain duplicate engine IDs");
         assertEquals(uiIds, calibrated.keySet(), "UI Optional Engines Catalog IDs and AutoEpochScenarioHelper keys must match 1-to-1");
 
         // Verify deleted/phantom engines are completely absent

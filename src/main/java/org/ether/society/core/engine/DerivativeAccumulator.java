@@ -90,6 +90,15 @@ public final class DerivativeAccumulator {
     /** Derivative increment for topsoil organic carbon (\(\Delta SOC\)). */
     public float dSoilOrganicCarbon;
 
+    /** Derivative increment for non-rival accumulated information density (\(\Delta I\), \(\text{bits/individual}\)). */
+    public float dInformationBits;
+
+    /** Derivative increment for actual fossil and nuclear thermal energy flux (\(\Delta \dot{E}_{\text{fossil}}\), \(\text{GJ/yr}\)). */
+    public float dFossilEnergyFlux;
+
+    /** Derivative increment for annual metal extraction/smelting flux (\(\Delta \dot{M}_{\text{metal}}\), \(\text{t/yr}\)). */
+    public float dMetalExtractionFlux;
+
     /**
      * Resets all accumulator fields to zero before evaluating the next cell slot.
      */
@@ -119,6 +128,9 @@ public final class DerivativeAccumulator {
         dWoodResource = 0.0f;
         dFreshwaterAquifer = 0.0f;
         dSoilOrganicCarbon = 0.0f;
+        dInformationBits = 0.0f;
+        dFossilEnergyFlux = 0.0f;
+        dMetalExtractionFlux = 0.0f;
     }
 
     /**
@@ -151,6 +163,9 @@ public final class DerivativeAccumulator {
                 || dBiomassLivestock != 0.0f
                 || dWoodResource != 0.0f
                 || dFreshwaterAquifer != 0.0f
-                || dSoilOrganicCarbon != 0.0f;
+                || dSoilOrganicCarbon != 0.0f
+                || dInformationBits != 0.0f
+                || dFossilEnergyFlux != 0.0f
+                || dMetalExtractionFlux != 0.0f;
     }
 }

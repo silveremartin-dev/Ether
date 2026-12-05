@@ -82,18 +82,18 @@ The foundational purpose of this registry is **epistemic transparency, parsimony
 
 ---
 
-### Entry 6: Exergy-Coupled Solow-Swan Physical Capital Equilibrium & Lavoisier Stoichiometry
+### Entry 6: Dimensionless Exergy-Coupled Solow-Swan Extended-Phenotype Equilibrium & Lavoisier Stoichiometry
 * **Subsystem**: `UrbanKernel.java` & `native/ether-core-native/src/urban.rs`
-* **Canonical Literature**: Solow, R. M. (1956). *QJE*, 70(1), 65–94 (DOI: `10.2307/1884513`); Garrett, T. J. (2011). *Climatic Change*, 104(3), 437–455; Krausmann, F., et al. (2017). *PNAS*, 114(8), 1880–1885.
+* **Canonical Literature**: Solow, R. M. (1956). *QJE*, 70(1), 65–94 (DOI: `10.2307/1884513`); Garrett, T. J. (2011). *Climatic Change*, 104(3), 437–455; Krausmann, F., et al. (2017). *PNAS*, 114(8), 1880–1885; Turner, J. S. (2000). *The Extended Organism*.
 * **Canonical Published Formulation**: Monetary capital accumulation $\dot{K} = s A(t) K^\alpha L^{1-\alpha} - \delta K$ with an exogenous Solow residual $A(t)$ and no material mass balance.
 * **Calibrated Simulation Formulation**:
-  $$\dot{k}_{\text{pc}} = \delta_0 \, k^*(P_{\text{watts}}, B_{\text{agr}}, N) - \delta_{\text{eff}}(C) \, k_{\text{pc}}$$
-  $$k^*_{\text{pow}} = 5 + 580 \tanh\!\left(\frac{\operatorname{softplus}(P_{\text{watts}} - 348, 0.2)}{38}\right) + 62 \left(\frac{\operatorname{softplus}(P_{\text{watts}} - 400, 0.1)}{100}\right)^{1.95}$$
-  $$k^* = 5 + \left[(k^*_{\text{pow}} - 5)\,\sigma(N; 50, 15) + 145 \tanh\!\left(\frac{\max(0, B_{\text{agr}})}{180 N + 1}\right)\sigma(N; 50, 15)\right] \cdot \max(\sigma(B_{\text{agr}}; 150, 25), \sigma(P_{\text{watts}}; 520, 25))$$
-  with Krausmann raw-material debits ($5\%$ `metalResource`, $7\%$ `woodResource`, $10\%$ `clayResource`) on positive net additions $\Delta K^+ > 0$.
-* **Physical Units**: $k_{\text{pc}}, k^*$ [$\text{kg/person}$], $P_{\text{watts}}$ [$\text{W/person}$], $B_{\text{agr}}$ [$\text{kg}$], $\delta_0 = 0.04\,\text{yr}^{-1}$, $\delta_{\text{eff}}(C) \in [0.04, 0.075]\,\text{yr}^{-1}$.
-* **Root Cause of Divergence**: Eliminates exogenous `technologyLevel` / $A(t)$ (`AGENTS.md` §5.1), prevents $K/N \to \infty$ divergence during demographic collapse, and enforces Lavoisier mass conservation across Java and Rust.
-* **Empirical Validation Grounding**: Krausmann et al. (2017) global material stocks ($1900\text{–}2010$); Smil (2017); Maddison (2020).
+  Expressed in dimensionless Buckingham-$\Pi$ ratios $\Pi_K = K / (N \cdot M_b)$ and $\Pi_P = P_{\text{watts}} / B_{\text{basal}}(M_b)$ via `OrganismBiophysicalProfile`:
+  $$\dot{k}_{\text{pc}} = \delta_0 \, (M_b \, \Pi_K^*) - \delta_{\text{eff}}(C) \, k_{\text{pc}}$$
+  $$\Pi_{K,\text{pow}}^* = \Pi_{K,0} + 8.923 \tanh\!\left(\frac{\operatorname{softplus}(\Pi_P - 3.588, 0.02)}{0.392}\right) + 0.954 \left(\frac{\operatorname{softplus}(\Pi_P - 4.124, 0.01)}{1.031}\right)^{1.95} + 1.85 \left(\operatorname{softplus}(\Pi_P - 6.0, 0.05)\right)^{1.65}$$
+  with Krausmann raw-material debits ($5\%$ `metalResource`, $7\%$ `woodResource`, $10\%$ `clayResource`) on positive net additions $\Delta K^+ > 0$, active settlement requiring both areal density and minimum group size ($\sigma(\rho_{\text{eq}}; 12, 0.5)\,\sigma(N; 10, 0.35)$).
+* **Physical Units**: $\Pi_K, \Pi_P$ [dimensionless], $M_b$ [$\text{kg}$], $B_{\text{basal}}(M_b)$ [$\text{W}$], $k_{\text{pc}}$ [$\text{kg/individual}$], $\delta_0 = 0.04\,\text{yr}^{-1}$, $\delta_{\text{eff}}(C) \in [0.04, 0.075]\,\text{yr}^{-1}$.
+* **Root Cause of Divergence**: Eliminates exogenous `technologyLevel` / $A(t)$ (`AGENTS.md` §5.1) and human-only dimensional thresholds (`348 W`, `145 kg`), enabling cross-taxa execution (termites, beavers, primates, humans) and 20th-century autocatalytic capital-energy deepening while enforcing Lavoisier conservation across Java and Rust.
+* **Empirical Validation Grounding**: Krausmann et al. (2017) global material stocks ($1900\text{–}2010$); Smil (2017); Maddison (2020); `CrossTaxaUniversalLawsTest`.
 
 ---
 
@@ -109,15 +109,15 @@ The foundational purpose of this registry is **epistemic transparency, parsimony
 
 ---
 
-### Entry 8: Macroscopic Converter Capacity Parameterization ($k_{\text{pc}} \mapsto A_{\text{conv}}, T_H$)
-* **Subsystems**: `ThermodynamicPrimeMoversEngine.java`, `RenewableEnergyPhysicsEngine.java`, `KummelAyresExergyEngine.java`
+### Entry 8: Dimensionless Macroscopic Converter Capacity Parameterization ($\Pi_K \mapsto A_{\text{conv}}, T_H$)
+* **Subsystems**: `ThermodynamicPrimeMoversEngine.java`, `RenewableEnergyPhysicsEngine.java`, `CollectiveExergyCapitalOperator.java`
 * **Canonical Literature**: Carnot, S. (1824); Betz, A. (1926); Shockley, W., & Queisser, H. J. (1961) (DOI: `10.1063/1.1736034`); Ayres, R. U., & Warr, B. (2009).
 * **Canonical Published Formulation**: Carnot, Weisbach, Betz, and Shockley-Queisser laws express power and efficiency in terms of explicit machine swept areas $(A_{\text{rotor}}, A_{\text{PV}})$ and boiler temperatures $T_H$, which are unobservables at macroscopic H3 resolution without factory-level asset registries.
 * **Calibrated Simulation Formulation**:
-  Maps conserved physical capital per capita $k_{\text{pc}} = K_i / N_i$ smoothly via $C^1$ sigmoids onto installed hydraulic wheel efficiency ($k_{\text{pc}} \gtrsim 120\,\text{kg/cap}$), wind/boiler working temperatures $T_H \in [390, 1\,840]\,\text{K}$ ($k_{\text{pc}} \gtrsim 950\text{–}2\,800\,\text{kg/cap}$), and turbine/PV capture area ($k_{\text{pc}} \gtrsim 4\,500\text{–}5\,000\,\text{kg/cap}$), enforcing $E_{\text{wind}} = E_{\text{solar}} = 0.0\,\text{GJ/yr}$ when $N_i \le 0$ or $k_{\text{pc}} \le 0$ and debiting fuel stocks via $\text{LHV}_{\text{fuel}}$.
-* **Physical Units**: $k_{\text{pc}}$ [$\text{kg/cap}$], $T_C, T_H$ [$\text{K}$], $\text{LHV}_{\text{wood}} = 15\,\text{GJ/t}$, $\text{LHV}_{\text{coal}} = 24\,\text{GJ/t}$, $\text{LHV}_{\text{oil}} = 42\,\text{GJ/t}$, $\text{LHV}_{\text{gas}} = 50\,\text{GJ/t}$.
-* **Root Cause of Divergence**: Closes machine geometry from conserved `resourceCapital` without introducing a forbidden `technologyLevel` state variable (`AGENTS.md` §5.1).
-* **Empirical Validation Grounding**: Smil (2017) prime-mover historical chronology; Ayres & Warr (2009) useful exergy series.
+  Maps dimensionless extended-phenotype ratio $\Pi_K = K_i / (N_i M_b)$ smoothly via $C^\infty$ sigmoids onto hydraulic efficiency, working fluid temperatures $T_H \in [390, 1\,840]\,\text{K}$, and endogenous installed converter capacity $S_{\text{cap}}(\Pi_K) = 1 + 0.018\,\operatorname{softplus}(\Pi_K - 15.0, 0.05)$ (replacing legacy fixed `220/520/340 W/cap` ceilings), bounded strictly by geological fuel stocks (`resourceCoal`, `resourceOil`, `resourceGas`, `resourceUranium`) and recording actual simulated $\dot{E}_{\text{fossil}}$ directly into `WorldBuffer.fossilEnergyFlux`.
+* **Physical Units**: $\Pi_K$ [dimensionless], $T_C, T_H$ [$\text{K}$], $\text{LHV}_{\text{wood}} = 15\,\text{GJ/t}$, $\text{LHV}_{\text{coal}} = 24\,\text{GJ/t}$, $\text{LHV}_{\text{oil}} = 42\,\text{GJ/t}$, $\text{LHV}_{\text{gas}} = 50\,\text{GJ/t}$, $\dot{E}_{\text{fossil}}$ [$\text{GJ/yr}$].
+* **Root Cause of Divergence**: Closes machine geometry from conserved `resourceCapital` without a forbidden `technologyLevel` state variable (`AGENTS.md` §5.1) and restores the 20th-century autocatalytic fossil-capital expansion loop.
+* **Empirical Validation Grounding**: Smil (2017) prime-mover historical chronology; Ayres & Warr (2009) useful exergy series; `CrossTaxaUniversalLawsTest`.
 
 ---
 

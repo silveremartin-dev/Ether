@@ -30,13 +30,17 @@ public final class ScenarioOptionalEnginesRegistry {
     }
 
     /**
-     * Returns the complete ordered catalog of the 86 verified optional Tier 2 Type B
-     * simulation engines.
+     * Returns the ordered catalog of optional Stratum 3 institutional, historical, and benchmark
+     * engines, automatically excluding legacy universal engines consolidated into Stratum 2
+     * Collective Law Operators ({@link ScenarioEngineRegistry#getCoreEngines()}).
      *
      * @return unmodifiable list of {@link EngineMeta} entries
      */
     public static List<EngineMeta> getOptionalEngines() {
-        return Collections.unmodifiableList(ScenarioHistoricalEnginesRegistry.getHistoricalEngines());
+        return Collections.unmodifiableList(
+                ScenarioHistoricalEnginesRegistry.getHistoricalEngines().stream()
+                        .filter(m -> !org.ether.society.core.TypeBEnginePassRunner.isConsolidatedByStratum2(m.id()))
+                        .toList());
     }
 
     /**

@@ -29,10 +29,12 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
     let e_wind = if !world.energy_wind.is_null() { std::slice::from_raw_parts(world.energy_wind, n) } else { &[] };
     let e_solar = if !world.energy_solar.is_null() { std::slice::from_raw_parts(world.energy_solar, n) } else { &[] };
     let e_fire = if !world.energy_fire.is_null() { std::slice::from_raw_parts(world.energy_fire, n) } else { &[] };
-    let profile_basal_w = if !world.organism_profile.is_null() {
-        (*world.organism_profile).basal_power_watts
+    let (profile_basal_w, profile_body_mass_kg) = if !world.organism_profile.is_null() {
+        let prof = &*world.organism_profile;
+        let ls = prof.lifespan_scale.max(1.0e-4);
+        (prof.basal_power_watts.max(1.0e-9), (65.0 * ls.powi(4)).max(1.0e-9))
     } else {
-        4.24 * 65.0_f64.powf(0.75)
+        (4.24 * 65.0_f64.powf(0.75), 65.0)
     };
 
     let cap_ptr = world.resource_capital as usize;
@@ -78,7 +80,7 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         let comp_val = *((comp_ptr as *mut f32).add(i));
         let p_density_eq = (p as f64) / area_scale;
 
-        let active_settlement = sigmoid(p_density_eq, 12.0, 0.5);
+        let active_settlement = sigmoid(p_density_eq, 12.0, 0.5) * sigmoid(p as f64, 10.0, 0.35);
         if p <= 0.001 || active_settlement < 1e-6 {
             if cap_val > 0.0 {
                 *((cap_ptr as *mut f32).add(i)) = ((cap_val as f64) * decay_capital).max(0.0) as f32;
@@ -91,9 +93,10 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
 
         let capital_per_capita = (cap_val / p) as f64;
         let p_f64 = p as f64;
+        let pi_k = capital_per_capita.max(0.0) / profile_body_mass_kg;
 
         // 1. Institutional Complexity C (Tainter 1988, West-Bettencourt urban scaling)
-        let target_complexity = (1.0 + capital_per_capita * 0.25 + (1.0 + p_density_eq * 0.005).ln()).ln();
+        let target_complexity = (1.0 + pi_k * 16.25 + (1.0 + p_density_eq * 0.005).ln()).ln();
         let new_comp = (active_settlement * target_complexity
             + (1.0 - active_settlement) * (comp_val as f64) * decay_complexity) as f32;
 
@@ -103,46 +106,50 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         let complexity_overhead = 0.0008 * capped_comp.max(0.0).powf(1.5);
         let effective_depreciation_rate = softmin_f64(0.075, baseline_turnover + complexity_overhead, 40.0);
 
-        // 3. Smil (2017) 5-Tier Somatic + Exosomatic Power & Solow-Swan Steady-State Convergence
+        // 3. Dimensionless Extended-Phenotype & Exosomatic Power Convergence (Solow 1956; Garrett 2011; Krausmann 2017)
         let nat_val = if !nat.is_empty() { nat[i] as f64 } else { 0.0 };
         let wood_val = if wood_ptr != 0 { (*((wood_ptr as *const f32).add(i))) as f64 } else { 0.0 };
         let agri_val = if !agri.is_empty() { agri[i] as f64 } else { 0.0 };
         let live_per_cap_t = if !livestock.is_empty() { (livestock[i] as f64 / p_f64).max(0.0) } else { 0.0 };
-        let kpc_pos = capital_per_capita.max(0.0);
 
         let wood_biomass_kg = (nat_val.max(0.0) + wood_val.max(0.0)) * 1000.0;
-        let wood_thermal_w = 212.0 * ((wood_biomass_kg + 50.0) / 50.0).tanh();
-        let draft_animal_w = 65.0 * (live_per_cap_t / 0.25).tanh() * sigmoid(kpc_pos, 25.0, 12.0);
-        let draft_tool_w = 25.0 * (softplus(kpc_pos - 80.0, 0.05) / 180.0).tanh();
+        let wood_thermal_w = (profile_basal_w * 2.185567) * ((wood_biomass_kg + 50.0) / 50.0).tanh();
+        let draft_animal_w = (profile_basal_w * 0.670103) * (live_per_cap_t / 0.25).tanh() * sigmoid(pi_k, 0.384615, 0.184615);
+        let draft_tool_w = (profile_basal_w * 0.257732) * (softplus(pi_k - 1.230769, 0.05) / 2.769231).tanh();
         let explicit_wind_solar_w = if !e_wind.is_empty() && !e_solar.is_empty() {
             ((e_wind[i].max(0.0) as f64 + e_solar[i].max(0.0) as f64) * WATTS_PER_GJ_PER_YEAR) / p_f64
         } else {
             0.0
         };
         let organic_exosomatic_w = wood_thermal_w + draft_animal_w + draft_tool_w
-            + 25.0 * (softplus(kpc_pos - 320.0, 0.05) / 420.0).tanh();
-        // First-Law Conserved Exosomatic Power Flux (Carnot 1824; Smil 2017): read directly from conserved energy_fire
+            + (profile_basal_w * 0.257732) * (softplus(pi_k - 4.923077, 0.05) / 6.461538).tanh();
         let active_fire_w = if !e_fire.is_empty() {
             ((e_fire[i].max(0.0) as f64) * WATTS_PER_GJ_PER_YEAR) / p_f64
         } else {
             0.0
         };
         let total_exosomatic_thermal_mech_w = softmax(active_fire_w, organic_exosomatic_w, 0.05);
-        let power_per_capita_w = (profile_basal_w + 39.0 + total_exosomatic_thermal_mech_w + explicit_wind_solar_w) as f32 as f64;
+        let power_per_capita_w = (profile_basal_w * 1.402062 + total_exosomatic_thermal_mech_w + explicit_wind_solar_w) as f32 as f64;
+        let pi_p = power_per_capita_w / profile_basal_w;
 
-        let mut k_star = 5.0
-            + 580.0 * (softplus(power_per_capita_w - 348.0, 0.2) / 38.0).tanh()
-            + 62.0 * (softplus(power_per_capita_w - 400.0, 0.1) / 100.0).powf(1.95);
+        let pi_k0 = 0.0769230769_f64;
+        let pi_k_power = pi_k0
+            + 8.9230769 * (softplus(pi_p - 3.5876289, 0.02) / 0.3917526).tanh()
+            + 0.9538462 * (softplus(pi_p - 4.1237113, 0.01) / 1.0309278).powf(1.95);
+        let autocatalytic_deepening = 1.85 * softplus(pi_p - 6.0, 0.05).powf(1.65);
+        let mut pi_k_star = pi_k_power + autocatalytic_deepening;
 
         let band_constraint = sigmoid(p_density_eq, 50.0, 15.0);
-        k_star = 5.0 * (1.0 - band_constraint) + k_star * band_constraint;
+        pi_k_star = pi_k0 * (1.0 - band_constraint) + pi_k_star * band_constraint;
 
         let agri_density_eq = agri_val / area_scale;
         let agri_activation = sigmoid(agri_density_eq, 150.0, 25.0);
-        let industrial_activation = sigmoid(power_per_capita_w, 520.0, 25.0);
+        let industrial_activation = sigmoid(pi_p, 5.3608247, 0.257732);
         let sedentary_capability = agri_activation.max(industrial_activation);
-        let agrarian_masonry_stock = 145.0 * (agri_val.max(0.0) / (p_f64 * 180.0 + 1.0)).tanh() * band_constraint;
-        k_star = 5.0 + (k_star - 5.0 + agrarian_masonry_stock) * sedentary_capability;
+        let agrarian_masonry_pi_k = 2.2307692 * (agri_val.max(0.0) / (p_f64 * (2.7692308 * profile_body_mass_kg) + 1.0)).tanh() * band_constraint;
+        pi_k_star = pi_k0 + (pi_k_star - pi_k0 + agrarian_masonry_pi_k) * sedentary_capability;
+
+        let k_star = pi_k_star * profile_body_mass_kg;
 
         let d_capital_per_capita = (baseline_turnover * k_star - effective_depreciation_rate * capital_per_capita) * dt_in_years;
         let target_capital = (capital_per_capita + d_capital_per_capita).max(0.0) * p_f64;

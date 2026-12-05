@@ -152,7 +152,27 @@ public final class ScenarioEngineRegistry {
             new EngineMeta("EntropicMetalDissipationEngine", "Dissipation Entropique & Oxydation des Métaux",
                 "Usure mécanique, corrosion chimique et dispersion entropique irréversible des stocks de métaux affinés (Second Principe appliqué à la matière).",
                 "Ref: Georgescu-Roegen, N. (1971). The Entropy Law and the Economic Process. Harvard Univ. Press.",
-                "• Pertes Entropiques Irrécupérables : dMetal_dissipé/dt = Stock_Métal · δ_corrosion"));
+                "• Pertes Entropiques Irrécupérables : dMetal_dissipé/dt = Stock_Métal · δ_corrosion"),
+            new EngineMeta("NonRivalInformationOperator", "Strate 2 — Information Non-Rivale & Transmission Culturelle",
+                "Opérateur universel cross-taxa d'accumulation, de recombinaison combinatoire, de diffusion spatiale et de rétention non-rivale du savoir-faire (LIM-06).",
+                "Ref: Henrich, J. (2004); Arthur, W. B. (2009); Cavalli-Sforza & Feldman (1981); Shannon, C. (1948).",
+                "• Dynamique Non-Rivale : dI/dt = r_rec · η · ln(1 + N_eff) · √(Π_P) · √(1 + Π_K) - λ_loss(N_eff) · (I - I_0)"),
+            new EngineMeta("CollectiveExergyCapitalOperator", "Strate 2 — Exergie Collective & Phénotype Étendu",
+                "Opérateur universel cross-taxa de conversion en travail utile, d'approfondissement autocatalytique du phénotype étendu (Π_K) et de flux métallurgique physique.",
+                "Ref: Ayres, R. U. & Warr, B. (2009); Garrett, T. J. (2011); Krausmann, F. et al. (2017); Turner, J. S. (2000).",
+                "• Rendement Exergétique : ε_u(Π_K, Π_I) = ε_0 + (ε_max - ε_0) · tanh(Π_K / 35 + 0.08 ln(1 + Π_I))"),
+            new EngineMeta("CollectiveCooperationHierarchyOperator", "Strate 2 — Coopération, Hiérarchie & Complexité",
+                "Opérateur universel cross-taxa couplant sélection de parentèle (r), sélection multi-niveaux, frontière d'extraction et rendements décroissants de complexité.",
+                "Ref: Hamilton, W. D. (1964); Price, G. R. (1970); Tainter, J. (1988); Milanovic, B. (2011).",
+                "• Frontière d'Extraction : G* = 0.14(1 - 0.6 r) + (1 - r) · S_surplus(Π_K, ρ) · F(Π_K, Π_I)"),
+            new EngineMeta("SpatialConstructalNetworkOperator", "Strate 2 — Flux Constructal & Allométrie Spatiale",
+                "Opérateur universel cross-taxa de conductance logistique constructale, allométrie d'interaction N^1.15 et flux d'échanges physiques inter-cellules.",
+                "Ref: Bejan, A. (1996, 2016); Bettencourt, L. et al. (2007); Tinbergen, J. (1962).",
+                "• Vitesse Allométrique : v_0 = 28 · (M_b / 65)^(1/6) km/j ; Flux ∝ v_eff · N^1.15 / Friction"),
+            new EngineMeta("CollectiveEcologyAndSanitationOperator", "Strate 2 — Écologie Collective & Pression Anthropique",
+                "Opérateur universel cross-taxa couplant fragmentation des habitats par la fraction de surface anthropisée et homéostasie cybernétique des pollutions.",
+                "Ref: Barnosky, A. D. et al. (2011); Boserup, E. (1965); Wiener, N. (1948).",
+                "• Fraction Anthropisée : f_anthro = clamp(B_agr/(B_agr + B_nat) + 0.35 tanh(ρ/50), 0, 1)"));
     }
 
     /**

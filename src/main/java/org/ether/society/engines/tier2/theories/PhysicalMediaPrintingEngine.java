@@ -67,21 +67,27 @@ public class PhysicalMediaPrintingEngine extends AbstractSimulationEngine {
         double pop = buffer.getHumanPopulation()[i];
         if (pop <= 1.0) return;
 
+        org.ether.society.model.OrganismBiophysicalProfile organism = buffer.getOrganismProfile();
         double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
-        double capitalPerCapita = Math.max(0.0, capital / pop);
+        double piK = organism.computeExtendedPhenotypeRatio(capital, pop);
         double woodResource = buffer.getWoodResource() != null ? Math.max(0.0, buffer.getWoodResource()[i]) : 0.0;
         double metalStock = buffer.getMetalResource() != null ? Math.max(0.0, buffer.getMetalResource()[i]) : 0.0;
 
-        // C^infty smooth media throughput transitions (AGENTS.md §5.2, zero step cliffs)
-        double scribal = 0.05 * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(capitalPerCapita - 25.0, 0.1) / 100.0);
+        // C^infty smooth media throughput transitions expressed in dimensionless Pi_K (Stratum 3 modulator on Stratum 2 information channel)
+        double scribal = 0.05 * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(piK - 0.384615, 0.1) / 1.538462);
         double metalAvail = metalStock / (metalStock + 0.5);
-        double print = 0.25 * metalAvail * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(capitalPerCapita - 350.0, 0.02) / 800.0);
+        double print = 0.25 * metalAvail * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(piK - 5.384615, 0.02) / 12.307692);
         double woodAvail = woodResource / (woodResource + 2.0);
-        double industrial = 0.65 * woodAvail * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(capitalPerCapita - 1500.0, 0.01) / 3000.0);
+        double industrial = 0.65 * woodAvail * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(piK - 23.076923, 0.01) / 46.153846);
 
         double totalMediaCapacity = scribal + print + industrial;
         if (totalMediaCapacity > 1e-4) {
             acc.dInstitutionalComplexity += (float) (0.01 * totalMediaCapacity * dtYears);
+            // Modulate Stratum 2 non-rival information channel directly (Buringh & van Zanden 2009; Eisenstein 1979)
+            if (buffer.getInformationBits() != null) {
+                double basalBits = organism.basalInformationBitsPerIndividual();
+                acc.dInformationBits += (float) (basalBits * 0.35 * totalMediaCapacity * dtYears);
+            }
         }
     }
 }

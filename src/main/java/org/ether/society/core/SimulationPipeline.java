@@ -187,10 +187,17 @@ public class SimulationPipeline {
             System.arraycopy(worldBuffer.getHumanPopulation(), 0, cachedPopBeforeEngines, 0, wbCap);
         }
 
-        // --- Phase 1b: Essential Tier 1 Biophysical Engines (Thermodynamics, Degradation, Pollution, Metallurgy) ---
+        worldBuffer.captureInitialBiomassNaturalIfUnset();
+
+        // --- Phase 1b: Stratum 1 Biophysical Engines (Thermodynamics, Degradation, Pollution, Metallurgy) ---
         profiler.beginPhase("3b_Tier1Biophysical");
         typeBPassRunner.executeActiveTier1Engines(worldBuffer, dtYears, dtMonthly, activeScenario);
         profiler.endPhase("3b_Tier1Biophysical");
+
+        // --- Phase 1c: Stratum 2 Universal Cross-Taxa Collective Law Operators ---
+        profiler.beginPhase("3c_CollectiveLawOperators");
+        typeBPassRunner.executeActiveCollectiveLawOperators(worldBuffer, dtYears, dtMonthly, activeScenario);
+        profiler.endPhase("3c_CollectiveLawOperators");
 
         // --- Phase 2: Active Cliodynamic Sub-Systems (Data-Oriented DoD) ---
         profiler.beginPhase("4_ProceduralEngines");

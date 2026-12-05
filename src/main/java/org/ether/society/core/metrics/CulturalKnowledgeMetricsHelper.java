@@ -141,10 +141,12 @@ public final class CulturalKnowledgeMetricsHelper {
         if (wb != null && wb.getHumanPopulation() != null && wb.getCapacity() > 0) {
             float[] pop = wb.getHumanPopulation();
             float[] capital = wb.getResourceCapital();
+            float[] infoArr = wb.getInformationBits();
             int cap = wb.getCapacity();
             double totalPop = 0.0;
             double weightedLit = 0.0;
             double meanAreaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveMeanCellAreaKm2(wb);
+            double basalBits = wb.getOrganismProfile().basalInformationBitsPerIndividual();
             for (int i = 0; i < cap; i++) {
                 float p = pop[i];
                 if (p <= 0.0f) continue;
@@ -154,8 +156,16 @@ public final class CulturalKnowledgeMetricsHelper {
                 double powerW = wb.computeCellPowerWattsPerCapita(i);
                 double areaKm2 = wb.getCellAreaKm2(i) > 0.0 ? wb.getCellAreaKm2(i) : meanAreaKm2;
                 double urbanPct = DemographicMetricsHelper.computeCellUrbanFraction(p, cellKpc, powerW, areaKm2) * 100.0;
+                double dynamicInfoBits = (infoArr != null && infoArr[i] > 0.0f) ? infoArr[i] : baseI0;
+                double effectiveInfo = Math.max(baseI0, dynamicInfoBits);
                 double cellLit = org.ether.society.analytics.CliodynamicFormulasRegistry.computeLiteracyRate(
-                        cellKpc, powerW, urbanPct, baseI0);
+                        cellKpc, powerW, urbanPct, effectiveInfo);
+                // Non-rival retained know-how floor from Stratum 2 informationBits (LIM-06: survivors keep literacy after capital loss)
+                if (dynamicInfoBits > basalBits * 2.5) {
+                    double piI = dynamicInfoBits / Math.max(1.0, basalBits);
+                    double infoDrivenLit = 99.0 * SmoothMath.sigmoid(Math.log10(1.0 + piI), 2.35, 0.55);
+                    cellLit = Math.max(cellLit, infoDrivenLit * 0.85);
+                }
                 weightedLit += p * cellLit;
             }
             if (totalPop > 0.0) {

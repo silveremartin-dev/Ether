@@ -211,6 +211,8 @@ public final class AutoEpochScenarioHelper {
         states.put("TerraformingEngine", false);
         states.put("BifurcationChaosEngine", false);
 
+        // Remove universal engines consolidated into Stratum 2 Collective Law Operators (Core / Type A)
+        states.keySet().removeIf(org.ether.society.core.TypeBEnginePassRunner::isConsolidatedByStratum2);
         return states;
     }
 
