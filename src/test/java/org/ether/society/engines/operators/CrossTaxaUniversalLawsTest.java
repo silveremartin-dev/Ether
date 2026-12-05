@@ -425,9 +425,9 @@ public class CrossTaxaUniversalLawsTest {
         assertFalse(customNeanderthalEngine.isEnabled(sapiensScen),
                 "Custom user engine declaring HOMO_NEANDERTHALENSIS must stay disabled for Homo sapiens scenarios");
 
-        // 4. Verify Wave 3 Stratum 2 migration reduced optional Type B catalog from 66 -> 54 -> 45
+        // 4. Verify Wave 3 + Stratum 3 deduplication reduced optional Type B catalog to 39 orthogonal engines
         int optionalCount = org.ether.society.ui.scenario.ScenarioOptionalEnginesRegistry.getOptionalEngines().size();
-        assertEquals(45, optionalCount,
-                "Expected 45 remaining cultural/institutional Type B engines after Wave 3 Stratum 2 migration, got " + optionalCount);
+        assertEquals(39, optionalCount,
+                "Expected 39 orthogonal cultural/institutional Type B engines after Stratum 2/3 deduplication, got " + optionalCount);
     }
 }

@@ -151,7 +151,7 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         double uraniumAvail = uraniumStock / (uraniumStock + 0.05);
 
         // Installed converter capacity scales endogenously with dimensionless Pi_K (bounded only by geological reserves & Carnot efficiency)
-        double installedCapacityScale = 1.0 + 0.018 * SmoothMath.softplus(piK - 15.0, 3.25);
+        double installedCapacityScale = 1.0 + 6.5 * Math.tanh(SmoothMath.softplus(piK - 15.0, 0.25) / 180.0);
         double desiredCoalShaftW = basalPowerW * 2.268041 * installedCapacityScale * coalSteamActivation * coalAvail;
         double desiredOilShaftW = basalPowerW * 5.360825 * installedCapacityScale * oilIceActivation * oilAvail;
         double desiredGasShaftW = basalPowerW * 3.505155 * installedCapacityScale * gasTurbineActivation * gasAvail;
@@ -259,7 +259,7 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         double gasAvail = gasStock / (gasStock + 5.0);
         double uraniumAvail = uraniumStock / (uraniumStock + 0.05);
 
-        double installedCapacityScale = 1.0 + 0.018 * SmoothMath.softplus(piK - 15.0, 3.25);
+        double installedCapacityScale = 1.0 + 6.5 * Math.tanh(SmoothMath.softplus(piK - 15.0, 0.25) / 180.0);
         double fossilThermalW = ((basalPowerW * 2.268041 * coalSteamActivation * coalAvail
                 + basalPowerW * 5.360825 * oilIceActivation * oilAvail
                 + basalPowerW * 3.505155 * gasTurbineActivation * gasAvail) * installedCapacityScale) / thermalEfficiency

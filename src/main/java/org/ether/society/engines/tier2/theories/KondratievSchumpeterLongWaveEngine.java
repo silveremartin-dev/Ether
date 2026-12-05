@@ -66,12 +66,12 @@ public class KondratievSchumpeterLongWaveEngine extends AbstractSimulationEngine
     @Override
     public String getEquationsTooltip() {
         return """
-               [Kondratiev-Schumpeter Infrastructure Long Wave (Kondratiev 1925, Schumpeter 1939)]
-               • Cycle Phase:        θ(τ) = (τ mod 52.0) / 52.0
-               • Wave Modulator:     W_k = sin(2π · θ(τ)) · σ(k_pc; 120.0, 30.0)
-               • Gross Investment:   dK/dt = (0.015 + 0.025 · W_k) · K
-               • Creative Shakeout:  W_k < -0.50 -> Scrapping δ_s = 0.015 · |W_k| (15% metal recovery)
-               Ref: N. D. Kondratiev (1925); J. A. Schumpeter (1939), "Business Cycles".
+               [Endogenous Schumpeter-Perez Technological Surge & Creative Destruction (Schumpeter 1939; Perez 2002)]
+               • Techno-Capital Gap:  G_inv = ln(1 + Π_I) - 0.85 · ln(1 + Π_K)
+               • Surge vs Exhaustion: W_k = tanh(G_inv / 2.0) · σ(Π_K; 1.85, 0.45)
+               • Gross Investment:    dK/dt = (0.012 + 0.020 · W_k) · K (bounded by Carnot-Krausmann closure)
+               • Creative Shakeout:   W_k < 0 -> Scrapping obsolete fixed assets (15% metal recovery)
+               Ref: J. A. Schumpeter (1939); C. Perez (2002), "Technological Revolutions and Financial Capital".
                """;
     }
 
@@ -80,13 +80,9 @@ public class KondratievSchumpeterLongWaveEngine extends AbstractSimulationEngine
         return "Tier 2: Macroeconomic Dynamics";
     }
 
-    private transient double elapsedCycleYears = 0.0;
-    private transient double waveSine = 0.0;
-
     @Override
     public void reset() {
-        elapsedCycleYears = 0.0;
-        waveSine = 0.0;
+        // Purely state-driven endogenous dynamics (zero exogenous calendar clock)
     }
 
     @Override
@@ -95,27 +91,26 @@ public class KondratievSchumpeterLongWaveEngine extends AbstractSimulationEngine
     }
 
     @Override
-    public void prepareTick(WorldBuffer buffer, double dtYears) {
-        elapsedCycleYears += dtYears;
-        double cyclePhase = ((elapsedCycleYears % KONDRATIEV_CYCLE_YEARS) + KONDRATIEV_CYCLE_YEARS) % KONDRATIEV_CYCLE_YEARS;
-        waveSine = Math.sin((cyclePhase / KONDRATIEV_CYCLE_YEARS) * 2.0 * Math.PI);
-    }
-
-    @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || buffer.getHumanPopulation() == null || dtYears <= 0.0) return;
         double pop = buffer.getHumanPopulation()[i];
         if (pop <= 0.0) return;
+        var organism = buffer.getOrganismProfile();
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double densityGate = SmoothMath.sigmoid(pop / areaScale, 20.0, 6.0);
 
         double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
-        double kpc = capital / pop;
-        double waveActivation = densityGate * SmoothMath.sigmoid(kpc, INFRASTRUCTURE_KPC_FLOOR, 30.0);
+        double piK = organism.computeExtendedPhenotypeRatio(capital, pop);
+        double waveActivation = densityGate * SmoothMath.sigmoid(piK, 1.85, 0.45);
         if (waveActivation < 1e-4) return;
-        double effectiveModulator = waveSine * waveActivation;
 
-        double capitalGrowthRate = (0.015 + 0.025 * effectiveModulator) * waveActivation * dtYears;
+        // Endogenous Schumpeter-Perez innovation-vs-capital gap (replaces exogenous 52-year sine clock)
+        double infoBits = buffer.getInformationBits() != null ? Math.max(0.0, buffer.getInformationBits()[i]) : 0.0;
+        double piI = infoBits / Math.max(1.0, organism.basalInformationBitsPerIndividual());
+        double innovationCapitalGap = Math.log1p(piI) - 0.85 * Math.log1p(piK);
+        double effectiveModulator = Math.tanh(innovationCapitalGap / 2.0) * waveActivation;
+
+        double capitalGrowthRate = (0.012 + 0.020 * effectiveModulator) * waveActivation * dtYears;
         double deltaK = capital * capitalGrowthRate;
         acc.dFluxPressure -= (float) (0.05 * effectiveModulator * dtYears);
 

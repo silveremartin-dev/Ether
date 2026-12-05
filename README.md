@@ -291,13 +291,13 @@ Ether partitions its mathematical models into **three strictly separated strata*
    - Universal conservation laws across all epochs and taxa, expressed in dimensionless Buckingham-$\Pi$ ratios ($\Pi_P, \Pi_K, \Pi_I$) via `OrganismBiophysicalProfile` with Java–Rust bit-exact parity (`EnvironmentalKernel`, `DemographicKernel`, `UrbanKernel`, `FluxKernel`, `CultureKernel`, `ThermodynamicPrimeMoversEngine`).
    - Milankovitch orbital forcing, Stefan-Boltzmann radiative balance, Hadley/Ferrel/Polar circulation, Stommel AMOC, 2D Darcy aquifer diffusion, Farquhar FvCB photosynthesis, Liebig N-P-K stoichiometry, DEB/MTE allometry, and Gompertz-Makeham demography.
 2. **Stratum 2 — Universal Collective Law Operators (`TIER_2_COLLECTIVE_LAWS`, 5 Operators)**:
-   - Enabled by default across all species (toggleable for ablation studies), consolidating 42 overlapping universal mechanisms without double-counting:
+   - Enabled by default across all species (toggleable for ablation studies), consolidating 47 overlapping universal & duplicate mechanisms without double-counting:
      - `NonRivalInformationOperator` (Henrich $N_{\text{eff}}$ retention, Arthur recombination, spatial diffusion, Shannon ceilings)
      - `CollectiveExergyCapitalOperator` (Ayres-Warr useful exergy, Hotelling scarcity, Leontief physical input-output bottlenecks, Carnot-Krausmann closure)
      - `CollectiveCooperationHierarchyOperator` (Hamilton $rB > C$, Price multilevel selection, Hare self-domestication, Milanovic/Lenski extraction frontier, Granovetter cascades, Tainter overhead)
      - `SpatialConstructalNetworkOperator` (Bejan constructal conductance, Froude/Archimedes waterway hydrodynamics, West-Bettencourt $N^{1.15}$ scaling, Tinbergen gravity exchange)
      - `CollectiveEcologyAndSanitationOperator` (Barnosky land-use fragmentation, Boserup niche construction, Snow sanitation vs. crowding, Balcan corridor SEIR, Jacobsen salinization, Oke heat island, Colborn ecotoxicology, Wiener homeostasis)
-3. **Stratum 3 — Cultural & Institutional Modulators (`TIER_2_CLIODYNAMIC`, 45 Optional Type B Engines)**:
+3. **Stratum 3 — Cultural & Institutional Modulators (`TIER_2_CLIODYNAMIC`, 39 Orthogonal Type B Engines)**:
    - Context-specific cultural, political, economic, and falsification-benchmark modules (Turchin-Goldstone SDT, Acemoglu-Robinson institutions, Physical Media Printing, Sovereign Treasury Bonds, Pomeranz Great Divergence, War & Diplomacy, Ostrom Commons, World3/HANDY/DICE pure sandboxes).
    - **Declarative Taxon Compatibility (`SimulationEngineModule.getSupportedTaxa()`)**: Every engine explicitly declares its valid taxa (`Set.of("*")` for Strata 1–2; `Set.of("HOMO_SAPIENS")` for built-in human Stratum 3 engines; or any custom taxon ID for user-authored plugin engines). Non-*Homo sapiens* species (*Homo neanderthalensis*, *Homo erectus*, *Castor*, *Macrotermes*, etc.) run **100% autonomously on Strata 1 + 2** with all *Homo sapiens* Type B engines automatically unchecked.
 

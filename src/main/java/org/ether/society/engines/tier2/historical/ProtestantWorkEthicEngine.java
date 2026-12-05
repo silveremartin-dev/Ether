@@ -47,8 +47,11 @@ public class ProtestantWorkEthicEngine extends AbstractSimulationEngine {
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         double pop = buffer.getHumanPopulation()[i];
         if (pop <= 0.0 || dtYears <= 0.0) return;
-        double capital = buffer.getResourceCapital()[i];
-        double literacyWeight = SmoothMath.smoothClamp(capital / (pop * 2000.0), 0.10, 1.0, 10.0);
+        var organism = buffer.getOrganismProfile();
+        // Becker & Woessmann (2009) human-capital literacy channel driven directly by non-rival Pi_I tensor
+        double infoBits = buffer.getInformationBits() != null ? Math.max(0.0, buffer.getInformationBits()[i]) : 0.0;
+        double piI = infoBits / Math.max(1.0, organism.basalInformationBitsPerIndividual());
+        double literacyWeight = SmoothMath.sigmoid(Math.log1p(piI), 3.0, 1.0);
         double capitalGain = (pop * 0.10 * (1.0 + (capitalSavingsMultiplier - 1.0) * literacyWeight)) * dtYears;
         acc.dResourceCapital += (float) capitalGain;
     }

@@ -50,6 +50,8 @@ public final class TypeBEnginePassRunner {
             Map.entry("JevonsParadoxEngine", "CollectiveExergyCapitalOperator"),
             Map.entry("HotellingResourceDepletionEngine", "CollectiveExergyCapitalOperator"),
             Map.entry("World3CouplingEngine", "CollectiveExergyCapitalOperator"),
+            Map.entry("World3HybridEngine", "CollectiveExergyCapitalOperator"),
+            Map.entry("NordhausDiceHybridEngine", "CollectiveExergyCapitalOperator"),
             Map.entry("PhysicalLeontiefInputOutputEngine", "CollectiveExergyCapitalOperator"),
             Map.entry("BifurcationChaosEngine", "CollectiveExergyCapitalOperator"),
             // Owned by NonRivalInformationOperator
@@ -69,8 +71,12 @@ public final class TypeBEnginePassRunner {
             Map.entry("HarrisCulturalMaterialismEngine", "CollectiveCooperationHierarchyOperator"),
             Map.entry("FrontierAsabiyyahEngine", "CollectiveCooperationHierarchyOperator"),
             Map.entry("ThermodynamicWarfareEngine", "CollectiveCooperationHierarchyOperator"),
+            Map.entry("HandyNasaHybridEngine", "CollectiveCooperationHierarchyOperator"),
+            Map.entry("StructuralDemographicBifurcationEngine", "TurchinGoldstoneSDTEngine"),
+            Map.entry("CliodynamicsEngine", "TurchinGoldstoneSDTEngine"),
             // Owned by SpatialConstructalNetworkOperator
             Map.entry("ConstructalFlowArchitectureEngine", "SpatialConstructalNetworkOperator"),
+            Map.entry("TradeNetworkRouter", "SpatialConstructalNetworkOperator"),
             Map.entry("WestBettencourtAllometryEngine", "SpatialConstructalNetworkOperator"),
             Map.entry("SpatialCityFractalEngine", "SpatialConstructalNetworkOperator"),
             Map.entry("VonThunenAgriculturalRingsEngine", "SpatialConstructalNetworkOperator"),
@@ -82,7 +88,6 @@ public final class TypeBEnginePassRunner {
             // Owned by CollectiveEcologyAndSanitationOperator
             Map.entry("WienerCyberneticHomeostasisEngine", "CollectiveEcologyAndSanitationOperator"),
             Map.entry("UrbanThermodynamicsEngine", "CollectiveEcologyAndSanitationOperator"),
-            Map.entry("PublicSanitationWaterGridEngine", "CollectiveEcologyAndSanitationOperator"),
             Map.entry("SoilSalinizationHydrologyEngine", "CollectiveEcologyAndSanitationOperator"),
             Map.entry("EcotoxicologyFertilityEngine", "CollectiveEcologyAndSanitationOperator"),
             Map.entry("SpatialMetapopulationSEIREngine", "CollectiveEcologyAndSanitationOperator"),

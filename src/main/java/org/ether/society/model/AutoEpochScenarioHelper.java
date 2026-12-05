@@ -185,7 +185,6 @@ public final class AutoEpochScenarioHelper {
         states.put("PolanyiFictitiousCommoditiesEngine", isIndustrialOrLater);
         states.put("HotellingResourceDepletionEngine", isIndustrialOrLater);
         states.put("UrbanThermodynamicsEngine", isEarth && year >= 1850L && withinHorizon);
-        states.put("PublicSanitationWaterGridEngine", isEarth && year >= 1850L && withinHorizon);
         states.put("SmilMaterialTransitionsPureEngine", isEarth && year >= 1850L && withinHorizon);
         // Hydrocarbon/mineral export Dutch Disease during the fossil era (1850-2060 CE)
         states.put("CordenNearyDutchDiseaseEngine", isEarth && year >= 1850L && year <= 2060L);

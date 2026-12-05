@@ -258,10 +258,6 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Îlots de chaleur urbains et densité bâtie hyper-concentrée. Élève la température locale des métropoles et consomme de la puissance de climatisation.",
                 "Ref: Oke, T. R. (1982). The Energetic Basis of the Urban Heat Island. Q. J. R. Meteorol. Soc.",
                 "• Îlot de Chaleur Urbain ΔT_urbain = a · log₁₀(Densité_Bâtie) + b"),
-            new EngineMeta("PublicSanitationWaterGridEngine", "🚰 Hygiène Publique & Réseaux d'Aqueducs / Égouts (1850)",
-                "Transition sanitaire urbaine de John Snow et Chadwick. Construction de réseaux d'adduction d'eau potable et d'égouts séparatifs éliminant les épidémies hydriques.",
-                "Ref: Snow, J. (1855). On the Mode of Communication of Cholera; Cutler & Miller (2005).",
-                "• Mortalité Hydrique μ_eau = μ₀ · exp(-k_sanitation · Capital_Tuyaux / Pop)"),
             new EngineMeta("SmilMaterialTransitionsPureEngine", "🏗️ Transitions Matérielles & Énergétiques (Vaclav Smil 2019)",
                 "Inertie physique des transitions vers l'acier, le béton, l'ammoniac et le plastique. Impose des délais de plusieurs décennies pour remplacer un matériau de base.",
                 "Ref: Smil, V. (2019). Material World & Energy Transitions: History, Requirements.",
@@ -441,7 +437,7 @@ final class ScenarioHistoricalEnginesRegistry {
             case "PomeranzGreatDivergenceEngine", "RicardoDifferentialLandRentEngine" -> 1750L;
             case "KummelAyresExergyEngine", "PolanyiFictitiousCommoditiesEngine",
                  "HotellingResourceDepletionEngine", "KondratievSchumpeterLongWaveEngine" -> 1800L;
-            case "UrbanThermodynamicsEngine", "PublicSanitationWaterGridEngine",
+            case "UrbanThermodynamicsEngine",
                  "SmilMaterialTransitionsPureEngine", "CordenNearyDutchDiseaseEngine",
                  "LewisDualSectorTurningPointEngine" -> 1850L;
             case "JevonsParadoxEngine" -> 1865L;

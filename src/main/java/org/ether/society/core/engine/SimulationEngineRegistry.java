@@ -255,7 +255,6 @@ public final class SimulationEngineRegistry {
         register(new KummelAyresExergyEngine());
         register(new PomeranzGreatDivergenceEngine());
         register(new TurchinGoldstoneSDTEngine());
-        register(new PublicSanitationWaterGridEngine());
         register(new LenskiEcologicalEvolutionaryEngine());
         register(new StructuralDemographicBifurcationEngine());
         register(new PhysicalCapitalDiffusionEngine());
