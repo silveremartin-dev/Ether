@@ -103,13 +103,13 @@ public class UrbanKernel {
             // so Homo sapiens (M_b=65 kg, B_0=97 W) and non-human ecosystem engineers (termites, beavers) obey identical laws.
             double powerPerCapitaW = world.computeCellPowerWattsPerCapita(i);
             double piP = powerPerCapitaW / basalPowerW;
-            // Pi_K0 = 5/65 = 0.076923 (portable tool/nest baseline); Pi_P hearth = 348/97 = 3.5876; Pi_P ind = 400/97 = 4.1237
+            // Dimensionless softplus scaling invariant: softplus(x/a, a*k) = softplus(x, k)/a (a = B_basal = 97 W)
             double piK0 = 0.0769230769;
             double piKPower = piK0
-                    + 8.9230769 * Math.tanh(SmoothMath.softplus(piP - 3.5876289, 0.02) / 0.3917526)
-                    + 0.9538462 * Math.pow(SmoothMath.softplus(piP - 4.1237113, 0.01) / 1.0309278, 1.95);
-            // 20th-century autocatalytic high-exergy capital deepening (Garrett 2011; Cat B #3): scales superlinearly with Pi_P > 6
-            double autocatalyticDeepening = 1.85 * Math.pow(SmoothMath.softplus(piP - 6.0, 0.05), 1.65);
+                    + 8.9230769 * Math.tanh(SmoothMath.softplus(piP - 3.5876289, 19.4) / 0.3917526)
+                    + 0.9538462 * Math.pow(SmoothMath.softplus(piP - 4.1237113, 9.7) / 1.0309278, 1.95);
+            // 20th-century autocatalytic high-exergy capital deepening (Garrett 2011; Cat B #3): activates strictly above Pi_P > 6
+            double autocatalyticDeepening = 1.85 * Math.pow(SmoothMath.softplus(piP - 6.0, 5.0), 1.65);
             double piKStar = piKPower + autocatalyticDeepening;
 
             // Mobile foraging band constraint: low areal population density limits extended phenotype to portable tools/nests

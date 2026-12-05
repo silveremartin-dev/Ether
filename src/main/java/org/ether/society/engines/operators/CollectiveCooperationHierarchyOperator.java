@@ -93,7 +93,7 @@ public class CollectiveCooperationHierarchyOperator extends AbstractSimulationEn
         // 2. Price (1970) & Tainter (1988) Coordination Overhead vs Group Synergy
         double complexity = buffer.getInstitutionalComplexity()[i];
         // Excess stratification (curGini > 0.55) combined with high coordination complexity creates systemic friction
-        double eliteFriction = SmoothMath.softplus(curGini - 0.52, 0.03) * SmoothMath.sigmoid(complexity, 0.55, 0.15);
+        double eliteFriction = SmoothMath.softplus(curGini - 0.52, 30.0) * SmoothMath.sigmoid(complexity, 0.55, 0.15);
         if (eliteFriction > 1.0e-4 && piP > 1.2) {
             // Coordination drag dampens capital accumulation without violating Lavoisier conservation
             double capitalDragKg = buffer.getResourceCapital()[i] * 0.012 * eliteFriction * (1.0 - rKin) * dtYears;

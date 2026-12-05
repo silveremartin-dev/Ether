@@ -115,14 +115,14 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         let wood_biomass_kg = (nat_val.max(0.0) + wood_val.max(0.0)) * 1000.0;
         let wood_thermal_w = (profile_basal_w * 2.185567) * ((wood_biomass_kg + 50.0) / 50.0).tanh();
         let draft_animal_w = (profile_basal_w * 0.670103) * (live_per_cap_t / 0.25).tanh() * sigmoid(pi_k, 0.384615, 0.184615);
-        let draft_tool_w = (profile_basal_w * 0.257732) * (softplus(pi_k - 1.230769, 0.05) / 2.769231).tanh();
+        let draft_tool_w = (profile_basal_w * 0.257732) * (softplus(pi_k - 1.230769, 3.25) / 2.769231).tanh();
         let explicit_wind_solar_w = if !e_wind.is_empty() && !e_solar.is_empty() {
             ((e_wind[i].max(0.0) as f64 + e_solar[i].max(0.0) as f64) * WATTS_PER_GJ_PER_YEAR) / p_f64
         } else {
             0.0
         };
         let organic_exosomatic_w = wood_thermal_w + draft_animal_w + draft_tool_w
-            + (profile_basal_w * 0.257732) * (softplus(pi_k - 4.923077, 0.05) / 6.461538).tanh();
+            + (profile_basal_w * 0.257732) * (softplus(pi_k - 4.923077, 3.25) / 6.461538).tanh();
         let active_fire_w = if !e_fire.is_empty() {
             ((e_fire[i].max(0.0) as f64) * WATTS_PER_GJ_PER_YEAR) / p_f64
         } else {
@@ -134,9 +134,9 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
 
         let pi_k0 = 0.0769230769_f64;
         let pi_k_power = pi_k0
-            + 8.9230769 * (softplus(pi_p - 3.5876289, 0.02) / 0.3917526).tanh()
-            + 0.9538462 * (softplus(pi_p - 4.1237113, 0.01) / 1.0309278).powf(1.95);
-        let autocatalytic_deepening = 1.85 * softplus(pi_p - 6.0, 0.05).powf(1.65);
+            + 8.9230769 * (softplus(pi_p - 3.5876289, 19.4) / 0.3917526).tanh()
+            + 0.9538462 * (softplus(pi_p - 4.1237113, 9.7) / 1.0309278).powf(1.95);
+        let autocatalytic_deepening = 1.85 * softplus(pi_p - 6.0, 5.0).powf(1.65);
         let mut pi_k_star = pi_k_power + autocatalytic_deepening;
 
         let band_constraint = sigmoid(p_density_eq, 50.0, 15.0);

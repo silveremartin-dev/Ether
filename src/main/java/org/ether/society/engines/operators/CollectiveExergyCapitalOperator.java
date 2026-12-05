@@ -81,7 +81,7 @@ public class CollectiveExergyCapitalOperator extends AbstractSimulationEngine {
 
         // 2. Autocatalytic extended-phenotype capital deepening above somatic/hearth floor (Pi_P > 3.6)
         // Bounded upstream by TypeBEnginePassRunner's Carnot exergy & Krausmann Lavoisier closure
-        double exergySurplusRatio = SmoothMath.softplus(piP - 3.6, 0.05);
+        double exergySurplusRatio = SmoothMath.softplus(piP - 3.6, 5.0);
         double capitalDeepeningKg = 0.0;
         if (exergySurplusRatio > 1.0e-4) {
             double infoProductivityMultiplier = 1.0 + 0.18 * logPiI;

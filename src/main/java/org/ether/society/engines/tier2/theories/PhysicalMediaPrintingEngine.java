@@ -73,12 +73,12 @@ public class PhysicalMediaPrintingEngine extends AbstractSimulationEngine {
         double woodResource = buffer.getWoodResource() != null ? Math.max(0.0, buffer.getWoodResource()[i]) : 0.0;
         double metalStock = buffer.getMetalResource() != null ? Math.max(0.0, buffer.getMetalResource()[i]) : 0.0;
 
-        // C^infty smooth media throughput transitions expressed in dimensionless Pi_K (Stratum 3 modulator on Stratum 2 information channel)
-        double scribal = 0.05 * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(piK - 0.384615, 0.1) / 1.538462);
+        // C^infty smooth media throughput transitions expressed in dimensionless Pi_K (softplus sharpness scaled by M_b=65)
+        double scribal = 0.05 * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(piK - 0.384615, 6.5) / 1.538462);
         double metalAvail = metalStock / (metalStock + 0.5);
-        double print = 0.25 * metalAvail * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(piK - 5.384615, 0.02) / 12.307692);
+        double print = 0.25 * metalAvail * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(piK - 5.384615, 1.3) / 12.307692);
         double woodAvail = woodResource / (woodResource + 2.0);
-        double industrial = 0.65 * woodAvail * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(piK - 23.076923, 0.01) / 46.153846);
+        double industrial = 0.65 * woodAvail * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(piK - 23.076923, 0.65) / 46.153846);
 
         double totalMediaCapacity = scribal + print + industrial;
         if (totalMediaCapacity > 1e-4) {
