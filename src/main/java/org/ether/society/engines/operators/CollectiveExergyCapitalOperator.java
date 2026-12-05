@@ -88,8 +88,13 @@ public class CollectiveExergyCapitalOperator extends AbstractSimulationEngine {
             double fossilStocksT = Math.max(0.0, buffer.getResourceCoal()[i])
                     + Math.max(0.0, buffer.getResourceOil()[i])
                     + (buffer.getResourceGas() != null ? Math.max(0.0, buffer.getResourceGas()[i]) : 0.0);
-            // Hotelling scarcity factor: smooth attenuation when local extractive reserves approach depletion
-            double resourceAvailability = 0.35 + 0.65 * (fossilStocksT / (fossilStocksT + 50.0));
+            // Hotelling scarcity & Leontief physical input-output bottleneck:
+            // Smooth attenuation when either energy carriers or structural mineral inputs approach depletion
+            double metalStocksT = Math.max(0.0, buffer.getMetalResource()[i]);
+            double woodStocksT = Math.max(0.0, buffer.getWoodResource()[i]) + Math.max(0.0, buffer.getBiomassNatural()[i]);
+            double energyAvailability = 0.35 + 0.65 * (fossilStocksT / (fossilStocksT + 50.0));
+            double materialBottleneck = 0.40 + 0.60 * Math.min(metalStocksT / (metalStocksT + 5.0), woodStocksT / (woodStocksT + 20.0));
+            double resourceAvailability = Math.min(energyAvailability, materialBottleneck);
             double embodiedGjPerKg = PhysicalUnitsHelper.megajoulesToGigajoules(15.0);
             double surplusGj = PhysicalUnitsHelper.wattsToGjPerYear(
                     pop * organism.powerWattsForRatio(exergySurplusRatio)) * dtYears;

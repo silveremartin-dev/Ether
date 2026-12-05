@@ -62,7 +62,6 @@ class AutoEpochScenarioTest {
 
         Map<String, Boolean> engines = s.getTypeBEngineStates();
         assertTrue(engines.get("LanguageLinguisticEngine"));
-        assertFalse(engines.get("BoserupAgriculturalIntensificationEngine"));
         assertFalse(engines.get("TurchinGoldstoneSDTEngine"));
     }
 
@@ -77,7 +76,7 @@ class AutoEpochScenarioTest {
         assertTrue(s.getInitialCapitalPerCapita() >= 100.0);
 
         Map<String, Boolean> engines = s.getTypeBEngineStates();
-        assertTrue(engines.get("HydrologicalEngineeringEngine"));
+        assertTrue(engines.get("WarDiplomacyEngine"));
         assertTrue(engines.get("TurchinGoldstoneSDTEngine"));
         assertFalse(engines.get("PhysicalMediaPrintingEngine"));
         assertFalse(engines.get("SovereignTreasuryBondEngine"));
@@ -183,7 +182,6 @@ class AutoEpochScenarioTest {
             assertFalse(cfg.get("NuclearWarfareClimateEngine"));
             assertFalse(cfg.get("GeoengineeringAlbedoFeedbackEngine"));
             assertFalse(cfg.get("TerraformingEngine"));
-            assertFalse(cfg.get("BifurcationChaosEngine"));
         }
     }
 
@@ -193,11 +191,11 @@ class AutoEpochScenarioTest {
         List<EngineMeta> uiCatalog = ScenarioEngineRegistry.getOptionalEngines();
         Map<String, Boolean> calibrated = AutoEpochScenarioHelper.calibrateTypeBEngines("earth", 1800L);
 
-        assertEquals(54, uiCatalog.size(), "UI Optional Engines Catalog must contain the 54 remaining Stratum 3 institutional/historical engines");
-        assertEquals(54, calibrated.size(), "AutoEpochScenarioHelper must calibrate the 54 remaining Stratum 3 institutional/historical engines");
+        assertEquals(45, uiCatalog.size(), "UI Optional Engines Catalog must contain the 45 remaining Stratum 3 institutional/historical engines");
+        assertEquals(45, calibrated.size(), "AutoEpochScenarioHelper must calibrate the 45 remaining Stratum 3 institutional/historical engines");
 
         Set<String> uiIds = uiCatalog.stream().map(EngineMeta::id).collect(Collectors.toSet());
-        assertEquals(54, uiIds.size(), "UI Optional Engines Catalog must not contain duplicate engine IDs");
+        assertEquals(45, uiIds.size(), "UI Optional Engines Catalog must not contain duplicate engine IDs");
         assertEquals(uiIds, calibrated.keySet(), "UI Optional Engines Catalog IDs and AutoEpochScenarioHelper keys must match 1-to-1");
 
         // Verify deleted/phantom engines are completely absent

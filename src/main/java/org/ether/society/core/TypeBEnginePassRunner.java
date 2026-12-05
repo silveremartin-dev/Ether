@@ -50,6 +50,8 @@ public final class TypeBEnginePassRunner {
             Map.entry("JevonsParadoxEngine", "CollectiveExergyCapitalOperator"),
             Map.entry("HotellingResourceDepletionEngine", "CollectiveExergyCapitalOperator"),
             Map.entry("World3CouplingEngine", "CollectiveExergyCapitalOperator"),
+            Map.entry("PhysicalLeontiefInputOutputEngine", "CollectiveExergyCapitalOperator"),
+            Map.entry("BifurcationChaosEngine", "CollectiveExergyCapitalOperator"),
             // Owned by NonRivalInformationOperator
             Map.entry("CulturalSociologyEngine", "NonRivalInformationOperator"),
             Map.entry("TasmanianCulturalRegressionEngine", "NonRivalInformationOperator"),
@@ -66,6 +68,7 @@ public final class TypeBEnginePassRunner {
             Map.entry("LenskiEcologicalEvolutionaryEngine", "CollectiveCooperationHierarchyOperator"),
             Map.entry("HarrisCulturalMaterialismEngine", "CollectiveCooperationHierarchyOperator"),
             Map.entry("FrontierAsabiyyahEngine", "CollectiveCooperationHierarchyOperator"),
+            Map.entry("ThermodynamicWarfareEngine", "CollectiveCooperationHierarchyOperator"),
             // Owned by SpatialConstructalNetworkOperator
             Map.entry("ConstructalFlowArchitectureEngine", "SpatialConstructalNetworkOperator"),
             Map.entry("WestBettencourtAllometryEngine", "SpatialConstructalNetworkOperator"),
@@ -74,13 +77,19 @@ public final class TypeBEnginePassRunner {
             Map.entry("KrugmanCorePeripheryEngine", "SpatialConstructalNetworkOperator"),
             Map.entry("DynamicMaritimeRoutingGraph", "SpatialConstructalNetworkOperator"),
             Map.entry("MaritimeHighwayEngine", "SpatialConstructalNetworkOperator"),
+            Map.entry("NavalHydrodynamicsFreightEngine", "SpatialConstructalNetworkOperator"),
+            Map.entry("PhysicalSupplyChainEngine", "SpatialConstructalNetworkOperator"),
             // Owned by CollectiveEcologyAndSanitationOperator
             Map.entry("WienerCyberneticHomeostasisEngine", "CollectiveEcologyAndSanitationOperator"),
             Map.entry("UrbanThermodynamicsEngine", "CollectiveEcologyAndSanitationOperator"),
             Map.entry("PublicSanitationWaterGridEngine", "CollectiveEcologyAndSanitationOperator"),
             Map.entry("SoilSalinizationHydrologyEngine", "CollectiveEcologyAndSanitationOperator"),
             Map.entry("EcotoxicologyFertilityEngine", "CollectiveEcologyAndSanitationOperator"),
-            Map.entry("SpatialMetapopulationSEIREngine", "CollectiveEcologyAndSanitationOperator")
+            Map.entry("SpatialMetapopulationSEIREngine", "CollectiveEcologyAndSanitationOperator"),
+            Map.entry("BoserupAgriculturalIntensificationEngine", "CollectiveEcologyAndSanitationOperator"),
+            Map.entry("HydrologicalEngineeringEngine", "CollectiveEcologyAndSanitationOperator"),
+            Map.entry("LandReclamationEngine", "CollectiveEcologyAndSanitationOperator"),
+            Map.entry("MarineSubmersionEngine", "CollectiveEcologyAndSanitationOperator")
     );
 
     /**

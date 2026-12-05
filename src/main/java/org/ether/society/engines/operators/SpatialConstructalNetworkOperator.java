@@ -79,14 +79,15 @@ public class SpatialConstructalNetworkOperator extends AbstractSimulationEngine 
         double popDensityEq = pop / areaScale;
 
         // 1. Constructal transport conductance scaled by Bejan-Marden locomotion speed v_0(M_b)
-        // Includes Archimedes buoyancy / ice-free coastal waterway conductance (DynamicMaritimeRouting & MaritimeHighway)
+        // Includes Archimedes buoyancy, Froude hull hydrodynamics (tonnage scaling), and ice-free waterways
         double baseSpeedRatio = organism.basalLocomotionSpeedKmPerDay() / 28.0;
         double transportCapitalBoost = 1.0 + 3.5 * Math.tanh(piK / 4.0) + 12.0 * SmoothMath.sigmoid(piP, 5.5, 1.5);
         double elevM = buffer.getElevation() != null ? buffer.getElevation()[i] : 0.0;
         double tempC = buffer.getTemperature() != null ? buffer.getTemperature()[i] : 15.0;
         boolean iceFreeWaterway = elevM <= 25.0 && tempC > 0.0;
+        double froudeHullFactor = iceFreeWaterway ? (1.0 + 0.65 * SmoothMath.sigmoid(piK, 6.0, 2.5)) : 1.0;
         double terrainFriction = iceFreeWaterway
-                ? 0.35 + 0.65 * (1.0 - SmoothMath.sigmoid(piK, 0.50, 0.20))
+                ? (0.35 + 0.65 * (1.0 - SmoothMath.sigmoid(piK, 0.50, 0.20))) / froudeHullFactor
                 : 1.0 + 0.45 * (Math.max(0.0, elevM) / 1500.0);
 
         // 2. Inter-cell Tinbergen gravity gradient across Ring-1 neighbors

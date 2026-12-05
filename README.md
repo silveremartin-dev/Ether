@@ -8,7 +8,13 @@
 ![Localization](https://img.shields.io/badge/Languages-EN%20%7C%20FR%20%7C%20DE%20%7C%20ES%20%7C%20ZH-blueviolet.svg)
 ![Tests](https://img.shields.io/badge/Tests-162%2F162%20Passed-brightgreen.svg)
 
-**Ether** is a high-fidelity, physicalist and cliodynamic simulation engine modeling planetary human civilization dynamics from 100,000 BCE into future planetary scenarios. Driven by strict thermodynamic principles (Joules, Net EROEI, Carnot limits, Shannon entropy, Soil N-P-K & Carbon, and Aquifer depletion), Ether eliminates heuristic shortcuts in favor of deterministic physical forcing equations and empirical cliodynamic models on a global hexagonal grid (Uber H3).
+**Ether** (`v1.0.0-beta.7`) is an exploratory, physicalist computational sandbox for studying coupled interactions between **planetary geophysics, thermodynamics, cross-taxa ecology, and human cliodynamics** from $-3\,000\,000\text{ BP}$ to prospective future horizons on a global hexagonal grid (Uber H3).
+
+> ### 🔬 Scientific Scope, Epistemic Humility & Non-Claims
+> * **What Ether IS**: An open, deterministic computational laboratory for testing and falsifying competing causal hypotheses ($H_0$ vs. $H_1$) under strict physical conservation laws (Lavoisier mass balance, Carnot exergy limits, Dynamic Energy Budget, Metabolic Theory of Ecology, and dimensionless Buckingham-$\Pi$ scaling across biological taxa).
+> * **What Ether IS NOT**: Neither an oracle of historical inevitability nor a predictive forecast of human history. All discretizations, time steps, and institutional equations are explicit, toggleable computational hypotheses — never ground truth.
+> * **Full Transparency on Deviations & Limits**: Every departure from published literature equations is logged in [`docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md`](docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md), and every known systematic model bias or calibration drift is documented openly in [`docs/KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md`](docs/KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md).
+> * **Two Delineated Domains**: (1) *Core Historical Baseline* ($-100\,000\text{ BP}$ to $2025\text{ CE}$, anchored to NOAA ETOPO, WorldClim, HYDE 3.4, Maddison 2020, ERA5, EPICA Dome C, and Seshat), strictly separated from (2) *Exploratory Counterfactual Sandbox* (post-2025 SSP projections, non-*Homo sapiens* taxa, and off-Earth ISRU scenarios).
 
 ---
 
@@ -277,29 +283,41 @@ Following the architectural rewrite to Data-Oriented Design (DOD) with contiguou
 
 ---
 
-## 🔬 Scientific Engine Architecture & Ontological Separation
+## 🔬 Three-Stratum Cross-Taxa Architecture & Ontological Separation
 
-Ether couples two rigorous tiers of scientific engines:
-* **Tier 1 — Core Fundamental Planetary Physics (~30-40 Engines)**:
-  - Celestial mechanics & Milankovitch insolation cycles (100k/41k/23k yr)
-  - Stefan-Boltzmann radiative balance & Clausius-Clapeyron moisture
-  - 3-cell atmospheric circulation (Hadley/Ferrel/Polar) with Coriolis wind fields
-  - Stommel AMOC 2-box thermohaline ocean conveyor
-  - 2D lateral Darcy porous aquifer depletion & Manning-Strickler hydrodynamics
-  - Viscoelastic Glacial Isostatic Adjustment (GIA) & Positive Degree-Day (PDD) melt
-  - Farquhar FvCB photosynthesis, van Genuchten soil water retention, N-P-K nutrient depletion
-  - Stull wet-bulb temperature hyperthermia lethality & Gompertz-Makeham cohort demography
-* **Tier 2 — Optional Cliodynamic & Institutional Engines (~50+ Engines)**:
-  - Turchin-Goldstone Structural-Demographic Theory (SDT) & Elite Overproduction
-  - Tainter diminishing returns on organizational complexity
-  - Kümmel-Ayres-Warr biophysical exergy growth ($Y = A K^\alpha L^\beta E^\gamma$)
-  - West-Bettencourt urban allometric scaling ($Y \propto N^{1.15}$)
-  - NASA HANDY & Limits to Growth (World3) non-linear carrying capacity collapse
-  - Price equation multi-level selection of altruism & Boserupian agricultural intensification
-  - W. Brian Arthur combinatorial technology evolution & Hotelling resource depletion
-  - 30+ Type B historical scenario engines (Edo isolation, Roman hyperinflation, Fertile Crescent salinization, Asabiyyah decay, Wittfogel hydraulic despotism).
+Ether partitions its mathematical models into **three strictly separated strata** (`EngineTier`), migrating universal physical, thermodynamic, biological, and collective-system laws into Strata 1 & 2 while retaining only culturally and institutionally specific mechanisms in Stratum 3:
 
-See [docs/SIMULATION_EQUATIONS_AND_VARIABLES.md](docs/SIMULATION_EQUATIONS_AND_VARIABLES.md) for full LaTeX mathematical formulations.
+1. **Stratum 1 — Biophysical & Geophysical Kernels (`TIER_1_BIOPHYSICAL`)**:
+   - Universal conservation laws across all epochs and taxa, expressed in dimensionless Buckingham-$\Pi$ ratios ($\Pi_P, \Pi_K, \Pi_I$) via `OrganismBiophysicalProfile` with Java–Rust bit-exact parity (`EnvironmentalKernel`, `DemographicKernel`, `UrbanKernel`, `FluxKernel`, `CultureKernel`, `ThermodynamicPrimeMoversEngine`).
+   - Milankovitch orbital forcing, Stefan-Boltzmann radiative balance, Hadley/Ferrel/Polar circulation, Stommel AMOC, 2D Darcy aquifer diffusion, Farquhar FvCB photosynthesis, Liebig N-P-K stoichiometry, DEB/MTE allometry, and Gompertz-Makeham demography.
+2. **Stratum 2 — Universal Collective Law Operators (`TIER_2_COLLECTIVE_LAWS`, 5 Operators)**:
+   - Enabled by default across all species (toggleable for ablation studies), consolidating 42 overlapping universal mechanisms without double-counting:
+     - `NonRivalInformationOperator` (Henrich $N_{\text{eff}}$ retention, Arthur recombination, spatial diffusion, Shannon ceilings)
+     - `CollectiveExergyCapitalOperator` (Ayres-Warr useful exergy, Hotelling scarcity, Leontief physical input-output bottlenecks, Carnot-Krausmann closure)
+     - `CollectiveCooperationHierarchyOperator` (Hamilton $rB > C$, Price multilevel selection, Hare self-domestication, Milanovic/Lenski extraction frontier, Granovetter cascades, Tainter overhead)
+     - `SpatialConstructalNetworkOperator` (Bejan constructal conductance, Froude/Archimedes waterway hydrodynamics, West-Bettencourt $N^{1.15}$ scaling, Tinbergen gravity exchange)
+     - `CollectiveEcologyAndSanitationOperator` (Barnosky land-use fragmentation, Boserup niche construction, Snow sanitation vs. crowding, Balcan corridor SEIR, Jacobsen salinization, Oke heat island, Colborn ecotoxicology, Wiener homeostasis)
+3. **Stratum 3 — Cultural & Institutional Modulators (`TIER_2_CLIODYNAMIC`, 45 Optional Type B Engines)**:
+   - Context-specific cultural, political, economic, and falsification-benchmark modules (Turchin-Goldstone SDT, Acemoglu-Robinson institutions, Physical Media Printing, Sovereign Treasury Bonds, Pomeranz Great Divergence, War & Diplomacy, Ostrom Commons, World3/HANDY/DICE pure sandboxes).
+   - **Declarative Taxon Compatibility (`SimulationEngineModule.getSupportedTaxa()`)**: Every engine explicitly declares its valid taxa (`Set.of("*")` for Strata 1–2; `Set.of("HOMO_SAPIENS")` for built-in human Stratum 3 engines; or any custom taxon ID for user-authored plugin engines). Non-*Homo sapiens* species (*Homo neanderthalensis*, *Homo erectus*, *Castor*, *Macrotermes*, etc.) run **100% autonomously on Strata 1 + 2** with all *Homo sapiens* Type B engines automatically unchecked.
+
+See [`docs/SIMULATION_EQUATIONS_AND_VARIABLES.md`](docs/SIMULATION_EQUATIONS_AND_VARIABLES.md) and [`docs/TYPE_B_ENGINES_VALIDITY_CONDITIONS_CATALOG.md`](docs/TYPE_B_ENGINES_VALIDITY_CONDITIONS_CATALOG.md) for complete mathematical specifications.
+
+---
+
+## 📂 Unified Drop-In Extensibility & File Locations
+
+Ether uses a consistent **drop-in directory convention** (configured via `EtherPaths` and optional `ETHER_DATA_DIR`, `ETHER_USER_PRESETS_DIR`, `ETHER_SAVES_DIR`, `ETHER_LOGS_DIR`, `ETHER_CACHE_DIR` environment variables) so custom presets and Java engines can be added without modifying core sources:
+
+| Asset Type | Factory Directory (Bundled) | User Drop-In Directory (Auto-Scanned) | Format & Loader |
+| :--- | :--- | :--- | :--- |
+| **Biophysical Taxa** | `data/presets/taxa/*.json` (1 file per taxon) | `~/.ether_society/user_presets/taxa/*.json` | 1 `OrganismBiophysicalProfile` JSON per file (`OrganismProfilePresetRepository`) + ad-hoc `"OTHER"` picker in UI |
+| **Custom Java Engines** | `META-INF/services/...SimulationEngineModule` | `./plugins/*.jar` & `~/.ether_society/plugins/*.jar` | Standard Java `ServiceLoader` JAR implementing `SimulationEngineModule` + `getSupportedTaxa()` (`SimulationEngineRegistry`), or single `.java` source via UI (`ScenarioCustomEngineHandler`) |
+| **Planetary Presets** | `data/presets/planets/*.json` | `~/.ether_society/user_presets/planet_presets.json` | JSON (`PresetStorageService`) + UI Import/Export |
+| **Ecology Presets** | `data/presets/ecology/*.json` | `~/.ether_society/user_presets/` | JSON (`PresetStorageService`) |
+| **Scenarios** | `data/presets/scenarios/*.json` | `~/.ether_society/user_presets/` | JSON / `.ether` bundle (`ScenarioBundleService`) |
+| **Cartographic Tensors** | `data/maps/ether/<planet>/<year>/` | Custom raster import via UI `FileChooser` | 19× 16-bit Grayscale PNG + 6× 24-bit RGB PNG + `provenance_and_sources.json` |
+| **Saves & Exports** | `./saves/` | Configurable via `ETHER_SAVES_DIR` | GZIP state snapshots, CSV/JSON telemetry, GeoJSON/GeoTIFF/NetCDF/GIF exports |
 
 ---
 
@@ -404,6 +422,9 @@ Ether includes an empirical validation engine computing **Root Mean Square Error
 - 🚀 [Deployment & Infrastructure Guide (Local, Docker & GCP Cloud)](docs/DEPLOYMENT_AND_INFRASTRUCTURE.md)
 - ⚡ [Unified Planetary Benchmark Suite (Single-Node & Cluster Scaling)](docs/BENCHMARKS.md)
 - 📐 [Differential Equations & State Variables Specification](docs/SIMULATION_EQUATIONS_AND_VARIABLES.md)
+- 📋 [Parametric Deviations & Model Calibration Registry](docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md)
+- ⚠️ [Known Systematic Model Limitations & Calibration Drifts](docs/KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md)
+- 🧩 [Type B Engines Validity Conditions Catalog](docs/TYPE_B_ENGINES_VALIDITY_CONDITIONS_CATALOG.md)
 - 🏗️ [Core System Architecture & Data-Oriented Design](docs/ARCHITECTURE.md)
 - 🔬 [Scientific Model Evaluation & Falsification Suite](docs/SCIENTIFIC_MODEL_EVALUATION_AND_FALSIFICATION.md)
 - 🌋 [Historical Bifurcations, Tipping Points & Empirical Calibration](docs/HISTORICAL_BIFURCATIONS_AND_TESTING.md)
