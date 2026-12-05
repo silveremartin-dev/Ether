@@ -502,6 +502,11 @@ public class NativeWorldArena implements AutoCloseable {
             tickCulture(dtYears, 0.08f, 0.05f, 0.015f, seed, tickCounter);
         }
 
+        /** Returns the C-ABI WorldBufferRaw MemorySegment for package-internal FFI bridges. */
+        MemorySegment getWorldStructSegment() {
+            return worldStructSeg;
+        }
+
         @Override
         public void close() {
             arena.close();

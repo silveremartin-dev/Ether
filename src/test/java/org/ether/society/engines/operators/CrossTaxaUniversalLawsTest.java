@@ -430,4 +430,28 @@ public class CrossTaxaUniversalLawsTest {
         assertEquals(39, optionalCount,
                 "Expected 39 orthogonal cultural/institutional Type B engines after Stratum 2/3 deduplication, got " + optionalCount);
     }
+
+    @Test
+    public void testPanamaRustStratum2OperatorsNativeParity() {
+        if (!org.ether.society.core.dod.NativeRustBridge.isStratum2NativeAvailable()) {
+            return; // Native binary not present on this platform
+        }
+        WorldBuffer rustWb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 2000.0f, 300_000.0f, 1_000_000.0f);
+        rustWb.getPollutionLevel()[0] = 25.0f;
+        WorldBuffer javaWb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 2000.0f, 300_000.0f, 1_000_000.0f);
+        javaWb.getPollutionLevel()[0] = 25.0f;
+
+        assertTrue(org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(rustWb, 0b1_1111, 0.5),
+                "Panama FFM downcall ether_stratum2_operators_tick must succeed when Rust binary is loaded");
+        for (SimulationEngineModule op : SimulationEngineRegistry.getInstance().getCollectiveLawOperators()) {
+            op.tick(javaWb, 0.5, 6.0);
+        }
+
+        assertTrue(Float.isFinite(rustWb.getInformationBits()[0]) && rustWb.getInformationBits()[0] > 1000.0f,
+                "Rust Stratum 2 must initialize and grow non-rival informationBits");
+        assertEquals(javaWb.getBiomassNatural()[0], rustWb.getBiomassNatural()[0], 25.0f,
+                "Rust and Java Stratum 2 ecological biomassNatural must agree closely");
+        assertEquals(javaWb.getGiniIndex()[0], rustWb.getGiniIndex()[0], 0.02f,
+                "Rust and Java Stratum 2 Gini index must agree closely");
+    }
 }

@@ -223,6 +223,24 @@ public final class TypeBEnginePassRunner {
                                                     double dtYears,
                                                     double dtMonthly,
                                                     Scenario scenario) {
+        if (worldBuffer != null && worldBuffer.getCapacity() >= 256
+                && org.ether.society.core.dod.NativeRustBridge.isStratum2NativeAvailable()) {
+            int mask = 0;
+            for (SimulationEngineModule op : SimulationEngineRegistry.getInstance().getActiveEngines(
+                    org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS, scenario)) {
+                switch (op.id()) {
+                    case "NonRivalInformationOperator" -> mask |= 1;
+                    case "CollectiveExergyCapitalOperator" -> mask |= 2;
+                    case "CollectiveCooperationHierarchyOperator" -> mask |= 4;
+                    case "SpatialConstructalNetworkOperator" -> mask |= 8;
+                    case "CollectiveEcologyAndSanitationOperator" -> mask |= 16;
+                    default -> { /* custom Stratum 2 operator handled in JVM */ }
+                }
+            }
+            if (mask != 0 && org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(worldBuffer, mask, dtYears)) {
+                return;
+            }
+        }
         executeActiveEngines(org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS,
                 worldBuffer, dtYears, dtMonthly, scenario);
     }

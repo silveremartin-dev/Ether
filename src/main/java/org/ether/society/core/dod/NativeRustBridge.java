@@ -52,6 +52,7 @@ public class NativeRustBridge {
     static MethodHandle demogTickFullHandle = null;
     static MethodHandle cultureTickHandle = null;
     static MethodHandle cultureTickFullHandle = null;
+    static MethodHandle stratum2TickHandle = null;
 
     static {
         try {
@@ -137,6 +138,13 @@ public class NativeRustBridge {
                     logger.warn("ether_culture_tick_full not found in loaded library.");
                 });
 
+                // 6. ether_stratum2_operators_tick(world_ptr: *mut WorldBufferRaw, s2_ptr: *mut Stratum2BuffersRaw, dt_years: c_float)
+                lookup.find("ether_stratum2_operators_tick").ifPresent(addr -> {
+                    stratum2TickHandle = linker.downcallHandle(addr, FunctionDescriptor.ofVoid(
+                            ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_FLOAT));
+                    logger.debug("ether_stratum2_operators_tick bound successfully.");
+                });
+
                 nativeAvailable = (envTickHandle != null && urbanTickHandle != null && fluxTickHandle != null
                         && demogTickHandle != null && cultureTickHandle != null);
 
@@ -161,6 +169,84 @@ public class NativeRustBridge {
      */
     public static boolean isNativeAvailable() {
         return nativeAvailable;
+    }
+
+    /**
+     * Checks if the Native Rust Stratum 2 Collective Law Operators downcall is bound and ready.
+     *
+     * @return {@code true} if {@code ether_stratum2_operators_tick} is available
+     */
+    public static boolean isStratum2NativeAvailable() {
+        return nativeAvailable && stratum2TickHandle != null;
+    }
+
+    /**
+     * Executes all enabled Stratum 2 Universal Collective Law Operators in parallel native Rust
+     * ({@code native/ether-core-native/src/operators.rs}) via Project Panama FFM.
+     *
+     * @param buffer     contiguous {@link WorldBuffer} to update in-place
+     * @param enableMask 5-bit operator mask (bit 0=Info, 1=Exergy, 2=Coop, 3=Constructal, 4=Ecology)
+     * @param dtYears    elapsed time step in Julian years
+     * @return {@code true} if executed natively in Rust; {@code false} to fall back to Java
+     */
+    public static boolean executeStratum2Native(WorldBuffer buffer, int enableMask, double dtYears) {
+        if (!isStratum2NativeAvailable() || buffer == null || dtYears <= 0.0 || enableMask == 0) {
+            return false;
+        }
+        int n = buffer.getCapacity();
+        if (n <= 0) {
+            return false;
+        }
+        try (NativeWorldArena worldArena = new NativeWorldArena(n, 0);
+             Arena s2Arena = Arena.ofConfined()) {
+            worldArena.syncFromJavaBuffers(buffer, null);
+
+            MemorySegment infoSeg = MemorySegment.NULL;
+            if (buffer.getInformationBits() != null) {
+                infoSeg = s2Arena.allocate(ValueLayout.JAVA_FLOAT, n);
+                MemorySegment.copy(buffer.getInformationBits(), 0, infoSeg, ValueLayout.JAVA_FLOAT, 0, n);
+            }
+            MemorySegment metalFluxSeg = MemorySegment.NULL;
+            if (buffer.getMetalExtractionFlux() != null) {
+                metalFluxSeg = s2Arena.allocate(ValueLayout.JAVA_FLOAT, n);
+                MemorySegment.copy(buffer.getMetalExtractionFlux(), 0, metalFluxSeg, ValueLayout.JAVA_FLOAT, 0, n);
+            }
+            MemorySegment polSeg = MemorySegment.NULL;
+            if (buffer.getPollutionLevel() != null) {
+                polSeg = s2Arena.allocate(ValueLayout.JAVA_FLOAT, n);
+                MemorySegment.copy(buffer.getPollutionLevel(), 0, polSeg, ValueLayout.JAVA_FLOAT, 0, n);
+            }
+
+            var organism = buffer.getOrganismProfile();
+            // Stratum2BuffersRaw C-ABI layout (72 bytes, 8-byte aligned)
+            MemorySegment s2Struct = s2Arena.allocate(72, 8);
+            s2Struct.set(ValueLayout.ADDRESS, 0, infoSeg);
+            s2Struct.set(ValueLayout.ADDRESS, 8, metalFluxSeg);
+            s2Struct.set(ValueLayout.ADDRESS, 16, polSeg);
+            s2Struct.set(ValueLayout.JAVA_DOUBLE, 24, organism.adultBodyMassKg());
+            s2Struct.set(ValueLayout.JAVA_DOUBLE, 32, organism.basalInformationBitsPerIndividual());
+            s2Struct.set(ValueLayout.JAVA_DOUBLE, 40, organism.culturalCopyFidelity());
+            s2Struct.set(ValueLayout.JAVA_DOUBLE, 48, organism.meanKinRelatedness());
+            s2Struct.set(ValueLayout.JAVA_DOUBLE, 56, organism.basalLocomotionSpeedKmPerDay());
+            s2Struct.set(ValueLayout.JAVA_INT, 64, enableMask);
+
+            stratum2TickHandle.invokeExact(worldArena.getWorldStructSegment(), s2Struct, (float) dtYears);
+
+            worldArena.syncToJavaBuffers(buffer, null);
+            if (buffer.getInformationBits() != null) {
+                MemorySegment.copy(infoSeg, ValueLayout.JAVA_FLOAT, 0, buffer.getInformationBits(), 0, n);
+            }
+            if (buffer.getMetalExtractionFlux() != null) {
+                MemorySegment.copy(metalFluxSeg, ValueLayout.JAVA_FLOAT, 0, buffer.getMetalExtractionFlux(), 0, n);
+            }
+            if (buffer.getPollutionLevel() != null) {
+                MemorySegment.copy(polSeg, ValueLayout.JAVA_FLOAT, 0, buffer.getPollutionLevel(), 0, n);
+            }
+            return true;
+        } catch (Throwable t) {
+            logger.warn("Native Rust Stratum 2 execution failed, falling back to JVM: {}", t.getMessage());
+            return false;
+        }
     }
 
     /**
