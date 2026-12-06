@@ -104,7 +104,7 @@ public final class PaleoClimateAnomalyModel {
             double dLaur = HistoricalMapGenerator.signedDistanceToPolygon(lon, lat, HistoricalMapGenerator.POLY_LAURENTIDE_MIS3);
             if (dFenno <= 4.0) deltaT -= 8.0 * Math.exp(-Math.max(0, dFenno) / 2.0);
             if (dLaur <= 4.0) deltaT -= 9.0 * Math.exp(-Math.max(0, dLaur) / 2.0);
-        } else if (year <= -16000L) {
+        } else if (year <= -16000L && year > -35000L) {
             double dLaur = HistoricalMapGenerator.signedDistanceToPolygon(lon, lat, HistoricalMapGenerator.POLY_LAURENTIDE_LGM);
             double dFenno = HistoricalMapGenerator.signedDistanceToPolygon(lon, lat, HistoricalMapGenerator.POLY_FENNOSCANDIA_LGM);
             double dAlps = HistoricalMapGenerator.signedDistanceToPolygon(lon, lat, HistoricalMapGenerator.POLY_ALPS_LGM);
@@ -114,7 +114,7 @@ public final class PaleoClimateAnomalyModel {
             if (dFenno <= 5.0) deltaT -= 12.0 * Math.exp(-Math.max(0, dFenno) / 2.5);
             if (dAlps <= 3.0) deltaT -= 7.0 * Math.exp(-Math.max(0, dAlps) / 1.5);
             if (dPat <= 3.0) deltaT -= 6.0 * Math.exp(-Math.max(0, dPat) / 1.5);
-        } else if (year <= -10500L) {
+        } else if (year <= -10500L && year > -16000L) {
             double amocPlume = Math.exp(-(Math.pow(lat - 56.0, 2) / 180.0 + Math.pow(lon - (-15.0), 2) / 350.0));
             double ydLaur = HistoricalMapGenerator.signedDistanceToPolygon(lon, lat, HistoricalMapGenerator.POLY_LAURENTIDE_YD);
             double ydFenno = HistoricalMapGenerator.signedDistanceToPolygon(lon, lat, HistoricalMapGenerator.POLY_FENNOSCANDIA_YD);

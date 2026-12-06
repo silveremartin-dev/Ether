@@ -95,11 +95,14 @@ pub unsafe fn process_demographics_full(
     if a_cap == 0 || w_cap == 0 {
         return;
     }
-    let active_limit = if agents.active_slot_limit > 0 && agents.active_slot_limit <= a_cap {
+    let active_limit = if agents.active_slot_limit <= a_cap {
         agents.active_slot_limit
     } else {
         a_cap
     };
+    if active_limit == 0 {
+        return;
+    }
 
     let dt_in_years = dt_years.max(0.0001);
     let min_mass_threshold = (target_cohort_size * 0.001).clamp(0.0001, 0.05);
@@ -563,7 +566,7 @@ unsafe fn process_mitosis(agents: &mut AgentBufferRaw, capacity: usize, active_l
         pre_limit -= 1;
     }
     let mut post_limit = pre_limit;
-    let mut hint = pre_limit;
+    let mut hint = 0usize;
     for i in 0..pre_limit {
         if hex_ids[i] == -1 {
             continue;
@@ -571,10 +574,6 @@ unsafe fn process_mitosis(agents: &mut AgentBufferRaw, capacity: usize, active_l
 
         if mass[i] >= target_cohort_size * 1.25 && energy[i] >= 25.0 {
             if let Some(new_slot) = find_free_slot(hex_ids, capacity, &mut hint) {
-                // Skip if free slot lies ahead inside (i, pre_limit) to prevent same-tick cascade mitosis
-                if new_slot > i && new_slot < pre_limit {
-                    continue;
-                }
                 if new_slot + 1 > post_limit {
                     post_limit = new_slot + 1;
                 }

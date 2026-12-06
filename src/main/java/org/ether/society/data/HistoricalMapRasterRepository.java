@@ -241,9 +241,6 @@ public final class HistoricalMapRasterRepository {
                 if (!Files.exists(p) && i == 6) {
                     p = cacheDir.resolve(safeName + "_preciousree.png");
                 }
-                if (!Files.exists(p) && i == 7) {
-                    p = cacheDir.resolve(safeName + "_rareearths.png");
-                }
                 if (Files.exists(p)) {
                     String b64 = readPngFileAsBase64(p);
                     if (b64 != null) {
@@ -296,6 +293,7 @@ public final class HistoricalMapRasterRepository {
             writePngFile(imgTrade, earthDir.resolve("earth_" + year + "_tradenetwork.png").toFile());
             writePngFile(imgInst, earthDir.resolve("earth_" + year + "_institutional.png").toFile());
             writePngFile(imgEco, earthDir.resolve("earth_" + year + "_ecological.png").toFile());
+            writePngFile(imgPathogen, earthDir.resolve("earth_" + year + "_pathogen.png").toFile());
 
             String[] staticMinerals = {"coal", "oil", "gas", "uranium", "helium3", "iron_copper", "precious_metals", "rare_earths", "geothermal"};
             BufferedImage[] staticImgs = {imgCoal, imgOil, imgGas, imgUranium, imgHe3, imgIronCopper, imgPreciousMetals, imgRareEarths, imgMantleHeat};

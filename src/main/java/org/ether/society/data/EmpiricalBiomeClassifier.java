@@ -86,7 +86,7 @@ public final class EmpiricalBiomeClassifier {
                 HistoricalMapGenerator.signedDistanceToPolygon(lon, lat, HistoricalMapGenerator.POLY_LAURENTIDE_MIS3) <= 0) {
                 return BIOME_GLACIER;
             }
-        } else if (year <= -16000L) {
+        } else if (year <= -16000L && year > -40000L) {
             if (HistoricalMapGenerator.signedDistanceToPolygon(lon, lat, HistoricalMapGenerator.POLY_LAURENTIDE_LGM) <= 0 ||
                 HistoricalMapGenerator.signedDistanceToPolygon(lon, lat, HistoricalMapGenerator.POLY_FENNOSCANDIA_LGM) <= 0 ||
                 HistoricalMapGenerator.signedDistanceToPolygon(lon, lat, HistoricalMapGenerator.POLY_ALPS_LGM) <= 0 ||

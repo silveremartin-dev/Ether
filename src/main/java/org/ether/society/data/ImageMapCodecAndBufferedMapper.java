@@ -200,14 +200,25 @@ final class ImageMapCodecAndBufferedMapper {
                 int w = bImg.getWidth();
                 int h = bImg.getHeight();
                 javafx.scene.image.WritableImage wImg = new javafx.scene.image.WritableImage(w, h);
-                javafx.scene.image.PixelWriter pw = wImg.getPixelWriter();
-                var raster = bImg.getRaster();
-                for (int y = 0; y < h; y++) {
-                    for (int x = 0; x < w; x++) {
-                        int g8 = (raster.getSample(x, y, 0) & 0xFFFF) >>> 8;
-                        pw.setArgb(x, y, (0xFF << 24) | (g8 << 16) | (g8 << 8) | g8);
+                int[] argb = new int[w * h];
+                if (bImg.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferUShort u16) {
+                    short[] data = u16.getData();
+                    int len = Math.min(argb.length, data.length);
+                    for (int i = 0; i < len; i++) {
+                        int g8 = (data[i] & 0xFFFF) >>> 8;
+                        argb[i] = (0xFF << 24) | (g8 << 16) | (g8 << 8) | g8;
+                    }
+                } else {
+                    var raster = bImg.getRaster();
+                    for (int y = 0; y < h; y++) {
+                        int rowOff = y * w;
+                        for (int x = 0; x < w; x++) {
+                            int g8 = (raster.getSample(x, y, 0) & 0xFFFF) >>> 8;
+                            argb[rowOff + x] = (0xFF << 24) | (g8 << 16) | (g8 << 8) | g8;
+                        }
                     }
                 }
+                wImg.getPixelWriter().setPixels(0, 0, w, h, javafx.scene.image.PixelFormat.getIntArgbInstance(), argb, 0, w);
                 base64ImageCache.put(base64, wImg);
                 return wImg;
             }

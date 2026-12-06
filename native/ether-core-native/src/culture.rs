@@ -109,11 +109,14 @@ pub unsafe fn process_culture_full(
     if a_cap == 0 || w_cap == 0 {
         return;
     }
-    let active_limit = if agents.active_slot_limit > 0 && agents.active_slot_limit <= a_cap {
+    let active_limit = if agents.active_slot_limit <= a_cap {
         agents.active_slot_limit
     } else {
         a_cap
     };
+    if active_limit == 0 {
+        return;
+    }
 
     let area_scale = world.resolve_fallback_area_scale(1.0e-5) as f32;
     let cell_areas = if !world.cell_area_km2.is_null() {

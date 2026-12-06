@@ -64,7 +64,6 @@ final class ScenarioOperationsHelper {
             copy.setTargetCohortSize(src.getTargetCohortSize());
             copy.setTemporalResolutionDays(src.getTemporalResolutionDays());
             copy.setClimateHarshness(src.getClimateHarshness());
-            copy.setEndDateYear(src.getEndDateYear());
             copy.setStartDateYear(src.getStartDateYear());
             copy.setEndDateYear(src.getEndDateYear());
             copy.setSeed(src.getSeed());
@@ -122,12 +121,12 @@ final class ScenarioOperationsHelper {
                 
                 [CONDITIONS INITIALES PHYSIQUES (T_0)]
                 • Population Initiale : %,d individus.
-                • Capital Physique (Kâ‚€) : %.1f kg/habitant (Outillages & machines).
-                • Énergie Stockée (Eâ‚€) : %.1f MJ/habitant (Stocks énergétiques).
-                • Réserves Alimentaires (Fâ‚€) : %.1f mois (Autonomie alimentaire).
-                • Savoir Archivé (Iâ‚€) : %.1f bits/habitant (Mémoire technique).
+                • Capital Physique (K0) : %.1f kg/habitant (Outillages & machines).
+                • Énergie Stockée (E0) : %.1f MJ/habitant (Stocks énergétiques).
+                • Réserves Alimentaires (F0) : %.1f mois (Autonomie alimentaire).
+                • Savoir Archivé (I0) : %.1f bits/habitant (Mémoire technique).
                 • Rayon Planétaire : %.0f km (g_rel = %.2f g).
-                • Rotation Planétaire : %.1f heures | Inclinaison Axiale : %.1fÂ°.
+                • Rotation Planétaire : %.1f heures | Inclinaison Axiale : %.1f°.
                 """,
                 s.getName() != null ? s.getName() : "Scénario Standard",
                 s.getInitialHumanCount(),

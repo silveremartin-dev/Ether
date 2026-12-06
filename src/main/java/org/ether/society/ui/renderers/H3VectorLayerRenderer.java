@@ -306,6 +306,13 @@ public class H3VectorLayerRenderer {
         if (!showResourceOverlay || cells == null) return;
 
         double markerSize = Math.max(3.0, 6.0 * zoomFactor);
+        double radius3d = Math.min(canvasWidth, canvasHeight) * 0.45 * zoomFactor;
+        double screenCx3d = canvasWidth / 2.0;
+        double screenCy3d = canvasHeight / 2.0;
+        double radRotY3d = Math.toRadians(-centerLng);
+        double radTilt3d = Math.toRadians(centerLat);
+        double cosR3d = Math.cos(radRotY3d), sinR3d = Math.sin(radRotY3d);
+        double cosT3d = Math.cos(radTilt3d), sinT3d = Math.sin(radTilt3d);
 
         for (int i = 0; i < cells.size(); i++) {
             H3Cell cell = cells.get(i);
@@ -326,25 +333,18 @@ public class H3VectorLayerRenderer {
 
             double cx = 0, cy = 0;
             boolean visible = false;
+            double lat = cell.getLatitude() != null ? cell.getLatitude() : 0.0;
+            double lng = cell.getLongitude() != null ? cell.getLongitude() : 0.0;
 
             if (viewMode == ViewMode.VIEW_2D) {
-                double lat = cell.getLatitude() != null ? cell.getLatitude() : 0.0;
-                double lng = cell.getLongitude() != null ? cell.getLongitude() : 0.0;
                 cx = (lng - minLng) * scale + offsetX;
                 cy = (maxLat - lat) * scale + offsetY;
                 if (cx >= -20 && cx <= canvasWidth + 20 && cy >= -20 && cy <= canvasHeight + 20) {
                     visible = true;
                 }
             } else if (viewMode == ViewMode.VIEW_3D) {
-                double radius = Math.min(canvasWidth, canvasHeight) * 0.45 * zoomFactor;
-                double screenCx = canvasWidth / 2.0;
-                double screenCy = canvasHeight / 2.0;
-                double radRotationY = Math.toRadians(-centerLng);
-                double radTilt = Math.toRadians(centerLat);
-                if (project3DInto(cell.getLatitude(), cell.getLongitude(),
-                        cell.getElevation() != null ? cell.getElevation() : 0,
-                        Math.cos(radRotationY), Math.sin(radRotationY), Math.cos(radTilt), Math.sin(radTilt),
-                        radius, screenCx, screenCy, 25.0, scratchPoint)) {
+                if (project3DInto(lat, lng, cell.getElevation() != null ? cell.getElevation() : 0,
+                        cosR3d, sinR3d, cosT3d, sinT3d, radius3d, screenCx3d, screenCy3d, 25.0, scratchPoint)) {
                     cx = scratchPoint.screenX;
                     cy = scratchPoint.screenY;
                     visible = true;

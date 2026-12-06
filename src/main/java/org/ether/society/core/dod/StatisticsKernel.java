@@ -18,7 +18,7 @@ import java.util.Arrays;
  */
 public class StatisticsKernel {
 
-    private float[] cachedGiniScratch;
+    private final ThreadLocal<float[]> cachedGiniScratch = new ThreadLocal<>();
 
     /**
      * Computes the exact Lorenz Gini inequality coefficient for a given resource or wealth array:
@@ -117,9 +117,11 @@ public class StatisticsKernel {
         if (inhabitedCount == 0 || totalPop <= 0.0) return 0.17f;
 
         double meanKpc = totalCap / totalPop;
-        float[] kpcArray = (cachedGiniScratch != null && cachedGiniScratch.length >= inhabitedCount)
-                ? cachedGiniScratch
-                : (cachedGiniScratch = new float[inhabitedCount]);
+        float[] kpcArray = cachedGiniScratch.get();
+        if (kpcArray == null || kpcArray.length < inhabitedCount) {
+            kpcArray = new float[inhabitedCount];
+            cachedGiniScratch.set(kpcArray);
+        }
         int idx = 0;
         for (int i = 0; i < len; i++) {
             float pop = humanBiomass[i];

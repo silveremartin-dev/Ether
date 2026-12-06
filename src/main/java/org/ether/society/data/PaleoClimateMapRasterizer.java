@@ -129,14 +129,14 @@ public final class PaleoClimateMapRasterizer {
             tempC -= 0.0065 * elevM;
         }
 
-        // Glacial Cold Dome
-        if (year <= -40000L) {
+        // Glacial Cold Dome (MIS3: 70ka-40ka, LGM: 40ka-18ka, YD: 18ka-10.5ka; Eemian <= -70ka has no northern ice dome)
+        if (year <= -40000L && year > -70000L) {
             double dLaurentide = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_LAURENTIDE_MIS3);
             double dFenno = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_FENNOSCANDIA_MIS3);
             double coolLaurentide = 11.0 / (1.0 + Math.exp(dLaurentide / 2.5));
             double coolFenno = 10.0 / (1.0 + Math.exp(dFenno / 2.0));
             tempC -= (coolLaurentide + coolFenno);
-        } else if (year <= -18000L) {
+        } else if (year <= -18000L && year > -40000L) {
             double dLaurentide = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_LAURENTIDE_LGM);
             double dFenno = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_FENNOSCANDIA_LGM);
             double dAlps = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_ALPS_LGM);
@@ -308,7 +308,7 @@ public final class PaleoClimateMapRasterizer {
             ampC += landNoise;
         }
 
-        if (year <= -18000L) {
+        if (year <= -18000L && year > -70000L) {
             ampC *= 1.10;
         }
 

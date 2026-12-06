@@ -117,15 +117,27 @@ public final class TemporalRasterInterpolator {
                 || (img1.getRaster().getNumBands() == 1 && img1.getSampleModel().getSampleSize(0) == 16);
         if (is16Bit0 && is16Bit1) {
             BufferedImage result = new BufferedImage(w, h, BufferedImage.TYPE_USHORT_GRAY);
-            var r0 = img0.getRaster();
-            var r1 = img1.getRaster();
-            var rOut = result.getRaster();
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    int s0 = r0.getSample(x, y, 0) & 0xFFFF;
-                    int s1 = r1.getSample(x, y, 0) & 0xFFFF;
-                    int sOut = Math.clamp((int) Math.round(s0 * invT + s1 * t), 0, 65535);
-                    rOut.setSample(x, y, 0, sOut);
+            short[] outData = ((java.awt.image.DataBufferUShort) result.getRaster().getDataBuffer()).getData();
+            if (img0.getWidth() == w && img1.getWidth() == w
+                    && img0.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferUShort d0
+                    && img1.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferUShort d1) {
+                short[] s0Arr = d0.getData();
+                short[] s1Arr = d1.getData();
+                int len = Math.min(outData.length, Math.min(s0Arr.length, s1Arr.length));
+                for (int i = 0; i < len; i++) {
+                    int sOut = Math.clamp((int) Math.round((s0Arr[i] & 0xFFFF) * invT + (s1Arr[i] & 0xFFFF) * t), 0, 65535);
+                    outData[i] = (short) sOut;
+                }
+            } else {
+                var r0 = img0.getRaster();
+                var r1 = img1.getRaster();
+                for (int y = 0; y < h; y++) {
+                    int rowOff = y * w;
+                    for (int x = 0; x < w; x++) {
+                        int s0 = r0.getSample(x, y, 0) & 0xFFFF;
+                        int s1 = r1.getSample(x, y, 0) & 0xFFFF;
+                        outData[rowOff + x] = (short) Math.clamp((int) Math.round(s0 * invT + s1 * t), 0, 65535);
+                    }
                 }
             }
             return result;
@@ -171,18 +183,23 @@ public final class TemporalRasterInterpolator {
         PixelReader r1 = img1.getPixelReader();
         PixelWriter pw = result.getPixelWriter();
         double invT = 1.0 - t;
-
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int c0 = r0.getArgb(x, y);
-                int c1 = r1.getArgb(x, y);
-                int a = Math.clamp((int) Math.round((c0 >>> 24) * invT + (c1 >>> 24) * t), 0, 255);
-                int r = Math.clamp((int) Math.round(((c0 >> 16) & 0xFF) * invT + ((c1 >> 16) & 0xFF) * t), 0, 255);
-                int g = Math.clamp((int) Math.round(((c0 >> 8) & 0xFF) * invT + ((c1 >> 8) & 0xFF) * t), 0, 255);
-                int b = Math.clamp((int) Math.round((c0 & 0xFF) * invT + (c1 & 0xFF) * t), 0, 255);
-                pw.setArgb(x, y, (a << 24) | (r << 16) | (g << 8) | b);
-            }
+        int total = w * h;
+        int[] buf0 = new int[total];
+        int[] buf1 = new int[total];
+        int[] out = new int[total];
+        var fmt = javafx.scene.image.PixelFormat.getIntArgbInstance();
+        r0.getPixels(0, 0, w, h, fmt, buf0, 0, w);
+        r1.getPixels(0, 0, w, h, fmt, buf1, 0, w);
+        for (int i = 0; i < total; i++) {
+            int c0 = buf0[i];
+            int c1 = buf1[i];
+            int a = Math.clamp((int) Math.round((c0 >>> 24) * invT + (c1 >>> 24) * t), 0, 255);
+            int r = Math.clamp((int) Math.round(((c0 >> 16) & 0xFF) * invT + ((c1 >> 16) & 0xFF) * t), 0, 255);
+            int g = Math.clamp((int) Math.round(((c0 >> 8) & 0xFF) * invT + ((c1 >> 8) & 0xFF) * t), 0, 255);
+            int b = Math.clamp((int) Math.round((c0 & 0xFF) * invT + (c1 & 0xFF) * t), 0, 255);
+            out[i] = (a << 24) | (r << 16) | (g << 8) | b;
         }
+        pw.setPixels(0, 0, w, h, fmt, out, 0, w);
         return result;
     }
 }

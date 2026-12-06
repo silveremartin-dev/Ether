@@ -89,6 +89,11 @@ public class H3CellColorResolver {
 
     public void setWorldBuffer(WorldBuffer buffer) {
         this.worldBuffer = buffer;
+        this.hillshadeCache.clear();
+    }
+
+    public void invalidateHillshadeCache() {
+        this.hillshadeCache.clear();
     }
 
     public void setH3ToBufferIndexMap(Map<Long, Integer> map) {

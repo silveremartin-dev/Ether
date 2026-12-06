@@ -123,21 +123,19 @@ final class HistoricalScenarioMapOrchestrator {
         if (src == null) return null;
         BufferedImage mask = loadElevationMask();
         int w = src.getWidth(), h = src.getHeight();
-        int mw = mask != null ? mask.getWidth() : w;
-        int mh = mask != null ? mask.getHeight() : h;
-        var maskRaster = mask != null ? mask.getRaster() : null;
-        if (src.getType() == BufferedImage.TYPE_USHORT_GRAY
-                || (src.getRaster().getNumBands() == 1 && src.getSampleModel().getSampleSize(0) == 16)) {
+        int mw = mask != null ? mask.getWidth() : w, mh = mask != null ? mask.getHeight() : h;
+        byte[] maskBytes = (mask != null && mask.getRaster().getNumBands() == 1 && mask.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferByte db) ? db.getData() : null;
+        var maskRaster = (mask != null && maskBytes == null) ? mask.getRaster() : null;
+        if (src.getType() == BufferedImage.TYPE_USHORT_GRAY || (src.getRaster().getNumBands() == 1 && src.getSampleModel().getSampleSize(0) == 16)) {
             BufferedImage out16 = new BufferedImage(w, h, BufferedImage.TYPE_USHORT_GRAY);
             short[] outData = ((java.awt.image.DataBufferUShort) out16.getRaster().getDataBuffer()).getData();
             short[] srcData = (src.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferUShort u16) ? u16.getData() : null;
             var srcRaster = srcData == null ? src.getRaster() : null;
             for (int y = 0; y < h; y++) {
-                int my = Math.clamp((int) ((y + 0.5) * mh / h), 0, mh - 1);
-                int rowOff = y * w;
+                int my = Math.clamp((int) ((y + 0.5) * mh / h), 0, mh - 1), rowOff = y * w, mRowOff = my * mw;
                 for (int x = 0; x < w; x++) {
                     int mx = Math.clamp((int) ((x + 0.5) * mw / w), 0, mw - 1);
-                    int land = (maskRaster != null) ? maskRaster.getSample(mx, my, 0) : 255;
+                    int land = maskBytes != null ? (maskBytes[mRowOff + mx] & 0xFF) : (maskRaster != null ? maskRaster.getSample(mx, my, 0) : 255);
                     outData[rowOff + x] = land == 0 ? 0 : (srcData != null ? srcData[rowOff + x] : (short) (srcRaster.getSample(x, y, 0) & 0xFFFF));
                 }
             }
@@ -145,14 +143,12 @@ final class HistoricalScenarioMapOrchestrator {
         }
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         int[] outRgb = ((java.awt.image.DataBufferInt) out.getRaster().getDataBuffer()).getData();
-        int[] srcRgb = (src.getType() == BufferedImage.TYPE_INT_RGB && src.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferInt di)
-                ? di.getData() : null;
+        int[] srcRgb = (src.getType() == BufferedImage.TYPE_INT_RGB && src.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferInt di) ? di.getData() : null;
         for (int y = 0; y < h; y++) {
-            int my = Math.clamp((int) ((y + 0.5) * mh / h), 0, mh - 1);
-            int rowOff = y * w;
+            int my = Math.clamp((int) ((y + 0.5) * mh / h), 0, mh - 1), rowOff = y * w, mRowOff = my * mw;
             for (int x = 0; x < w; x++) {
                 int mx = Math.clamp((int) ((x + 0.5) * mw / w), 0, mw - 1);
-                int land = (maskRaster != null) ? maskRaster.getSample(mx, my, 0) : 255;
+                int land = maskBytes != null ? (maskBytes[mRowOff + mx] & 0xFF) : (maskRaster != null ? maskRaster.getSample(mx, my, 0) : 255);
                 outRgb[rowOff + x] = (land == 0) ? 0x000000 : (srcRgb != null ? srcRgb[rowOff + x] : src.getRGB(x, y));
             }
         }

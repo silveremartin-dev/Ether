@@ -77,7 +77,7 @@ public abstract class AbstractScenarioTensorAndEngineConfig implements Serializa
     protected int snapshotMaxDiskBudgetMB = org.ether.society.config.SnapshotPolicy.DEFAULT_MAX_DISK_BUDGET_MB;
 
     // Type B Procedural & Cliodynamic Engine Checkbox States & Parameters
-    protected Map<String, Boolean> typeBEngineStates = new HashMap<>();
+    protected Map<String, Boolean> typeBEngineStates = new VersionedEngineStatesMap();
     protected Map<String, Map<String, Double>> typeBEngineParameters = new HashMap<>();
 
     // Scheduled Climate and Planetary Cataclysm Events
@@ -240,49 +240,47 @@ public abstract class AbstractScenarioTensorAndEngineConfig implements Serializa
     public boolean isTier2CliodynamicsEnabled() { return tier2CliodynamicsEnabled; }
     public void setTier2CliodynamicsEnabled(boolean tier2CliodynamicsEnabled) { this.tier2CliodynamicsEnabled = tier2CliodynamicsEnabled; }
 
-    private transient int typeBEngineStatesVersion = 1;
+    private static final class VersionedEngineStatesMap extends HashMap<String, Boolean> {
+        private static final long serialVersionUID = 1L;
+        private transient int version = 1;
 
-    private Map<String, Boolean> wrapVersionedEngineStates(Map<String, Boolean> source) {
-        Map<String, Boolean> tracked = new HashMap<>() {
-            @Override
-            public Boolean put(String key, Boolean value) {
-                typeBEngineStatesVersion++;
-                return super.put(key, value);
-            }
-            @Override
-            public void putAll(Map<? extends String, ? extends Boolean> m) {
-                typeBEngineStatesVersion++;
-                super.putAll(m);
-            }
-            @Override
-            public Boolean remove(Object key) {
-                typeBEngineStatesVersion++;
-                return super.remove(key);
-            }
-            @Override
-            public void clear() {
-                typeBEngineStatesVersion++;
-                super.clear();
-            }
-        };
-        if (source != null && !source.isEmpty()) {
-            tracked.putAll(source);
-        }
-        return tracked;
+        VersionedEngineStatesMap() { super(); }
+        VersionedEngineStatesMap(Map<String, Boolean> src) { super(src); }
+        int getVersion() { return version; }
+
+        @Override public Boolean put(String k, Boolean v) { version++; return super.put(k, v); }
+        @Override public void putAll(Map<? extends String, ? extends Boolean> m) { version++; super.putAll(m); }
+        @Override public Boolean remove(Object k) { version++; return super.remove(k); }
+        @Override public void clear() { version++; super.clear(); }
+        @Override public Boolean putIfAbsent(String k, Boolean v) { version++; return super.putIfAbsent(k, v); }
+        @Override public Boolean replace(String k, Boolean v) { version++; return super.replace(k, v); }
+        @Override public boolean replace(String k, Boolean o, Boolean n) { version++; return super.replace(k, o, n); }
+        @Override public Boolean compute(String k, java.util.function.BiFunction<? super String, ? super Boolean, ? extends Boolean> f) { version++; return super.compute(k, f); }
+        @Override public Boolean computeIfAbsent(String k, java.util.function.Function<? super String, ? extends Boolean> f) { version++; return super.computeIfAbsent(k, f); }
+        @Override public Boolean computeIfPresent(String k, java.util.function.BiFunction<? super String, ? super Boolean, ? extends Boolean> f) { version++; return super.computeIfPresent(k, f); }
+        @Override public Boolean merge(String k, Boolean v, java.util.function.BiFunction<? super Boolean, ? super Boolean, ? extends Boolean> f) { version++; return super.merge(k, v, f); }
     }
 
     @com.fasterxml.jackson.annotation.JsonIgnore
     public int getTypeBEngineStatesVersion() {
-        return typeBEngineStatesVersion;
+        if (typeBEngineStates instanceof VersionedEngineStatesMap vm) {
+            return vm.getVersion();
+        }
+        return typeBEngineStates != null ? typeBEngineStates.hashCode() : 0;
     }
 
     public Map<String, Boolean> getTypeBEngineStates() {
-        if (typeBEngineStates == null) typeBEngineStates = wrapVersionedEngineStates(null);
+        if (!(typeBEngineStates instanceof VersionedEngineStatesMap)) {
+            typeBEngineStates = typeBEngineStates != null
+                    ? new VersionedEngineStatesMap(typeBEngineStates)
+                    : new VersionedEngineStatesMap();
+        }
         return typeBEngineStates;
     }
     public void setTypeBEngineStates(Map<String, Boolean> typeBEngineStates) {
-        this.typeBEngineStates = wrapVersionedEngineStates(typeBEngineStates);
-        this.typeBEngineStatesVersion++;
+        this.typeBEngineStates = typeBEngineStates != null
+                ? new VersionedEngineStatesMap(typeBEngineStates)
+                : new VersionedEngineStatesMap();
     }
 
     public Map<String, Map<String, Double>> getTypeBEngineParameters() {

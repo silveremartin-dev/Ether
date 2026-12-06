@@ -233,35 +233,44 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
     private record ForceProfile(long force, double capital, double mobility, double capitalPerCapita) {}
 
     private static ForceProfile computeForceProfile(Polity polity, org.ether.society.core.dod.WorldBuffer wb, Map<Long, Integer> h3ToSlot) {
-        if (polity == null || polity.getTerritory() == null || polity.getTerritory().isEmpty()) {
-            return new ForceProfile(0L, 0.0, 0.0, 20.0);
-        }
+        if (polity == null || polity.getTerritory() == null || polity.getTerritory().isEmpty()) return new ForceProfile(0L, 0.0, 0.0, 20.0);
         long force = 0L;
-        double capital = 0.0;
-        double mobility = 0.0;
-        double capitalPerCapitaSum = 0.0;
+        double capital = 0.0, mobility = 0.0, capitalPerCapitaSum = 0.0;
         int count = 0;
-        for (H3Cell c : polity.getTerritory()) {
-            if (c == null) continue;
-            Integer slot = (wb != null && h3ToSlot != null && c.getH3Index() != null) ? h3ToSlot.get(c.getH3Index()) : null;
-            if (slot != null && slot >= 0 && slot < wb.getCapacity()) {
-                double pop = Math.max(0.0, wb.getHumanPopulation()[slot]);
+        int[] slots = polity.getTerritoryBufferIndices();
+        if (wb != null && slots != null && slots.length > 0) {
+            float[] popArr = wb.getHumanPopulation(), capArr = wb.getResourceCapital(), livArr = wb.getBiomassLivestock(), oilArr = wb.getResourceOil();
+            int wbCap = wb.getCapacity();
+            for (int slot : slots) {
+                if (slot < 0 || slot >= wbCap) continue;
+                double pop = Math.max(0.0, popArr[slot]), cap = Math.max(0.0, capArr[slot]);
                 force += Math.round(pop * 0.16);
-                double cap = Math.max(0.0, wb.getResourceCapital()[slot]);
                 capital += cap;
-                mobility += wb.getBiomassLivestock()[slot] * 0.2 + wb.getResourceOil()[slot] * 0.5;
+                mobility += livArr[slot] * 0.2 + oilArr[slot] * 0.5;
                 capitalPerCapitaSum += cap / Math.max(1.0, pop);
-            } else {
-                force += c.getPop15to24Or(0);
-                double cap = c.getResourceCapitalOr(0.0);
-                capital += cap;
-                mobility += c.getBiomassLivestockOr(0.0) * 0.2 + c.getResourceOilOr(0.0) * 0.5;
-                capitalPerCapitaSum += cap / Math.max(1.0, (double) c.getPopulationOr(1));
+                count++;
             }
-            count++;
+        } else {
+            for (H3Cell c : polity.getTerritory()) {
+                if (c == null) continue;
+                Integer slot = (wb != null && h3ToSlot != null && c.getH3Index() != null) ? h3ToSlot.get(c.getH3Index()) : null;
+                if (slot != null && slot >= 0 && slot < wb.getCapacity()) {
+                    double pop = Math.max(0.0, wb.getHumanPopulation()[slot]), cap = Math.max(0.0, wb.getResourceCapital()[slot]);
+                    force += Math.round(pop * 0.16);
+                    capital += cap;
+                    mobility += wb.getBiomassLivestock()[slot] * 0.2 + wb.getResourceOil()[slot] * 0.5;
+                    capitalPerCapitaSum += cap / Math.max(1.0, pop);
+                } else {
+                    double cap = c.getResourceCapitalOr(0.0);
+                    force += c.getPop15to24Or(0);
+                    capital += cap;
+                    mobility += c.getBiomassLivestockOr(0.0) * 0.2 + c.getResourceOilOr(0.0) * 0.5;
+                    capitalPerCapitaSum += cap / Math.max(1.0, (double) c.getPopulationOr(1));
+                }
+                count++;
+            }
         }
-        double avgKpc = count > 0 ? capitalPerCapitaSum / count : 20.0;
-        return new ForceProfile(force, capital, mobility, avgKpc);
+        return new ForceProfile(force, capital, mobility, count > 0 ? capitalPerCapitaSum / count : 20.0);
     }
 
     private static void resolveBorderBattle(
