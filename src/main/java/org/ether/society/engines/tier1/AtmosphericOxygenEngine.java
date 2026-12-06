@@ -29,7 +29,6 @@ public class AtmosphericOxygenEngine extends AbstractSimulationEngine {
         super("AtmosphericOxygenEngine", "AtmosphericOxygenEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(AtmosphericOxygenEngine.class);
 
     /** Standard sea-level oxygen partial pressure in atm */
     public static final double STANDARD_O2_PRESSURE_ATM = 0.21;

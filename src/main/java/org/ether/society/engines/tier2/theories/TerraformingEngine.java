@@ -33,7 +33,6 @@ public class TerraformingEngine extends AbstractSimulationEngine {
         resetState();
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(TerraformingEngine.class);
 
     // Global Terraforming State Variables
     private static boolean terraformingActive = false;

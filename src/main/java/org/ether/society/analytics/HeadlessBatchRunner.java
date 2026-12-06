@@ -31,14 +31,6 @@ import java.util.Map;
 public class HeadlessBatchRunner {
     private static final Logger logger = LoggerFactory.getLogger(HeadlessBatchRunner.class);
 
-    /** Background autonomous worker for non-blocking asynchronous snapshot disk streaming */
-    private static final java.util.concurrent.ExecutorService SNAPSHOT_IO_EXECUTOR =
-            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
-                Thread t = new Thread(r, "Headless-Snapshot-IO-Worker");
-                t.setDaemon(true);
-                return t;
-            });
-
     @FunctionalInterface
     public interface BatchProgressListener {
         void onProgress(Scenario scenario, double progress, int currentYear, int endYear);

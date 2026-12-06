@@ -131,7 +131,7 @@ public class SimulationProfiler {
      */
     public void recordTick(long tickDurationNanos, long renderDurationNanos) {
         if (!enabled) return;
-        long ticks = totalTicks.incrementAndGet();
+        totalTicks.incrementAndGet();
         totalSimulationNanos.addAndGet(tickDurationNanos);
         totalRenderNanos.addAndGet(renderDurationNanos);
 

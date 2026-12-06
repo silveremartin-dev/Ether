@@ -38,7 +38,6 @@ import java.util.Optional;
  * @version 1.0.0-beta.3
  */
 public class PresetControlBar<T> extends VBox {
-    private static final Logger logger = LoggerFactory.getLogger(PresetControlBar.class);
 
     private String exportCategory = "preset";
     private String labelKey;

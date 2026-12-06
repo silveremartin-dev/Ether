@@ -32,7 +32,6 @@ public class InfrastructureInertiaEngine extends AbstractSimulationEngine {
         resetState();
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(InfrastructureInertiaEngine.class);
 
     private static double baseCapitalTurnoverHalfLifeYears = 35.0; // Base 35-year physical turnover benchmark
 

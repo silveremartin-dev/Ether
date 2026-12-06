@@ -51,7 +51,6 @@ public class NavalHydrodynamicsFreightEngine extends AbstractSimulationEngine {
         super("NavalHydrodynamicsFreightEngine", "NavalHydrodynamicsFreightEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(NavalHydrodynamicsFreightEngine.class);
 
     @Override
     public String getName() {

@@ -52,7 +52,6 @@ public class MaximumEntropyProductionEngine extends AbstractSimulationEngine {
         super("MaximumEntropyProductionEngine", "MaximumEntropyProductionEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(MaximumEntropyProductionEngine.class);
 
     // --- Universal Planetary Thermodynamic Constants (Kleidon 2010, 2016) ---
 
@@ -137,7 +136,6 @@ public class MaximumEntropyProductionEngine extends AbstractSimulationEngine {
         float[] rainArr = buffer.getRainfall();
         long[] h3Arr = buffer.getH3Indexes();
         int n = buffer.getCapacity();
-        org.ether.society.h3.H3Service h3Service = org.ether.society.h3.H3Service.getInstance();
         double relaxAlpha = Math.min(1.0, 0.05 * dtYears);
 
         for (int i = 0; i < n; i++) {

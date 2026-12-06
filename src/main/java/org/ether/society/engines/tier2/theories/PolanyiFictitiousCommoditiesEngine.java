@@ -48,7 +48,6 @@ public class PolanyiFictitiousCommoditiesEngine extends AbstractSimulationEngine
         super("PolanyiFictitiousCommoditiesEngine", "PolanyiFictitiousCommoditiesEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(PolanyiFictitiousCommoditiesEngine.class);
 
     /** Capital per capita threshold where market enclosure and commodification begin (kg/cap). */
     public static final double COMMODIFICATION_KPC_THRESHOLD = 80.0;

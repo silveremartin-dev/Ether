@@ -35,7 +35,6 @@ public class BioMolecularEpidemiologyEngine extends AbstractSimulationEngine {
         super("BioMolecularEpidemiologyEngine", "BioMolecularEpidemiologyEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(BioMolecularEpidemiologyEngine.class);
 
 
     /**

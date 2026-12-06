@@ -66,7 +66,6 @@ public final class HistoricalPolityAndSovereigntyRasterizer {
      */
     public static BufferedImage rasterizeSovereigntyMap(String type, Scenario scenario) {
         long year = (scenario != null) ? scenario.getStartDateYear() : 1000L;
-        BufferedImage img = new BufferedImage(HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, BufferedImage.TYPE_INT_RGB);
         BufferedImage mask = HistoricalMapGenerator.loadElevationMask();
 
         // 1. Ingest authentic sovereign vector boundaries from Natural Earth for modern / contemporary epochs (1900-2060)

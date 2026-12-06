@@ -37,7 +37,6 @@ public class WestBettencourtAllometryEngine extends AbstractSimulationEngine {
     public WestBettencourtAllometryEngine() {
         super("WestBettencourtAllometryEngine", "WestBettencourtAllometryEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
-    private static final Logger logger = LoggerFactory.getLogger(WestBettencourtAllometryEngine.class);
 
     public static final double SUPERLINEAR_EXPONENT = 1.15; // Socioeconomic returns
     public static final double SUBLINEAR_EXPONENT = 0.85;   // Infrastructure efficiency

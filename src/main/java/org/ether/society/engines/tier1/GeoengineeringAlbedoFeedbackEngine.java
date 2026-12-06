@@ -34,7 +34,6 @@ public class GeoengineeringAlbedoFeedbackEngine extends AbstractSimulationEngine
         resetState();
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(GeoengineeringAlbedoFeedbackEngine.class);
 
     private static double globalSaiAerosolLoadingTg = 0.0; // Teragrams of SO2 in stratospheric injection
     /** Internal state: global cooling effect celsius (double). */

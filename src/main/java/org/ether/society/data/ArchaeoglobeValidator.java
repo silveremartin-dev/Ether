@@ -18,7 +18,6 @@ import org.slf4j.LoggerFactory;
  * @version 1.0.0-beta.3
  */
 public class ArchaeoglobeValidator {
-    private static final Logger logger = LoggerFactory.getLogger(ArchaeoglobeValidator.class);
 
     public enum LandUseType {
         FORAGING,               // Hunting & Gathering

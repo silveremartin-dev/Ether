@@ -35,7 +35,6 @@ public class GlacialThermodynamicMeltEngine extends AbstractSimulationEngine {
         super("GlacialThermodynamicMeltEngine", "GlacialThermodynamicMeltEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(GlacialThermodynamicMeltEngine.class);
 
     /** Latent heat of ice fusion in J/kg */
     public static final double LATENT_HEAT_OF_FUSION_J_KG = 333550.0;

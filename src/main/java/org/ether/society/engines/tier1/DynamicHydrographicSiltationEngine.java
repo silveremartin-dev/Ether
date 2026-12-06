@@ -40,7 +40,6 @@ public class DynamicHydrographicSiltationEngine extends AbstractSimulationEngine
         super("DynamicHydrographicSiltationEngine", "DynamicHydrographicSiltationEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(DynamicHydrographicSiltationEngine.class);
 
     /** Quartz sediment particle density in kg/mÂ³ */
     public static final double SEDIMENT_DENSITY_KG_M3 = 2650.0;

@@ -32,7 +32,6 @@ public class OreGradeThermodynamicsEngine extends AbstractSimulationEngine {
         resetState();
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(OreGradeThermodynamicsEngine.class);
 
     private static double referenceOreConcentration = 0.05; // 5% reference metal concentration
     private static double minOreConcentrationFloor = 0.001; // 0.1% physical limit floor

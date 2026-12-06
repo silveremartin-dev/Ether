@@ -26,7 +26,6 @@ import org.slf4j.LoggerFactory;
  * @version 1.0.0-beta.3
  */
 public class AmerindianEcosystemEngine extends AbstractSimulationEngine {
-    private static final Logger logger = LoggerFactory.getLogger(AmerindianEcosystemEngine.class);
 
     public AmerindianEcosystemEngine() {
         super("AmerindianEcosystemEngine", "Pre-Columbian Amerindian Ecosystem", EngineTier.TIER_2_CLIODYNAMIC);

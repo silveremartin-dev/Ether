@@ -23,7 +23,6 @@ public class CulturalMaterialismPureEngine extends AbstractSimulationEngine {
         super("CulturalMaterialismPureEngine", "CulturalMaterialismPureEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(CulturalMaterialismPureEngine.class);
 
     @Override
     public boolean supportsCellularDerivatives() {

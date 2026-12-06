@@ -56,7 +56,6 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
     private final HashMap<Integer, Integer> cellCollapseCooldowns = new HashMap<>();
     private final HashSet<String> firedPolityCrises = new HashSet<>();
     private double highestRecordedCapitalPerCapita = 150.0;
-    private int highestDomainPopulation = 0;
 
     /**
      * Resets all internal caches, cooldowns, and historical tracking state.
@@ -68,7 +67,6 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
         cellCollapseCooldowns.clear();
         firedPolityCrises.clear();
         highestRecordedCapitalPerCapita = 150.0;
-        highestDomainPopulation = 0;
     }
 
     /**

@@ -32,7 +32,6 @@ public class PhysicalSupplyChainEngine extends AbstractSimulationEngine {
         resetState();
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(PhysicalSupplyChainEngine.class);
 
     /** Internal state: maritime chokepoint blockade active (boolean). */
     private static boolean maritimeChokepointBlockadeActive = false;

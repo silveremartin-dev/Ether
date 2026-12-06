@@ -125,7 +125,7 @@ final class HistoricalCalibrationSimulationExecutor {
         WorldBuffer world = new WorldBuffer(simulatedCells);
         AgentBuffer agents = new AgentBuffer(simulatedCells);
 
-        initializeBuffers(h3Cells, simulatedCells, world, agents, pop0, capital, tech, agroCoeff);
+        initializeBuffers(h3Cells, simulatedCells, world, agents, pop0, capital, agroCoeff);
 
         DemographicKernel demog = new DemographicKernel();
         demog.setBaseSeed(42L + def.startYear());
@@ -203,7 +203,7 @@ final class HistoricalCalibrationSimulationExecutor {
      * Populates initial physical and demographic state arrays on DoD buffers.
      */
     private static void initializeBuffers(List<H3Cell> h3Cells, int simulatedCells, WorldBuffer world,
-                                          AgentBuffer agents, double pop0, double capital, double tech, double agroCoeff) {
+                                          AgentBuffer agents, double pop0, double capital, double agroCoeff) {
         for (int i = 0; i < simulatedCells; i++) {
             H3Cell c = i < h3Cells.size() ? h3Cells.get(i) : null;
             world.getElevation()[i] = (c != null && c.getElevation() != null) ? c.getElevation().floatValue() : 120.0f;

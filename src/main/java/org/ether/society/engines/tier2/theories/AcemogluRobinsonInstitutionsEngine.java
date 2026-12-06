@@ -42,7 +42,6 @@ public class AcemogluRobinsonInstitutionsEngine extends AbstractSimulationEngine
     public AcemogluRobinsonInstitutionsEngine() {
         super("AcemogluRobinsonInstitutionsEngine", "AcemogluRobinsonInstitutionsEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
-    private static final Logger logger = LoggerFactory.getLogger(AcemogluRobinsonInstitutionsEngine.class);
 
     @Override
     public String getName() {

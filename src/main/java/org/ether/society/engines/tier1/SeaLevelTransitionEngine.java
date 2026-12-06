@@ -8,7 +8,6 @@ import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.core.engine.AbstractSimulationEngine;
 import org.ether.society.core.engine.EngineTier;
 import org.ether.society.database.H3Cell;
-import org.ether.society.h3.H3Service;
 import org.ether.society.model.Biome;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,7 +59,6 @@ public class SeaLevelTransitionEngine extends AbstractSimulationEngine {
         float[] waterArr = buffer.getWaterResource();
         float[] frictionArr = buffer.getFluxPressure();
         long[] h3Arr = buffer.getH3Indexes();
-        H3Service h3Service = H3Service.getInstance();
 
         byte oceanOrd = (byte) Biome.OCEAN.ordinal();
         byte deepOceanOrd = (byte) Biome.DEEP_OCEAN.ordinal();

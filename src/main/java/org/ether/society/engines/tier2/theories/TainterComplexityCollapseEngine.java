@@ -37,7 +37,6 @@ public class TainterComplexityCollapseEngine extends AbstractSimulationEngine {
     public TainterComplexityCollapseEngine() {
         super("TainterComplexityCollapseEngine", "TainterComplexityCollapseEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
-    private static final Logger logger = LoggerFactory.getLogger(TainterComplexityCollapseEngine.class);
 
     /**
      * Get name.

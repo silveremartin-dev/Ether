@@ -47,7 +47,6 @@ public class DynamicEnergyBudgetEngine extends AbstractSimulationEngine {
         super("DynamicEnergyBudgetEngine", "DynamicEnergyBudgetEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(DynamicEnergyBudgetEngine.class);
 
     // --- Universal Thermodynamic & Biological Constants ---
 

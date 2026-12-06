@@ -9,7 +9,6 @@ package org.ether.society.engines.tier1;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.core.engine.AbstractSimulationEngine;
 import org.ether.society.core.engine.EngineTier;
-import org.ether.society.h3.H3Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -130,7 +129,6 @@ public class NuclearWarfareClimateEngine extends AbstractSimulationEngine {
         if (globalSootOpticalDepth > 0.01) {
             double transmittance = calculateSolarTransmittance(globalSootOpticalDepth);
             double tempAnomaly = -15.0 * (1.0 - transmittance);
-            H3Service h3Service = H3Service.getInstance();
 
             for (int i = 0; i < n; i++) {
                 double curTemp = tempArr[i];

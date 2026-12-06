@@ -27,7 +27,6 @@ import java.util.Arrays;
  * @version 1.0.0-beta.3
  */
 public class SaveEncryptionVault {
-    private static final Logger logger = LoggerFactory.getLogger(SaveEncryptionVault.class);
 
     /** Internal state: magic header (String). */
     private static final String MAGIC_HEADER = "ETHER_ENC_V1";

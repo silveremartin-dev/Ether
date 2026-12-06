@@ -49,7 +49,6 @@ public class BifurcationChaosEngine extends AbstractSimulationEngine {
         if (buf == null || buf.getCapacity() == 0) return;
         int n = buf.getCapacity();
         float[] popArr = buf.getHumanPopulation();
-        float[] foodArr = buf.getFoodResource();
         float[] giniArr = buf.getGiniIndex();
 
         double sumPop = 0.0;

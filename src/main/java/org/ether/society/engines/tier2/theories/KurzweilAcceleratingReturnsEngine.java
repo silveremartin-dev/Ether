@@ -29,7 +29,6 @@ import java.util.List;
  */
 public class KurzweilAcceleratingReturnsEngine extends AbstractSimulationEngine {
 
-    private static final Logger logger = LoggerFactory.getLogger(KurzweilAcceleratingReturnsEngine.class);
 
     private static double globalKnowledgeStock = 1.0;
     private static double accelerationRate = 0.05;

@@ -48,7 +48,6 @@ import java.util.function.BiConsumer;
  * @version 1.0.0-beta.3
  */
 public class H3MapInteractionHandler {
-    private static final Logger logger = LoggerFactory.getLogger(H3MapInteractionHandler.class);
 
     private final H3MapCanvas canvas;
 

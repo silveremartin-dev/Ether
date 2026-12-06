@@ -37,7 +37,6 @@ public class InformationEntropyEngine extends AbstractSimulationEngine {
         super("InformationEntropyEngine", "InformationEntropyEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(InformationEntropyEngine.class);
 
     /**
      * Basal somatic power $p_{\text{somatic}} = 348.0\,\text{W/capita}$ (human metabolism + domestic hearth).

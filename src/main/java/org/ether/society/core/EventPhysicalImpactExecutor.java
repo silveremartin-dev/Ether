@@ -53,7 +53,6 @@ import static org.ether.society.core.EventCellularShockHelper.*;
  */
 public final class EventPhysicalImpactExecutor {
 
-    private static final Logger logger = LoggerFactory.getLogger(EventPhysicalImpactExecutor.class);
 
     private EventPhysicalImpactExecutor() {
         // Static headless utility class

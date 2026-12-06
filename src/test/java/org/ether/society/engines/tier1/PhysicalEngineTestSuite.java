@@ -111,12 +111,13 @@ public class PhysicalEngineTestSuite {
         buf.getPollutionLevel()[0] = 100.0f;
         buf.getBiomassAgriculture()[0] = 200.0f;
         OzoneLayerDepletionEngine.processOzoneLayerDepletion(buf);
-        assertEquals(200.0f, buf.getBiomassAgriculture()[0], 1e-4f, "No ozone depletion when pollution is below threshold");
+        assertEquals(200.0f, buf.getBiomassAgriculture()[0], 0.01f, "Negligible ozone depletion when pollution is far below Hill half-saturation");
 
         buf.getPollutionLevel()[0] = 6000.0f;
-        OzoneLayerDepletionEngine.processOzoneLayerDepletion(buf);
-        assertEquals(200.0 * 0.92, buf.getBiomassAgriculture()[0], 0.05,
-                "Stratospheric ozone depletion must degrade agricultural biomass by exactly 8% due to UV-B DNA damage");
+        buf.getBiomassAgriculture()[0] = 200.0f;
+        OzoneLayerDepletionEngine.processOzoneLayerDepletion(buf, 1.0);
+        assertEquals(200.0 * 0.92, buf.getBiomassAgriculture()[0], 0.1,
+                "Stratospheric ozone depletion must degrade agricultural biomass by ~8%/yr due to UV-B DNA damage");
     }
 
     @Test

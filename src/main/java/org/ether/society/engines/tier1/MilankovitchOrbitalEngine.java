@@ -9,7 +9,6 @@ package org.ether.society.engines.tier1;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.core.engine.AbstractSimulationEngine;
 import org.ether.society.core.engine.EngineTier;
-import org.ether.society.h3.H3Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -34,7 +33,6 @@ public class MilankovitchOrbitalEngine extends AbstractSimulationEngine {
         super("MilankovitchOrbitalEngine", "MilankovitchOrbitalEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(MilankovitchOrbitalEngine.class);
 
     /** Solar Constant TOA in W/mÂ² */
     public static final double SOLAR_CONSTANT_TOA_W_M2 = 1361.0;
@@ -160,7 +158,6 @@ public class MilankovitchOrbitalEngine extends AbstractSimulationEngine {
         float[] tempArr = buffer.getTemperature();
         float[] baseTempArr = buffer.getBaselineTemperature();
         long[] h3Arr = buffer.getH3Indexes();
-        H3Service h3Service = H3Service.getInstance();
         int n = buffer.getCapacity();
 
         for (int i = 0; i < n; i++) {

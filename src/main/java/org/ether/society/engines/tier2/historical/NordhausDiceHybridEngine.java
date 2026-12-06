@@ -26,7 +26,6 @@ public class NordhausDiceHybridEngine extends AbstractSimulationEngine {
         super("NordhausDiceHybridEngine", "NordhausDiceHybridEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(NordhausDiceHybridEngine.class);
 
     @Override
     public boolean supportsCellularDerivatives() {

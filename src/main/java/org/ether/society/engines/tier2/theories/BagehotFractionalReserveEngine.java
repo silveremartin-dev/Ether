@@ -45,7 +45,6 @@ public class BagehotFractionalReserveEngine extends AbstractSimulationEngine {
         super("BagehotFractionalReserveEngine", "BagehotFractionalReserveEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(BagehotFractionalReserveEngine.class);
 
     /** Capital per capita threshold for commercial credit expansion. */
     public static final double BANKING_KPC_FLOOR = 150.0;

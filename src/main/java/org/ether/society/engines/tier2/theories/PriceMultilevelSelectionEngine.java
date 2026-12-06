@@ -38,7 +38,6 @@ public class PriceMultilevelSelectionEngine extends AbstractSimulationEngine {
     public PriceMultilevelSelectionEngine() {
         super("PriceMultilevelSelectionEngine", "PriceMultilevelSelectionEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
-    private static final Logger logger = LoggerFactory.getLogger(PriceMultilevelSelectionEngine.class);
 
     @Override
     public String getName() {

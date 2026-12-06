@@ -193,7 +193,6 @@ public final class ProceduralPopulationGenerator {
         }
 
         long assignedPop = 0;
-        double derivedTech = Math.clamp(Math.log10(Math.max(1.0, capitalPerCapita)) * 2.2 + 0.2, 0.2, 10.0);
 
         for (int i = 0; i < targets.size(); i++) {
             OutpostTarget target = targets.get(i);

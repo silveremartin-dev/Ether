@@ -27,7 +27,6 @@ public class CulturalSociologyEngine extends AbstractSimulationEngine {
         resetState();
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(CulturalSociologyEngine.class);
 
     private static double globalCollectivismIndex = 0.5;
     private static double globalEnvironmentalStewardship = 0.5;

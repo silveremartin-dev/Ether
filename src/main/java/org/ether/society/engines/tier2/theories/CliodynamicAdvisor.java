@@ -57,7 +57,6 @@ public final class CliodynamicAdvisor extends org.ether.society.core.engine.Abst
     }
 
 
-    private static final Logger logger = LoggerFactory.getLogger(CliodynamicAdvisor.class);
 
 
 

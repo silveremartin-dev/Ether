@@ -30,7 +30,6 @@ import java.util.List;
  */
 public class World3CouplingEngine extends AbstractSimulationEngine {
 
-    private static final Logger logger = LoggerFactory.getLogger(World3CouplingEngine.class);
 
     private static double initialGlobalResourceStock = 1000.0;
 

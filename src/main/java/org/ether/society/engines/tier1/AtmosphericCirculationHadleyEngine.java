@@ -9,7 +9,6 @@ package org.ether.society.engines.tier1;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.core.engine.AbstractSimulationEngine;
 import org.ether.society.core.engine.EngineTier;
-import org.ether.society.h3.H3Service;
 import org.ether.society.model.PhysicalUnitsHelper;
 import org.ether.society.model.SpatialSurfaceHelper;
 
@@ -112,7 +111,6 @@ public class AtmosphericCirculationHadleyEngine extends AbstractSimulationEngine
         float[] windArr = buffer.getEnergyWind();
         long[] h3Arr = buffer.getH3Indexes();
         int n = buffer.getCapacity();
-        H3Service h3Service = H3Service.getInstance();
 
         for (int i = 0; i < n; i++) {
             double pop = popArr != null ? popArr[i] : 0.0;

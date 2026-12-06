@@ -10,7 +10,6 @@ import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.core.engine.AbstractSimulationEngine;
 import org.ether.society.core.engine.EngineTier;
 import org.ether.society.core.math.SmoothMath;
-import org.ether.society.h3.H3Service;
 import org.ether.society.model.PhysicalUnitsHelper;
 import org.ether.society.model.SpatialSurfaceHelper;
 
@@ -138,7 +137,6 @@ public class RenewableEnergyPhysicsEngine extends AbstractSimulationEngine {
         long[] h3Arr = buffer.getH3Indexes();
         int n = buffer.getCapacity();
 
-        H3Service h3Service = H3Service.getInstance();
         for (int i = 0; i < n; i++) {
             double pop = popArr != null ? popArr[i] : 0.0;
             if (pop <= 0.0) {

@@ -49,7 +49,6 @@ public class PhysicalMediaPrintingEngine extends AbstractSimulationEngine {
         super("PhysicalMediaPrintingEngine", "PhysicalMediaPrintingEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(PhysicalMediaPrintingEngine.class);
 
     @Override
     public String getName() {

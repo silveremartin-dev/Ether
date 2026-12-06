@@ -27,7 +27,6 @@ public class HandyNasaPureEngine extends AbstractSimulationEngine {
         super("HandyNasaPureEngine", "HandyNasaPureEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(HandyNasaPureEngine.class);
 
     /** Internal state: commoners x (double). */
     private double commonersX = 100.0;

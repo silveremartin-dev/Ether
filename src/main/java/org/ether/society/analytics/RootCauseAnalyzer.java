@@ -287,7 +287,7 @@ public class RootCauseAnalyzer {
         }
 
         // 5. Generate Automated Parameter Correction Proposals ("Corriger")
-        List<ParameterCorrection> proposedCorrections = generateParameterCorrections(baseline, target, deltas, divergenceYear);
+        List<ParameterCorrection> proposedCorrections = generateParameterCorrections(target, deltas);
 
         return new ComparisonResult(baseline, target, divergenceYear, deltas, keyDifferences, explanation.toString(), proposedCorrections);
     }
@@ -304,8 +304,8 @@ public class RootCauseAnalyzer {
         return null;
     }
 
-    private List<ParameterCorrection> generateParameterCorrections(SimulationRunRecord baseline, SimulationRunRecord target,
-                                                                   List<MetricDelta> deltas, int divergenceYear) {
+    private List<ParameterCorrection> generateParameterCorrections(SimulationRunRecord target,
+                                                                   List<MetricDelta> deltas) {
         List<ParameterCorrection> corrections = new ArrayList<>();
         MetricDelta popDelta = findMetricDelta(deltas,
                 org.ether.society.i18n.I18n.getOrDefault("metric.population", "Total Population"),

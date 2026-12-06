@@ -42,7 +42,6 @@ public class WienerCyberneticHomeostasisEngine extends AbstractSimulationEngine 
         super("WienerCyberneticHomeostasisEngine", "WienerCyberneticHomeostasisEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(WienerCyberneticHomeostasisEngine.class);
 
     /** Target subsistence setpoint in food units per capita. */
     public static final double TARGET_FOOD_PER_CAPITA = 1.20;

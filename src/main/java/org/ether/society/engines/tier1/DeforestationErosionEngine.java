@@ -30,7 +30,6 @@ public class DeforestationErosionEngine extends AbstractSimulationEngine {
         super("DeforestationErosionEngine", "DeforestationErosionEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(DeforestationErosionEngine.class);
 
     @Override
     public boolean supportsCellularDerivatives() {

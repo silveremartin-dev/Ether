@@ -45,7 +45,6 @@ public final class PlanetaryBoundariesEvaluator {
             return new BoundaryStatus(0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1);
         }
 
-        double totalPop = 0;
         double totalAquiferDeficit = 0;
         double totalSocDeficit = 0;
         double totalPollution = 0;
@@ -54,7 +53,6 @@ public final class PlanetaryBoundariesEvaluator {
         // Iterate over spatial cell domains and apply localized cellular state transformations
         for (H3Cell cell : cells) {
             if (cell == null) continue;
-            totalPop += cell.getPopulationOr(0);
             totalAquiferDeficit += Math.max(0.0, 500.0 - (cell.getAccessibleAquiferOr(500.0)));
             totalSocDeficit += Math.max(0.0, 100.0 - (cell.getSoilOrganicCarbonOr(100.0)));
             totalPollution += cell.getPollutionLevelOr(0.0);

@@ -41,7 +41,6 @@ public class LenskiEcologicalEvolutionaryEngine extends AbstractSimulationEngine
         super("LenskiEcologicalEvolutionaryEngine", "LenskiEcologicalEvolutionaryEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(LenskiEcologicalEvolutionaryEngine.class);
 
     @Override
     public String id() {

@@ -31,7 +31,6 @@ public class InfrastructureEnergyEngine extends AbstractSimulationEngine {
         super("InfrastructureEnergyEngine", "InfrastructureEnergyEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(InfrastructureEnergyEngine.class);
 
     @Override
     public boolean supportsCellularDerivatives() {

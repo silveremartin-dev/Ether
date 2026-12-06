@@ -39,7 +39,6 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
         super("AlbedoClimateEngine", "AlbedoClimateEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(AlbedoClimateEngine.class);
 
     @Override
     public void tick(org.ether.society.core.dod.WorldBuffer buf, double dtYears, double dtMonthly) {

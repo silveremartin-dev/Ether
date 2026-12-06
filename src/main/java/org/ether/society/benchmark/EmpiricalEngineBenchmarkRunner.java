@@ -74,16 +74,16 @@ public class EmpiricalEngineBenchmarkRunner {
             System.out.printf("\n>>> Benchmarking H3 Resolution %d (%,d hexagons, %d ticks)...\n", res, cells, testTicks);
 
             // 1. Benchmark Java JIT Monocore
-            BenchmarkEntry jitEntry = evaluateEngine(cells, testTicks, res, "Java JIT (Monocœur)", false, false);
+            BenchmarkEntry jitEntry = evaluateEngine(cells, testTicks, res, "Java JIT (Monocœur)");
             entries.add(jitEntry);
 
             // 2. Benchmark Java 21 SIMD Vector Multicore
-            BenchmarkEntry simdEntry = evaluateEngine(cells, testTicks, res, "Java 21 SIMD (Multicœur)", true, false);
+            BenchmarkEntry simdEntry = evaluateEngine(cells, testTicks, res, "Java 21 SIMD (Multicœur)");
             entries.add(simdEntry);
 
             // 3. Benchmark Native Rust Core if available
             if (NativeRustBridge.isNativeAvailable()) {
-                BenchmarkEntry rustEntry = evaluateEngine(cells, testTicks, res, "Native Rust Core (FFI)", true, true);
+                BenchmarkEntry rustEntry = evaluateEngine(cells, testTicks, res, "Native Rust Core (FFI)");
                 entries.add(rustEntry);
             }
         }
@@ -93,7 +93,7 @@ public class EmpiricalEngineBenchmarkRunner {
         return entries;
     }
 
-    private static BenchmarkEntry evaluateEngine(int capacity, int ticks, int res, String modeName, boolean parallel, boolean nativeRust) {
+    private static BenchmarkEntry evaluateEngine(int capacity, int ticks, int res, String modeName) {
         WorldBuffer world = new WorldBuffer(capacity);
         AgentBuffer agents = new AgentBuffer(capacity);
 

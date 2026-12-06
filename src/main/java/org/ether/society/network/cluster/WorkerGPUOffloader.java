@@ -19,7 +19,6 @@ import org.slf4j.LoggerFactory;
  * @version 1.0.0-beta.3
  */
 public class WorkerGPUOffloader {
-    private static final Logger logger = LoggerFactory.getLogger(WorkerGPUOffloader.class);
 
     private final EnvironmentalKernel environmentalKernel;
     /** Internal state: total ticks computed (long). */

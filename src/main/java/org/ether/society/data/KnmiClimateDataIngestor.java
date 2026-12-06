@@ -113,10 +113,8 @@ public final class KnmiClimateDataIngestor {
                 try {
                     int year = Integer.parseInt(parts[0]);
                     double[] monthly = new double[12];
-                    double sum = 0.0;
                     for (int m = 0; m < 12; m++) {
                         monthly[m] = Double.parseDouble(parts[m + 1]);
-                        sum += monthly[m];
                     }
 
                     rawMonthly.put(year, monthly);

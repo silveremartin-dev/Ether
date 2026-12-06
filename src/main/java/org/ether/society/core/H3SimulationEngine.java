@@ -146,7 +146,7 @@ public final class H3SimulationEngine implements ISimulationEngine {
         this.statisticsKernel = new StatisticsKernel();
         this.fluxKernel = new FluxKernel();
         this.simulationPipeline = new SimulationPipeline(
-                demographicKernel, urbanKernel, cultureKernel, environmentalKernel, statisticsKernel, fluxKernel);
+                demographicKernel, urbanKernel, cultureKernel, environmentalKernel, fluxKernel);
         this.metricsAggregator = new SimulationMetricsAggregator(this);
         initialize();
     }

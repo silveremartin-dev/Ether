@@ -38,7 +38,6 @@ public class SoilSalinizationHydrologyEngine extends AbstractSimulationEngine {
     public SoilSalinizationHydrologyEngine() {
         super("SoilSalinizationHydrologyEngine", "SoilSalinizationHydrologyEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
-    private static final Logger logger = LoggerFactory.getLogger(SoilSalinizationHydrologyEngine.class);
 
     /**
      * Get name.

@@ -52,7 +52,6 @@ public final class HistoricalReligiousAndSocietalRasterizer {
      */
     public static BufferedImage rasterizeRitualsMap(String type, Scenario scenario) {
         long year = (scenario != null) ? scenario.getStartDateYear() : 1000L;
-        BufferedImage img = new BufferedImage(HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, BufferedImage.TYPE_INT_RGB);
         BufferedImage mask = HistoricalMapGenerator.loadElevationMask();
 
         // 1. Ingest authentic religious & confessional systems for modern / contemporary epochs (1900-2060)

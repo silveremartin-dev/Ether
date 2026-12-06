@@ -26,7 +26,6 @@ import java.awt.image.BufferedImage;
  * @version 1.0.0-beta.3
  */
 public class MapComparisonMetrics {
-    private static final Logger logger = LoggerFactory.getLogger(MapComparisonMetrics.class);
 
     public static class MapComparisonResult extends org.ether.society.analytics.MapComparisonResult {
         public MapComparisonResult(double rmse, double pearsonR, double ssim, double jaccardIndex,

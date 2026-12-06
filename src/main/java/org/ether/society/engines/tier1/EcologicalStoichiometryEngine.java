@@ -44,7 +44,6 @@ public class EcologicalStoichiometryEngine extends AbstractSimulationEngine {
         super("EcologicalStoichiometryEngine", "EcologicalStoichiometryEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(EcologicalStoichiometryEngine.class);
 
     // --- Universal Stoichiometric Constants ---
 

@@ -33,7 +33,6 @@ import java.util.List;
  * @version 1.0.0-beta.3
  */
 public class LyapunovChaosTrackerEngine {
-    private static final Logger logger = LoggerFactory.getLogger(LyapunovChaosTrackerEngine.class);
 
     /** Internal state: initial perturbation magnitude (double). */
     private final double initialPerturbationMagnitude;

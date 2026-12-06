@@ -132,7 +132,7 @@ public class ProceduralGenerator {
         double scale = preset.noiseScale();
 
         // -----------------------------------------------------------------------------
-        double e = computeElevationAt(lat, lng, elevNoise, freq, scale, preset);
+        double e = computeElevationAt(lat, lng, elevNoise, freq, scale);
 
         double elevMeters;
         if (e >= 0) {
@@ -143,10 +143,10 @@ public class ProceduralGenerator {
 
         // -----------------------------------------------------------------------------
         double dDeg = 0.3;
-        double eN = computeElevationAt(lat + dDeg, lng,       elevNoise, freq, scale, preset);
-        double eS = computeElevationAt(lat - dDeg, lng,       elevNoise, freq, scale, preset);
-        double eE = computeElevationAt(lat,         lng + dDeg, elevNoise, freq, scale, preset);
-        double eW = computeElevationAt(lat,         lng - dDeg, elevNoise, freq, scale, preset);
+        double eN = computeElevationAt(lat + dDeg, lng,       elevNoise, freq, scale);
+        double eS = computeElevationAt(lat - dDeg, lng,       elevNoise, freq, scale);
+        double eE = computeElevationAt(lat,         lng + dDeg, elevNoise, freq, scale);
+        double eW = computeElevationAt(lat,         lng - dDeg, elevNoise, freq, scale);
 
         double dLat      = (eN - eS) / (2.0 * dDeg);
         double dLng      = (eE - eW) / (2.0 * dDeg);
@@ -159,7 +159,7 @@ public class ProceduralGenerator {
         double r = computeRainfallAt(lat, lng, rainfallNoise, freq, preset);
 
         // -----------------------------------------------------------------------------
-        double tempC = computeTemperatureAt(lat, lng, e, elevMeters, r, preset, tidalForce);
+        double tempC = computeTemperatureAt(lat, lng, elevMeters, r, preset, tidalForce);
 
         // -----------------------------------------------------------------------------
         double seasonality = computeSeasonalityAt(lat, lng, seasonNoise, preset);
@@ -298,7 +298,7 @@ public class ProceduralGenerator {
     // -------------------------------------------------------------------------
 
     private double computeElevationAt(double lat, double lng,
-                                       SimplexNoise noise, double freq, double scale, PlanetPreset preset) {
+                                       SimplexNoise noise, double freq, double scale) {
         double latR = Math.toRadians(lat);
         double lngR = Math.toRadians(lng);
         double x = Math.cos(latR) * Math.cos(lngR);
@@ -313,7 +313,7 @@ public class ProceduralGenerator {
         return Math.max(-1.0, Math.min(1.0, e));
     }
 
-    private double computeTemperatureAt(double lat, double lng, double normElev, double elevMeters,
+    private double computeTemperatureAt(double lat, double lng, double elevMeters,
                                          double rainfall, PlanetPreset preset, double tidalForce) {
         // -----------------------------------------------------------------------------
         double rRel = Math.max(0.1, preset.radiusKm() / 6371.0);

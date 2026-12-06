@@ -35,7 +35,6 @@ public class TurchinGoldstoneSDTEngine extends AbstractSimulationEngine {
     public TurchinGoldstoneSDTEngine() {
         super("TurchinGoldstoneSDTEngine", "TurchinGoldstoneSDTEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
-    private static final Logger logger = LoggerFactory.getLogger(TurchinGoldstoneSDTEngine.class);
 
     @Override
     public String id() {
@@ -156,7 +155,6 @@ public class TurchinGoldstoneSDTEngine extends AbstractSimulationEngine {
         float[] popArr = buffer.getHumanPopulation();
         float[] capArr = buffer.getResourceCapital();
         float[] giniArr = buffer.getGiniIndex();
-        float[] foodArr = buffer.getFoodResource();
         float[] compArr = buffer.getInstitutionalComplexity();
 
         for (int i = 0; i < n; i++) {

@@ -228,7 +228,7 @@ public class TemporalTensorRepository {
             if (ep <= requestedYear) {
                 prevYear = ep;
             }
-            if (ep >= requestedYear && nextYear == y1) {
+            if (ep >= requestedYear) {
                 nextYear = ep;
                 break;
             }

@@ -138,61 +138,6 @@ public final class FormulaHelper {
         return tokens;
     }
 
-    /**
-     * Finds and replaces stat function calls like SUM(var), AVG(var), STDDEV(var), GINI(var)
-     * with their calculated scalar numerical values.
-     */
-    private String replaceStatFunctions(String expr, VariableResolver arrayResolver) {
-        StringBuilder sb = new StringBuilder();
-        int len = expr.length();
-        int i = 0;
-
-        while (i < len) {
-            char c = expr.charAt(i);
-
-            // Check if identifier starts here
-            if (Character.isLetter(c)) {
-                int start = i;
-                while (i < len && (Character.isLetterOrDigit(expr.charAt(i)) || expr.charAt(i) == '_')) {
-                    i++;
-                }
-                String token = expr.substring(start, i);
-
-                // Skip trailing spaces
-                int searchParen = i;
-                while (searchParen < len && Character.isWhitespace(expr.charAt(searchParen))) {
-                    searchParen++;
-                }
-
-                if (searchParen < len && expr.charAt(searchParen) == '(' && isStatFunction(token)) {
-                    // It's a stat function call e.g. SUM(wealth)
-                    int argStart = searchParen + 1;
-                    int parenCount = 1;
-                    int argEnd = argStart;
-
-                    while (argEnd < len && parenCount > 0) {
-                        if (expr.charAt(argEnd) == '(') parenCount++;
-                        else if (expr.charAt(argEnd) == ')') parenCount--;
-                        if (parenCount > 0) argEnd++;
-                    }
-
-                    String argVar = expr.substring(argStart, argEnd).trim();
-                    i = argEnd + 1; // Move past closing parenthesis
-
-                    double result = computeStatFunction(token, argVar, arrayResolver);
-                    sb.append(String.format(Locale.US, "%.6f", result));
-                } else {
-                    sb.append(token);
-                }
-            } else {
-                sb.append(c);
-                i++;
-            }
-        }
-
-        return sb.toString();
-    }
-
     private boolean isStatFunction(String name) {
         String u = name.toUpperCase(Locale.ROOT);
         return u.equals("SUM") || u.equals("AVG") || u.equals("MEAN") || u.equals("MEDIAN")

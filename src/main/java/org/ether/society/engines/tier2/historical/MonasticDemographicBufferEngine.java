@@ -32,7 +32,6 @@ public class MonasticDemographicBufferEngine extends AbstractSimulationEngine {
         resetState();
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(MonasticDemographicBufferEngine.class);
 
     private static double monasticFraction = 0.04; // 4% default monastic buffer fraction
 

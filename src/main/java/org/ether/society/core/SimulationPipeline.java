@@ -29,7 +29,6 @@ public class SimulationPipeline implements AutoCloseable {
     private final UrbanKernel urbanKernel;
     private final CultureKernel cultureKernel;
     private final EnvironmentalKernel environmentalKernel;
-    private final StatisticsKernel statisticsKernel;
     private final FluxKernel fluxKernel;
 
     private Scenario configuredScenario;
@@ -48,22 +47,19 @@ public class SimulationPipeline implements AutoCloseable {
     public SimulationPipeline(DemographicKernel demographicKernel,
                               UrbanKernel urbanKernel,
                               CultureKernel cultureKernel,
-                              EnvironmentalKernel environmentalKernel,
-                              StatisticsKernel statisticsKernel) {
-        this(demographicKernel, urbanKernel, cultureKernel, environmentalKernel, statisticsKernel, new FluxKernel());
+                              EnvironmentalKernel environmentalKernel) {
+        this(demographicKernel, urbanKernel, cultureKernel, environmentalKernel, new FluxKernel());
     }
 
     public SimulationPipeline(DemographicKernel demographicKernel,
                               UrbanKernel urbanKernel,
                               CultureKernel cultureKernel,
                               EnvironmentalKernel environmentalKernel,
-                              StatisticsKernel statisticsKernel,
                               FluxKernel fluxKernel) {
         this.demographicKernel = demographicKernel != null ? demographicKernel : new DemographicKernel();
         this.urbanKernel = urbanKernel != null ? urbanKernel : new UrbanKernel();
         this.cultureKernel = cultureKernel != null ? cultureKernel : new CultureKernel();
         this.environmentalKernel = environmentalKernel != null ? environmentalKernel : new EnvironmentalKernel();
-        this.statisticsKernel = statisticsKernel != null ? statisticsKernel : new StatisticsKernel();
         this.fluxKernel = fluxKernel != null ? fluxKernel : new FluxKernel();
     }
 

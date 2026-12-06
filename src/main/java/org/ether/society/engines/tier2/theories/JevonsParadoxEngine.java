@@ -28,7 +28,6 @@ import java.util.List;
  */
 public class JevonsParadoxEngine extends AbstractSimulationEngine {
 
-    private static final Logger logger = LoggerFactory.getLogger(JevonsParadoxEngine.class);
 
     private static double reboundCoefficient = 0.80; // 80% rebound effect
 

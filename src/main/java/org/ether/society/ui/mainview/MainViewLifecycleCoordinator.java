@@ -33,6 +33,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -304,12 +305,16 @@ public final class MainViewLifecycleCoordinator {
         dialog.setHeaderText(I18n.getOrDefault("mainview.save.dialog_header", "Entrez le nom de la sauvegarde :"));
         dialog.setContentText(I18n.getOrDefault("mainview.save.dialog_label", "Nom :"));
 
-        dialog.showAndWait().ifPresent(name -> {
-            engine.saveSimulation(name);
-            if (notificationOverlay != null) {
-                notificationOverlay.showEvent(I18n.getOrDefault("mainview.save.success", "Simulation Saved: ") + name);
-            }
-        });
+        dialog.showAndWait().ifPresent(name -> CompletableFuture.runAsync(() -> engine.saveSimulation(name))
+                .thenRun(() -> Platform.runLater(() -> {
+                    if (notificationOverlay != null) {
+                        notificationOverlay.showEvent(I18n.getOrDefault("mainview.save.success", "Simulation Saved: ") + name);
+                    }
+                }))
+                .exceptionally(ex -> {
+                    logger.error("Async simulation save failed", ex);
+                    return null;
+                }));
     }
 
     /**
@@ -329,17 +334,22 @@ public final class MainViewLifecycleCoordinator {
             StatsPanel statsPanel,
             ControlPanel controlPanel,
             NotificationOverlay notificationOverlay) {
-        engine.loadSimulation(null);
-        if (notificationOverlay != null) {
-            notificationOverlay.showEvent(I18n.getOrDefault("mainview.load.success", "Simulation loaded from database"));
-        }
-
-        mapCanvas.setWorldBuffer(engine.getWorldBuffer());
-        mapCanvas.setCells(engine.getCells());
-        mapCanvas.draw();
-        if (miniMap != null) miniMap.setCells(engine.getCells());
-        if (statsPanel != null) statsPanel.resetChartSeries();
-        if (controlPanel != null) controlPanel.updateYear(engine.getTimeManager().getFormattedDate());
+        CompletableFuture.runAsync(() -> engine.loadSimulation(null))
+                .thenRun(() -> Platform.runLater(() -> {
+                    if (notificationOverlay != null) {
+                        notificationOverlay.showEvent(I18n.getOrDefault("mainview.load.success", "Simulation loaded from database"));
+                    }
+                    mapCanvas.setWorldBuffer(engine.getWorldBuffer());
+                    mapCanvas.setCells(engine.getCells());
+                    mapCanvas.draw();
+                    if (miniMap != null) miniMap.setCells(engine.getCells());
+                    if (statsPanel != null) statsPanel.resetChartSeries();
+                    if (controlPanel != null) controlPanel.updateYear(engine.getTimeManager().getFormattedDate());
+                }))
+                .exceptionally(ex -> {
+                    logger.error("Async simulation load failed", ex);
+                    return null;
+                });
     }
 
     /**

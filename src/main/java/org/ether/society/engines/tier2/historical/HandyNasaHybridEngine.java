@@ -32,7 +32,6 @@ public class HandyNasaHybridEngine extends AbstractSimulationEngine {
         super("HandyNasaHybridEngine", "HandyNasaHybridEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(HandyNasaHybridEngine.class);
 
     /**
      * Indicates that this engine operates directly on Data-Oriented Design (DOD) cellular derivatives.

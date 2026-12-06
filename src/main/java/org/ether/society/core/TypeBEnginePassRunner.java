@@ -283,7 +283,7 @@ public final class TypeBEnginePassRunner {
                     return;
                 }
                 executeActiveEngines(org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS,
-                        worldBuffer, dtYears, dtMonthly, scenario, cachedStratum2CustomCellular, customBuf);
+                        worldBuffer, dtYears, dtMonthly, cachedStratum2CustomCellular, customBuf);
                 return;
             }
         }
@@ -331,14 +331,13 @@ public final class TypeBEnginePassRunner {
         SimulationEngineModule[] cellularEngines = worldBuffer.isDemographicKernelManaged()
                 ? cachedCellularManagedByTier.get(tier) : cachedCellularByTier.get(tier);
         SimulationEngineModule[] bufferEngines = cachedBufferByTier.get(tier);
-        executeActiveEngines(tier, worldBuffer, dtYears, dtMonthly, scenario, cellularEngines, bufferEngines);
+        executeActiveEngines(tier, worldBuffer, dtYears, dtMonthly, cellularEngines, bufferEngines);
     }
 
     private void executeActiveEngines(org.ether.society.core.engine.EngineTier tier,
                                       WorldBuffer worldBuffer,
                                       double dtYears,
                                       double dtMonthly,
-                                      Scenario scenario,
                                       SimulationEngineModule[] cellularEngines,
                                       SimulationEngineModule[] bufferEngines) {
         if ((cellularEngines == null || cellularEngines.length == 0)

@@ -65,8 +65,6 @@ public class ManningStricklerHydrodynamicsEngine extends AbstractSimulationEngin
         byte[] biomes = buf.getBiomes();
         float[] elevArr = buf.getElevation();
         float[] rainArr = buf.getRainfall();
-        float[] popArr = buf.getHumanPopulation();
-        float[] agriArr = buf.getBiomassAgriculture();
         float[] waterArr = buf.getWaterResource();
 
         byte oceanOrd = (byte) Biome.OCEAN.ordinal();

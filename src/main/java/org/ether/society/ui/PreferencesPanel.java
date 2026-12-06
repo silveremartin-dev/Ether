@@ -22,7 +22,6 @@ import org.slf4j.LoggerFactory;
  * @version 1.0.0-beta.3
  */
 public class PreferencesPanel extends BorderPane {
-    private static final Logger logger = LoggerFactory.getLogger(PreferencesPanel.class);
 
     private static final java.util.prefs.Preferences prefs =
             java.util.prefs.Preferences.userNodeForPackage(PreferencesPanel.class);

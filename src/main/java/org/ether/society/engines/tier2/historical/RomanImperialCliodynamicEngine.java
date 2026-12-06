@@ -31,7 +31,6 @@ import java.util.List;
  */
 public class RomanImperialCliodynamicEngine extends AbstractSimulationEngine {
 
-    private static final Logger logger = LoggerFactory.getLogger(RomanImperialCliodynamicEngine.class);
 
     private static double imperialRadiusKm = 1500.0;
     private static double eliteOverproductionFactor = 0.15;

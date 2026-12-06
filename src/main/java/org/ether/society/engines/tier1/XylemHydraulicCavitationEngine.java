@@ -53,7 +53,6 @@ public class XylemHydraulicCavitationEngine extends AbstractSimulationEngine {
         super("XylemHydraulicCavitationEngine", "XylemHydraulicCavitationEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(XylemHydraulicCavitationEngine.class);
 
     // --- Universal Biophysical Constants & Xylem Safety Margins ---
 

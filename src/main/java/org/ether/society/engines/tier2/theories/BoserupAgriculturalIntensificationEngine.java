@@ -25,7 +25,6 @@ import org.slf4j.LoggerFactory;
  * @version 1.0.0-beta.3
  */
 public class BoserupAgriculturalIntensificationEngine extends AbstractSimulationEngine {
-    private static final Logger logger = LoggerFactory.getLogger(BoserupAgriculturalIntensificationEngine.class);
 
     public BoserupAgriculturalIntensificationEngine() {
         super("BoserupAgriculturalIntensificationEngine", "Ester Boserup Agricultural Intensification", EngineTier.TIER_2_CLIODYNAMIC);

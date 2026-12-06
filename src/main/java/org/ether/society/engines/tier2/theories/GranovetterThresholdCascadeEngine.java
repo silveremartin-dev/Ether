@@ -38,7 +38,6 @@ public class GranovetterThresholdCascadeEngine extends AbstractSimulationEngine 
     public GranovetterThresholdCascadeEngine() {
         super("GranovetterThresholdCascadeEngine", "GranovetterThresholdCascadeEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
-    private static final Logger logger = LoggerFactory.getLogger(GranovetterThresholdCascadeEngine.class);
 
     /**
      * Get name.

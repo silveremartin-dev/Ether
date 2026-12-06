@@ -22,7 +22,6 @@ import java.util.List;
  * @version 1.0.0-beta.3
  */
 public class GreenhouseRadiativeEngine extends AbstractSimulationEngine {
-    private static final Logger logger = LoggerFactory.getLogger(GreenhouseRadiativeEngine.class);
 
     private static final double BASELINE_CO2_PPM = 280.0;
     private static final double BASELINE_CH4_PPB = 720.0;

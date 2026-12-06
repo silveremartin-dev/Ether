@@ -44,7 +44,6 @@ import org.slf4j.LoggerFactory;
  */
 public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
 
-    private static final Logger logger = LoggerFactory.getLogger(PomeranzGreatDivergenceEngine.class);
 
     /** Minimum trade connectivity representing transoceanic colonial ghost acreage access. */
     public static final double GHOST_ACREAGE_TRADE_THRESHOLD = 25.0;

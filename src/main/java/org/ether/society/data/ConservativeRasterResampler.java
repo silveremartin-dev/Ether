@@ -261,7 +261,6 @@ public final class ConservativeRasterResampler {
         private final int dstW;
         private final int dstH;
         private final int srcW;
-        private final int srcH;
         private final double[] sumVal;
         private final double[] sumWgt;
         private final int[] gy0;
@@ -283,7 +282,6 @@ public final class ConservativeRasterResampler {
          */
         public IntensiveStreamingAccumulator(int srcW, int srcH, int dstW, int dstH) {
             this.srcW = srcW;
-            this.srcH = srcH;
             this.dstW = dstW;
             this.dstH = dstH;
             this.sumVal = new double[dstW * dstH];

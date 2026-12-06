@@ -53,7 +53,6 @@ public class MetabolicEcologyEngine extends AbstractSimulationEngine {
         super("MetabolicEcologyEngine", "MetabolicEcologyEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(MetabolicEcologyEngine.class);
 
     // --- Fundamental Physical & Thermodynamic Constants ---
 

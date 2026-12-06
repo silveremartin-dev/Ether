@@ -38,7 +38,6 @@ public class DraftAnimalFodderAllocationEngine extends AbstractSimulationEngine 
     public DraftAnimalFodderAllocationEngine() {
         super("DraftAnimalFodderAllocationEngine", "DraftAnimalFodderAllocationEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
-    private static final Logger logger = LoggerFactory.getLogger(DraftAnimalFodderAllocationEngine.class);
 
     @Override
     public String getName() {

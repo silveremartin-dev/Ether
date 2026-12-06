@@ -38,7 +38,6 @@ public class OceanAcidificationEngine extends AbstractSimulationEngine {
         super("OceanAcidificationEngine", "OceanAcidificationEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(OceanAcidificationEngine.class);
 
     /** Reference Henry's constant for CO2 in seawater at 298.15 K (mol/(LÃ‚Â·atm)) */
     public static final double HENRY_K0_CO2 = 0.034;

@@ -95,25 +95,4 @@ public class PhysicalEnergyGridEngine extends AbstractSimulationEngine {
         // All thermal fuel debits (coal, oil, gas, uranium, wood) and energyFire flux relaxation are owned
         // exclusively by ThermodynamicPrimeMoversEngine to guarantee zero double-debiting of finite reserves.
     }
-
-    /**
-     * Retained as a no-op entry point for legacy direct-call compatibility; thermal carrier debits are owned
-     * exclusively by {@link ThermodynamicPrimeMoversEngine}.
-     *
-     * @param buffer contiguous world buffer
-     */
-    public static void processPhysicalEnergyGrid(WorldBuffer buffer) {
-        // Thermal carrier debits are owned exclusively by ThermodynamicPrimeMoversEngine.
-    }
-
-    /**
-     * Retained as a no-op entry point; thermal carrier debits (coal, oil, gas, uranium) are owned
-     * exclusively by {@link ThermodynamicPrimeMoversEngine} (zero double-counting).
-     *
-     * @param buffer  contiguous world buffer
-     * @param dtYears time step in Julian years
-     */
-    public static void processPhysicalEnergyGrid(WorldBuffer buffer, double dtYears) {
-        // Thermal carrier debits are owned exclusively by ThermodynamicPrimeMoversEngine.
-    }
 }

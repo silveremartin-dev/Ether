@@ -38,7 +38,6 @@ public class GlacialIsostaticAdjustmentEngine extends AbstractSimulationEngine {
         super("GlacialIsostaticAdjustmentEngine", "GlacialIsostaticAdjustmentEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(GlacialIsostaticAdjustmentEngine.class);
 
     /** Mantle asthenosphere density in kg/m³ */
     public static final double MANTLE_DENSITY_KG_M3 = 3300.0;

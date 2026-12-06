@@ -31,7 +31,6 @@ public class EntropicMetalDissipationEngine extends AbstractSimulationEngine {
         resetState();
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(EntropicMetalDissipationEngine.class);
 
     private static double annualDissipationRate = 0.015; // 1.5% annual thermodynamic loss rate
 

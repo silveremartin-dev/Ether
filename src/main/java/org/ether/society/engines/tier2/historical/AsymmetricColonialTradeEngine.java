@@ -26,7 +26,6 @@ import java.util.List;
  * @version 1.0.0-beta.3
  */
 public class AsymmetricColonialTradeEngine extends AbstractSimulationEngine {
-    private static final Logger logger = LoggerFactory.getLogger(AsymmetricColonialTradeEngine.class);
 
     public AsymmetricColonialTradeEngine() {
         super("AsymmetricColonialTradeEngine", "Asymmetric Colonial Trade & Bullion Drain", EngineTier.TIER_2_CLIODYNAMIC);

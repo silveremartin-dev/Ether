@@ -42,7 +42,6 @@ public class CordenNearyDutchDiseaseEngine extends AbstractSimulationEngine {
         super("CordenNearyDutchDiseaseEngine", "CordenNearyDutchDiseaseEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(CordenNearyDutchDiseaseEngine.class);
 
     /** Resource rent ratio threshold where Dutch Disease factor crowding-out begins. */
     public static final double EXTRACTIVE_RENT_THRESHOLD = 0.25;

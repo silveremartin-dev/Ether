@@ -45,7 +45,6 @@ public class KondratievSchumpeterLongWaveEngine extends AbstractSimulationEngine
         super("KondratievSchumpeterLongWaveEngine", "KondratievSchumpeterLongWaveEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(KondratievSchumpeterLongWaveEngine.class);
 
     /** Canonical wavelength of Kondratiev infrastructural wave (years). */
     public static final double KONDRATIEV_CYCLE_YEARS = 52.0;

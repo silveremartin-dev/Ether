@@ -39,8 +39,6 @@ import java.util.prefs.Preferences;
 public class HeadlessRunner {
 
     private static final Logger logger = LoggerFactory.getLogger(HeadlessRunner.class);
-    private static final Preferences execPrefs = Preferences.userRoot().node("org/ether/society/ui");
-    private static final Preferences prefPrefs = Preferences.userRoot().node("org/ether/society/ui");
     private static final Preferences i18nPrefs = Preferences.userNodeForPackage(I18n.class);
     private static final Preferences themePrefs = Preferences.userRoot().node("org/ether/society/ui");
 

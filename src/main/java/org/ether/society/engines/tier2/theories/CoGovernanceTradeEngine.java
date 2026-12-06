@@ -28,7 +28,6 @@ import java.util.List;
  */
 public class CoGovernanceTradeEngine extends AbstractSimulationEngine {
 
-    private static final Logger logger = LoggerFactory.getLogger(CoGovernanceTradeEngine.class);
 
     /** Internal state: global carbon quota treaty active (boolean). */
     private static boolean globalCarbonQuotaTreatyActive = false;

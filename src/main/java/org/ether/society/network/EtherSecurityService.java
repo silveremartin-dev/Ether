@@ -25,7 +25,6 @@ import java.util.Base64;
  * @version 1.0.0-beta.3
  */
 public class EtherSecurityService {
-    private static final Logger logger = LoggerFactory.getLogger(EtherSecurityService.class);
     /** Internal state: gcm tag length (int). */
     private static final int GCM_TAG_LENGTH = 128;
     /** Internal state: iv length bytes (int). */

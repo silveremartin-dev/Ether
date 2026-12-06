@@ -27,11 +27,9 @@ import java.util.Objects;
  */
 public final class DemographicMetricsHelper {
 
-    private final SimulationMetricsAggregator aggregator;
     private final H3SimulationEngine engine;
 
-    public DemographicMetricsHelper(SimulationMetricsAggregator aggregator, H3SimulationEngine engine) {
-        this.aggregator = Objects.requireNonNull(aggregator, "aggregator must not be null");
+    public DemographicMetricsHelper(H3SimulationEngine engine) {
         this.engine = Objects.requireNonNull(engine, "engine must not be null");
     }
 
@@ -222,8 +220,6 @@ public final class DemographicMetricsHelper {
             float[] pop = wb.getHumanPopulation();
             float[] capital = wb.getResourceCapital();
             int cap = wb.getCapacity();
-
-            double cellAreaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveMeanCellAreaKm2(wb);
 
             double totalPop = 0.0;
             double urbanPop = 0.0;

@@ -44,7 +44,7 @@ public class EventSystem {
     // Catalogs and Generators
     private final HistoricalInterventionRegistry historicalCatalog = HistoricalInterventionRegistry.getInstance();
     private final ProceduralLeaderGenerator proceduralLeaderGenerator = new ProceduralLeaderGenerator();
-    private final NaturalDisasterHelper naturalDisasterEvaluator = new NaturalDisasterHelper(this, random);
+    private final NaturalDisasterHelper naturalDisasterEvaluator = new NaturalDisasterHelper(this);
     private final SpatialPhaseTransitionChronicleObserver phaseTransitionObserver = new SpatialPhaseTransitionChronicleObserver();
     private final List<HistoricalIntervention> activeInterventions = new CopyOnWriteArrayList<>();
     private final java.util.Set<String> firedInterventionIds = new java.util.HashSet<>();

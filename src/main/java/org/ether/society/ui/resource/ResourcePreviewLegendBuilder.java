@@ -111,6 +111,7 @@ public final class ResourcePreviewLegendBuilder {
 
     private static void addLegendItem(HBox legendBar, String id, Color col, String text) {
         Pane colorSwatch = new Pane();
+        colorSwatch.setId(id);
         colorSwatch.setPrefSize(14, 14);
         colorSwatch.setStyle(String.format("-fx-background-color: rgba(%d,%d,%d,1); -fx-border-color: #ffffff; -fx-border-width: 1; -fx-background-radius: 3;",
                 (int) (col.getRed() * 255), (int) (col.getGreen() * 255), (int) (col.getBlue() * 255)));

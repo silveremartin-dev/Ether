@@ -61,21 +61,17 @@ public final class CompiledTelemetryPlan {
     /** Shared zero-overhead plan when nothing is subscribed. */
     public static final CompiledTelemetryPlan NO_OP = new CompiledTelemetryPlan(
             TelemetrySubscription.NONE,
-            Set.of(),
             List.of(),
             0);
 
     private final TelemetrySubscription subscription;
-    private final Set<String> canonicalTargets;
     private final List<String> topologicalOrder;
     private final int inputMask;
 
     CompiledTelemetryPlan(TelemetrySubscription subscription,
-                          Set<String> canonicalTargets,
                           List<String> topologicalOrder,
                           int inputMask) {
         this.subscription = subscription != null ? subscription : TelemetrySubscription.NONE;
-        this.canonicalTargets = canonicalTargets != null ? Collections.unmodifiableSet(canonicalTargets) : Set.of();
         this.topologicalOrder = topologicalOrder != null ? Collections.unmodifiableList(topologicalOrder) : List.of();
         this.inputMask = inputMask;
     }

@@ -26,7 +26,6 @@ public class UrbanThermodynamicsEngine extends AbstractSimulationEngine {
         super("UrbanThermodynamicsEngine", "UrbanThermodynamicsEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(UrbanThermodynamicsEngine.class);
 
     @Override
     public boolean supportsCellularDerivatives() {

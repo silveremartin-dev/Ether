@@ -29,7 +29,6 @@ public class EcotoxicologyFertilityEngine extends AbstractSimulationEngine {
         super("EcotoxicologyFertilityEngine", "EcotoxicologyFertilityEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(EcotoxicologyFertilityEngine.class);
 
     /** Endocrine toxicity decay constant k */
     public static final double ENDOCRINE_TOXICITY_DECAY_K = 0.0002;

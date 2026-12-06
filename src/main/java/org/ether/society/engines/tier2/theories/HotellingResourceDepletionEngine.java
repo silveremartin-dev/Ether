@@ -38,7 +38,6 @@ public class HotellingResourceDepletionEngine extends AbstractSimulationEngine {
     public HotellingResourceDepletionEngine() {
         super("HotellingResourceDepletionEngine", "HotellingResourceDepletionEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
-    private static final Logger logger = LoggerFactory.getLogger(HotellingResourceDepletionEngine.class);
 
     public static final double DISCOUNT_RATE_R = 0.03; // Real interest rate (3% per year)
 

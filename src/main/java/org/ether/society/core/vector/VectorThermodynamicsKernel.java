@@ -21,7 +21,6 @@ import java.util.List;
  * @version 1.0.0-beta.3
  */
 public class VectorThermodynamicsKernel {
-    private static final Logger logger = LoggerFactory.getLogger(VectorThermodynamicsKernel.class);
     private static final VectorSpecies<Double> SPECIES = DoubleVector.SPECIES_PREFERRED;
 
     /**
@@ -57,7 +56,6 @@ public class VectorThermodynamicsKernel {
         for (int i = 0; i < vectorBound; i += SPECIES.length()) {
             DoubleVector vAlbedo = DoubleVector.fromArray(SPECIES, albedos, i);
             DoubleVector vTemp = DoubleVector.fromArray(SPECIES, temperatures, i);
-            DoubleVector vLat = DoubleVector.fromArray(SPECIES, latitudes, i);
 
             // Insolation factor approximation: cos(lat_rad)
             // vInsolation = (1.0 - vAlbedo) * (solarConstant * cosFactor) + greenhouseForcing

@@ -48,12 +48,6 @@ public class EtherApp extends Application {
     private MainView mainView;
 
     private AnimationTimer timer;
-    /** Internal state: last fps update (long). */
-    private long lastFpsUpdate = 0;
-    /** Internal state: frame count (int). */
-    private int frameCount = 0;
-    /** Internal state: current fps (double). */
-    private double currentFps = 0.0;
     /** Internal state: last map redraw (long). */
     private long lastMapRedraw = 0;
 
@@ -187,13 +181,6 @@ public class EtherApp extends Application {
              */
             @Override
             public void handle(long now) {
-                frameCount++;
-                if (now - lastFpsUpdate >= 1_000_000_000L) {
-                    currentFps = frameCount / ((now - lastFpsUpdate) / 1_000_000_000.0);
-                    frameCount = 0;
-                    lastFpsUpdate = now;
-                }
-
                 // Update performance HUD
                 if (h3Engine != null && h3Engine.getWorldBuffer() != null) {
                     hud.registerFrame(now);

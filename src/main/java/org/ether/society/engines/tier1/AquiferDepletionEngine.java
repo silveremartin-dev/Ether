@@ -38,7 +38,6 @@ public class AquiferDepletionEngine extends AbstractSimulationEngine {
         super("AquiferDepletionEngine", "AquiferDepletionEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(AquiferDepletionEngine.class);
 
     /** Specific yield of unconfined porous aquifer S_y */
     public static final double SPECIFIC_YIELD_SY = 0.20;

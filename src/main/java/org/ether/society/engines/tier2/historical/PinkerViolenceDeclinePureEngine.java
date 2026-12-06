@@ -27,7 +27,6 @@ public class PinkerViolenceDeclinePureEngine extends AbstractSimulationEngine {
         super("PinkerViolenceDeclinePureEngine", "PinkerViolenceDeclinePureEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(PinkerViolenceDeclinePureEngine.class);
 
     /**
      * Calculate violent death rate per capita.

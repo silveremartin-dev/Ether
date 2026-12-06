@@ -33,7 +33,6 @@ public class EcologicalDegradationEngine extends AbstractSimulationEngine {
         super("EcologicalDegradationEngine", "EcologicalDegradationEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(EcologicalDegradationEngine.class);
 
     /** Standard human annual metabolic energy consumption ($3.362\,\text{GJ/capita/year}$). */
     public static final double HUMAN_ANNUAL_METABOLIC_ENERGY_GJ = PhysicalConstants.HUMAN_ANNUAL_METABOLIC_ENERGY_GJ;
@@ -93,8 +92,6 @@ public class EcologicalDegradationEngine extends AbstractSimulationEngine {
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         if (dtYears <= 0.0) return;
         double safeDt = Math.max(0.0001, dtYears);
-        double dtMonthlyRatio = org.ether.society.model.PhysicalUnitsHelper.yearsToMonths(safeDt);
-        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double pop = buffer.getHumanPopulation()[i];
 
         double currPollution = Math.max(0.0, buffer.getPollutionLevel()[i]);

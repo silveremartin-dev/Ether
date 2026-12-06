@@ -34,7 +34,6 @@ public class HarrisCulturalMaterialismEngine extends AbstractSimulationEngine {
         super("HarrisCulturalMaterialismEngine", "HarrisCulturalMaterialismEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(HarrisCulturalMaterialismEngine.class);
 
     @Override
     public String getName() {

@@ -26,7 +26,6 @@ public class NordhausDicePureEngine extends AbstractSimulationEngine {
         super("NordhausDicePureEngine", "NordhausDicePureEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(NordhausDicePureEngine.class);
 
     /** Internal state: gdp (double). */
     private double gdp = 100.0;

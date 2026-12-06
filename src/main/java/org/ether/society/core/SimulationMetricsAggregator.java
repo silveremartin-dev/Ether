@@ -55,7 +55,7 @@ public final class SimulationMetricsAggregator {
     public SimulationMetricsAggregator(H3SimulationEngine engine) {
         this.engine = Objects.requireNonNull(engine, "engine must not be null");
         this.thermodynamicCalculator = new ThermodynamicMetricsHelper(this, engine);
-        this.demographicCalculator = new DemographicMetricsHelper(this, engine);
+        this.demographicCalculator = new DemographicMetricsHelper(engine);
         this.environmentalCalculator = new EnvironmentalMetricsHelper(this, engine);
         this.cliodynamicCalculator = new CliodynamicMetricsHelper(this, engine);
         this.macroeconomicCalculator = new MacroeconomicMetricsHelper(this, engine);

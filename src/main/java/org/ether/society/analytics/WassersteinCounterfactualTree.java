@@ -28,7 +28,6 @@ import java.util.*;
  * @version 1.0.0-beta.3
  */
 public class WassersteinCounterfactualTree {
-    private static final Logger logger = LoggerFactory.getLogger(WassersteinCounterfactualTree.class);
 
     /**
      * Node representing a branched historical counterfactual scenario.

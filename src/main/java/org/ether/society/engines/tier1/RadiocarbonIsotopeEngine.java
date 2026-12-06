@@ -40,7 +40,6 @@ public class RadiocarbonIsotopeEngine extends AbstractSimulationEngine {
         super("RadiocarbonIsotopeEngine", "RadiocarbonIsotopeEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(RadiocarbonIsotopeEngine.class);
 
     /** Half-life of Carbon-14 in years */
     public static final double C14_HALF_LIFE_YEARS = 5730.0;

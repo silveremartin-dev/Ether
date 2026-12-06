@@ -28,7 +28,6 @@ public class IsruAutarkyAndSpaceColonizationEngine extends AbstractSimulationEng
         super("IsruAutarkyAndSpaceColonizationEngine", "IsruAutarkyAndSpaceColonizationEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(IsruAutarkyAndSpaceColonizationEngine.class);
 
     @Override
     public boolean supportsCellularDerivatives() {

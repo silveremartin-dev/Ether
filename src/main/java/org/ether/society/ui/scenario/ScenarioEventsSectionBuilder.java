@@ -41,7 +41,6 @@ import java.util.Optional;
  */
 public class ScenarioEventsSectionBuilder {
 
-    private static final Logger logger = LoggerFactory.getLogger(ScenarioEventsSectionBuilder.class);
 
     private final ObservableList<ClimateEvent> eventsList;
     private final TableView<ClimateEvent> eventsTable;

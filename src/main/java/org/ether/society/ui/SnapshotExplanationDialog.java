@@ -31,7 +31,6 @@ import org.slf4j.LoggerFactory;
  * @version 1.0.0-beta.3
  */
 public class SnapshotExplanationDialog extends Stage {
-    private static final Logger logger = LoggerFactory.getLogger(SnapshotExplanationDialog.class);
 
     /**
      * Snapshot explanation dialog.

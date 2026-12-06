@@ -29,7 +29,6 @@ import java.util.List;
  */
 public class SmilMaterialTransitionsPureEngine extends AbstractSimulationEngine {
 
-    private static final Logger logger = LoggerFactory.getLogger(SmilMaterialTransitionsPureEngine.class);
 
     private static double transitionInertiaYears = 60.0; // 60-year average physical capital replacement time
 

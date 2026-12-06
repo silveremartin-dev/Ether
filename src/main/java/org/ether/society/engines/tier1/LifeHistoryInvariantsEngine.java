@@ -63,7 +63,6 @@ public class LifeHistoryInvariantsEngine extends AbstractSimulationEngine {
         super("LifeHistoryInvariantsEngine", "LifeHistoryInvariantsEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(LifeHistoryInvariantsEngine.class);
 
     // --- Fundamental Evolutionary & Demographic Invariants ---
 

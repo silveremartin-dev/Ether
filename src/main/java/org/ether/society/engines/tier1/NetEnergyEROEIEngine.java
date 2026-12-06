@@ -31,7 +31,6 @@ public class NetEnergyEROEIEngine extends AbstractSimulationEngine {
         super("NetEnergyEROEIEngine", "NetEnergyEROEIEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(NetEnergyEROEIEngine.class);
 
     /**
      * Calculates Net Energy Return on Investment (EROEI) for a cell.

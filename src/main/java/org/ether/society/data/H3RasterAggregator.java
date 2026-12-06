@@ -49,7 +49,6 @@ import java.util.stream.IntStream;
  * @see ConservativeRasterResampler
  */
 public final class H3RasterAggregator {
-    private static final Logger logger = LoggerFactory.getLogger(H3RasterAggregator.class);
 
     /** Approximate mean hexagon circumradius in degrees latitude at H3 resolutions 0..10. */
     public static final double[] H3_RADIUS_DEG = H3RasterBinningCoordinator.H3_RADIUS_DEG;

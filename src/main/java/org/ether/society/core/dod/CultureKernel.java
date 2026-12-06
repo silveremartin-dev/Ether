@@ -20,7 +20,6 @@ import org.slf4j.LoggerFactory;
  * @version 1.0.0-beta.3
  */
 public class CultureKernel {
-    private static final Logger logger = LoggerFactory.getLogger(CultureKernel.class);
 
     private float diffusionRate = 0.08f;
     private float mutationRate = 0.015f;

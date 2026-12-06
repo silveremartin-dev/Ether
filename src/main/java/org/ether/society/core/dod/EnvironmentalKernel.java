@@ -137,7 +137,7 @@ public class EnvironmentalKernel {
      * @param timeStep canonical time step representation
      */
     public void tick(WorldBuffer world, int month, org.ether.society.core.SimulationTimeStep timeStep) {
-        tickWithDtYears(world, month, timeStep != null ? timeStep.dtYearsF() : 1.0f / 12.0f);
+        tickWithDtYears(world, timeStep != null ? timeStep.dtYearsF() : 1.0f / 12.0f);
     }
 
     /**
@@ -161,10 +161,10 @@ public class EnvironmentalKernel {
         float dtYears = dt > 1000.0f
                 ? (float) (dt / PhysicalConstants.SECONDS_PER_JULIAN_YEAR)
                 : (float) (dt > 20.0f ? dt / PhysicalConstants.DAYS_PER_JULIAN_YEAR : dt);
-        tickWithDtYears(world, month, dtYears);
+        tickWithDtYears(world, dtYears);
     }
 
-    private void tickWithDtYears(WorldBuffer world, int month, float dtYears) {
+    private void tickWithDtYears(WorldBuffer world, float dtYears) {
         float[] food = world.getFoodResource();
         float[] temp = world.getTemperature();
         float[] rain = world.getRainfall();

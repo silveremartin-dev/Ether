@@ -44,7 +44,6 @@ public class InnisStaplesThesisEngine extends AbstractSimulationEngine {
         super("InnisStaplesThesisEngine", "InnisStaplesThesisEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(InnisStaplesThesisEngine.class);
 
     @Override
     public String getName() {

@@ -32,7 +32,6 @@ import java.util.Random;
  * @version 1.0.0-beta.3
  */
 public class EnsembleKalmanFilterAssimilationEngine {
-    private static final Logger logger = LoggerFactory.getLogger(EnsembleKalmanFilterAssimilationEngine.class);
 
     /** Internal state: ensemble size (int). */
     private final int ensembleSize;

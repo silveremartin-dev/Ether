@@ -10,7 +10,6 @@ import org.ether.society.core.engine.AbstractSimulationEngine;
 import org.ether.society.core.engine.EngineTier;
 import org.ether.society.core.math.SmoothMath;
 import org.ether.society.database.H3Cell;
-import org.ether.society.h3.H3Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -48,7 +47,6 @@ public class CharneyVegetationAlbedoEngine extends AbstractSimulationEngine {
         super("CharneyVegetationAlbedoEngine", "CharneyVegetationAlbedoEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(CharneyVegetationAlbedoEngine.class);
 
     /** Albedo of dry bare desert sand */
     public static final double ALBEDO_DESERT_SAND = 0.38;
@@ -135,7 +133,6 @@ public class CharneyVegetationAlbedoEngine extends AbstractSimulationEngine {
         float[] rainArr = buffer.getRainfall();
         float[] bioNatArr = buffer.getBiomassNatural();
         long[] h3Arr = buffer.getH3Indexes();
-        H3Service h3Service = H3Service.getInstance();
         int n = buffer.getCapacity();
         for (int i = 0; i < n; i++) {
             double saharaWeight = 1.0;

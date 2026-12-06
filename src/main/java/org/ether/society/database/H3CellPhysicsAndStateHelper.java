@@ -79,7 +79,6 @@ public final class H3CellPhysicsAndStateHelper {
             double basalMetabolicWatts) {
         double basal = Math.max(1.0e-9, basalMetabolicWatts);
         double pEff = SmoothMath.softmax(basal, totalPowerWattsPerIndividual, 0.15 * basal);
-        double metabolicRatio = pEff / basal;
 
         double kGross = SmoothMath.softplus(grossCapitalPerIndividual, 0.0, 20.0);
         double kEnergized = SmoothMath.softplus(pEff - 0.80 * basal, 20.0)

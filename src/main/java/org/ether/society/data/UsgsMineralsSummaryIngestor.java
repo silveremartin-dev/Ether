@@ -89,7 +89,6 @@ public final class UsgsMineralsSummaryIngestor {
                 String country = tokens.get(3).trim();
                 String stats = tokens.get(4).trim();
                 String unit = tokens.get(6).trim();
-                String yearStr = tokens.get(7).trim();
                 String valStr = tokens.get(8).trim().replace(",", "");
 
                 if (valStr.isBlank() || valStr.equalsIgnoreCase("N/A") || valStr.equalsIgnoreCase("W")) {

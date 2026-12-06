@@ -48,7 +48,6 @@ public class BarfieldNomadicSteppeEmpireEngine extends AbstractSimulationEngine 
         super("BarfieldNomadicSteppeEmpireEngine", "BarfieldNomadicSteppeEmpireEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(BarfieldNomadicSteppeEmpireEngine.class);
 
     /** Capital density threshold below which an equestrian population operates in the pastoral regime (kg/cap). */
     public static final double NOMADIC_PASTORAL_KPC_CEILING = 100.0;

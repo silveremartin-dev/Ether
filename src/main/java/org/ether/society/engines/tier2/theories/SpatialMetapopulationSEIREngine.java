@@ -37,7 +37,6 @@ import java.util.Objects;
  * @version 1.0.0-beta.3
  */
 public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
-    private static final Logger logger = LoggerFactory.getLogger(SpatialMetapopulationSEIREngine.class);
 
     public static final double SIGMA_LATENCY_RATE = 0.20; // Incubation rate (1/5 days)
     public static final double GAMMA_RECOVERY_RATE = 0.10; // Recovery rate (1/10 days)

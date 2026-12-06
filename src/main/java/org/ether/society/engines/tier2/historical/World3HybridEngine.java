@@ -23,7 +23,6 @@ public class World3HybridEngine extends AbstractSimulationEngine {
         super("World3HybridEngine", "World3HybridEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(World3HybridEngine.class);
 
     @Override
     public boolean supportsCellularDerivatives() {

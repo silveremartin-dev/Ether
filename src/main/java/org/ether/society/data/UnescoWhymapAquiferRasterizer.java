@@ -104,7 +104,7 @@ public final class UnescoWhymapAquiferRasterizer {
 
                         hygeoCodes = new int[numRecs];
                         for (int r = 0; r < numRecs; r++) {
-                            byte del = dis.readByte();
+                            dis.readByte(); // deletion flag
                             byte[] bHygeo = new byte[5];
                             dis.readFully(bHygeo);
                             if (recLen > 6) {
@@ -131,7 +131,7 @@ public final class UnescoWhymapAquiferRasterizer {
                     int curRec = 0;
                     while (true) {
                         try {
-                            int recNum = disShp.readInt();
+                            disShp.readInt(); // recNum
                             int contentLenWords = disShp.readInt();
                             int contentLenBytes = contentLenWords * 2;
                             if (contentLenBytes <= 0) { curRec++; continue; }
@@ -192,7 +192,7 @@ public final class UnescoWhymapAquiferRasterizer {
                         disRiv.skipBytes(100);
                         while (true) {
                             try {
-                                int recNum = disRiv.readInt();
+                                disRiv.readInt(); // recNum
                                 int contentLenWords = disRiv.readInt();
                                 int contentLenBytes = contentLenWords * 2;
                                 if (contentLenBytes <= 0) continue;

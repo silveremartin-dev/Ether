@@ -26,7 +26,6 @@ public class ResourceRecyclingEngine extends AbstractSimulationEngine {
         super("ResourceRecyclingEngine", "ResourceRecyclingEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(ResourceRecyclingEngine.class);
 
     /**
      * Calculates continuous recycling efficiency multiplier based on capital density and tech.

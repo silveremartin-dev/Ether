@@ -30,7 +30,6 @@ import java.util.List;
  * @version 1.0.0-beta.3
  */
 public class EdoJapanIsolationEngine extends AbstractSimulationEngine {
-    private static final Logger logger = LoggerFactory.getLogger(EdoJapanIsolationEngine.class);
 
     public EdoJapanIsolationEngine() {
         super("EdoJapanIsolationEngine", "Edo Japan Sakoku Isolation & Forestry", EngineTier.TIER_2_CLIODYNAMIC);

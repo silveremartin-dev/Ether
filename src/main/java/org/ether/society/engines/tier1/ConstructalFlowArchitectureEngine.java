@@ -51,7 +51,6 @@ public class ConstructalFlowArchitectureEngine extends AbstractSimulationEngine 
         super("ConstructalFlowArchitectureEngine", "ConstructalFlowArchitectureEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(ConstructalFlowArchitectureEngine.class);
 
     // --- Universal Constructal Locomotion Constants (Bejan & Marden 2006) ---
 

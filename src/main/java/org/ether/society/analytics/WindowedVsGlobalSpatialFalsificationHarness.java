@@ -18,6 +18,8 @@ import java.io.FileWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
+import static org.ether.society.analytics.SpatialFalsificationMetrics.*;
+
 /**
  * Scientific Falsification & Validation Harness: Windowed Sub-Grids vs. Full Planetary Sphere.
  *
@@ -457,38 +459,6 @@ public class WindowedVsGlobalSpatialFalsificationHarness {
 
     public static BenchmarkResult runTokugawaSakoku1639IsolationBenchmark() {
         return HistoricalSpatialIsolationBenchmarks.runTokugawaSakoku1639IsolationBenchmark();
-    }
-
-    // =========================================================================
-    // SPATIAL MATHEMATICS & STATISTICAL METRICS
-    // =========================================================================
-
-    public static Map<Long, Double> extractPopDensityMap(List<H3Cell> cells, double minLat, double maxLat, double minLng, double maxLng) {
-        return SpatialFalsificationMetrics.extractPopDensityMap(cells, minLat, maxLat, minLng, maxLng);
-    }
-
-    public static long extractPopulationInBBox(SimulationRunRecord rec, int year, double minLat, double maxLat, double minLng, double maxLng) {
-        return SpatialFalsificationMetrics.extractPopulationInBBox(rec, year, minLat, maxLat, minLng, maxLng);
-    }
-
-    public static double computeSpatialPearsonCorrelation(Map<Long, Double> mapA, Map<Long, Double> mapB) {
-        return SpatialFalsificationMetrics.computeSpatialPearsonCorrelation(mapA, mapB);
-    }
-
-    public static double computeCoreMAPE(Map<Long, Double> mapGlobal, Map<Long, Double> mapWindow) {
-        return SpatialFalsificationMetrics.computeCoreMAPE(mapGlobal, mapWindow);
-    }
-
-    public static double computeCentroidShiftKm(Map<Long, Double> mapGlobal, Map<Long, Double> mapWindow, List<H3Cell> cellsRef) {
-        return SpatialFalsificationMetrics.computeCentroidShiftKm(mapGlobal, mapWindow, cellsRef);
-    }
-
-    public static double computeBoundaryReflectionIndex(Map<Long, Double> mapGlobal, Map<Long, Double> mapWindow, List<H3Cell> cellsRef) {
-        return SpatialFalsificationMetrics.computeBoundaryReflectionIndex(mapGlobal, mapWindow, cellsRef);
-    }
-
-    public static Scenario cloneScenario(Scenario s) {
-        return SpatialFalsificationMetrics.cloneScenario(s);
     }
 
     private static String generateAcademicMarkdownReport(List<BenchmarkResult> results) {

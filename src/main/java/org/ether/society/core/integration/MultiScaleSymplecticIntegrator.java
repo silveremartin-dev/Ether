@@ -30,7 +30,6 @@ import java.util.function.Consumer;
  * @version 1.0.0-beta.3
  */
 public class MultiScaleSymplecticIntegrator {
-    private static final Logger logger = LoggerFactory.getLogger(MultiScaleSymplecticIntegrator.class);
 
     /** Internal state: days per month (int). */
     private final int daysPerMonth;

@@ -53,7 +53,6 @@ public class BergmannAllenMorphologyEngine extends AbstractSimulationEngine {
         super("BergmannAllenMorphologyEngine", "BergmannAllenMorphologyEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(BergmannAllenMorphologyEngine.class);
 
     // --- Fundamental Anthropometric & Biophysical Constants ---
 

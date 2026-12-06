@@ -38,7 +38,6 @@ public class AiryIsostasyCrustalRootEngine extends AbstractSimulationEngine {
         super("AiryIsostasyCrustalRootEngine", "AiryIsostasyCrustalRootEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(AiryIsostasyCrustalRootEngine.class);
 
     /** Continental granitic crust density in kg/mÂ³ */
     public static final double CRUST_DENSITY_KG_M3 = 2700.0;

@@ -31,7 +31,6 @@ public class ArthurCombinatorialTechnologyEngine extends AbstractSimulationEngin
     public ArthurCombinatorialTechnologyEngine() {
         super("ArthurCombinatorialTechnologyEngine", "ArthurCombinatorialTechnologyEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
-    private static final Logger logger = LoggerFactory.getLogger(ArthurCombinatorialTechnologyEngine.class);
 
     @Override
     public String getName() {

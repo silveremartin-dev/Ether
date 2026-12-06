@@ -48,7 +48,6 @@ public class AxialAgeMoralizingGodsEngine extends AbstractSimulationEngine {
         super("AxialAgeMoralizingGodsEngine", "AxialAgeMoralizingGodsEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(AxialAgeMoralizingGodsEngine.class);
 
     /** Critical Seshat macro-polity population threshold where moralizing gods emerge (Whitehouse et al. 2019). */
     public static final double SESHAT_POPULATION_THRESHOLD = 100000.0;

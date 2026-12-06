@@ -45,15 +45,15 @@ public final class EmpiricalGeospatialFormatReaders {
                 return list;
             }
             dis.skipBytes(20);
-            int fileLengthWords = dis.readInt();
-            int version = Integer.reverseBytes(dis.readInt());
-            int shapeType = Integer.reverseBytes(dis.readInt());
+            dis.readInt(); // fileLengthWords
+            dis.readInt(); // version
+            dis.readInt(); // shapeType
             dis.skipBytes(64);
 
             while (true) {
                 if (list.size() >= 5000) break;
                 try {
-                    int recNum = dis.readInt();
+                    dis.readInt(); // recNum
                     int contentLenWords = dis.readInt();
                     int contentLenBytes = contentLenWords * 2;
                     if (contentLenBytes <= 0) continue;

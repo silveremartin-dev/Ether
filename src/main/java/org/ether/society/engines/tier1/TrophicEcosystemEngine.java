@@ -10,7 +10,6 @@ import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.core.engine.AbstractSimulationEngine;
 import org.ether.society.core.engine.DerivativeAccumulator;
 import org.ether.society.core.engine.EngineTier;
-import org.ether.society.h3.H3Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,7 +32,6 @@ public class TrophicEcosystemEngine extends AbstractSimulationEngine {
         resetState();
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(TrophicEcosystemEngine.class);
 
     /** Internal state: pleistocene rewilding active (boolean). */
     private static boolean pleistoceneRewildingActive = false;
@@ -74,7 +72,6 @@ public class TrophicEcosystemEngine extends AbstractSimulationEngine {
         float[] tempArr = buffer.getTemperature();
         float[] socArr = buffer.getSoilOrganicCarbon();
         long[] h3Arr = buffer.getH3Indexes();
-        H3Service h3Service = H3Service.getInstance();
         int n = buffer.getCapacity();
 
         for (int i = 0; i < n; i++) {

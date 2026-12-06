@@ -33,7 +33,6 @@ public class SchellingAxelrodSegregationEngine extends AbstractSimulationEngine 
     public SchellingAxelrodSegregationEngine() {
         super("SchellingAxelrodSegregationEngine", "SchellingAxelrodSegregationEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
-    private static final Logger logger = LoggerFactory.getLogger(SchellingAxelrodSegregationEngine.class);
 
     public static final double HOMOPHILY_TOLERANCE_THRESHOLD = 0.40; // 40% neighborhood threshold
 

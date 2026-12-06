@@ -42,7 +42,6 @@ import java.util.Map;
  */
 public final class EtherFutureCalibrationScenarioHarness {
 
-    private static final Logger logger = LoggerFactory.getLogger(EtherFutureCalibrationScenarioHarness.class);
 
     public static final String SCENARIO_ID = "ETHER_CALIBRATION_2025_2200";
     public static final int START_YEAR = 2025;

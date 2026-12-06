@@ -461,7 +461,7 @@ public final class EtherPaths {
             return "unnamed";
         }
         // Strip path traversal sequences and illegal characters
-        String safe = fileName.replaceAll("[\\\\/\\r\\n\\t\\0]", "_")
+        String safe = fileName.replaceAll("[\\\\/\\r\\n\\t\\x00]", "_")
                 .replaceAll("\\.{2,}", "_")
                 .replaceAll("[^a-zA-Z0-9._\\-\\s]", "_")
                 .trim();

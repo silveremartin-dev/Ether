@@ -64,7 +64,6 @@ public class H3MapCanvas extends Canvas {
     // --- View & Layer Flags ---
     private ViewMode viewMode = ViewMode.VIEW_2D;
     private final Set<DisplayMode> activeDisplayModes = new LinkedHashSet<>(List.of(DisplayMode.BIOME, DisplayMode.POPULATION));
-    private DisplayMode displayMode = DisplayMode.POPULATION;
     private ScientificColorMap scientificColorMap = ScientificColorMap.TURBO;
 
     private boolean showContours = false;
@@ -230,7 +229,6 @@ public class H3MapCanvas extends Canvas {
         if (mode != DisplayMode.BIOME) {
             this.activeDisplayModes.add(mode);
         }
-        this.displayMode = mode;
         syncDisplayModesAndRedraw();
     }
 
@@ -245,7 +243,6 @@ public class H3MapCanvas extends Canvas {
         } else {
             this.activeDisplayModes.add(DisplayMode.BIOME);
         }
-        this.displayMode = getPrimaryDisplayMode();
         syncDisplayModesAndRedraw();
     }
 
@@ -259,7 +256,6 @@ public class H3MapCanvas extends Canvas {
                 activeDisplayModes.add(DisplayMode.BIOME);
             }
         }
-        this.displayMode = getPrimaryDisplayMode();
         syncDisplayModesAndRedraw();
     }
 

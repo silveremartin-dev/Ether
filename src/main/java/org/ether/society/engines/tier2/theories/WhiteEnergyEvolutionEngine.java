@@ -34,7 +34,6 @@ public class WhiteEnergyEvolutionEngine extends AbstractSimulationEngine {
         super("WhiteEnergyEvolutionEngine", "WhiteEnergyEvolutionEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(WhiteEnergyEvolutionEngine.class);
 
     @Override
     public String getName() {

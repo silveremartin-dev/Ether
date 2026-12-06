@@ -25,7 +25,6 @@ import java.util.*;
  * @version 1.0.0
  */
 public class OrographicGlottologPropagator {
-    private static final Logger logger = LoggerFactory.getLogger(OrographicGlottologPropagator.class);
 
     public record CulturalSeed(
         double lon,

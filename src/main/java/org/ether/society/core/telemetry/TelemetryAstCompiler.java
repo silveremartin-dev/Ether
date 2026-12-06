@@ -240,7 +240,7 @@ public final class TelemetryAstCompiler {
             visitPostOrder(target, visited, postOrder, maskAcc);
         }
 
-        return new CompiledTelemetryPlan(effectiveSub, canonicalTargets, postOrder, maskAcc[0]);
+        return new CompiledTelemetryPlan(effectiveSub, postOrder, maskAcc[0]);
     }
 
     private static void visitPostOrder(String nodeId,

@@ -60,7 +60,6 @@ public class UnifiedNeutralBiodiversityEngine extends AbstractSimulationEngine {
         resetState();
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(UnifiedNeutralBiodiversityEngine.class);
 
     /** Global planetary mean biodiversity retention index, continuously aggregated from cell states. */
     private static double globalBiodiversityIndex = 1.0;

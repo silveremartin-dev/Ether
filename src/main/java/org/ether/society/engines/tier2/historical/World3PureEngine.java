@@ -27,7 +27,6 @@ public class World3PureEngine extends AbstractSimulationEngine {
         super("World3PureEngine", "World3PureEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(World3PureEngine.class);
 
     private double population = 1.6e9; // 1.6 Billion baseline (1900)
     /** Internal state: industrial capital (double). */
@@ -35,7 +34,6 @@ public class World3PureEngine extends AbstractSimulationEngine {
     private double nonRenewableResources = 1.0e12; // 1 Trillion units
     /** Internal state: persistent pollution (double). */
     private double persistentPollution = 2.5e7;
-    private double arableLand = 0.9e9; // 0.9 Billion hectares
 
     @Override
     public void reset() {
@@ -43,7 +41,6 @@ public class World3PureEngine extends AbstractSimulationEngine {
         this.industrialCapital = 2.1e11;
         this.nonRenewableResources = 1.0e12;
         this.persistentPollution = 2.5e7;
-        this.arableLand = 0.9e9;
     }
 
     /**

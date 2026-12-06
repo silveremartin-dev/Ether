@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 
 import static org.ether.society.analytics.SpatialFalsificationMetrics.*;
-import static org.ether.society.analytics.WindowedVsGlobalSpatialFalsificationHarness.extractPopDensityMap;
 
 /**
  * <h1>HistoricalSpatialIsolationBenchmarks</h1>

@@ -33,7 +33,6 @@ import org.slf4j.LoggerFactory;
  */
 public class TasmanianCulturalRegressionEngine extends AbstractSimulationEngine {
 
-    private static final Logger logger = LoggerFactory.getLogger(TasmanianCulturalRegressionEngine.class);
 
     /** Euler-Mascheroni constant (\(\gamma_E \approx 0.5772156649\)) in Henrich's (2004) Gumbel skill model. */
     public static final double EULER_MASCHERONI_GAMMA = 0.5772156649015329;

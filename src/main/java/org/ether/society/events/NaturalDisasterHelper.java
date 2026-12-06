@@ -35,16 +35,6 @@ public final class NaturalDisasterHelper {
     private long lastVolcanoYear = NO_PRIOR_DISASTER_YEAR;
 
     /**
-     * Constructs a disaster evaluator bound to the parent event system and PRNG.
-     *
-     * @param eventSystem parent event system
-     * @param random      shared seeded PRNG (ignored in favor of DeterministicPRNG)
-     */
-    public NaturalDisasterHelper(EventSystem eventSystem, java.util.Random random) {
-        this.eventSystem = eventSystem;
-    }
-
-    /**
      * Constructs a disaster evaluator bound to the parent event system.
      *
      * @param eventSystem parent event system
@@ -308,7 +298,7 @@ public final class NaturalDisasterHelper {
 
         // Drought
         if (year - lastDroughtYear > 20 && DeterministicPRNG.nextDouble(baseSeed, year, stream, 301L) < 0.005) {
-            H3Cell target = pickCell(cells, worldBuffer, year, stream + 11L, (c, i) -> isLand(c) && (livePop(c, worldBuffer, i) > 0 || liveFood(c, worldBuffer, i) > 10.0));
+            H3Cell target = pickCell(cells, year, stream + 11L, (c, i) -> isLand(c) && (livePop(c, worldBuffer, i) > 0 || liveFood(c, worldBuffer, i) > 10.0));
             if (target == null) target = getRandomLandCell(cells, stream + 12L);
             fireDisaster(target, cells, worldBuffer, agentBuffer, nations, year, month, day, "DROUGHT_" + year, "☀️ DROUGHT: Prolonged water stress and aquifer depletion.", "DROUGHT", "Drought", 20.0, 5.5, 0.0, 180);
             lastDroughtYear = year;
@@ -325,49 +315,49 @@ public final class NaturalDisasterHelper {
         }
         // Flood
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 601L) < 0.003) {
-            H3Cell target = pickCell(cells, worldBuffer, year, stream + 61L, (c, i) -> isLand(c) && c.getBiome() != Biome.DESERT && c.getBiome() != Biome.GLACIER
+            H3Cell target = pickCell(cells, year, stream + 61L, (c, i) -> isLand(c) && c.getBiome() != Biome.DESERT && c.getBiome() != Biome.GLACIER
                     && ((c.getWaterResource() != null && c.getWaterResource() > 0.2) || livePop(c, worldBuffer, i) > 0 || (c.getElevation() != null && c.getElevation() >= 0 && c.getElevation() < 400)));
             if (target == null) target = getRandomLandCell(cells, stream + 62L);
             fireDisaster(target, cells, worldBuffer, agentBuffer, nations, year, month, day, "FLOOD_" + year, "🌊 MAJOR FLOOD: River basins overflow their banks.", "FLOOD", "Flood", 20.0, 5.2, 0.0, 30);
         }
         // Tsunami
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 701L) < 0.0015) {
-            H3Cell tCell = pickCell(cells, worldBuffer, year, stream + 71L, (c, i) -> !isLand(c) || (c.getElevation() != null && c.getElevation() <= 50.0));
+            H3Cell tCell = pickCell(cells, year, stream + 71L, (c, i) -> !isLand(c) || (c.getElevation() != null && c.getElevation() <= 50.0));
             if (tCell != null && tCell.getLatitude() != null && tCell.getLongitude() != null) {
                 fireDisaster(tCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "TSUNAMI_" + year, "🌊 TSUNAMI: Oceanic wave surging across coastal lowlands.", "TSUNAMI", "Tsunami", 25.0, 7.8, 0.0, 1);
             }
         }
         // Locust Swarm
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 801L) < 0.0025) {
-            H3Cell lCell = pickCell(cells, worldBuffer, year, stream + 81L, (c, i) -> c.getLatitude() != null && Math.abs(c.getLatitude()) <= 42.0 && c.getTemperatureOr(15.0) >= 15.0
+            H3Cell lCell = pickCell(cells, year, stream + 81L, (c, i) -> c.getLatitude() != null && Math.abs(c.getLatitude()) <= 42.0 && c.getTemperatureOr(15.0) >= 15.0
                     && (liveBioAgr(c, worldBuffer, i) > 0.1 || (c.getBiomassLivestock() != null && c.getBiomassLivestock() > 0.1))
                     && (c.getBiome() == Biome.DESERT || c.getBiome() == Biome.SAVANNAH || c.getBiome() == Biome.PLAINS));
             if (lCell != null) fireDisaster(lCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "LOCUST_" + year, "🦗 LOCUST SWARM: Devastating swarm consuming crops and pastures.", "LOCUST_SWARM", "Locust Swarm", 20.0, 6.8, 0.0, 60);
         }
         // Crop Blight & Rot
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 821L) < 0.0025) {
-            H3Cell bCell = pickCell(cells, worldBuffer, year, stream + 83L, (c, i) -> isLand(c) && c.getBiome() != Biome.DESERT && c.getBiome() != Biome.GLACIER && liveBioAgr(c, worldBuffer, i) > 0.1);
+            H3Cell bCell = pickCell(cells, year, stream + 83L, (c, i) -> isLand(c) && c.getBiome() != Biome.DESERT && c.getBiome() != Biome.GLACIER && liveBioAgr(c, worldBuffer, i) > 0.1);
             if (bCell != null) fireDisaster(bCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "BLIGHT_" + year, "🌾 CROP BLIGHT: Epiphytic fungal rot destroying standing harvests.", "CROP_BLIGHT", "Crop Blight", 20.0, 6.5, 0.0, 90);
         }
         // Wildlife Die-Off
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 841L) < 0.0020) {
-            H3Cell wCell = pickCell(cells, worldBuffer, year, stream + 85L, (c, i) -> isLand(c) && c.getBiome() != Biome.DESERT && liveBioNat(c, worldBuffer, i) > 25.0);
+            H3Cell wCell = pickCell(cells, year, stream + 85L, (c, i) -> isLand(c) && c.getBiome() != Biome.DESERT && liveBioNat(c, worldBuffer, i) > 25.0);
             if (wCell != null) fireDisaster(wCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "WILDLIFE_" + year, "🦌 WILDLIFE EPIZOOTIC: Acute mortality wave across wild terrestrial fauna.", "WILDLIFE_DIE_OFF", "Wildlife Die-Off", 25.0, 6.2, 0.0, 180);
         }
         // Fishery Collapse
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 861L) < 0.0020) {
-            H3Cell mCell = pickCell(cells, worldBuffer, year, stream + 87L, (c, i) -> !isLand(c) || Boolean.TRUE.equals(c.getIsCoastal()) || (c.getBiomassFish() != null && c.getBiomassFish() > 10.0));
+            H3Cell mCell = pickCell(cells, year, stream + 87L, (c, i) -> !isLand(c) || Boolean.TRUE.equals(c.getIsCoastal()) || (c.getBiomassFish() != null && c.getBiomassFish() > 10.0));
             if (mCell != null) fireDisaster(mCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "FISHERY_" + year, "🐟 MARINE ANOXIA: Sudden collapse of fish stocks and coastal fisheries.", "FISHERY_COLLAPSE", "Fishery Collapse", 30.0, 6.5, 0.0, 365);
         }
         // Tropical Cyclone
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 881L) < 0.0030) {
-            H3Cell cycCell = pickCell(cells, worldBuffer, year, stream + 89L, (c, i) -> c.getLatitude() != null && Math.abs(c.getLatitude()) >= 5.0 && Math.abs(c.getLatitude()) <= 35.0
+            H3Cell cycCell = pickCell(cells, year, stream + 89L, (c, i) -> c.getLatitude() != null && Math.abs(c.getLatitude()) >= 5.0 && Math.abs(c.getLatitude()) <= 35.0
                     && (Boolean.TRUE.equals(c.getIsCoastal()) || c.getBiome() == Biome.OCEAN) && c.getTemperatureOr(15.0) >= 22.0);
             if (cycCell != null) fireDisaster(cycCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "CYCLONE_" + year, "🌀 TROPICAL CYCLONE: Destructive hurricane striking tropical coastlines.", "TROPICAL_CYCLONE", "Tropical Cyclone", 25.0, 7.5, 0.0, 7);
         }
         // Natural Wildfire
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 901L) < 0.0025) {
-            H3Cell wfCell = pickCell(cells, worldBuffer, year, stream + 91L, (c, i) -> (c.getBiome() == Biome.FOREST || c.getBiome() == Biome.JUNGLE || c.getBiome() == Biome.SAVANNAH || c.getBiome() == Biome.PLAINS)
+            H3Cell wfCell = pickCell(cells, year, stream + 91L, (c, i) -> (c.getBiome() == Biome.FOREST || c.getBiome() == Biome.JUNGLE || c.getBiome() == Biome.SAVANNAH || c.getBiome() == Biome.PLAINS)
                     && liveBioNat(c, worldBuffer, i) > 30.0);
             if (wfCell != null) fireDisaster(wfCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "WILDFIRE_" + year, "🔥 MEGA-WILDFIRE: Uncontrolled forest fires consuming wild biomass.", "WILDFIRE", "Wildfire", 20.0, 6.5, 0.0, 30);
         }
@@ -387,7 +377,7 @@ public final class NaturalDisasterHelper {
         return (wb != null && wb.getBiomassNatural() != null && i < wb.getCapacity()) ? wb.getBiomassNatural()[i] : (c.getBiomassNatural() != null ? c.getBiomassNatural() : 0.0);
     }
 
-    private H3Cell pickCell(List<H3Cell> cells, org.ether.society.core.dod.WorldBuffer wb, int year, long streamKey, java.util.function.BiPredicate<H3Cell, Integer> pred) {
+    private H3Cell pickCell(List<H3Cell> cells, int year, long streamKey, java.util.function.BiPredicate<H3Cell, Integer> pred) {
         if (cells == null || cells.isEmpty()) return null;
         int count = 0;
         for (int i = 0; i < cells.size(); i++) {

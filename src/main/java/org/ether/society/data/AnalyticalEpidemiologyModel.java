@@ -26,7 +26,6 @@ import java.awt.image.BufferedImage;
  * @version 2.0.0
  */
 public class AnalyticalEpidemiologyModel {
-    private static final Logger logger = LoggerFactory.getLogger(AnalyticalEpidemiologyModel.class);
 
     /**
      * Generates an authentic continuous $R_0$ pathogen stress raster for the specified epoch.
@@ -47,7 +46,6 @@ public class AnalyticalEpidemiologyModel {
         int idx = 0;
         for (int y = 0; y < height; y++) {
             double lat = 90.0 - (y + 0.5) / height * 180.0;
-            double absLat = Math.abs(lat);
 
             for (int x = 0; x < width; x++) {
                 double lon = -180.0 + (x + 0.5) / width * 360.0;

@@ -48,7 +48,6 @@ public class StreamPowerErosionEngine extends AbstractSimulationEngine {
         super("StreamPowerErosionEngine", "StreamPowerErosionEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(StreamPowerErosionEngine.class);
 
     /** Baseline soil erodibility coefficient in m/year */
     public static final double BASE_ERODIBILITY_K0 = 0.0015;

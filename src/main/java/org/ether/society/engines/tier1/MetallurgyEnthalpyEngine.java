@@ -32,7 +32,6 @@ public class MetallurgyEnthalpyEngine extends AbstractSimulationEngine {
         super("MetallurgyEnthalpyEngine", "MetallurgyEnthalpyEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(MetallurgyEnthalpyEngine.class);
 
     public static final double COPPER_SMELTING_ENTHALPY_MJ_PER_KG = 5.2;
     public static final double BRONZE_SMELTING_ENTHALPY_MJ_PER_KG = 8.5;

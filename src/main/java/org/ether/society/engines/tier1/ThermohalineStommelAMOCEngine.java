@@ -10,7 +10,6 @@ import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.core.engine.AbstractSimulationEngine;
 import org.ether.society.core.engine.EngineTier;
 import org.ether.society.core.math.SmoothMath;
-import org.ether.society.h3.H3Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -274,7 +273,6 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
         double thermalRelaxationFactor = 1.0 - Math.exp(-dtSafe / 2.0);
         float[] tempArr = buffer.getTemperature();
         long[] h3Arr = buffer.getH3Indexes();
-        H3Service h3Service = H3Service.getInstance();
         int n = buffer.getCapacity();
 
         for (int i = 0; i < n; i++) {

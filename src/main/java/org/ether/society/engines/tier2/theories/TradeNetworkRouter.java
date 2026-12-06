@@ -218,7 +218,7 @@ public final class TradeNetworkRouter extends AbstractSimulationEngine {
                 double gravityPotential = Math.sqrt(popOrigin * popDest) / (1.0 + Math.pow(distKm / 1600.0, 2.0));
                 if (gravityPotential < 15.0 || distKm > 6600.0) continue;
 
-                TradeRoute route = computeFrictionPath(origin, destination, cells, cellMap, techLevel);
+                TradeRoute route = computeFrictionPath(origin, destination, cellMap);
                 if (route != null) {
                     activeRoutes.add(route);
                     TradeCorridorArbitrageHelper.applyTradeCorridorEffects(route, techLevel, dtYears);
@@ -238,8 +238,7 @@ public final class TradeNetworkRouter extends AbstractSimulationEngine {
     /**
      * Computes the lowest-friction route between two cells using cost-distance heuristics.
      */
-    private static TradeRoute computeFrictionPath(H3Cell start, H3Cell end, List<H3Cell> cells,
-                                                  Map<Long, H3Cell> cellMap, double techLevel) {
+    private static TradeRoute computeFrictionPath(H3Cell start, H3Cell end, Map<Long, H3Cell> cellMap) {
         double distLat = end.getLatitude() - start.getLatitude();
         double distLng = end.getLongitude() - start.getLongitude();
         double directDist = Math.sqrt(distLat * distLat + distLng * distLng);

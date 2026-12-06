@@ -37,7 +37,6 @@ public class LanguageLinguisticEngine extends AbstractSimulationEngine {
         resetState();
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(LanguageLinguisticEngine.class);
     private static long baseSeed = 42L;
 
     /**
