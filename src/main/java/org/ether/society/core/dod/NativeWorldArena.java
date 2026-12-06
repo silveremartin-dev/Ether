@@ -18,73 +18,20 @@ public class NativeWorldArena implements AutoCloseable {
         private final Arena arena;
         private final int capacity;
         private final int agentCapacity;
-        private final MemorySegment worldStructSeg;
-        private final MemorySegment agentStructSeg;
-
-        // World primitive arrays segments
-        private final MemorySegment h3IndexesSeg;
-        private final MemorySegment neighborIndexesSeg;
-        private final MemorySegment elevationSeg;
-        private final MemorySegment temperatureSeg;
-        private final MemorySegment rainfallSeg;
-        private final MemorySegment biomesSeg;
-        private final MemorySegment foodResourceSeg;
-        private final MemorySegment waterResourceSeg;
-        private final MemorySegment woodResourceSeg;
-        private final MemorySegment metalResourceSeg;
-        private final MemorySegment clayResourceSeg;
-        private final MemorySegment humanPopulationSeg;
-        private final MemorySegment biomassLivestockSeg;
-        private final MemorySegment biomassFishSeg;
-        private final MemorySegment biomassAgricultureSeg;
-        private final MemorySegment biomassNaturalSeg;
-        private final MemorySegment energyWindSeg;
-        private final MemorySegment energySolarSeg;
-        private final MemorySegment energyFireSeg;
-        private final MemorySegment energySlavesSeg;
-        private final MemorySegment energyFoodConsumedSeg;
-        private final MemorySegment lifespanSeg;
-        private final MemorySegment fertilitySeg;
-        private final MemorySegment giniIndexSeg;
-        /** Non-rival information stock segment (offset 200; Omran/Boserup parity). */
-        private final MemorySegment informationBitsSeg;
-        private final MemorySegment resourceCapitalSeg;
+        private final MemorySegment worldStructSeg, agentStructSeg, s2StructSeg;
+        private final MemorySegment h3IndexesSeg, neighborIndexesSeg, elevationSeg, temperatureSeg, rainfallSeg, biomesSeg;
+        private final MemorySegment foodResourceSeg, waterResourceSeg, woodResourceSeg, metalResourceSeg, clayResourceSeg;
+        private final MemorySegment humanPopulationSeg, biomassLivestockSeg, biomassFishSeg, biomassAgricultureSeg, biomassNaturalSeg;
+        private final MemorySegment energyWindSeg, energySolarSeg, energyFireSeg, energySlavesSeg, energyFoodConsumedSeg;
+        private final MemorySegment lifespanSeg, fertilitySeg, giniIndexSeg, informationBitsSeg, resourceCapitalSeg;
+        private final MemorySegment fluxPressureSeg, localPriceSeg, storageSeg, institutionalComplexitySeg;
+        private final MemorySegment resourceCoalSeg, resourceOilSeg, resourceGasSeg, resourceUraniumSeg;
+        private final MemorySegment freshwaterAquiferSeg, soilDepthSeg, soilOrganicCarbonSeg, commercialFluxVolumeSeg;
+        private final MemorySegment organismProfileSeg, cellAreaKm2Seg, metalExtractionFluxSeg, pollutionLevelSeg;
+        private final MemorySegment hexIdsSeg, agentH3Seg, massSeg, energySeg, sigmaCostSeg, perceivedImrSeg;
+        private final MemorySegment ageSeg, birthsSeg, deathsSeg, genCountSeg, geneticsSeg, cultureSeg;
+        private final MemorySegment ageStage0_14Seg, ageStage15_44Seg, ageStage45_64Seg, ageStage65PlusSeg;
         private java.lang.ref.WeakReference<WorldBuffer> lastTopologyWorldRef = null;
-        private final MemorySegment fluxPressureSeg;
-        private final MemorySegment localPriceSeg;
-        private final MemorySegment storageSeg;
-        private final MemorySegment institutionalComplexitySeg;
-
-        // Extended Geological, Pedological & Logistics Rasters (Point 8)
-        private final MemorySegment resourceCoalSeg;
-        private final MemorySegment resourceOilSeg;
-        private final MemorySegment resourceGasSeg;
-        private final MemorySegment resourceUraniumSeg;
-        private final MemorySegment freshwaterAquiferSeg;
-        private final MemorySegment soilDepthSeg;
-        private final MemorySegment soilOrganicCarbonSeg;
-        private final MemorySegment commercialFluxVolumeSeg;
-        private final MemorySegment organismProfileSeg;
-        private final MemorySegment cellAreaKm2Seg;
-
-        // Agent primitive arrays segments
-        private final MemorySegment hexIdsSeg;
-        private final MemorySegment agentH3Seg;
-        private final MemorySegment massSeg;
-        private final MemorySegment energySeg;
-        private final MemorySegment sigmaCostSeg;
-        /** Generational-memory perceived infant mortality rate segment (offset 48, Becker/Caldwell). */
-        private final MemorySegment perceivedImrSeg;
-        private final MemorySegment ageSeg;
-        private final MemorySegment birthsSeg;
-        private final MemorySegment deathsSeg;
-        private final MemorySegment genCountSeg;
-        private final MemorySegment geneticsSeg;
-        private final MemorySegment cultureSeg;
-        private final MemorySegment ageStage0_14Seg;
-        private final MemorySegment ageStage15_44Seg;
-        private final MemorySegment ageStage45_64Seg;
-        private final MemorySegment ageStage65PlusSeg;
         private final int maxCultureDims = 32;
         private int lastSyncedAgentLimit = 0;
 
@@ -114,6 +61,11 @@ public class NativeWorldArena implements AutoCloseable {
             this.resourceCoalSeg = allocF(cap); this.resourceOilSeg = allocF(cap); this.resourceGasSeg = allocF(cap);
             this.resourceUraniumSeg = allocF(cap); this.freshwaterAquiferSeg = allocF(cap); this.soilDepthSeg = allocF(cap);
             this.soilOrganicCarbonSeg = allocF(cap); this.commercialFluxVolumeSeg = allocF(cap); this.cellAreaKm2Seg = allocF(cap);
+            this.metalExtractionFluxSeg = allocF(cap); this.pollutionLevelSeg = allocF(cap);
+            this.s2StructSeg = arena.allocate(72, 8);
+            s2StructSeg.set(ValueLayout.ADDRESS, 0, informationBitsSeg);
+            s2StructSeg.set(ValueLayout.ADDRESS, 8, metalExtractionFluxSeg);
+            s2StructSeg.set(ValueLayout.ADDRESS, 16, pollutionLevelSeg);
 
             // Populate WorldBufferRaw struct in native memory (328 bytes)
             this.worldStructSeg = arena.allocate(328, 8);
@@ -136,46 +88,36 @@ public class NativeWorldArena implements AutoCloseable {
             // Initialize organism profile segment with canonical Homo sapiens baseline
             syncOrganismProfile(org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS);
 
-            // Agent Buffer allocation
-            long aCap = agentCapacity;
-            this.hexIdsSeg = arena.allocate(aCap * Integer.BYTES, 64);
-            this.agentH3Seg = arena.allocate(aCap * Long.BYTES, 64);
-            this.massSeg = arena.allocate(aCap * Float.BYTES, 64);
-            this.energySeg = arena.allocate(aCap * Float.BYTES, 64);
-            this.sigmaCostSeg = arena.allocate(aCap * Float.BYTES, 64);
-            this.perceivedImrSeg = arena.allocate(aCap * Float.BYTES, 64);
-            this.ageSeg = arena.allocate(aCap * Float.BYTES, 64);
-            this.birthsSeg = arena.allocate(aCap * Float.BYTES, 64);
-            this.deathsSeg = arena.allocate(aCap * Float.BYTES, 64);
-            this.genCountSeg = arena.allocate(aCap * Integer.BYTES, 64);
-            this.geneticsSeg = arena.allocate(aCap * 4 * Float.BYTES, 64);
-            this.cultureSeg = arena.allocate(aCap * maxCultureDims * Float.BYTES, 64);
-            this.ageStage0_14Seg = arena.allocate(aCap * Float.BYTES, 64);
-            this.ageStage15_44Seg = arena.allocate(aCap * Float.BYTES, 64);
-            this.ageStage45_64Seg = arena.allocate(aCap * Float.BYTES, 64);
-            this.ageStage65PlusSeg = arena.allocate(aCap * Float.BYTES, 64);
-
-            // Populate AgentBufferRaw struct in native memory (152 bytes, strictly aligned to buffers.rs)
-            this.agentStructSeg = arena.allocate(152, 8);
-            agentStructSeg.set(ValueLayout.JAVA_LONG, 0, aCap);
-            agentStructSeg.set(ValueLayout.ADDRESS, 8, hexIdsSeg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 16, agentH3Seg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 24, massSeg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 32, energySeg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 40, sigmaCostSeg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 48, perceivedImrSeg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 56, ageSeg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 64, birthsSeg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 72, deathsSeg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 80, genCountSeg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 88, geneticsSeg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 96, cultureSeg);
-            agentStructSeg.set(ValueLayout.JAVA_LONG, 104, 9L);
-            agentStructSeg.set(ValueLayout.ADDRESS, 112, ageStage0_14Seg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 120, ageStage15_44Seg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 128, ageStage45_64Seg);
-            agentStructSeg.set(ValueLayout.ADDRESS, 136, ageStage65PlusSeg);
-            agentStructSeg.set(ValueLayout.JAVA_LONG, 144, aCap);
+            // Agent Buffer allocation (skipped when agentCapacity == 0 for Stratum-2-only arenas)
+            long aCap = Math.max(0, agentCapacity);
+            if (aCap > 0) {
+                this.hexIdsSeg = arena.allocate(aCap * Integer.BYTES, 64);
+                this.agentH3Seg = arena.allocate(aCap * Long.BYTES, 64);
+                this.massSeg = allocF(aCap); this.energySeg = allocF(aCap); this.sigmaCostSeg = allocF(aCap);
+                this.perceivedImrSeg = allocF(aCap); this.ageSeg = allocF(aCap); this.birthsSeg = allocF(aCap); this.deathsSeg = allocF(aCap);
+                this.genCountSeg = arena.allocate(aCap * Integer.BYTES, 64);
+                this.geneticsSeg = allocF(aCap * 4); this.cultureSeg = allocF(aCap * maxCultureDims);
+                this.ageStage0_14Seg = allocF(aCap); this.ageStage15_44Seg = allocF(aCap);
+                this.ageStage45_64Seg = allocF(aCap); this.ageStage65PlusSeg = allocF(aCap);
+                this.agentStructSeg = arena.allocate(152, 8);
+                agentStructSeg.set(ValueLayout.JAVA_LONG, 0, aCap);
+                agentStructSeg.set(ValueLayout.ADDRESS, 8, hexIdsSeg); agentStructSeg.set(ValueLayout.ADDRESS, 16, agentH3Seg);
+                agentStructSeg.set(ValueLayout.ADDRESS, 24, massSeg); agentStructSeg.set(ValueLayout.ADDRESS, 32, energySeg);
+                agentStructSeg.set(ValueLayout.ADDRESS, 40, sigmaCostSeg); agentStructSeg.set(ValueLayout.ADDRESS, 48, perceivedImrSeg);
+                agentStructSeg.set(ValueLayout.ADDRESS, 56, ageSeg); agentStructSeg.set(ValueLayout.ADDRESS, 64, birthsSeg);
+                agentStructSeg.set(ValueLayout.ADDRESS, 72, deathsSeg); agentStructSeg.set(ValueLayout.ADDRESS, 80, genCountSeg);
+                agentStructSeg.set(ValueLayout.ADDRESS, 88, geneticsSeg); agentStructSeg.set(ValueLayout.ADDRESS, 96, cultureSeg);
+                agentStructSeg.set(ValueLayout.JAVA_LONG, 104, 9L);
+                agentStructSeg.set(ValueLayout.ADDRESS, 112, ageStage0_14Seg); agentStructSeg.set(ValueLayout.ADDRESS, 120, ageStage15_44Seg);
+                agentStructSeg.set(ValueLayout.ADDRESS, 128, ageStage45_64Seg); agentStructSeg.set(ValueLayout.ADDRESS, 136, ageStage65PlusSeg);
+                agentStructSeg.set(ValueLayout.JAVA_LONG, 144, aCap);
+            } else {
+                this.hexIdsSeg = null; this.agentH3Seg = null; this.massSeg = null; this.energySeg = null;
+                this.sigmaCostSeg = null; this.perceivedImrSeg = null; this.ageSeg = null; this.birthsSeg = null;
+                this.deathsSeg = null; this.genCountSeg = null; this.geneticsSeg = null; this.cultureSeg = null;
+                this.ageStage0_14Seg = null; this.ageStage15_44Seg = null; this.ageStage45_64Seg = null;
+                this.ageStage65PlusSeg = null; this.agentStructSeg = null;
+            }
         }
 
         private void syncOrganismProfile(org.ether.society.model.OrganismBiophysicalProfile profile) {
@@ -481,6 +423,48 @@ public class NativeWorldArena implements AutoCloseable {
             float dtYears = (float) org.ether.society.model.PhysicalUnitsHelper.daysToYears(dtDays);
             float dtSeconds = (float) (dtDays * org.ether.society.model.PhysicalConstants.SECONDS_PER_DAY);
             tickPhase1(dtYears, dtSeconds, 150.0f, seed, 0.08f, 0.05f, 0.015f, seed, tickCounter);
+        }
+
+        /** Returns the allocated world cell capacity of this arena. */
+        public int getCapacity() { return capacity; }
+
+        /** Executes all enabled Stratum 2 Universal Collective Law Operators on this unified off-heap arena. */
+        public void tickStratum2(WorldBuffer wb, int enableMask, float dtYears) throws Throwable {
+            int count = Math.min(capacity, wb.getCapacity());
+            if (lastTopologyWorldRef == null || lastTopologyWorldRef.get() != wb) {
+                if (wb.getH3Indexes() != null) MemorySegment.copy(wb.getH3Indexes(), 0, h3IndexesSeg, ValueLayout.JAVA_LONG, 0, count);
+                copyIn(wb.getCellAreaKm2Array(), cellAreaKm2Seg, count);
+                int[] nbrs = wb.getNeighborIndexes();
+                if (nbrs != null) MemorySegment.copy(nbrs, 0, neighborIndexesSeg, ValueLayout.JAVA_INT, 0, Math.min(capacity * 6, nbrs.length));
+                if (hexIdsSeg != null) hexIdsSeg.fill((byte) -1);
+                lastSyncedAgentLimit = 0;
+                lastTopologyWorldRef = new java.lang.ref.WeakReference<>(wb);
+            }
+            copyIn(wb.getElevation(), elevationSeg, count); copyIn(wb.getTemperature(), temperatureSeg, count); copyIn(wb.getRainfall(), rainfallSeg, count);
+            copyIn(wb.getWaterResource(), waterResourceSeg, count); copyIn(wb.getWoodResource(), woodResourceSeg, count); copyIn(wb.getMetalResource(), metalResourceSeg, count);
+            copyIn(wb.getClayResource(), clayResourceSeg, count); copyIn(wb.getHumanPopulation(), humanPopulationSeg, count); copyIn(wb.getBiomassLivestock(), biomassLivestockSeg, count);
+            copyIn(wb.getBiomassAgriculture(), biomassAgricultureSeg, count); copyIn(wb.getBiomassNatural(), biomassNaturalSeg, count); copyIn(wb.getEnergyWind(), energyWindSeg, count);
+            copyIn(wb.getEnergySolar(), energySolarSeg, count); copyIn(wb.getEnergyFire(), energyFireSeg, count); copyIn(wb.getEnergyFoodConsumed(), energyFoodConsumedSeg, count);
+            copyIn(wb.getGiniIndex(), giniIndexSeg, count); copyIn(wb.getResourceCapital(), resourceCapitalSeg, count); copyIn(wb.getInstitutionalComplexity(), institutionalComplexitySeg, count);
+            copyIn(wb.getResourceCoal(), resourceCoalSeg, count); copyIn(wb.getResourceOil(), resourceOilSeg, count); copyIn(wb.getResourceGas(), resourceGasSeg, count);
+            copyIn(wb.getCommercialFluxVolume(), commercialFluxVolumeSeg, count); copyIn(wb.getInformationBits(), informationBitsSeg, count);
+            copyIn(wb.getMetalExtractionFlux(), metalExtractionFluxSeg, count); copyIn(wb.getPollutionLevel(), pollutionLevelSeg, count);
+            var orgProfile = wb.getOrganismProfile();
+            syncOrganismProfile(orgProfile);
+            s2StructSeg.set(ValueLayout.JAVA_DOUBLE, 24, orgProfile.adultBodyMassKg());
+            s2StructSeg.set(ValueLayout.JAVA_DOUBLE, 32, orgProfile.basalInformationBitsPerIndividual());
+            s2StructSeg.set(ValueLayout.JAVA_DOUBLE, 40, orgProfile.culturalCopyFidelity());
+            s2StructSeg.set(ValueLayout.JAVA_DOUBLE, 48, orgProfile.meanKinRelatedness());
+            s2StructSeg.set(ValueLayout.JAVA_DOUBLE, 56, orgProfile.basalLocomotionSpeedKmPerDay());
+            s2StructSeg.set(ValueLayout.JAVA_INT, 64, enableMask);
+            NativeRustBridge.stratum2TickHandle.invokeExact(worldStructSeg, s2StructSeg, dtYears);
+            copyOut(informationBitsSeg, wb.getInformationBits(), count); copyOut(resourceCapitalSeg, wb.getResourceCapital(), count);
+            copyOut(metalResourceSeg, wb.getMetalResource(), count); copyOut(woodResourceSeg, wb.getWoodResource(), count);
+            copyOut(clayResourceSeg, wb.getClayResource(), count); copyOut(metalExtractionFluxSeg, wb.getMetalExtractionFlux(), count);
+            copyOut(giniIndexSeg, wb.getGiniIndex(), count); copyOut(commercialFluxVolumeSeg, wb.getCommercialFluxVolume(), count);
+            copyOut(biomassNaturalSeg, wb.getBiomassNatural(), count); copyOut(biomassAgricultureSeg, wb.getBiomassAgriculture(), count);
+            copyOut(pollutionLevelSeg, wb.getPollutionLevel(), count); copyOut(waterResourceSeg, wb.getWaterResource(), count);
+            copyOut(humanPopulationSeg, wb.getHumanPopulation(), count);
         }
 
         /** Returns the C-ABI WorldBufferRaw MemorySegment for package-internal FFI bridges. */

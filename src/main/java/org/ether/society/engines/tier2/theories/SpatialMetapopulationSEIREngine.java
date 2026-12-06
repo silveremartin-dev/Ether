@@ -117,6 +117,10 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         System.arraycopy(infectedArray, 0, nextInfected, 0, capacity);
         System.arraycopy(recoveredArray, 0, nextRecovered, 0, capacity);
         boolean anyRemaining = false;
+        double probInfectious = 1.0 - Math.exp(-SIGMA_LATENCY_RATE * dtDays);
+        double totalRemovalRate = GAMMA_RECOVERY_RATE + VIRULENCE_FATALITY;
+        double probRemoval = 1.0 - Math.exp(-totalRemovalRate * dtDays);
+        double recoveryShare = GAMMA_RECOVERY_RATE / totalRemovalRate;
 
         for (int i = 0; i < capacity; i++) {
             float pop = popArr[i];
@@ -133,14 +137,11 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
             double probExposure = 1.0 - Math.exp(-lambda * (dtDays / 10.0));
             float newExposed = (float) Math.clamp(sus * probExposure, 0.0, sus);
 
-            double probInfectious = 1.0 - Math.exp(-SIGMA_LATENCY_RATE * dtDays);
             float newInfectious = (float) Math.clamp(newExposed * probInfectious, 0.0, newExposed);
 
-            double totalRemovalRate = GAMMA_RECOVERY_RATE + VIRULENCE_FATALITY;
-            double probRemoval = 1.0 - Math.exp(-totalRemovalRate * dtDays);
             float totalRemovals = (float) Math.clamp(inf * probRemoval, 0.0, inf);
 
-            float recoveries = (float) (totalRemovals * (GAMMA_RECOVERY_RATE / totalRemovalRate));
+            float recoveries = (float) (totalRemovals * recoveryShare);
             float deaths = totalRemovals - recoveries;
 
             float netInfected = (float) Math.clamp(inf + newInfectious - totalRemovals, 0.0, pop);

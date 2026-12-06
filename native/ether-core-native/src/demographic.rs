@@ -9,6 +9,9 @@ struct DemoScratch {
     cell_satisfaction: Vec<f32>,
     cell_renewable_flow: Vec<f32>,
     cell_edible_agri: Vec<f32>,
+    cell_counts: Vec<u32>,
+    cell_offsets: Vec<u32>,
+    csr_cohorts: Vec<u32>,
 }
 
 thread_local! {
@@ -18,6 +21,9 @@ thread_local! {
             cell_satisfaction: Vec::new(),
             cell_renewable_flow: Vec::new(),
             cell_edible_agri: Vec::new(),
+            cell_counts: Vec::new(),
+            cell_offsets: Vec::new(),
+            csr_cohorts: Vec::new(),
         })
     };
 }
@@ -220,23 +226,32 @@ pub unsafe fn process_demographics_full(
             scratch.cell_satisfaction.resize(w_cap, 1.0);
             scratch.cell_renewable_flow.resize(w_cap, 0.0);
             scratch.cell_edible_agri.resize(w_cap, 0.0);
+            scratch.cell_counts.resize(w_cap, 0);
+            scratch.cell_offsets.resize(w_cap + 1, 0);
         }
         let DemoScratch {
             ref mut cell_pop,
             ref mut cell_satisfaction,
             ref mut cell_renewable_flow,
             ref mut cell_edible_agri,
+            ref mut cell_counts,
+            ref mut cell_offsets,
+            ref mut csr_cohorts,
         } = *scratch;
         let cell_pop = &mut cell_pop[..w_cap];
         let cell_satisfaction = &mut cell_satisfaction[..w_cap];
         let cell_renewable_flow = &mut cell_renewable_flow[..w_cap];
         let cell_edible_agri = &mut cell_edible_agri[..w_cap];
+        let cell_counts = &mut cell_counts[..w_cap];
+        let cell_offsets = &mut cell_offsets[..=w_cap];
         cell_pop.fill(0.0);
         cell_satisfaction.fill(1.0);
         cell_renewable_flow.fill(0.0);
         cell_edible_agri.fill(0.0);
+        cell_counts.fill(0);
 
-        // Step 1: Accumulate active cohort population per cell
+        // Step 1: Accumulate active cohort population and CSR bucket counts per cell
+        let mut total_active_cohorts: usize = 0;
         for i in 0..active_limit {
             let h_idx = hex_ids[i];
             if h_idx < 0 || (h_idx as usize) >= w_cap {
@@ -244,10 +259,33 @@ pub unsafe fn process_demographics_full(
             }
             let m = mass[i];
             if m < min_mass_threshold {
+                hex_ids[i] = -1;
                 continue;
             }
-            cell_pop[h_idx as usize] += m;
+            let h = h_idx as usize;
+            cell_pop[h] += m;
+            cell_counts[h] += 1;
+            total_active_cohorts += 1;
         }
+        cell_offsets[0] = 0;
+        for h in 0..w_cap {
+            cell_offsets[h + 1] = cell_offsets[h] + cell_counts[h];
+        }
+        if csr_cohorts.len() < total_active_cohorts {
+            csr_cohorts.resize(total_active_cohorts, 0);
+        }
+        cell_counts.copy_from_slice(&cell_offsets[..w_cap]);
+        for i in 0..active_limit {
+            let h_idx = hex_ids[i];
+            if h_idx >= 0 && (h_idx as usize) < w_cap {
+                let h = h_idx as usize;
+                let dst = cell_counts[h] as usize;
+                csr_cohorts[dst] = i as u32;
+                cell_counts[h] = (dst + 1) as u32;
+            }
+        }
+        let csr_ro: &[u32] = &csr_cohorts[..total_active_cohorts];
+        let offsets_ro: &[u32] = &cell_offsets[..=w_cap];
 
         // Step 2: Parallel cell-level metabolic demand and food satisfaction from physical observables
         let world_ref: &WorldBufferRaw = &*world;
@@ -323,53 +361,84 @@ pub unsafe fn process_demographics_full(
         let gompertz_3 = (0.0001_f64 / lifespan_scale) * EXP_008_780;
         let inv_food_horizon = 1.0 / dt_f64.max(0.25);
 
-        // Step 3: Cohort Evolution Pass (100% parity with DemographicKernel.java)
-        for i in 0..active_limit {
-            let h_idx = hex_ids[i];
-            if h_idx < 0 || (h_idx as usize) >= w_cap {
-                continue;
+        // Step 3: Cell-Bucketed CSR Parallel Cohort Evolution Pass (100% bitwise parity with DemographicKernel.java)
+        let cap_ptr = capital.as_mut_ptr() as usize;
+        let life_ptr = if !lifespan.is_empty() { lifespan.as_mut_ptr() as usize } else { 0 };
+        let hp_ptr = human_pop.as_mut_ptr() as usize;
+        let hex_ptr = hex_ids.as_mut_ptr() as usize;
+        let mass_ptr = mass.as_mut_ptr() as usize;
+        let sigma_ptr = sigma.as_mut_ptr() as usize;
+        let energy_ptr = energy.as_mut_ptr() as usize;
+        let births_ptr = births.as_mut_ptr() as usize;
+        let deaths_ptr = deaths.as_mut_ptr() as usize;
+        let age_ptr = age.as_mut_ptr() as usize;
+        let imr_ptr = if !perceived_imr_arr.is_empty() { perceived_imr_arr.as_mut_ptr() as usize } else { 0 };
+        let s0_ptr = if !stage0_arr.is_empty() { stage0_arr.as_mut_ptr() as usize } else { 0 };
+        let s1_ptr = if !stage1_arr.is_empty() { stage1_arr.as_mut_ptr() as usize } else { 0 };
+        let s2_ptr = if !stage2_arr.is_empty() { stage2_arr.as_mut_ptr() as usize } else { 0 };
+        let s3_ptr = if !stage3_arr.is_empty() { stage3_arr.as_mut_ptr() as usize } else { 0 };
+        let cell_pop_ro: &[f32] = &*cell_pop;
+        let cell_sat_ro: &[f32] = &*cell_satisfaction;
+        let cell_ren_ro: &[f32] = &*cell_renewable_flow;
+        let cell_agr_ro: &[f32] = &*cell_edible_agri;
+        let world_addr = world_ref as *const WorldBufferRaw as usize;
+
+        (0..w_cap).into_par_iter().with_min_len(64).for_each(|h| {
+            let start = offsets_ro[h] as usize;
+            let end = offsets_ro[h + 1] as usize;
+            if start == end {
+                return;
             }
-            let h = h_idx as usize;
-
-            let m = mass[i];
-            if m < min_mass_threshold {
-                hex_ids[i] = -1;
-                continue;
-            }
-
-            sigma[i] = ((m as f64).powf(1.05) as f32) * 0.01;
-
-            let total_cell_pop = m.max(cell_pop[h]);
-            let cap_per_cap = (capital[h] / total_cell_pop) as f64;
-            let pi_k = cap_per_cap.max(0.0) / body_mass_kg;
+            let w_ro = unsafe { &*(world_addr as *const WorldBufferRaw) };
+            let cap_h = unsafe { &mut *(cap_ptr as *mut f32).add(h) };
+            let food_h = unsafe { &mut *(food_ptr as *mut f32).add(h) };
+            let food_cons_h = unsafe { &mut *(food_cons_ptr as *mut f32).add(h) };
+            let hp_h = unsafe { &mut *(hp_ptr as *mut f32).add(h) };
             let fish_bio = if !bio_fish.is_empty() { bio_fish[h] as f64 } else { 0.0 };
-            let cell_area_scale = world.resolve_area_scale(h, area_scale);
-            let trophic_ratio = compute_smooth_trophic_ratio(pi_k, fish_bio, cell_area_scale);
+            let cell_area_scale = unsafe { w_ro.resolve_area_scale(h, area_scale) };
+            let food_satisfaction = cell_sat_ro[h];
 
-            let food_satisfaction = cell_satisfaction[h];
-            let base_metabolic_need = (m as f64) * annual_metabolic_gj * dt_f64;
-            let food_taken = (base_metabolic_need * trophic_ratio * (food_satisfaction as f64)) as f32;
+            for &ci in &csr_ro[start..end] {
+                let i = ci as usize;
+                let hex_i = unsafe { &mut *(hex_ptr as *mut i32).add(i) };
+                let mass_i = unsafe { &mut *(mass_ptr as *mut f32).add(i) };
+                let sigma_i = unsafe { &mut *(sigma_ptr as *mut f32).add(i) };
+                let energy_i = unsafe { &mut *(energy_ptr as *mut f32).add(i) };
+                let births_i = unsafe { &mut *(births_ptr as *mut f32).add(i) };
+                let deaths_i = unsafe { &mut *(deaths_ptr as *mut f32).add(i) };
+                let age_i = unsafe { &mut *(age_ptr as *mut f32).add(i) };
 
-            // Smooth Total Anatomical Exploitation (Binford 1978, Speth 1983): portable tools/nests bounded by Pi_K <= 0.076923
-            let forager_weight = 1.0 - (pi_k / 0.307692).tanh();
-            if food_taken > 0.0 && pi_k < 0.076923 {
-                let portable_cap_ceiling = (total_cell_pop as f64) * (0.076923 * body_mass_kg);
-                let delta_tool_kg = (food_taken as f64) * (CARCASS_MATERIAL_BYPRODUCT_FRACTION as f64) * 0.05 * forager_weight;
-                capital[h] = ((capital[h] as f64) + delta_tool_kg).min(portable_cap_ceiling) as f32;
-            }
+                let m = *mass_i;
+                *sigma_i = ((m as f64).powf(1.05) as f32) * 0.01;
 
-            // Smooth C^infty L-stable exponential somatic energy relaxation in [0, 100] (Contract 1 dt-invariant)
-            let sat_gate = sigmoid(food_satisfaction as f64, 0.80, 0.05);
-            let target_energy = 100.0 * sat_gate * (food_satisfaction as f64);
-            let energy_relax_rate_yr = 1.8 * sat_gate + 3.6 * (1.0 - sat_gate);
-            let relax_alpha = 1.0 - (-energy_relax_rate_yr * dt_f64).exp();
-            energy[i] = (((energy[i] as f64) + (target_energy - energy[i] as f64) * relax_alpha) as f32).clamp(0.0, 100.0);
+                let total_cell_pop = m.max(cell_pop_ro[h]);
+                let cap_per_cap = (*cap_h / total_cell_pop) as f64;
+                let pi_k = cap_per_cap.max(0.0) / body_mass_kg;
+                let trophic_ratio = compute_smooth_trophic_ratio(pi_k, fish_bio, cell_area_scale);
 
-            // 1. 4-Stage Leslie Age Structure & Siler (1979) Competing-Risks Mortality + Exact Life Table e_0
-            let mut f0 = if !stage0_arr.is_empty() { stage0_arr[i] } else { 0.0 };
-            let mut f1 = if !stage1_arr.is_empty() { stage1_arr[i] } else { 0.0 };
-            let mut f2 = if !stage2_arr.is_empty() { stage2_arr[i] } else { 0.0 };
-            let mut f3 = if !stage3_arr.is_empty() { stage3_arr[i] } else { 0.0 };
+                let base_metabolic_need = (m as f64) * annual_metabolic_gj * dt_f64;
+                let food_taken = (base_metabolic_need * trophic_ratio * (food_satisfaction as f64)) as f32;
+
+                // Smooth Total Anatomical Exploitation (Binford 1978, Speth 1983): portable tools/nests bounded by Pi_K <= 0.076923
+                let forager_weight = 1.0 - (pi_k / 0.307692).tanh();
+                if food_taken > 0.0 && pi_k < 0.076923 {
+                    let portable_cap_ceiling = (total_cell_pop as f64) * (0.076923 * body_mass_kg);
+                    let delta_tool_kg = (food_taken as f64) * (CARCASS_MATERIAL_BYPRODUCT_FRACTION as f64) * 0.05 * forager_weight;
+                    *cap_h = ((*cap_h as f64) + delta_tool_kg).min(portable_cap_ceiling) as f32;
+                }
+
+                // Smooth C^infty L-stable exponential somatic energy relaxation in [0, 100] (Contract 1 dt-invariant)
+                let sat_gate = sigmoid(food_satisfaction as f64, 0.80, 0.05);
+                let target_energy = 100.0 * sat_gate * (food_satisfaction as f64);
+                let energy_relax_rate_yr = 1.8 * sat_gate + 3.6 * (1.0 - sat_gate);
+                let relax_alpha = 1.0 - (-energy_relax_rate_yr * dt_f64).exp();
+                *energy_i = (((*energy_i as f64) + (target_energy - *energy_i as f64) * relax_alpha) as f32).clamp(0.0, 100.0);
+
+                // 1. 4-Stage Leslie Age Structure & Siler (1979) Competing-Risks Mortality + Exact Life Table e_0
+                let mut f0 = if s0_ptr != 0 { unsafe { *(s0_ptr as *const f32).add(i) } } else { 0.0 };
+                let mut f1 = if s1_ptr != 0 { unsafe { *(s1_ptr as *const f32).add(i) } } else { 0.0 };
+                let mut f2 = if s2_ptr != 0 { unsafe { *(s2_ptr as *const f32).add(i) } } else { 0.0 };
+                let mut f3 = if s3_ptr != 0 { unsafe { *(s3_ptr as *const f32).add(i) } } else { 0.0 };
             let f_sum = f0 + f1 + f2 + f3;
             if f_sum <= 0.01 {
                 let init_mod = sigmoid(pi_k, 18.461538, 4.615385);
@@ -429,29 +498,30 @@ pub unsafe fn process_demographics_full(
                 + l15 * (1.0 - s1_life) / mu1.max(1e-6)
                 + l45 * (1.0 - s2_life) / mu2.max(1e-6)
                 + l65 / mu3.max(1e-6);
-            if !lifespan.is_empty() {
-                lifespan[h] = e0.clamp(12.0 * lifespan_scale, 110.0 * lifespan_scale) as f32;
+            if life_ptr != 0 {
+                unsafe { *(life_ptr as *mut f32).add(h) = e0.clamp(12.0 * lifespan_scale, 110.0 * lifespan_scale) as f32; }
             }
 
             // 2. Generational-Lag Perceived Infant Mortality (Becker 1960; Caldwell 1976; Galor & Weil 2000)
-            let prev_perceived_imr = if !perceived_imr_arr.is_empty() && perceived_imr_arr[i] > 0.001 {
-                perceived_imr_arr[i] as f64
+            let prev_perceived_imr = if imr_ptr != 0 {
+                let cur_imr = unsafe { *(imr_ptr as *const f32).add(i) };
+                if cur_imr > 0.001 { cur_imr as f64 } else { q0 }
             } else {
                 q0
             };
             let perceived_imr = q0 + (prev_perceived_imr - q0) * gen_decay;
-            if !perceived_imr_arr.is_empty() {
-                perceived_imr_arr[i] = perceived_imr.clamp(0.01, 0.55) as f32;
+            if imr_ptr != 0 {
+                unsafe { *(imr_ptr as *mut f32).add(i) = perceived_imr.clamp(0.01, 0.55) as f32; }
             }
 
             // 3. Malthusian density feedback under Holling Type II foraging + cultivated biomass (reusing Step 2 cache)
             let kinship_natalism = if c_dims > 1 { culture_slice[a_cap + i].clamp(0.0, 1.0) } else { 0.5_f32 };
-            let nutritional_factor = (0.15 + 0.85 * (energy[i] / 75.0) * food_satisfaction).clamp(0.05, 1.25);
+            let nutritional_factor = (0.15 + 0.85 * (*energy_i / 75.0) * food_satisfaction).clamp(0.05, 1.25);
             let cultural_fertility_mult = 0.85 + 0.30 * kinship_natalism;
 
-            let renewable_flow = cell_renewable_flow[h] as f64;
-            let edible_agri = cell_edible_agri[h] as f64;
-            let imported_food_flow_gj = (food[h] as f64) * inv_food_horizon;
+            let renewable_flow = cell_ren_ro[h] as f64;
+            let edible_agri = cell_agr_ro[h] as f64;
+            let imported_food_flow_gj = (*food_h as f64) * inv_food_horizon;
             let annual_cell_prod = renewable_flow + imported_food_flow_gj;
 
             // Boserup + Haber-Bosch synthetic fertilizer carrying capacity expansion (dimensionless Pi_K + Pi_I)
@@ -476,16 +546,16 @@ pub unsafe fn process_demographics_full(
                 * density_feedback;
             let stage1_birth_rate = (effective_tfr.max(0.0) / (60.0 * lifespan_scale)).min(8.0 / (60.0 * lifespan_scale));
             let new_births = (m1 * stage1_birth_rate * dt_f64) as f32;
-            births[i] = (m1 * stage1_birth_rate) as f32;
+            *births_i = (m1 * stage1_birth_rate) as f32;
 
-        // 5. Maternal reproductive load
-        let repro_load = new_births * (gestation_energy_gj as f32);
-        let repro_food_taken = food[h].min(repro_load);
-        food[h] -= repro_food_taken;
-        food_consumed[h] += repro_food_taken;
+            // 5. Maternal reproductive load
+            let repro_load = new_births * (gestation_energy_gj as f32);
+            let repro_food_taken = (*food_h).min(repro_load);
+            *food_h -= repro_food_taken;
+            *food_cons_h += repro_food_taken;
 
-        let surviving_newborns = (new_births as f64) * (1.0 - q0);
-        let non_surviving_infants = (new_births as f64) - surviving_newborns;
+            let surviving_newborns = (new_births as f64) * (1.0 - q0);
+            let non_surviving_infants = (new_births as f64) - surviving_newborns;
 
             // 6. L-Stable 4-Stage Leslie Aging & Survival Integration
             let surv0 = (-mu0 * dt_f64).exp();
@@ -499,31 +569,32 @@ pub unsafe fn process_demographics_full(
             let m3_next = m3 * surv3 + m2 * surv2 * (1.0 - stay2);
 
             let stage_deaths = m0 * (1.0 - surv0) + m1 * (1.0 - surv1) + m2 * (1.0 - surv2) + m3 * (1.0 - surv3);
-            deaths[i] = ((stage_deaths + non_surviving_infants) / dt_f64) as f32;
+            *deaths_i = ((stage_deaths + non_surviving_infants) / dt_f64) as f32;
 
             let new_mass = (m0_next + m1_next + m2_next + m3_next).max(0.0) as f32;
-            mass[i] = new_mass;
+            *mass_i = new_mass;
 
             if new_mass > min_mass_threshold {
                 let nf0 = (m0_next as f32) / new_mass;
                 let nf1 = (m1_next as f32) / new_mass;
                 let nf2 = (m2_next as f32) / new_mass;
                 let nf3 = (1.0 - nf0 - nf1 - nf2).max(0.0);
-                if !stage0_arr.is_empty() { stage0_arr[i] = nf0; }
-                if !stage1_arr.is_empty() { stage1_arr[i] = nf1; }
-                if !stage2_arr.is_empty() { stage2_arr[i] = nf2; }
-                if !stage3_arr.is_empty() { stage3_arr[i] = nf3; }
-                age[i] = ((7.5 * (nf0 as f64) + 29.5 * (nf1 as f64) + 54.5 * (nf2 as f64) + 74.0 * (nf3 as f64)) * lifespan_scale) as f32;
+                if s0_ptr != 0 { unsafe { *(s0_ptr as *mut f32).add(i) = nf0; } }
+                if s1_ptr != 0 { unsafe { *(s1_ptr as *mut f32).add(i) = nf1; } }
+                if s2_ptr != 0 { unsafe { *(s2_ptr as *mut f32).add(i) = nf2; } }
+                if s3_ptr != 0 { unsafe { *(s3_ptr as *mut f32).add(i) = nf3; } }
+                *age_i = ((7.5 * (nf0 as f64) + 29.5 * (nf1 as f64) + 54.5 * (nf2 as f64) + 74.0 * (nf3 as f64)) * lifespan_scale) as f32;
             }
 
-            human_pop[h] += mass[i];
-            if mass[i] < min_mass_threshold {
-                hex_ids[i] = -1;
-                mass[i] = 0.0;
-                births[i] = 0.0;
-                deaths[i] = 0.0;
+            *hp_h += *mass_i;
+            if *mass_i < min_mass_threshold {
+                *hex_i = -1;
+                *mass_i = 0.0;
+                *births_i = 0.0;
+                *deaths_i = 0.0;
             }
-        }
+            }
+        });
     });
 
     // Step 4: Dunbar Mitosis

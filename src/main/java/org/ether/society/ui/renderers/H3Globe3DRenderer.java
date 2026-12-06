@@ -137,16 +137,7 @@ public class H3Globe3DRenderer {
         gc.setStroke(Color.rgb(56, 189, 248, 0.08));
         gc.strokeOval(cx - radius - 8, cy - radius - 8, (radius + 8) * 2, (radius + 8) * 2);
 
-        // 3. Fast Zero-Allocation Buffer Check
         int cellCount = cells.size();
-        if (polySortKeys.length < cellCount) {
-            polyPxBuf = new double[cellCount][6];
-            polyPyBuf = new double[cellCount][6];
-            polyColorBuf = new Color[cellCount];
-            polyBorderBuf = new boolean[cellCount];
-            polySortKeys = new long[cellCount];
-        }
-
         double hexRadiusRad = Math.sqrt(4.0 * Math.PI / Math.max(1, cellCount)) * 0.58;
         double screenCellRadius = (radius / Math.sqrt(Math.max(1, cellCount))) * 0.95;
 
@@ -240,6 +231,13 @@ public class H3Globe3DRenderer {
             return;
         }
 
+        if (polySortKeys.length < cellCount) {
+            polyPxBuf = new double[cellCount][6];
+            polyPyBuf = new double[cellCount][6];
+            polyColorBuf = new Color[cellCount];
+            polyBorderBuf = new boolean[cellCount];
+            polySortKeys = new long[cellCount];
+        }
         ensureUnitSphereGeometry(cells, cellCount);
         int visibleCount = 0;
 

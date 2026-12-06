@@ -68,67 +68,77 @@ public class SparklineCanvas extends Canvas {
         double min = Double.MAX_VALUE;
         double max = -Double.MAX_VALUE;
 
-        double[] ordered = new double[count];
+        if (orderedBuf.length < count) {
+            orderedBuf = new double[count];
+            xBuf = new double[count + 2];
+            yBuf = new double[count + 2];
+        }
         for (int i = 0; i < count; i++) {
             int idx = (head - count + i + history.length) % history.length;
-            ordered[i] = history[idx];
-            if (ordered[i] < min) min = ordered[i];
-            if (ordered[i] > max) max = ordered[i];
+            orderedBuf[i] = history[idx];
+            if (orderedBuf[i] < min) min = orderedBuf[i];
+            if (orderedBuf[i] > max) max = orderedBuf[i];
         }
 
         double range = max - min;
         if (range <= 0.00001) {
-            gc.setStroke(Color.rgb(148, 163, 184, 0.8));
+            gc.setStroke(FLAT_STROKE);
             gc.setLineWidth(1.5);
             gc.strokeLine(2, h / 2, w - 2, h / 2);
             return;
         }
 
-        double firstVal = ordered[0];
-        double lastVal = ordered[count - 1];
+        double firstVal = orderedBuf[0];
+        double lastVal = orderedBuf[count - 1];
         Color lineColor;
         Color fillColor;
         if (lastVal > firstVal * 1.002) {
-            lineColor = Color.rgb(34, 197, 94); // Up-trend Green
-            fillColor = Color.rgb(34, 197, 94, 0.15);
+            lineColor = UP_LINE;
+            fillColor = UP_FILL;
         } else if (lastVal < firstVal * 0.998) {
-            lineColor = Color.rgb(239, 68, 68); // Down-trend Red
-            fillColor = Color.rgb(239, 68, 68, 0.15);
+            lineColor = DOWN_LINE;
+            fillColor = DOWN_FILL;
         } else {
-            lineColor = Color.rgb(56, 189, 248); // Stable Cyan
-            fillColor = Color.rgb(56, 189, 248, 0.12);
+            lineColor = STABLE_LINE;
+            fillColor = STABLE_FILL;
         }
 
         double padY = 3.0;
         double usableH = h - (padY * 2);
         double stepX = (w - 6.0) / (count - 1);
 
-        double[] xPoints = new double[count + 2];
-        double[] yPoints = new double[count + 2];
-
         for (int i = 0; i < count; i++) {
-            xPoints[i] = 3.0 + i * stepX;
-            double norm = (ordered[i] - min) / range;
-            yPoints[i] = h - padY - (norm * usableH);
+            xBuf[i] = 3.0 + i * stepX;
+            double norm = (orderedBuf[i] - min) / range;
+            yBuf[i] = h - padY - (norm * usableH);
         }
 
-        xPoints[count] = xPoints[count - 1];
-        yPoints[count] = h;
-        xPoints[count + 1] = xPoints[0];
-        yPoints[count + 1] = h;
+        xBuf[count] = xBuf[count - 1];
+        yBuf[count] = h;
+        xBuf[count + 1] = xBuf[0];
+        yBuf[count + 1] = h;
 
         gc.setFill(fillColor);
-        gc.fillPolygon(xPoints, yPoints, count + 2);
+        gc.fillPolygon(xBuf, yBuf, count + 2);
 
         gc.setStroke(lineColor);
         gc.setLineWidth(1.5);
-        for (int i = 0; i < count - 1; i++) {
-            gc.strokeLine(xPoints[i], yPoints[i], xPoints[i + 1], yPoints[i + 1]);
-        }
+        gc.strokePolyline(xBuf, yBuf, count);
 
         gc.setFill(lineColor);
-        double lastX = xPoints[count - 1];
-        double lastY = yPoints[count - 1];
+        double lastX = xBuf[count - 1];
+        double lastY = yBuf[count - 1];
         gc.fillOval(lastX - 2.0, lastY - 2.0, 4.0, 4.0);
     }
+
+    private static final Color FLAT_STROKE = Color.rgb(148, 163, 184, 0.8);
+    private static final Color UP_LINE = Color.rgb(34, 197, 94);
+    private static final Color UP_FILL = Color.rgb(34, 197, 94, 0.15);
+    private static final Color DOWN_LINE = Color.rgb(239, 68, 68);
+    private static final Color DOWN_FILL = Color.rgb(239, 68, 68, 0.15);
+    private static final Color STABLE_LINE = Color.rgb(56, 189, 248);
+    private static final Color STABLE_FILL = Color.rgb(56, 189, 248, 0.12);
+    private double[] orderedBuf = new double[0];
+    private double[] xBuf = new double[0];
+    private double[] yBuf = new double[0];
 }

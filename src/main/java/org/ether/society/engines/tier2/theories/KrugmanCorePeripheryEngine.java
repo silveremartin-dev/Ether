@@ -177,30 +177,9 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
         priceSumActual += (1.0 * invSumSK) * phiRoW;
         priceSumSym += uniformShare * phiRoW;
 
-        // 3. Contiguous H3 Ring-1 neighbors
-        if (neighborIndexes != null && nbBase + 6 <= neighborIndexes.length) {
-            for (int k = 0; k < 6; k++) {
-                int nIdx = neighborIndexes[nbBase + k];
-                if (nIdx < 0 || nIdx >= cap || popArr[nIdx] <= 1.0f) continue;
-                double areaJ = Math.max(0.01, buffer.getCellAreaKm2(nIdx));
-                double capJ = capArr != null ? Math.max(0.0, capArr[nIdx]) : 0.0;
-                double muJ = (fluxArr != null && fluxArr[nIdx] > 0.0f) ? Math.max(0.20, fluxArr[nIdx]) : 1.0;
-                double muEdge = 0.5 * (muI + muJ);
-                double phiIJ = Math.exp(oneMinusSigma * Math.min(12.0, ICEBERG_TRANSPORT_RATE_PER_KM * muEdge * dNeighborKm));
-                double lambdaJ = ((capJ / areaJ) / meanCapitalDensityPerKm2) * invSumSK;
-                priceSumActual += lambdaJ * phiIJ;
-                priceSumSym += uniformShare * phiIJ;
-            }
-        }
-
-        // Normalized Dixit-Stiglitz price index G_tilde_i = G_i / G_sym (< 1 in manufacturing cores)
-        double gTildeI = Math.pow(Math.max(1.0e-9, priceSumActual) / Math.max(1.0e-9, priceSumSym), 1.0 / oneMinusSigma);
-        double gFactorSelf = Math.pow(gTildeI, ELASTICITY_OF_SUBSTITUTION_SIGMA - 1.0);
-
-        // Nominal wage equation w_i = [ sum_j Y_j * T_ij^(1 - sigma) * G_j^(sigma - 1) ]^(1 / sigma)
-        double wageSumActual = (sYi * invSumSY) * gFactorSelf + (1.0 * invSumSY) * phiRoW;
-        double wageSumSym = uniformShare + uniformShare * phiRoW;
-
+        // 3. Single-pass contiguous H3 Ring-1 neighbors (eliminates duplicate Math.exp & neighbor scans)
+        double nbWageActual = 0.0;
+        double nbWageSym = 0.0;
         if (neighborIndexes != null && nbBase + 6 <= neighborIndexes.length) {
             for (int k = 0; k < 6; k++) {
                 int nIdx = neighborIndexes[nbBase + k];
@@ -211,13 +190,30 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
                 double muJ = (fluxArr != null && fluxArr[nIdx] > 0.0f) ? Math.max(0.20, fluxArr[nIdx]) : 1.0;
                 double muEdge = 0.5 * (muI + muJ);
                 double phiIJ = Math.exp(oneMinusSigma * Math.min(12.0, ICEBERG_TRANSPORT_RATE_PER_KM * muEdge * dNeighborKm));
+                double lambdaJ = ((capJ / areaJ) / meanCapitalDensityPerKm2) * invSumSK;
+                priceSumActual += lambdaJ * phiIJ;
+                priceSumSym += uniformShare * phiIJ;
                 double yJ = (((popJ / areaJ) * (1.0 + (capJ / popJ) / 250.0)) / meanIncomeDensityPerKm2) * invSumSY;
-                wageSumActual += yJ * phiIJ;
-                wageSumSym += uniformShare * phiIJ;
+                nbWageActual += yJ * phiIJ;
+                nbWageSym += uniformShare * phiIJ;
             }
         }
 
-        double wTildeI = Math.pow(Math.max(1.0e-9, wageSumActual) / Math.max(1.0e-9, wageSumSym), 1.0 / ELASTICITY_OF_SUBSTITUTION_SIGMA);
+        // Normalized Dixit-Stiglitz price index G_tilde_i = G_i / G_sym (< 1 in manufacturing cores)
+        // Algebraically gTildeI^(sigma - 1) = (priceSumActual / priceSumSym)^(-1) = priceSumSym / priceSumActual
+        double safePriceActual = Math.max(1.0e-9, priceSumActual);
+        double safePriceSym = Math.max(1.0e-9, priceSumSym);
+        double gTildeI = Math.pow(safePriceActual / safePriceSym, 1.0 / oneMinusSigma);
+        double gFactorSelf = safePriceSym / safePriceActual;
+
+        // Nominal wage equation w_i = [ sum_j Y_j * T_ij^(1 - sigma) * G_j^(sigma - 1) ]^(1 / sigma)
+        double wageSumActual = (sYi * invSumSY) * gFactorSelf + (1.0 * invSumSY) * phiRoW + nbWageActual;
+        double wageSumSym = uniformShare + uniformShare * phiRoW + nbWageSym;
+
+        double wageRatio = Math.max(1.0e-9, wageSumActual) / Math.max(1.0e-9, wageSumSym);
+        double wTildeI = (ELASTICITY_OF_SUBSTITUTION_SIGMA == 4.0)
+                ? Math.sqrt(Math.sqrt(wageRatio))
+                : Math.pow(wageRatio, 1.0 / ELASTICITY_OF_SUBSTITUTION_SIGMA);
 
         // Krugman real wage omega_i = w_i * G_i^(-mu_M) and replicator dynamics dK_i/dt = gamma_K * K_i * (omega_i - 1)
         double realWageRatio = wTildeI * Math.pow(Math.max(0.10, gTildeI), -MANUFACTURING_SHARE_MU);

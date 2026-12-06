@@ -54,7 +54,7 @@ public class NativeRustBridge {
     static MethodHandle cultureTickFullHandle = null;
     static MethodHandle stratum2TickHandle = null;
     static MethodHandle phase1TickHandle = null;
-    private static final ThreadLocal<Stratum2NativeArena> THREAD_STRATUM2_ARENA = new ThreadLocal<>();
+    private static final ThreadLocal<NativeWorldArena> THREAD_STRATUM2_ARENA = new ThreadLocal<>();
 
     static {
         try {
@@ -203,6 +203,14 @@ public class NativeRustBridge {
      * @return {@code true} if executed natively in Rust; {@code false} to fall back to Java
      */
     public static boolean executeStratum2Native(WorldBuffer buffer, int enableMask, double dtYears) {
+        return executeStratum2Native(buffer, enableMask, dtYears, null);
+    }
+
+    /**
+     * Executes all enabled Stratum 2 Universal Collective Law Operators in parallel native Rust
+     * reusing a shared {@link NativeWorldArena} when provided (eliminating duplicate off-heap allocations).
+     */
+    public static boolean executeStratum2Native(WorldBuffer buffer, int enableMask, double dtYears, NativeWorldArena sharedArena) {
         if (!isStratum2NativeAvailable() || buffer == null || dtYears <= 0.0 || enableMask == 0) {
             return false;
         }
@@ -211,15 +219,20 @@ public class NativeRustBridge {
             return false;
         }
         try {
-            Stratum2NativeArena arena = THREAD_STRATUM2_ARENA.get();
-            if (arena == null || arena.getCapacity() != n) {
-                if (arena != null) {
-                    arena.close();
+            NativeWorldArena arena;
+            if (sharedArena != null && sharedArena.getCapacity() >= n) {
+                arena = sharedArena;
+            } else {
+                arena = THREAD_STRATUM2_ARENA.get();
+                if (arena == null || arena.getCapacity() != n) {
+                    if (arena != null) {
+                        arena.close();
+                    }
+                    arena = new NativeWorldArena(n, 0);
+                    THREAD_STRATUM2_ARENA.set(arena);
                 }
-                arena = new Stratum2NativeArena(n);
-                THREAD_STRATUM2_ARENA.set(arena);
             }
-            arena.execute(buffer, enableMask, (float) dtYears);
+            arena.tickStratum2(buffer, enableMask, (float) dtYears);
             return true;
         } catch (Throwable t) {
             logger.warn("Native Rust Stratum 2 execution failed, falling back to JVM: {}", t.getMessage());

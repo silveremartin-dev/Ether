@@ -153,6 +153,8 @@ public final class SnapshotTelemetryExtractor {
         double tpy = Math.max(1.0, ticksPerYear);
         int count = historyManager.getSnapshotCount();
         long initialPop = -1L;
+        WorldBuffer reusableWb = null;
+        StatisticsKernel reusableStats = new StatisticsKernel();
 
         for (int idx = 0; idx < count; idx++) {
             Long tickObj = historyManager.getTickByIndex(idx);
@@ -174,7 +176,13 @@ public final class SnapshotTelemetryExtractor {
                 initialPop = Math.max(1L, sum);
             }
 
-            TelemetryEvaluationResult res = extractFromCells(cells, plan, tick, year, initialPop, 280.0, elapsedYears);
+            if (reusableWb == null || reusableWb.getCapacity() != cells.size()) {
+                reusableWb = new WorldBuffer(cells.size());
+            }
+            DODDataGenerator.populateWorldBuffer(cells, reusableWb, false);
+            TelemetryEvaluationResult res = plan.execute(
+                    reusableWb, null, cells, List.of(), reusableStats,
+                    tick, year, initialPop, 280.0, elapsedYears, 0.0);
             timeline.put(tick, res);
         }
         return timeline;

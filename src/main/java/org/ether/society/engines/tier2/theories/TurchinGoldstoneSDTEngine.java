@@ -118,7 +118,8 @@ public class TurchinGoldstoneSDTEngine extends AbstractSimulationEngine {
         double density = buffer.getPopulationDensityPerKm2(i);
         double foodPerCap = availFoodGJ / Math.max(1.0, p);
         double mmp = Math.max(0.2, (1.9 / Math.max(0.2, foodPerCap)) * Math.tanh(density / 150.0));
-        double emp = Math.max(0.2, Math.pow(Math.max(0.0, gini - 0.25) / 0.20, 2.0));
+        double empRatio = Math.max(0.0, gini - 0.25) / 0.20;
+        double emp = Math.max(0.2, empRatio * empRatio);
         double kPerCap = capital / Math.max(1.0, p);
         double sf = Math.max(0.2, 0.4 * (1.9 / Math.max(0.2, foodPerCap)) * Math.tanh(kPerCap / 800.0));
         double psi = mmp * emp * sf;
@@ -129,7 +130,8 @@ public class TurchinGoldstoneSDTEngine extends AbstractSimulationEngine {
         // Goldstone (1991) / Turchin (2016): smooth C^infty elite-leveling purge above baseline egalitarian floor 0.25
         double excessGini = org.ether.society.core.math.SmoothMath.softplus(gini - 0.25, 25.0);
         if (excessGini > 1e-4) {
-            double purgeIntensity = Math.pow(psi, 3.0) / (200.0 + Math.pow(psi, 3.0));
+            double psi3 = psi * psi * psi;
+            double purgeIntensity = psi3 / (200.0 + psi3);
             acc.dGiniIndex -= (float) Math.min(Math.max(0.0, gini - 0.25), 0.04 * purgeIntensity * excessGini * dtYears);
         }
         if (buffer.getInstitutionalComplexity() != null) {
@@ -167,7 +169,8 @@ public class TurchinGoldstoneSDTEngine extends AbstractSimulationEngine {
             double density = buffer.getPopulationDensityPerKm2(i);
             double foodPerCap = availFoodGJ / Math.max(1.0, p);
             double mmp = Math.max(0.2, (1.9 / Math.max(0.2, foodPerCap)) * Math.tanh(density / 150.0));
-            double emp = Math.max(0.2, Math.pow(Math.max(0.0, gini - 0.25) / 0.20, 2.0));
+            double empRatio = Math.max(0.0, gini - 0.25) / 0.20;
+        double emp = Math.max(0.2, empRatio * empRatio);
             double kPerCap = capital / Math.max(1.0, p);
             double sf = Math.max(0.2, 0.4 * (1.9 / Math.max(0.2, foodPerCap)) * Math.tanh(kPerCap / 800.0));
             double psi = mmp * emp * sf;

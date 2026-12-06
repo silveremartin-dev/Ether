@@ -127,29 +127,32 @@ public final class ResourcePreviewPixelRenderer {
                     var pt = generator.getPlanetPoint(lat, lon, planet);
                     double elev = pt.elevation();
                     declivityVal = pt.declivity();
-                    double dDeg = 0.5;
-                    var ptE = generator.getPlanetPoint(lat, lon + dDeg, planet);
-                    var ptW = generator.getPlanetPoint(lat, lon - dDeg, planet);
-                    var ptN = generator.getPlanetPoint(lat + dDeg, lon, planet);
-                    var ptS = generator.getPlanetPoint(lat - dDeg, lon, planet);
+                    isLandHere = !hasOcean || elev >= wLvl;
+                    isCoast = false;
+                    hillshade = 1.0;
+                    if (isRelief) {
+                        double dDeg = 0.5;
+                        var ptE = generator.getPlanetPoint(lat, lon + dDeg, planet);
+                        var ptW = generator.getPlanetPoint(lat, lon - dDeg, planet);
+                        var ptN = generator.getPlanetPoint(lat + dDeg, lon, planet);
+                        var ptS = generator.getPlanetPoint(lat - dDeg, lon, planet);
 
-                    if (hasOcean) {
-                        isLandHere = elev >= wLvl;
-                        isCoast = (isLandHere != (ptE.elevation() >= wLvl))
-                                || (isLandHere != (ptW.elevation() >= wLvl))
-                                || (isLandHere != (ptN.elevation() >= wLvl))
-                                || (isLandHere != (ptS.elevation() >= wLvl));
-                    } else {
-                        isLandHere = true;
-                        boolean isAboveDatum = elev >= 0.0;
-                        isCoast = (isAboveDatum != (ptE.elevation() >= 0.0))
-                                || (isAboveDatum != (ptW.elevation() >= 0.0))
-                                || (isAboveDatum != (ptN.elevation() >= 0.0))
-                                || (isAboveDatum != (ptS.elevation() >= 0.0));
+                        if (hasOcean) {
+                            isCoast = (isLandHere != (ptE.elevation() >= wLvl))
+                                    || (isLandHere != (ptW.elevation() >= wLvl))
+                                    || (isLandHere != (ptN.elevation() >= wLvl))
+                                    || (isLandHere != (ptS.elevation() >= wLvl));
+                        } else {
+                            boolean isAboveDatum = elev >= 0.0;
+                            isCoast = (isAboveDatum != (ptE.elevation() >= 0.0))
+                                    || (isAboveDatum != (ptW.elevation() >= 0.0))
+                                    || (isAboveDatum != (ptN.elevation() >= 0.0))
+                                    || (isAboveDatum != (ptS.elevation() >= 0.0));
+                        }
+                        double dLng = (ptE.elevation() - ptW.elevation()) / 1200.0;
+                        double dLat = (ptN.elevation() - ptS.elevation()) / 1200.0;
+                        hillshade = (0.5 * dLng + 0.5 * dLat + 0.707) / Math.sqrt(dLng * dLng + dLat * dLat + 1.0);
                     }
-                    double dLng = (ptE.elevation() - ptW.elevation()) / 1200.0;
-                    double dLat = (ptN.elevation() - ptS.elevation()) / 1200.0;
-                    hillshade = (0.5 * dLng + 0.5 * dLat + 0.707) / Math.sqrt(dLng * dLng + dLat * dLat + 1.0);
                 }
 
                 Color pxColor = evaluateModeColor(

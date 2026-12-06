@@ -209,7 +209,7 @@ public class SimulationPipeline implements AutoCloseable {
         profiler.beginPhase("3c_CollectiveLawOperators");
         boolean useRustStratum2 = perfConfig != null
                 && perfConfig.getExecutionEngineMode() == org.ether.society.config.SimulationPerformanceConfig.ExecutionEngineMode.RUST_NATIVE;
-        typeBPassRunner.executeActiveCollectiveLawOperators(worldBuffer, dtYears, dtMonthly, activeScenario, useRustStratum2);
+        typeBPassRunner.executeActiveCollectiveLawOperators(worldBuffer, dtYears, dtMonthly, activeScenario, useRustStratum2, cachedNativeArena);
         profiler.endPhase("3c_CollectiveLawOperators");
 
         // --- Phase 2: Active Cliodynamic Sub-Systems (Data-Oriented DoD) ---

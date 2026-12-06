@@ -55,6 +55,8 @@ public class SaveEncryptionVault {
         return true;
     }
 
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
     /**
      * Encrypts plaintext bytes using AES-256 GCM.
      */
@@ -64,9 +66,8 @@ public class SaveEncryptionVault {
 
         byte[] salt = new byte[SALT_LENGTH];
         byte[] iv = new byte[IV_LENGTH];
-        SecureRandom random = new SecureRandom();
-        random.nextBytes(salt);
-        random.nextBytes(iv);
+        SECURE_RANDOM.nextBytes(salt);
+        SECURE_RANDOM.nextBytes(iv);
 
         SecretKey secretKey = deriveKey(pass, salt);
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");

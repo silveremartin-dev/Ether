@@ -272,11 +272,20 @@ public final class TypeBEnginePassRunner {
                                                     double dtMonthly,
                                                     Scenario scenario,
                                                     boolean useRustNative) {
+        executeActiveCollectiveLawOperators(worldBuffer, dtYears, dtMonthly, scenario, useRustNative, null);
+    }
+
+    public void executeActiveCollectiveLawOperators(WorldBuffer worldBuffer,
+                                                    double dtYears,
+                                                    double dtMonthly,
+                                                    Scenario scenario,
+                                                    boolean useRustNative,
+                                                    org.ether.society.core.dod.NativeWorldArena sharedArena) {
         if (useRustNative && worldBuffer != null && worldBuffer.getCapacity() >= 256
                 && org.ether.society.core.dod.NativeRustBridge.isStratum2NativeAvailable()) {
             ensureTierPartitionsCached(scenario);
             if (cachedStratum2Mask != 0
-                    && org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(worldBuffer, cachedStratum2Mask, dtYears)) {
+                    && org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(worldBuffer, cachedStratum2Mask, dtYears, sharedArena)) {
                 SimulationEngineModule[] customBuf = cachedBufferByTier.get(org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS);
                 if (cachedStratum2CustomCellular.length == 0 && (customBuf == null || customBuf.length == 0)) {
                     return;

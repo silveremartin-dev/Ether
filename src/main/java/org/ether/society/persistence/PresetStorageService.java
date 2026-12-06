@@ -30,19 +30,10 @@ import java.util.stream.Stream;
  */
 public final class PresetStorageService {
     private static final Logger logger = LoggerFactory.getLogger(PresetStorageService.class);
-    private static final ObjectMapper mapper = createObjectMapper();
+    private static final ObjectMapper mapper = EtherJsonHelper.getPrettyMapper();
 
     private PresetStorageService() {
         // Utility
-    }
-
-    private static ObjectMapper createObjectMapper() {
-        ObjectMapper om = new ObjectMapper();
-        om.registerModule(new JavaTimeModule());
-        om.enable(SerializationFeature.INDENT_OUTPUT);
-        om.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        om.configure(com.fasterxml.jackson.databind.SerializationFeature.FAIL_ON_EMPTY_BEANS, false);
-        return om;
     }
 
     /**

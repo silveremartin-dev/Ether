@@ -51,9 +51,16 @@ public final class ThermodynamicMetricsHelper {
      *
      * @return total captured power in $\text{MW}$
      */
+    private long cachedEnergyTick = Long.MIN_VALUE;
+    private double cachedEnergyMw = 0.0;
+    private long cachedCapitalTick = Long.MIN_VALUE;
+    private double cachedCapitalTotal = 0.0;
+
     public double getEnergyCaptured() {
         long pop = engine.getTotalPopulation();
         if (pop <= 0) return 0.0;
+        long tick = engine.getTickCounter();
+        if (tick == cachedEnergyTick && tick > 0) return cachedEnergyMw;
 
         org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
         if (wb != null) {
@@ -66,7 +73,9 @@ public final class ThermodynamicMetricsHelper {
                     totalWatts += wb.computeCellPowerWattsPerCapita(i) * p;
                 }
             }
-            return totalWatts / 1e6;
+            cachedEnergyMw = totalWatts / 1e6;
+            cachedEnergyTick = tick;
+            return cachedEnergyMw;
         }
 
         java.util.List<org.ether.society.database.H3Cell> cells = engine.getCells();
@@ -296,6 +305,8 @@ public final class ThermodynamicMetricsHelper {
      * @return total built capital stock in physical units
      */
     public double getBuiltCapitalTotal() {
+        long tick = engine.getTickCounter();
+        if (tick == cachedCapitalTick && tick > 0) return cachedCapitalTotal;
         org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
         if (wb != null) {
             double total = 0.0;
@@ -304,6 +315,8 @@ public final class ThermodynamicMetricsHelper {
             for (int i = 0; i < cap; i++) {
                 total += capArr[i];
             }
+            cachedCapitalTotal = total;
+            cachedCapitalTick = tick;
             return total;
         }
 

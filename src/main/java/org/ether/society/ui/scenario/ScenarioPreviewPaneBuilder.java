@@ -90,7 +90,14 @@ public class ScenarioPreviewPaneBuilder {
                     return size() > MAX_CACHED_MESHES;
                 }
             });
-    private final Map<String, WritableImage> proceduralImageCache = new ConcurrentHashMap<>();
+    private static final int MAX_CACHED_IMAGES = 32;
+    private final Map<String, WritableImage> proceduralImageCache = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(32, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, WritableImage> eldest) {
+                    return size() > MAX_CACHED_IMAGES;
+                }
+            });
     private final AtomicLong previewSeq = new AtomicLong(0);
     private final AtomicBoolean isPreviewGenerating = new AtomicBoolean(false);
     private List<H3Cell> currentPreviewCells = new ArrayList<>();

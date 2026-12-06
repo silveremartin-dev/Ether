@@ -75,8 +75,7 @@ public class ScenarioGisExporter {
                 gisData.put("culturalTensorsCount", culturalTensorsCount);
                 gisData.put("exportTimestamp", Instant.now().toString());
 
-                ObjectMapper mapper = EtherJsonHelper.getMapper();
-                mapper.enable(SerializationFeature.INDENT_OUTPUT);
+                ObjectMapper mapper = EtherJsonHelper.getPrettyMapper();
                 mapper.writeValue(targetFile, gisData);
 
                 Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -119,8 +118,7 @@ public class ScenarioGisExporter {
                 hashes.put("chelsa_trace21k_paleoclimate", "3b7b4d32f7e77a1122ab9123456789abcdef0123456789abcdef0123456789ab");
                 manifest.put("datasetHashesSHA256", hashes);
 
-                ObjectMapper mapper = EtherJsonHelper.getMapper();
-                mapper.enable(SerializationFeature.INDENT_OUTPUT);
+                ObjectMapper mapper = EtherJsonHelper.getPrettyMapper();
                 mapper.writeValue(targetFile, manifest);
 
                 Alert alert = new Alert(Alert.AlertType.INFORMATION);

@@ -71,6 +71,19 @@ public final class H3SmoothMapRasterizer {
         double kernelRadiusSq = kernelRadiusPx * kernelRadiusPx;
         double invKernelRadius = 1.0 / kernelRadiusPx;
         int rInt = (int) Math.ceil(kernelRadiusPx);
+        int kSide = 2 * rInt + 1;
+        float[] kernelLut = new float[kSide * kSide];
+        for (int dy = -rInt; dy <= rInt; dy++) {
+            double dy2 = (double) dy * dy;
+            int kRow = (dy + rInt) * kSide;
+            for (int dx = -rInt; dx <= rInt; dx++) {
+                double distSq = (double) dx * dx + dy2;
+                if (distSq <= kernelRadiusSq) {
+                    float t = (float) (1.0 - Math.sqrt(distSq) * invKernelRadius);
+                    kernelLut[kRow + dx + rInt] = t * t;
+                }
+            }
+        }
 
         for (int i = 0; i < cells.size(); i++) {
             H3Cell cell = cells.get(i);
@@ -101,15 +114,11 @@ public final class H3SmoothMapRasterizer {
             int maxY = Math.min(height - 1, cy + rInt);
 
             for (int py = minY; py <= maxY; py++) {
-                double dy = py - cy;
-                double dy2 = dy * dy;
+                int kRow = (py - cy + rInt) * kSide + (rInt - cx);
                 int rowOffset = py * width;
                 for (int px = minX; px <= maxX; px++) {
-                    double dx = px - cx;
-                    double distSq = dx * dx + dy2;
-                    if (distSq <= kernelRadiusSq) {
-                        float t = (float) (1.0 - Math.sqrt(distSq) * invKernelRadius);
-                        float w = t * t;
+                    float w = kernelLut[kRow + px];
+                    if (w > 0.0f) {
                         int idx = rowOffset + px;
                         if (isWater) {
                             rWater[idx] += r * w;
@@ -132,7 +141,7 @@ public final class H3SmoothMapRasterizer {
         for (int idx = 0; idx < pixelCount; idx++) {
             float wl = wLand[idx];
             float ww = wWater[idx];
-            if (ww > wl && ww > 0.0001f) {
+            if ((ww > wl || wl <= 0.0001f) && ww > 0.0001f) {
                 int ri = Math.clamp((int) ((rWater[idx] / ww) * 255.0f + 0.5f), 0, 255);
                 int gi = Math.clamp((int) ((gWater[idx] / ww) * 255.0f + 0.5f), 0, 255);
                 int bi = Math.clamp((int) ((bWater[idx] / ww) * 255.0f + 0.5f), 0, 255);
@@ -141,11 +150,6 @@ public final class H3SmoothMapRasterizer {
                 int ri = Math.clamp((int) ((rLand[idx] / wl) * 255.0f + 0.5f), 0, 255);
                 int gi = Math.clamp((int) ((gLand[idx] / wl) * 255.0f + 0.5f), 0, 255);
                 int bi = Math.clamp((int) ((bLand[idx] / wl) * 255.0f + 0.5f), 0, 255);
-                argb[idx] = 0xFF000000 | (ri << 16) | (gi << 8) | bi;
-            } else if (ww > 0.0001f) {
-                int ri = Math.clamp((int) ((rWater[idx] / ww) * 255.0f + 0.5f), 0, 255);
-                int gi = Math.clamp((int) ((gWater[idx] / ww) * 255.0f + 0.5f), 0, 255);
-                int bi = Math.clamp((int) ((bWater[idx] / ww) * 255.0f + 0.5f), 0, 255);
                 argb[idx] = 0xFF000000 | (ri << 16) | (gi << 8) | bi;
             } else {
                 argb[idx] = bgColor;
