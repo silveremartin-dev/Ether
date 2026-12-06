@@ -259,7 +259,7 @@ public class SimulationHistoryCoordinator {
         double happinessIndex = m.containsKey("happiness")
                 ? m.get("happiness")
                 : Math.clamp(Math.min(60.0, foodPerCapita * 30.0) + Math.min(40.0, (potableWater / safePop) * 2.0), 10.0, 100.0);
-        double conflictLevel = m.getOrDefault("conflict", m.getOrDefault("sociopoliticalInstability", 0.0));
+        double conflictLevel = m.containsKey("conflict") ? m.get("conflict") : engine.getConflictLevel();
         // Strictly store total GDP in International Dollars (scaling GWP billions by 1e9 when needed)
         double gdpTotal = m.containsKey("gdp")
                 ? m.get("gdp")
@@ -268,21 +268,16 @@ public class SimulationHistoryCoordinator {
                         : (result.getGdp() > 0.0f
                                 ? (double) result.getGdp()
                                 : CliodynamicFormulasRegistry.computeGrossWorldProduct(totalPop, avgTech) * 1.0e9));
-        double divisionLabor = m.containsKey("divisionLabor")
-                ? m.get("divisionLabor")
-                : Math.clamp(10.0 + 85.0 * org.ether.society.core.math.SmoothMath.sigmoid(avgTech, 1.35, 0.35), 0.0, 100.0);
-        double systemComplexity = m.containsKey("systemComplexity")
-                ? m.get("systemComplexity")
-                : Math.clamp(avgTech * 18.0, 0.0, 100.0);
-        double collectiveMemory = m.containsKey("collectiveMemory")
-                ? m.get("collectiveMemory")
-                : Math.max(0.0, totalPop * Math.max(0.0, avgTech - 0.90) * 0.01);
-        double fossilSharePct = m.getOrDefault("fossilSharePrimaryEnergy",
-                CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(avgTech));
-        // Strictly store anthropogenic fossil carbon flux index (never overwrite with co2Concentration ppm)
+        double divisionLabor = m.containsKey("divisionLabor") ? m.get("divisionLabor") : engine.getDivisionOfLaborIndex();
+        double systemComplexity = m.containsKey("systemComplexity") ? m.get("systemComplexity") : engine.getSystemComplexityIndex();
+        double collectiveMemory = m.containsKey("collectiveMemory") ? m.get("collectiveMemory") : engine.getCollectiveMemoryStock();
+        double fossilShareFraction = m.containsKey("fossilSharePrimaryEnergy")
+                ? (m.get("fossilSharePrimaryEnergy") / 100.0)
+                : (CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(avgTech) / 100.0);
+        // Strictly store anthropogenic fossil carbon flux index (unit-consistent with EnvironmentalMetricsHelper)
         double carbonFootprint = m.containsKey("carbonFootprint")
                 ? m.get("carbonFootprint")
-                : (energyCaptured * fossilSharePct) / 1000.0;
+                : Math.max(engine.getCarbonFootprint(), (energyCaptured * fossilShareFraction) / 1000.0);
         double psi = m.getOrDefault("politicalStressIndex", conflictLevel);
         double asab = m.containsKey("asabiyyah")
                 ? m.get("asabiyyah")

@@ -454,4 +454,32 @@ public class CrossTaxaUniversalLawsTest {
         assertEquals(javaWb.getGiniIndex()[0], rustWb.getGiniIndex()[0], 0.02f,
                 "Rust and Java Stratum 2 Gini index must agree closely");
     }
+
+    @Test
+    public void testCategoryARegressionGuardsResolutionInvarianceAndSpiIntegrity() {
+        // 1. Contract 3: Urbanization fraction must be strictly invariant across H3 Res 2 (12,000 km2) and Res 6 (36 km2) at equal density
+        double density = 25.0; // hab/km^2
+        double urbRes2 = org.ether.society.core.metrics.DemographicMetricsHelper.computeCellUrbanFraction(
+                density * 12000.0, 220.0, 350.0, 12000.0);
+        double urbRes6 = org.ether.society.core.metrics.DemographicMetricsHelper.computeCellUrbanFraction(
+                density * 36.0, 220.0, 350.0, 36.0);
+        assertEquals(urbRes2, urbRes6, 1.0e-9,
+                "Urbanization fraction must be bit-identical across H3 Res 2 and Res 6 for identical population density");
+
+        // 2. Zero UTF-8 BOM corruption in META-INF/services/SimulationEngineModule
+        int spiCount = 0;
+        for (SimulationEngineModule m : java.util.ServiceLoader.load(SimulationEngineModule.class)) {
+            assertNotNull(m.id());
+            spiCount++;
+        }
+        assertTrue(spiCount >= 50, "ServiceLoader must cleanly load all SPI SimulationEngineModule providers without BOM error");
+
+        // 3. Mechanistic sovereign debt formula must remain smooth and realistic in Antiquity (Phi=1.19) and Modern (Phi=1.7)
+        double debtAntiquity = org.ether.society.analytics.CliodynamicFormulasRegistry.computeSovereignDebtBurden(1.5, 3.3, 70.0, 1.19);
+        double debtModern = org.ether.society.analytics.CliodynamicFormulasRegistry.computeSovereignDebtBurden(120.0, 85.0, 70.0, 1.70);
+        assertTrue(debtAntiquity >= 1.0 && debtAntiquity <= 10.0,
+                "Antiquity patrimonial debt must stay in realistic pre-modern range [1%, 10%], got " + debtAntiquity);
+        assertTrue(debtModern > debtAntiquity * 4.0,
+                "Modern funded credit markets must support much higher sovereign debt capacity than Antiquity");
+    }
 }
