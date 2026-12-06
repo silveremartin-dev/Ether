@@ -191,7 +191,7 @@ public class ExecutionContextPanel extends BorderPane {
 
         I18n.languageProperty().addListener((obs, old, val) -> updateTexts());
 
-        Timeline autoRefreshTimeline = new Timeline(new KeyFrame(Duration.seconds(3), e -> {
+        autoRefreshTimeline = new Timeline(new KeyFrame(Duration.seconds(3), e -> {
             if (clusterSection != null && (clusterSection.isMasterRunning() || clusterSection.isConnectedCluster())) {
                 clusterSection.refreshNodes();
             }
@@ -202,6 +202,13 @@ public class ExecutionContextPanel extends BorderPane {
             else autoRefreshTimeline.play();
         });
         autoRefreshTimeline.play();
+    }
+
+    private final Timeline autoRefreshTimeline;
+
+    /** Stops the cluster node auto-refresh timer on application shutdown. */
+    public void dispose() {
+        autoRefreshTimeline.stop();
     }
 
     void updateRightSummary() {

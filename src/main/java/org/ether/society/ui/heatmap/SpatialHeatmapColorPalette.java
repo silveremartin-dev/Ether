@@ -42,29 +42,36 @@ public final class SpatialHeatmapColorPalette {
         };
     }
 
+    private static final Color DEFAULT_BIOME_COLOR = Color.rgb(30, 41, 59, 0.6);
+    private static final Color[] BIOME_BASE_COLORS = new Color[Biome.values().length];
+    static {
+        for (Biome b : Biome.values()) {
+            BIOME_BASE_COLORS[b.ordinal()] = switch (b) {
+                case OCEAN -> Color.rgb(14, 45, 80, 0.7);
+                case DEEP_OCEAN -> Color.rgb(10, 30, 60, 0.85);
+                case BEACH -> Color.rgb(180, 160, 100, 0.8);
+                case DESERT -> Color.rgb(160, 110, 50, 0.8);
+                case PLAINS -> Color.rgb(45, 95, 45, 0.8);
+                case SAVANNAH -> Color.rgb(130, 140, 50, 0.8);
+                case FOREST -> Color.rgb(25, 75, 40, 0.85);
+                case JUNGLE -> Color.rgb(15, 85, 30, 0.85);
+                case MOUNTAINS -> Color.rgb(110, 110, 120, 0.85);
+                case HILLS -> Color.rgb(90, 100, 80, 0.8);
+                case TUNDRA -> Color.rgb(130, 140, 140, 0.8);
+                case SNOW, GLACIER -> Color.rgb(200, 215, 225, 0.85);
+                case LAKE -> Color.rgb(20, 70, 120, 0.75);
+            };
+        }
+    }
+
     /**
-     * Returns the base environmental background tint for a given biome.
+     * Returns the base environmental background tint for a given biome (zero per-call allocation).
      *
      * @param biome environmental biome
      * @return JavaFX {@link Color}
      */
     public static Color getBiomeBaseColor(Biome biome) {
-        if (biome == null) return Color.rgb(30, 41, 59, 0.6);
-        return switch (biome) {
-            case OCEAN -> Color.rgb(14, 45, 80, 0.7);
-            case DEEP_OCEAN -> Color.rgb(10, 30, 60, 0.85);
-            case BEACH -> Color.rgb(180, 160, 100, 0.8);
-            case DESERT -> Color.rgb(160, 110, 50, 0.8);
-            case PLAINS -> Color.rgb(45, 95, 45, 0.8);
-            case SAVANNAH -> Color.rgb(130, 140, 50, 0.8);
-            case FOREST -> Color.rgb(25, 75, 40, 0.85);
-            case JUNGLE -> Color.rgb(15, 85, 30, 0.85);
-            case MOUNTAINS -> Color.rgb(110, 110, 120, 0.85);
-            case HILLS -> Color.rgb(90, 100, 80, 0.8);
-            case TUNDRA -> Color.rgb(130, 140, 140, 0.8);
-            case SNOW, GLACIER -> Color.rgb(200, 215, 225, 0.85);
-            case LAKE -> Color.rgb(20, 70, 120, 0.75);
-        };
+        return biome != null ? BIOME_BASE_COLORS[biome.ordinal()] : DEFAULT_BIOME_COLOR;
     }
 
     /**

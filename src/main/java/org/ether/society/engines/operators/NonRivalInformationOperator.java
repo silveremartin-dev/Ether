@@ -64,7 +64,14 @@ public class NonRivalInformationOperator extends AbstractSimulationEngine {
         if (snapPop.length < cap) { snapPop = new float[cap]; snapInfo = new float[cap]; }
         if (buffer.getHumanPopulation() != null) System.arraycopy(buffer.getHumanPopulation(), 0, snapPop, 0, cap);
         if (buffer.getInformationBits() != null) System.arraycopy(buffer.getInformationBits(), 0, snapInfo, 0, cap);
+        if (dtYears > 0.0) {
+            cachedEmptyDecay = 1.0 - Math.exp(-0.20 * dtYears);
+            cachedEmptyDecayDt = dtYears;
+        }
     }
+
+    private double cachedEmptyDecay = 0.0;
+    private double cachedEmptyDecayDt = -1.0;
 
     @Override
     public boolean supportsCellularDerivatives() {
@@ -84,7 +91,8 @@ public class NonRivalInformationOperator extends AbstractSimulationEngine {
         if (pop <= 0.001) {
             // Uninhabited cells lose non-materialized cultural memory exponentially
             if (infoCurrent > 0.0) {
-                double decay = infoCurrent * (1.0 - Math.exp(-0.20 * dtYears));
+                double decayFactor = (dtYears == cachedEmptyDecayDt) ? cachedEmptyDecay : (1.0 - Math.exp(-0.20 * dtYears));
+                double decay = infoCurrent * decayFactor;
                 acc.dInformationBits -= (float) decay;
             }
             return;

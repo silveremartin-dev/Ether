@@ -262,53 +262,61 @@ public class H3VectorLayerRenderer {
         double radRotY = Math.toRadians(-centerLng), radTilt = Math.toRadians(centerLat);
         double cosR = Math.cos(radRotY), sinR = Math.sin(radRotY), cosT = Math.cos(radTilt), sinT = Math.sin(radTilt);
 
-        for (H3Cell cell : cells) {
+        if (cachedFlowCellsRef != cells || cachedFlowNeighbors == null || cachedFlowNeighbors.length != cells.size()) {
+            int nCells = cells.size();
+            cachedFlowNeighbors = new H3Cell[nCells][];
+            for (int ci = 0; ci < nCells; ci++) {
+                H3Cell c = cells.get(ci);
+                if (c == null || c.getH3Index() == null || h3Service == null || cellMap == null) continue;
+                List<Long> nbs = h3Service.getNeighbors(c.getH3Index());
+                if (nbs == null || nbs.isEmpty()) continue;
+                H3Cell[] arr = new H3Cell[nbs.size()];
+                int cnt = 0;
+                for (Long nIdx : nbs) { H3Cell nb = cellMap.get(nIdx); if (nb != null) arr[cnt++] = nb; }
+                if (cnt > 0) cachedFlowNeighbors[ci] = cnt == arr.length ? arr : Arrays.copyOf(arr, cnt);
+            }
+            cachedFlowCellsRef = cells;
+        }
+        int cellSize = cells.size();
+        for (int ci = 0; ci < cellSize; ci++) {
+            H3Cell cell = cells.get(ci);
             if (cell == null || cell.getH3Index() == null) continue;
             double flux = cell.getFluxPressure();
             if (flux <= 0.001) continue;
 
-            double cellLat = cell.getLatitudeOr(0.0);
-            double cellLng = cell.getLongitudeOr(0.0);
-            double screenX;
-            double screenY;
+            double cellLat = cell.getLatitudeOr(0.0), cellLng = cell.getLongitudeOr(0.0);
+            double screenX, screenY;
             if (viewMode == ViewMode.VIEW_2D) {
                 screenX = (cellLng - minLng) * scale + offsetX;
                 screenY = (maxLat - cellLat) * scale + offsetY;
                 if (screenX < -20 || screenX > canvasWidth + 20 || screenY < -20 || screenY > canvasHeight + 20) continue;
             } else if (viewMode == ViewMode.VIEW_3D) {
                 if (!project3DInto(cellLat, cellLng, cell.getElevationOr(0.0), cosR, sinR, cosT, sinT, radius, screenCx, screenCy, 25.0, scratchPoint)) continue;
-                screenX = scratchPoint.screenX;
-                screenY = scratchPoint.screenY;
-            } else {
-                continue;
-            }
+                screenX = scratchPoint.screenX; screenY = scratchPoint.screenY;
+            } else continue;
 
-            List<Long> neighbors = h3Service != null ? h3Service.getNeighbors(cell.getH3Index()) : null;
-            if (neighbors == null || neighbors.isEmpty()) continue;
-
+            H3Cell[] neighbors = cachedFlowNeighbors[ci];
+            if (neighbors == null) continue;
             double maxNeighborFlux = flux;
             H3Cell targetNeighbor = null;
-            for (Long nIdx : neighbors) {
-                H3Cell neighbor = cellMap.get(nIdx);
-                if (neighbor != null && neighbor.getFluxPressure() > maxNeighborFlux) {
-                    maxNeighborFlux = neighbor.getFluxPressure();
-                    targetNeighbor = neighbor;
-                }
+            for (H3Cell neighbor : neighbors) {
+                if (neighbor.getFluxPressure() > maxNeighborFlux) { maxNeighborFlux = neighbor.getFluxPressure(); targetNeighbor = neighbor; }
             }
-
             double angle = targetNeighbor != null
                     ? Math.atan2(-(targetNeighbor.getLatitudeOr(0.0) - cellLat), targetNeighbor.getLongitudeOr(0.0) - cellLng)
                     : Math.toRadians((cell.getH3Index() % 360));
-            double endX = screenX + arrowLength * Math.cos(angle);
-            double endY = screenY + arrowLength * Math.sin(angle);
+            double endX = screenX + arrowLength * Math.cos(angle), endY = screenY + arrowLength * Math.sin(angle);
             gc.strokeLine(screenX, screenY, endX, endY);
             if (viewMode == ViewMode.VIEW_2D) {
                 double headLen = arrowLength * 0.35;
-                gc.strokeLine(endX, endY, endX + headLen * Math.cos(angle + Math.toRadians(150)), endY + headLen * Math.sin(angle + Math.toRadians(150)));
-                gc.strokeLine(endX, endY, endX + headLen * Math.cos(angle - Math.toRadians(150)), endY + headLen * Math.sin(angle - Math.toRadians(150)));
+                gc.strokeLine(endX, endY, endX + headLen * Math.cos(angle + ARROW_HEAD_ANGLE), endY + headLen * Math.sin(angle + ARROW_HEAD_ANGLE));
+                gc.strokeLine(endX, endY, endX + headLen * Math.cos(angle - ARROW_HEAD_ANGLE), endY + headLen * Math.sin(angle - ARROW_HEAD_ANGLE));
             }
         }
     }
+    private static final double ARROW_HEAD_ANGLE = Math.toRadians(150.0);
+    private List<H3Cell> cachedFlowCellsRef; private H3Cell[][] cachedFlowNeighbors;
+    private String cachedMinStr = "Min: 0.0", cachedAvgStr = "Avg: 0.0", cachedMedStr = "Med: 0.0", cachedMaxStr = "Max: 1.0";
 
     /**
      * Draws mineral, precious metal, and deep aquifer geological badges.
@@ -444,8 +452,9 @@ public class H3VectorLayerRenderer {
                 if (++cachedBinCounts[binIdx] > maxBin) maxBin = cachedBinCounts[binIdx];
             }
             cachedMaxBinCount = maxBin;
-            cachedLegendMode = primaryMode;
-            cachedLegendCellCount = cellCount;
+            cachedLegendMode = primaryMode; cachedLegendCellCount = cellCount;
+            cachedMinStr = String.format("Min: %.1f", cachedMinVal); cachedAvgStr = String.format("Avg: %.1f", cachedMeanVal);
+            cachedMedStr = String.format("Med: %.1f", cachedMedianVal); cachedMaxStr = String.format("Max: %.1f", cachedMaxVal);
             lastLegendCalcNanos = nowNanos;
         }
         double minVal = cachedMinVal, maxVal = cachedMaxVal, meanVal = cachedMeanVal, medianVal = cachedMedianVal;
@@ -480,12 +489,10 @@ public class H3VectorLayerRenderer {
         gc.fillPolygon(triX, triY, 3);
 
         gc.setFont(FONT_LEGEND_STATS);
-        gc.setFill(LEGEND_SLATE); gc.fillText(String.format("Min: %.1f", minVal), barX, ly + 88);
-        gc.setFill(LEGEND_CYAN); gc.fillText(String.format("Avg: %.1f", meanVal), barX + barWidth * 0.28, ly + 88);
-        gc.setFill(LEGEND_AMBER); gc.fillText(String.format("Med: %.1f", medianVal), barX + barWidth * 0.54, ly + 88);
-        gc.setFill(LEGEND_RED);
-        String maxStr = String.format("Max: %.1f", maxVal);
-        gc.fillText(maxStr, barX + barWidth - (maxStr.length() * 5.8), ly + 88);
+        gc.setFill(LEGEND_SLATE); gc.fillText(cachedMinStr, barX, ly + 88);
+        gc.setFill(LEGEND_CYAN); gc.fillText(cachedAvgStr, barX + barWidth * 0.28, ly + 88);
+        gc.setFill(LEGEND_AMBER); gc.fillText(cachedMedStr, barX + barWidth * 0.54, ly + 88);
+        gc.setFill(LEGEND_RED); gc.fillText(cachedMaxStr, barX + barWidth - (cachedMaxStr.length() * 5.8), ly + 88);
     }
 }
 

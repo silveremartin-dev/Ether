@@ -224,6 +224,12 @@ public final class GeologicalResourceMapRasterizer {
                     } else data[base + px] = 0xFF000000;
                 }
             }
+        } else if (img.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferUShort u16) {
+            short[] data = u16.getData();
+            for (int py = 0; py < height; py++) {
+                float[] row = grid[py]; int base = py * width;
+                for (int px = 0; px < width; px++) { float v = row[px]; data[base + px] = (v > threshold) ? (short) Math.clamp(Math.round(Math.clamp(1.0 - Math.exp(-v * decay), 0.0, 1.0) * 65535.0), 0L, 65535L) : 0; }
+            }
         } else {
             boolean is16Bit = img.getType() == BufferedImage.TYPE_USHORT_GRAY
                     || (img.getRaster().getNumBands() == 1 && img.getSampleModel().getSampleSize(0) == 16);
@@ -462,9 +468,7 @@ public final class GeologicalResourceMapRasterizer {
     public static BufferedImage rasterizeExtensibleResourceTensorMap(int index, String type, Scenario scenario) {
         int width = 2048, height = 1024;
         BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = img.createGraphics();
-        g.setColor(Color.BLACK);
-        g.fillRect(0, 0, width, height);
+        int[] pixels = ((java.awt.image.DataBufferInt) img.getRaster().getDataBuffer()).getData();
 
         long seed = scenario != null ? scenario.getCulturalSeed() : 12345L;
         java.util.Random rnd = new java.util.Random(seed ^ (index * 0x85EBCA6BL));
@@ -475,21 +479,17 @@ public final class GeologicalResourceMapRasterizer {
 
         for (int y = 0; y < height; y++) {
             double lat = 90.0 - (y / (double) height) * 180.0;
+            int rowOff = y * width;
             for (int x = 0; x < width; x++) {
                 double lon = -180.0 + (x / (double) width) * 360.0;
                 if (!HistoricalMapGenerator.isLand(lon, lat)) {
-                    img.setRGB(x, y, 0x0F172A);
+                    pixels[rowOff + x] = 0x0F172A;
                     continue;
                 }
-
                 double val = Math.sin(lon * scale + phaseLng) * Math.cos(lat * scale + phaseLat) * 0.5 + 0.5;
-                float sat = 0.7f;
-                float bright = (float) (val * 0.85);
-                int rgb = Color.HSBtoRGB(hueBase, sat, bright);
-                img.setRGB(x, y, rgb);
+                pixels[rowOff + x] = Color.HSBtoRGB(hueBase, 0.7f, (float) (val * 0.85));
             }
         }
-        g.dispose();
         return img;
     }
 }

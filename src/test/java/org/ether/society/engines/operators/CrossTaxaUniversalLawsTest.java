@@ -196,7 +196,7 @@ public class CrossTaxaUniversalLawsTest {
         Map<Long, Integer> h3ToSlot = Map.of(c1.getH3Index(), 0, c2.getH3Index(), 1);
 
         for (int t = 0; t < 40; t++) {
-            WarDiplomacyEngine.processGeopoliticalConflicts(List.of(p1, p2), List.of(c1, c2), wb, h3ToSlot, scenario, 0.25);
+            WarDiplomacyEngine.processGeopoliticalConflicts(List.of(p1, p2), wb, h3ToSlot, scenario, 0.25);
         }
 
         double finalAffinity = scenario.getPairwiseAffinity("PowerA", "PowerB");

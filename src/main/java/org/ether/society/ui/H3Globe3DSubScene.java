@@ -180,14 +180,14 @@ public class H3Globe3DSubScene {
         if (autoRotating) {
             if (autoRotateTimer == null) {
                 autoRotateTimer = new AnimationTimer() {
-                    /**
-                     * Handle.
-                     *
-                     * @param now the now parameter (long)
-                     */
+                    private long lastNs = 0L;
                     @Override
                     public void handle(long now) {
-                        rotateY.setAngle((rotateY.getAngle() + 0.3) % 360.0);
+                        if (lastNs > 0L) {
+                            double dtSec = Math.min(0.1, (now - lastNs) * 1.0e-9);
+                            rotateY.setAngle((rotateY.getAngle() + 18.0 * dtSec) % 360.0);
+                        }
+                        lastNs = now;
                     }
                 };
             }

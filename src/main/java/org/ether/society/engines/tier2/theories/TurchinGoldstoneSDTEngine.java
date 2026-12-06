@@ -113,24 +113,16 @@ public class TurchinGoldstoneSDTEngine extends AbstractSimulationEngine {
         if (p < 5.0f) return;
         float capital = (buffer.getResourceCapital() != null) ? buffer.getResourceCapital()[i] : 10.0f;
         float gini = (buffer.getGiniIndex() != null) ? buffer.getGiniIndex()[i] : 0.35f;
-        double availFoodGJ = org.ether.society.core.dod.WorldBufferComponentAdapter.computeAvailableEdibleCaloricGJ(buffer, i);
+        double psi = computeCellPsi(buffer, i, p, capital, gini);
 
-        double density = buffer.getPopulationDensityPerKm2(i);
-        double foodPerCap = availFoodGJ / Math.max(1.0, p);
-        double mmp = Math.max(0.2, (1.9 / Math.max(0.2, foodPerCap)) * Math.tanh(density / 150.0));
-        double empRatio = Math.max(0.0, gini - 0.25) / 0.20;
-        double emp = Math.max(0.2, empRatio * empRatio);
-        double kPerCap = capital / Math.max(1.0, p);
-        double sf = Math.max(0.2, 0.4 * (1.9 / Math.max(0.2, foodPerCap)) * Math.tanh(kPerCap / 800.0));
-        double psi = mmp * emp * sf;
-
-        double psiStress = (psi * psi) / (25.0 + psi * psi);
+        double psiSq = psi * psi;
+        double psiStress = psiSq / (25.0 + psiSq);
         double unrestDamage = Math.min(Math.max(0.0, capital - 5.0), capital * 0.08 * psiStress * dtYears);
         acc.dResourceCapital -= (float) unrestDamage;
         // Goldstone (1991) / Turchin (2016): smooth C^infty elite-leveling purge above baseline egalitarian floor 0.25
         double excessGini = org.ether.society.core.math.SmoothMath.softplus(gini - 0.25, 25.0);
         if (excessGini > 1e-4) {
-            double psi3 = psi * psi * psi;
+            double psi3 = psiSq * psi;
             double purgeIntensity = psi3 / (200.0 + psi3);
             acc.dGiniIndex -= (float) Math.min(Math.max(0.0, gini - 0.25), 0.04 * purgeIntensity * excessGini * dtYears);
         }
@@ -138,6 +130,18 @@ public class TurchinGoldstoneSDTEngine extends AbstractSimulationEngine {
             float comp = buffer.getInstitutionalComplexity()[i];
             acc.dInstitutionalComplexity -= (float) (comp * 0.05 * psiStress * dtYears);
         }
+    }
+
+    private static double computeCellPsi(WorldBuffer buffer, int i, float p, float capital, float gini) {
+        double availFoodGJ = org.ether.society.core.dod.WorldBufferComponentAdapter.computeAvailableEdibleCaloricGJ(buffer, i);
+        double density = buffer.getPopulationDensityPerKm2(i);
+        double foodPerCap = availFoodGJ / Math.max(1.0, p);
+        double mmp = Math.max(0.2, (1.9 / Math.max(0.2, foodPerCap)) * Math.tanh(density / 150.0));
+        double empRatio = Math.max(0.0, gini - 0.25) / 0.20;
+        double emp = Math.max(0.2, empRatio * empRatio);
+        double kPerCap = capital / Math.max(1.0, p);
+        double sf = Math.max(0.2, 0.4 * (1.9 / Math.max(0.2, foodPerCap)) * Math.tanh(kPerCap / 800.0));
+        return mmp * emp * sf;
     }
 
     @Override
@@ -164,24 +168,17 @@ public class TurchinGoldstoneSDTEngine extends AbstractSimulationEngine {
             if (p < 5.0f) continue;
             float capital = (capArr != null) ? capArr[i] : 10.0f;
             float gini = (giniArr != null) ? giniArr[i] : 0.35f;
-            double availFoodGJ = org.ether.society.core.dod.WorldBufferComponentAdapter.computeAvailableEdibleCaloricGJ(buffer, i);
+            double psi = computeCellPsi(buffer, i, p, capital, gini);
 
-            double density = buffer.getPopulationDensityPerKm2(i);
-            double foodPerCap = availFoodGJ / Math.max(1.0, p);
-            double mmp = Math.max(0.2, (1.9 / Math.max(0.2, foodPerCap)) * Math.tanh(density / 150.0));
-            double empRatio = Math.max(0.0, gini - 0.25) / 0.20;
-        double emp = Math.max(0.2, empRatio * empRatio);
-            double kPerCap = capital / Math.max(1.0, p);
-            double sf = Math.max(0.2, 0.4 * (1.9 / Math.max(0.2, foodPerCap)) * Math.tanh(kPerCap / 800.0));
-            double psi = mmp * emp * sf;
-
-            double psiStress = (psi * psi) / (25.0 + psi * psi);
+            double psiSq = psi * psi;
+            double psiStress = psiSq / (25.0 + psiSq);
             double unrestDamage = capital * 0.08 * psiStress * deltaYears;
             if (capArr != null) {
                 capArr[i] = (float) Math.max(5.0, capital - unrestDamage);
             }
             if (giniArr != null) {
-                double purgeIntensity = Math.pow(psi, 3.0) / (200.0 + Math.pow(psi, 3.0));
+                double psi3 = psiSq * psi;
+                double purgeIntensity = psi3 / (200.0 + psi3);
                 giniArr[i] = (float) Math.max(0.25, gini - (0.04 * purgeIntensity * (gini - 0.25) * deltaYears));
             }
             if (compArr != null) {

@@ -453,7 +453,7 @@ public class SimulationHistoryCoordinator {
 
     public synchronized Long getTickByIndex(int index) {
         if (diskSnapshotIndex.isEmpty() || index < 0 || index >= diskSnapshotIndex.size()) return null;
-        return new ArrayList<>(diskSnapshotIndex.keySet()).get(index);
+        int i = 0; for (Long tick : diskSnapshotIndex.keySet()) { if (i++ == index) return tick; } return null;
     }
 
     public synchronized List<H3Cell> getSnapshotByIndex(int index) {

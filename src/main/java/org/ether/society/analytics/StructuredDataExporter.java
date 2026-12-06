@@ -36,7 +36,7 @@ public class StructuredDataExporter {
 
         if (series == null || file == null) return;
 
-        try (Writer writer = new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
+        try (Writer writer = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8), 65536)) {
             switch (format) {
                 case JSON -> exportAsJson(series, writer);
                 case NDJSON_LINES -> exportAsNdJson(series, writer);

@@ -273,7 +273,7 @@ public class SvgMapIngestor {
         if ("path".equals(tagName)) {
             String d = elem.getAttribute("d");
             if (d != null && !d.isBlank()) {
-                geometry = parseSvgPathD(d, viewBox);
+                geometry = SvgGeometryParser.parseSvgPathD(d, viewBox);
             }
         } else if ("polygon".equals(tagName)) {
             geometry = SvgGeometryParser.parsePolygonPoints(elem.getAttribute("points"), viewBox);
@@ -339,7 +339,7 @@ public class SvgMapIngestor {
                 }
                 return Color.decode(colorStr);
             } else if (colorStr.startsWith("rgb")) {
-                Matcher m = Pattern.compile("rgb\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)").matcher(colorStr);
+                Matcher m = RGB_COLOR_PATTERN.matcher(colorStr);
                 if (m.find()) {
                     return new Color(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
                 }
@@ -350,11 +350,7 @@ public class SvgMapIngestor {
         return null;
     }
 
-    // Delegated Geometry & Rasterization Methods
-
-    public static Path2D parseSvgPathD(String d, double[] viewBox) {
-        return SvgGeometryParser.parseSvgPathD(d, viewBox);
-    }
+    private static final Pattern RGB_COLOR_PATTERN = Pattern.compile("rgb\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)");
 
     public static class Point2D {
         public double x, y;

@@ -370,60 +370,7 @@ public class AtlasVideoExporter {
     }
 
     private static double getCellValue(H3Cell c, DisplayMode mode) {
-        if (c == null || mode == null) return 0.0;
-        return switch (mode) {
-            case BIOME -> c.getBiome() != null ? c.getBiome().ordinal() : 0.0;
-            case TEMPERATURE -> c.getTemperature() != null ? c.getTemperature() : 15.0;
-            case PRECIPITATION -> c.getRainfall() != null ? c.getRainfall() : 500.0;
-            case WATER -> c.getWaterResource() != null ? c.getWaterResource() : 100.0;
-            case ALBEDO -> c.getDynamicAlbedo() != null ? c.getDynamicAlbedo() : 0.3;
-            case FRICTION -> c.getMovementFriction() != null ? c.getMovementFriction() : 1.0;
-            case ENERGY_CAPACITY -> c.getEnergySolar() != null ? c.getEnergySolar() : 0.0;
-            case ENTROPY_POLLUTION -> c.getPollutionLevel() != null ? c.getPollutionLevel() : 0.0;
-            case SOIL_QUALITY -> c.getSoilOrganicCarbon() != null ? c.getSoilOrganicCarbon() : (c.getFoodResource() != null ? c.getFoodResource() / 50.0 : 50.0);
-            case BIODIVERSITY -> c.getBiomassNatural() != null ? c.getBiomassNatural() : 50.0;
-            case OCEAN_PH -> c.getTemperature() != null ? 8.1 - Math.max(0.0, (c.getTemperature() - 15.0) * 0.02) : 8.1;
-            case PERMAFROST -> c.getIceSheetThicknessMeters() != null ? c.getIceSheetThicknessMeters() : 0.0;
-            case POPULATION -> c.getPopulation() != null ? c.getPopulation().doubleValue() : 0.0;
-            case MIGRATION -> c.getFluxPressure();
-            case AGE_PYRAMID -> c.getPopElderly() != null && c.getPopulation() != null && c.getPopulation() > 0 ? ((double) c.getPopElderly() / c.getPopulation()) * 100.0 : 15.0;
-            case EPIDEMIC -> c.getPollutionLevel() != null ? c.getPollutionLevel() * 0.8 : 0.0;
-            case HEALTH_LIFE_EXPECTANCY -> c.getLifespan() != null ? c.getLifespan() : 45.0;
-            case EDUCATION_LEVEL -> Math.min(100.0, org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(c) * 12.0);
-            case MALTHUSIAN_PRESSURE -> {
-                double food = c.getFoodResource() != null ? c.getFoodResource() : 10.0;
-                double pop = c.getPopulation() != null ? c.getPopulation() : 0.0;
-                yield pop > 0 ? (pop * 3.362) / Math.max(1.0, food) : 0.0;
-            }
-            case CAPACITY -> c.getFoodResource() != null ? c.getFoodResource() / 3.362 : 1000.0;
-            case FOOD -> c.getFoodResource() != null ? c.getFoodResource() : 0.0;
-            case WOOD -> c.getWoodResource() != null ? c.getWoodResource() : 100.0;
-            case MINERAL_RESOURCES -> c.getResourceMetal() != null ? c.getResourceMetal() : 0.0;
-            case MINING_EXPLOITATION -> c.getResourceWork() != null ? c.getResourceWork() : 0.0;
-            case TECHNOLOGY -> org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(c);
-            case CULTURE -> c.getOwner() != null ? Math.abs(c.getOwner().hashCode() % 100) : 1.0;
-            case POLITICAL -> c.getOwner() != null ? 100.0 : 0.0;
-            case INEQUALITY -> c.getGiniIndex() != null ? c.getGiniIndex() : 0.35;
-            case ASABIYYAH -> c.getOwner() != null ? c.getOwner().getAsabiyyah() : 0.70;
-            case FLUX -> c.getFluxPressure();
-            case HAPPINESS -> c.getLifespan() != null ? Math.clamp(c.getLifespan(), 10.0, 100.0) : 65.0;
-            case CONFLICT -> c.getOwner() != null ? 75.0 : 5.0;
-            case INSTITUTIONAL_MATURITY -> org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(c) * 10.0;
-            case GDP_WEALTH -> {
-                double pop = c.getPopulation() != null ? c.getPopulation() : 0.0;
-                double tech = org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(c);
-                yield pop * tech * 15.0;
-            }
-            case ELITE_DENSITY -> c.getOwner() != null ? c.getOwner().getEliteOverproduction() * 100.0 : (c.getGiniIndex() != null ? c.getGiniIndex() * 10.0 : 2.5);
-            case COLLECTIVE_MEMORY -> Math.pow(org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(c), 2.0) * 100.0;
-            case COLLAPSE_RISK -> {
-                double pop = c.getPopulation() != null ? c.getPopulation() : 0.0;
-                double food = c.getFoodResource() != null ? c.getFoodResource() : 1.0;
-                yield pop > 0 && food < pop ? Math.min(100.0, ((pop - food) / pop) * 100.0) : 5.0;
-            }
-            case HABITAT_INFRASTRUCTURE -> c.getHabitatType() != org.ether.society.model.HabitatType.NONE ? (c.getHabitatIntegrity() != null ? c.getHabitatIntegrity() * 100.0 : 100.0) : 0.0;
-            default -> 0.0;
-        };
+        return org.ether.society.ui.heatmap.SpatialHeatmapColorPalette.getCellValue(c, mode);
     }
 
     private static double computeMoranI(List<H3Cell> cells, Set<DisplayMode> activeLayers) {

@@ -91,16 +91,15 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
         return baseFriction * declivityPenalty * barrierMultiplier;
     }
 
-    public static void processGeopoliticalConflicts(List<Polity> nations, List<H3Cell> cells) { processGeopoliticalConflicts(nations, cells, null); }
-    public static void processGeopoliticalConflicts(List<Polity> nations, List<H3Cell> cells, org.ether.society.model.Scenario scenario) { processGeopoliticalConflicts(nations, cells, null, null, scenario); }
-    public static void processGeopoliticalConflicts(List<Polity> nations, List<H3Cell> cells, org.ether.society.core.dod.WorldBuffer wb,
-            Map<Long, Integer> h3ToSlot, org.ether.society.model.Scenario scenario) { processGeopoliticalConflicts(nations, cells, wb, h3ToSlot, scenario, 1.0 / 12.0); }
+    public static void processGeopoliticalConflicts(List<Polity> nations) { processGeopoliticalConflicts(nations, null, null, null, 1.0 / 12.0); }
+    public static void processGeopoliticalConflicts(List<Polity> nations, org.ether.society.model.Scenario scenario) { processGeopoliticalConflicts(nations, null, null, scenario, 1.0 / 12.0); }
+    public static void processGeopoliticalConflicts(List<Polity> nations, org.ether.society.core.dod.WorldBuffer wb,
+            Map<Long, Integer> h3ToSlot, org.ether.society.model.Scenario scenario) { processGeopoliticalConflicts(nations, wb, h3ToSlot, scenario, 1.0 / 12.0); }
 
     /**
      * Executes geopolitical conflict pass across active nations with explicit Julian year time-step scaling.
      *
      * @param nations  list of active polities
-     * @param cells    list of all grid cells
      * @param wb       live DOD world buffer (nullable)
      * @param h3ToSlot mapping from H3 index to DOD slot (nullable)
      * @param scenario active scenario configuration (nullable)
@@ -108,7 +107,6 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
      */
     public static void processGeopoliticalConflicts(
             List<Polity> nations,
-            List<H3Cell> cells,
             org.ether.society.core.dod.WorldBuffer wb,
             Map<Long, Integer> h3ToSlot,
             org.ether.society.model.Scenario scenario,

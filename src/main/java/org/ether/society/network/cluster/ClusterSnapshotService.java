@@ -160,22 +160,11 @@ public class ClusterSnapshotService {
             throw new FileNotFoundException("Snapshot file does not exist: " + snapshotFile);
         }
 
-        try (InputStream fis = Files.newInputStream(snapshotFile);
-             GZIPInputStream gzis = new GZIPInputStream(fis);
-             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = gzis.read(buffer)) != -1) {
-                baos.write(buffer, 0, read);
-            }
-
-            byte[] rawBytes = baos.toByteArray();
-            WorldBufferWireCodec.ChunkPayload payload = WorldBufferWireCodec.decodeChunkInto(rawBytes, targetBuffer);
-            logger.info("Restored cluster snapshot from {} (Tick {}, {} cells)",
-                    snapshotFile.getFileName(), payload.getTickId(), payload.getChunkCount());
-            return payload;
-        }
+        byte[] rawBytes = org.ether.society.persistence.SimulationSaveIOHelper.readGzipBytes(snapshotFile);
+        WorldBufferWireCodec.ChunkPayload payload = WorldBufferWireCodec.decodeChunkInto(rawBytes, targetBuffer);
+        logger.info("Restored cluster snapshot from {} (Tick {}, {} cells)",
+                snapshotFile.getFileName(), payload.getTickId(), payload.getChunkCount());
+        return payload;
     }
 
     /**

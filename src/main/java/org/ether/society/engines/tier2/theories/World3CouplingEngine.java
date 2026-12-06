@@ -57,7 +57,8 @@ public class World3CouplingEngine extends AbstractSimulationEngine {
 
             double scaledStockRef = Math.max(1.0, initialGlobalResourceStock * areaScale);
             double resourceRatio = Math.max(0.01, Math.min(1.0, resource / scaledStockRef));
-            double fcaor = 0.05 + 0.90 * Math.pow(1.0 - resourceRatio, 2.0);
+            double depletion = 1.0 - resourceRatio;
+            double fcaor = 0.05 + 0.90 * (depletion * depletion);
             double industrialOutputTonnes = capitalTonnes * (1.0 - fcaor);
 
             // Meadows et al. (1972) World3 PPG [t_eq / km^2 / yr] & continuous Monod biospheric assimilation PPA

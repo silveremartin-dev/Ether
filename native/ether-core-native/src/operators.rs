@@ -121,6 +121,11 @@ pub fn process_stratum2_operators(
         let world_addr = world as *const WorldBufferRaw as usize;
         let s2_addr = s2 as *const Stratum2BuffersRaw as usize;
         let metal_flux_decay = (-2.0 * dt).exp() as f32;
+        let info_empty_decay = 1.0 - (-0.20 * dt).exp();
+        let comm_empty_decay = 1.0 - (-0.5 * dt).exp();
+        let metal_relax = 1.0 - (-2.0 * dt).exp();
+        let gini_relax = 1.0 - (-0.08 * dt).exp();
+        let comm_relax = 1.0 - (-1.2 * dt).exp();
         const EMBODIED_ENERGY_GJ_PER_KG: f64 = 0.015;
         const MAX_MARGINAL_EXERGY_SHARE: f64 = 0.12;
         const GARRETT_CAPITAL_MAINTENANCE_W_PER_UNIT: f64 = 0.005;
@@ -153,7 +158,7 @@ pub fn process_stratum2_operators(
 
                 if pop <= 0.001 {
                     if (mask & 1) != 0 && info_cur > 0.0 && !s2_ref.information_bits.is_null() {
-                        let d_inf = -(info_cur * (1.0 - (-0.20 * dt).exp())) as f32;
+                        let d_inf = -(info_cur * info_empty_decay) as f32;
                         unsafe {
                             let p = s2_ref.information_bits.add(i);
                             *p = (*p + d_inf).max(0.0);
@@ -164,7 +169,7 @@ pub fn process_stratum2_operators(
                             let p = w.commercial_flux_volume.add(i);
                             let cf = (*p).max(0.0) as f64;
                             if cf > 0.0 {
-                                *p = (*p - (cf * (1.0 - (-0.5 * dt).exp())) as f32).max(0.0);
+                                *p = (*p - (cf * comm_empty_decay) as f32).max(0.0);
                             }
                         }
                     }
@@ -284,7 +289,7 @@ pub fn process_stratum2_operators(
                 let metal_stock = unsafe { if !w.metal_resource.is_null() { (*w.metal_resource.add(i)).max(0.0) as f64 } else { 0.0 } };
                 let smelt_gate = sigmoid(pi_k, 0.46, 0.15) * (metal_stock / (metal_stock + 1.0));
                 let target_smelt = smelt_gate * ((cap_deep_kg.max(0.0) * 1.0e-3 / dt.max(1.0e-4)) * 0.05 + (cap * 1.0e-3) * 0.002);
-                d_metal_flux += (target_smelt * (1.0 - (-2.0 * dt).exp())) as f32;
+                d_metal_flux += (target_smelt * metal_relax) as f32;
             }
 
             // --- Operator 3 (bit 2): CollectiveCooperationHierarchyOperator ---
@@ -295,7 +300,7 @@ pub fn process_stratum2_operators(
                 let target_gini = (0.14 * (1.0 - 0.6 * r_kin)
                     + (1.0 - r_kin) * surplus_pot * (0.44 * (pi_k / 6.0).tanh() - mass_ed).max(0.15))
                     .clamp(0.05, 0.82);
-                d_gini += ((target_gini - cur_gini) * (1.0 - (-0.08 * dt).exp())) as f32;
+                d_gini += ((target_gini - cur_gini) * gini_relax) as f32;
 
                 let self_dom = 0.12 * sigmoid(pop_density_eq, 60.0, 25.0) * (0.5 + 0.5 * r_kin);
                 let mating_skew = softplus(cur_gini - 0.58, 25.0) * (1.0 - r_kin);
@@ -329,12 +334,12 @@ pub fn process_stratum2_operators(
                 let act = sigmoid(pi_k, 0.30, 0.12) * sigmoid(pop_density_eq, 30.0, 12.0);
                 let target_flux = act * (base_speed_ratio * transport_boost * superlinear / terrain_fric)
                     * (pop * nb_pop_sum.max(1.0)).sqrt() * 0.0025;
-                d_comm_flux += ((target_flux - comm_flux) * (1.0 - (-1.2 * dt).exp())) as f32;
+                d_comm_flux += ((target_flux - comm_flux) * comm_relax) as f32;
             }
 
             // --- Operator 5 (bit 4): CollectiveEcologyAndSanitationOperator ---
             if (mask & 16) != 0 {
-                let bio_nat_t = unsafe { if !w.biomass_natural.is_null() { (*w.biomass_natural.add(i)).max(0.0) as f64 } else { 0.0 } };
+                let bio_nat_t = bio_nat_raw;
                 let bio_agr_kg = unsafe { if !w.biomass_agriculture.is_null() { (*w.biomass_agriculture.add(i)).max(0.0) as f64 } else { 0.0 } };
                 let bio_agr_t = bio_agr_kg * 1.0e-3;
                 let crop_share = bio_agr_t / (bio_agr_t + bio_nat_t + 1.0);

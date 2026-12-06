@@ -55,6 +55,8 @@ public class H3Globe3DRenderer {
 
     private WritableImage cachedSmoothImage;
     private boolean smoothImageDirty = true;
+    private long smoothImageVersion = 0L;
+    private long cachedSrcVersion = -1L;
 
     private List<H3Cell> cachedGeomCellsRef;
     private int cachedGeomCount = -1;
@@ -312,7 +314,7 @@ public class H3Globe3DRenderer {
         int imgW = (int) smoothImg.getWidth();
         int imgH = (int) smoothImg.getHeight();
 
-        if (smoothImg != cachedSmoothSrcRef || cachedSrcPixels == null || cachedSrcW != imgW || cachedSrcH != imgH) {
+        if (smoothImg != cachedSmoothSrcRef || cachedSrcVersion != smoothImageVersion || cachedSrcPixels == null || cachedSrcW != imgW || cachedSrcH != imgH) {
             PixelReader pr = smoothImg.getPixelReader();
             if (pr == null) return;
             if (cachedSrcPixels == null || cachedSrcPixels.length != imgW * imgH) {
@@ -320,6 +322,7 @@ public class H3Globe3DRenderer {
             }
             pr.getPixels(0, 0, imgW, imgH, PixelFormat.getIntArgbInstance(), cachedSrcPixels, 0, imgW);
             cachedSmoothSrcRef = smoothImg;
+            cachedSrcVersion = smoothImageVersion;
             cachedSrcW = imgW;
             cachedSrcH = imgH;
         }
@@ -412,7 +415,9 @@ public class H3Globe3DRenderer {
                                                   double minLat, double maxLat, double minLng, double maxLng) {
         if (cells == null || cells.isEmpty()) return null;
         if (cachedSmoothImage != null && !smoothImageDirty) return cachedSmoothImage;
-        this.cachedSmoothImage = H3SmoothMapRasterizer.rasterizeSmoothMap(cells, colorResolver, showHillshading, showSolarTerminator, minLat, maxLat, minLng, maxLng);
+        this.cachedSmoothImage = H3SmoothMapRasterizer.rasterizeSmoothMap(
+                cells, colorResolver, showHillshading, showSolarTerminator, minLat, maxLat, minLng, maxLng, this.cachedSmoothImage);
+        this.smoothImageVersion++;
         this.smoothImageDirty = false;
         return this.cachedSmoothImage;
     }

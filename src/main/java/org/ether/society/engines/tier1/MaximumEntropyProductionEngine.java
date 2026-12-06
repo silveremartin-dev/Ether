@@ -114,7 +114,8 @@ public class MaximumEntropyProductionEngine extends AbstractSimulationEngine {
 
         // Clausius-Clapeyron saturation vapor pressure curve slope Delta (hPa/K)
         double t = Math.clamp(surfaceTempC, -40.0, 50.0);
-        double delta = (4098.0 * 6.1078 * Math.exp((17.27 * t) / (t + 237.3))) / Math.pow(t + 237.3, 2);
+        double denom = t + 237.3;
+        double delta = (4098.0 * 6.1078 * Math.exp((17.27 * t) / denom)) / (denom * denom);
 
         // Priestley-Taylor equilibrium fraction: Delta / (Delta + gamma)
         double ptFraction = delta / (delta + PSYCHROMETRIC_CONSTANT_HPA_K);

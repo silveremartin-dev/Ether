@@ -56,7 +56,21 @@ public class DataDownloaderService {
         }
     }
 
-    private static final ExecutorService executor = Executors.newFixedThreadPool(4);
+    private static final ExecutorService executor = Executors.newFixedThreadPool(4, r -> {
+        Thread t = new Thread(r, "Ether-DataDownloader");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.ALWAYS)
+            .connectTimeout(Duration.ofSeconds(30))
+            .build();
+
+    /** Shuts down the shared downloader thread pool cleanly. */
+    public static void shutdown() {
+        executor.shutdownNow();
+    }
 
     /**
      * Converts long historical year to HYDE tag format (e.g. -1000 -> "1000BC", 1000 -> "1000AD").
@@ -115,11 +129,6 @@ public class DataDownloaderService {
         logger.info("Fetching authentic HYDE 3.4 raster dataset for year {} ({}) from Utrecht Vault...", year, yearTag);
 
         try {
-            HttpClient client = HttpClient.newBuilder()
-                    .followRedirects(HttpClient.Redirect.ALWAYS)
-                    .connectTimeout(Duration.ofSeconds(30))
-                    .build();
-
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(zipUrl))
                     .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36")
@@ -127,15 +136,16 @@ public class DataDownloaderService {
                     .GET()
                     .build();
 
-            HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            HttpResponse<InputStream> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofInputStream());
 
-            if (response.statusCode() == 200) {
-                try (InputStream is = response.body();
-                     FileOutputStream fos = new FileOutputStream(zipFile)) {
-                    byte[] buf = new byte[16384];
-                    int read;
-                    while ((read = is.read(buf)) != -1) {
-                        fos.write(buf, 0, read);
+            try (InputStream is = response.body()) {
+                if (response.statusCode() == 200) {
+                    try (OutputStream fos = new BufferedOutputStream(new FileOutputStream(zipFile), 65536)) {
+                        byte[] buf = new byte[16384];
+                        int read;
+                        while ((read = is.read(buf)) != -1) {
+                            fos.write(buf, 0, read);
+                        }
                     }
                 }
             }
@@ -166,12 +176,12 @@ public class DataDownloaderService {
      */
     private static void downloadViaPlaywrightScript(String yearTag) {
         try {
-            File pythonExe = new File("C:/Users/silve/AppData/Local/Programs/Python/Python314/python.exe");
-            if (!pythonExe.exists()) {
-                pythonExe = new File("python");
+            String pythonCmd = System.getenv("ETHER_PYTHON_EXE");
+            if (pythonCmd == null || pythonCmd.isBlank()) {
+                pythonCmd = "python";
             }
 
-            ProcessBuilder pb = new ProcessBuilder(pythonExe.getAbsolutePath(), "download_hyde.py", yearTag);
+            ProcessBuilder pb = new ProcessBuilder(pythonCmd, "download_hyde.py", yearTag);
             pb.directory(new File("."));
             pb.inheritIO();
             Process p = pb.start();
@@ -185,19 +195,14 @@ public class DataDownloaderService {
      * Pre-downloads and pre-caches the full multi-source dataset tensor suite for all timeline steps in a scenario.
      */
     public static CompletableFuture<Void> preloadScenarioDatasetSuite(long startYear, long endYear, int stepYears) {
-        return CompletableFuture.runAsync(() -> {
-            logger.info("Starting High-Speed Parallel Pre-Caching for Scenario Range: [{} BC/AD -> {} BC/AD] (Step: {} years)", startYear, endYear, stepYears);
-
-            List<CompletableFuture<File>> futures = new ArrayList<>();
-            // Temporal integration loop: Advance simulation timeline step-by-step
-            for (long y = startYear; y <= endYear; y += stepYears) {
-                final long year = y;
-                futures.add(CompletableFuture.supplyAsync(() -> downloadHydeGridForYear(year), executor));
-            }
-
-            CompletableFuture.allOf(futures.toArray(new CompletableFuture<?>[0])).join();
-            logger.info("Multi-Source Scenario Pre-Caching Complete. All empirical rasters active on disk cache.");
-        }, executor);
+        logger.info("Starting High-Speed Parallel Pre-Caching for Scenario Range: [{} BC/AD -> {} BC/AD] (Step: {} years)", startYear, endYear, stepYears);
+        List<CompletableFuture<File>> futures = new ArrayList<>();
+        for (long y = startYear; y <= endYear; y += stepYears) {
+            final long year = y;
+            futures.add(CompletableFuture.supplyAsync(() -> downloadHydeGridForYear(year), executor));
+        }
+        return CompletableFuture.allOf(futures.toArray(new CompletableFuture<?>[0]))
+                .thenRun(() -> logger.info("Multi-Source Scenario Pre-Caching Complete. All empirical rasters active on disk cache."));
     }
 
     /**
@@ -207,7 +212,7 @@ public class DataDownloaderService {
         if (!targetDir.exists()) {
             targetDir.mkdirs();
         }
-        try (ZipInputStream zis = new ZipInputStream(new FileInputStream(zipFile))) {
+        try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(zipFile), 65536))) {
             String canonicalTargetDirPath = targetDir.getCanonicalPath();
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {

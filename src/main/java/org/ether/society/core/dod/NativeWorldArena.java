@@ -22,11 +22,11 @@ public class NativeWorldArena implements AutoCloseable {
         private final MemorySegment h3IndexesSeg, neighborIndexesSeg, elevationSeg, temperatureSeg, rainfallSeg, biomesSeg;
         private final MemorySegment foodResourceSeg, waterResourceSeg, woodResourceSeg, metalResourceSeg, clayResourceSeg;
         private final MemorySegment humanPopulationSeg, biomassLivestockSeg, biomassFishSeg, biomassAgricultureSeg, biomassNaturalSeg;
-        private final MemorySegment energyWindSeg, energySolarSeg, energyFireSeg, energySlavesSeg, energyFoodConsumedSeg;
-        private final MemorySegment lifespanSeg, fertilitySeg, giniIndexSeg, informationBitsSeg, resourceCapitalSeg;
-        private final MemorySegment fluxPressureSeg, localPriceSeg, storageSeg, institutionalComplexitySeg;
-        private final MemorySegment resourceCoalSeg, resourceOilSeg, resourceGasSeg, resourceUraniumSeg;
-        private final MemorySegment freshwaterAquiferSeg, soilDepthSeg, soilOrganicCarbonSeg, commercialFluxVolumeSeg;
+        private final MemorySegment energyWindSeg, energySolarSeg, energyFireSeg, energyFoodConsumedSeg;
+        private final MemorySegment lifespanSeg, giniIndexSeg, informationBitsSeg, resourceCapitalSeg;
+        private final MemorySegment localPriceSeg, institutionalComplexitySeg;
+        private final MemorySegment resourceCoalSeg, resourceOilSeg, resourceGasSeg;
+        private final MemorySegment commercialFluxVolumeSeg;
         private final MemorySegment organismProfileSeg, cellAreaKm2Seg, metalExtractionFluxSeg, pollutionLevelSeg;
         private final MemorySegment hexIdsSeg, agentH3Seg, massSeg, energySeg, sigmaCostSeg, perceivedImrSeg;
         private final MemorySegment ageSeg, birthsSeg, deathsSeg, genCountSeg, geneticsSeg, cultureSeg;
@@ -54,13 +54,12 @@ public class NativeWorldArena implements AutoCloseable {
             this.metalResourceSeg = allocF(cap); this.clayResourceSeg = allocF(cap); this.humanPopulationSeg = allocF(cap);
             this.biomassLivestockSeg = allocF(cap); this.biomassFishSeg = allocF(cap); this.biomassAgricultureSeg = allocF(cap);
             this.biomassNaturalSeg = allocF(cap); this.energyWindSeg = allocF(cap); this.energySolarSeg = allocF(cap);
-            this.energyFireSeg = allocF(cap); this.energySlavesSeg = allocF(cap); this.energyFoodConsumedSeg = allocF(cap);
-            this.lifespanSeg = allocF(cap); this.fertilitySeg = allocF(cap); this.giniIndexSeg = allocF(cap);
-            this.informationBitsSeg = allocF(cap); this.resourceCapitalSeg = allocF(cap); this.fluxPressureSeg = allocF(cap);
-            this.localPriceSeg = allocF(cap); this.storageSeg = allocF(cap); this.institutionalComplexitySeg = allocF(cap);
+            this.energyFireSeg = allocF(cap); this.energyFoodConsumedSeg = allocF(cap);
+            this.lifespanSeg = allocF(cap); this.giniIndexSeg = allocF(cap);
+            this.informationBitsSeg = allocF(cap); this.resourceCapitalSeg = allocF(cap);
+            this.localPriceSeg = allocF(cap); this.institutionalComplexitySeg = allocF(cap);
             this.resourceCoalSeg = allocF(cap); this.resourceOilSeg = allocF(cap); this.resourceGasSeg = allocF(cap);
-            this.resourceUraniumSeg = allocF(cap); this.freshwaterAquiferSeg = allocF(cap); this.soilDepthSeg = allocF(cap);
-            this.soilOrganicCarbonSeg = allocF(cap); this.commercialFluxVolumeSeg = allocF(cap); this.cellAreaKm2Seg = allocF(cap);
+            this.commercialFluxVolumeSeg = allocF(cap); this.cellAreaKm2Seg = allocF(cap);
             this.metalExtractionFluxSeg = allocF(cap); this.pollutionLevelSeg = allocF(cap);
             this.s2StructSeg = arena.allocate(72, 8);
             s2StructSeg.set(ValueLayout.ADDRESS, 0, informationBitsSeg);
@@ -74,11 +73,11 @@ public class NativeWorldArena implements AutoCloseable {
                 h3IndexesSeg, neighborIndexesSeg, elevationSeg, temperatureSeg, rainfallSeg, biomesSeg,
                 foodResourceSeg, waterResourceSeg, woodResourceSeg, metalResourceSeg, clayResourceSeg, humanPopulationSeg,
                 biomassLivestockSeg, biomassFishSeg, biomassAgricultureSeg, biomassNaturalSeg,
-                energyWindSeg, energySolarSeg, energyFireSeg, energySlavesSeg, energyFoodConsumedSeg,
-                lifespanSeg, fertilitySeg, giniIndexSeg, informationBitsSeg, resourceCapitalSeg,
-                fluxPressureSeg, localPriceSeg, storageSeg, institutionalComplexitySeg,
-                resourceCoalSeg, resourceOilSeg, resourceGasSeg, resourceUraniumSeg,
-                freshwaterAquiferSeg, soilDepthSeg, soilOrganicCarbonSeg, commercialFluxVolumeSeg,
+                energyWindSeg, energySolarSeg, energyFireSeg, MemorySegment.NULL, energyFoodConsumedSeg,
+                lifespanSeg, MemorySegment.NULL, giniIndexSeg, informationBitsSeg, resourceCapitalSeg,
+                MemorySegment.NULL, localPriceSeg, MemorySegment.NULL, institutionalComplexitySeg,
+                resourceCoalSeg, resourceOilSeg, resourceGasSeg, MemorySegment.NULL,
+                MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, commercialFluxVolumeSeg,
                 organismProfileSeg, cellAreaKm2Seg
             };
             for (int k = 0; k < worldPtrs.length; k++) {
@@ -442,7 +441,7 @@ public class NativeWorldArena implements AutoCloseable {
             copyIn(wb.getGiniIndex(), giniIndexSeg, count); copyIn(wb.getResourceCapital(), resourceCapitalSeg, count); copyIn(wb.getInstitutionalComplexity(), institutionalComplexitySeg, count);
             copyIn(wb.getResourceCoal(), resourceCoalSeg, count); copyIn(wb.getResourceOil(), resourceOilSeg, count); copyIn(wb.getResourceGas(), resourceGasSeg, count);
             copyIn(wb.getCommercialFluxVolume(), commercialFluxVolumeSeg, count); copyIn(wb.getInformationBits(), informationBitsSeg, count);
-            copyIn(wb.getPollutionLevel(), pollutionLevelSeg, count);
+            copyIn(wb.getPollutionLevel(), pollutionLevelSeg, count); copyIn(wb.getMetalExtractionFlux(), metalExtractionFluxSeg, count);
             var orgProfile = wb.getOrganismProfile() != null
                     ? wb.getOrganismProfile()
                     : org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS;
@@ -461,11 +460,6 @@ public class NativeWorldArena implements AutoCloseable {
             copyOut(biomassNaturalSeg, wb.getBiomassNatural(), count); copyOut(biomassAgricultureSeg, wb.getBiomassAgriculture(), count);
             copyOut(pollutionLevelSeg, wb.getPollutionLevel(), count); copyOut(waterResourceSeg, wb.getWaterResource(), count);
             copyOut(humanPopulationSeg, wb.getHumanPopulation(), count);
-        }
-
-        /** Returns the C-ABI WorldBufferRaw MemorySegment for package-internal FFI bridges. */
-        MemorySegment getWorldStructSegment() {
-            return worldStructSeg;
         }
 
         @Override

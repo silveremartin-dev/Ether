@@ -59,6 +59,17 @@ public class CollectiveCooperationHierarchyOperator extends AbstractSimulationEn
         return true;
     }
 
+    private double cachedGiniRelax = 0.0;
+    private double cachedGiniRelaxDt = -1.0;
+
+    @Override
+    public void prepareTick(WorldBuffer buffer, double dtYears) {
+        if (dtYears > 0.0) {
+            cachedGiniRelax = 1.0 - Math.exp(-0.08 * dtYears);
+            cachedGiniRelaxDt = dtYears;
+        }
+    }
+
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || dtYears <= 0.0) {
@@ -88,7 +99,7 @@ public class CollectiveCooperationHierarchyOperator extends AbstractSimulationEn
         targetGini = Math.clamp(targetGini, 0.05, 0.82);
 
         double curGini = buffer.getGiniIndex()[i];
-        double giniRelax = 1.0 - Math.exp(-0.08 * dtYears);
+        double giniRelax = (dtYears == cachedGiniRelaxDt) ? cachedGiniRelax : (1.0 - Math.exp(-0.08 * dtYears));
         acc.dGiniIndex += (float) ((targetGini - curGini) * giniRelax);
 
         // 2. Hare (2017) / Wrangham (2019) density-driven self-domestication & Trivers (1972) mating variance

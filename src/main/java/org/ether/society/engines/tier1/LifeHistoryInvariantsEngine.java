@@ -129,6 +129,11 @@ public class LifeHistoryInvariantsEngine extends AbstractSimulationEngine {
     }
 
     @Override
+    public boolean requiresUnmanagedDemographics() {
+        return true;
+    }
+
+    @Override
     public boolean supportsCellularDerivatives() {
         return true;
     }

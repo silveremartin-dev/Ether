@@ -48,13 +48,17 @@ public final class H3SmoothMapRasterizer {
      */
     public static WritableImage rasterizeSmoothMap(List<H3Cell> cells, H3CellColorResolver colorResolver,
                                                    boolean showHillshading, boolean showSolarTerminator,
-                                                   double minLat, double maxLat, double minLng, double maxLng) {
+                                                   double minLat, double maxLat, double minLng, double maxLng,
+                                                   WritableImage reusableTarget) {
         if (cells == null || cells.isEmpty()) return null;
 
         int width = cells.size() > 100000 ? 1440 : 720;
         int height = cells.size() > 100000 ? 720 : 360;
         int pixelCount = width * height;
-        WritableImage img = new WritableImage(width, height);
+        WritableImage img = (reusableTarget != null && (int) reusableTarget.getWidth() == width
+                && (int) reusableTarget.getHeight() == height)
+                ? reusableTarget
+                : new WritableImage(width, height);
         PixelWriter pw = img.getPixelWriter();
 
         RasterScratch sc = SCRATCH.get();

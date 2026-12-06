@@ -52,6 +52,17 @@ public class CollectiveExergyCapitalOperator extends AbstractSimulationEngine {
                """;
     }
 
+    private double cachedMetalRelax = 0.0;
+    private double cachedMetalRelaxDt = -1.0;
+
+    @Override
+    public void prepareTick(WorldBuffer buffer, double dtYears) {
+        if (dtYears > 0.0) {
+            cachedMetalRelax = 1.0 - Math.exp(-2.0 * dtYears);
+            cachedMetalRelaxDt = dtYears;
+        }
+    }
+
     @Override
     public boolean supportsCellularDerivatives() {
         return true;
@@ -62,8 +73,15 @@ public class CollectiveExergyCapitalOperator extends AbstractSimulationEngine {
         if (buffer == null || dtYears <= 0.0) {
             return;
         }
+        double relax = (dtYears == cachedMetalRelaxDt) ? cachedMetalRelax : (1.0 - Math.exp(-2.0 * dtYears));
         double pop = buffer.getHumanPopulation()[i];
         if (pop <= 0.001) {
+            if (buffer.getMetalExtractionFlux() != null) {
+                double curMetalFlux = buffer.getMetalExtractionFlux()[i];
+                if (curMetalFlux > 0.0) {
+                    acc.dMetalExtractionFlux -= (float) (curMetalFlux * relax);
+                }
+            }
             return;
         }
 
@@ -112,7 +130,6 @@ public class CollectiveExergyCapitalOperator extends AbstractSimulationEngine {
                     PhysicalUnitsHelper.kgToMetricTonnes(Math.max(0.0, capitalDeepeningKg) / Math.max(1.0e-4, dtYears)) * 0.05
                             + PhysicalUnitsHelper.kgToMetricTonnes(buffer.getResourceCapital()[i]) * 0.002);
             double curMetalFlux = buffer.getMetalExtractionFlux()[i];
-            double relax = 1.0 - Math.exp(-2.0 * dtYears);
             acc.dMetalExtractionFlux += (float) ((targetSmeltingTonnesPerYr - curMetalFlux) * relax);
         }
     }

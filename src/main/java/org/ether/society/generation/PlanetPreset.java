@@ -376,7 +376,7 @@ public record PlanetPreset(
         if (lower.contains("-1000") || lower.contains("iron") || lower.contains("fer")) return -1000L;
         
         // Match specific historical year anchors in name (e.g. "1914", "1800", "1347", "1000", "632", "536", "165")
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<!\\w)([+-]?\\d{1,6})(?!\\w)").matcher(lower);
+        java.util.regex.Matcher m = YEAR_ANCHOR_PATTERN.matcher(lower);
         while (m.find()) {
             try {
                 long yr = Long.parseLong(m.group(1));
@@ -387,6 +387,9 @@ public record PlanetPreset(
         }
         return 2026L;
     }
+
+    private static final java.util.regex.Pattern YEAR_ANCHOR_PATTERN =
+            java.util.regex.Pattern.compile("(?<!\\w)([+-]?\\d{1,6})(?!\\w)");
 
     public String getCanonicalPlanet() {
         String lower = name != null ? name.toLowerCase() : "";

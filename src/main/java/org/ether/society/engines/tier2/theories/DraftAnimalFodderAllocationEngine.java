@@ -112,10 +112,22 @@ public class DraftAnimalFodderAllocationEngine extends AbstractSimulationEngine 
             if (agriBiomass > 0.0 && livestock > 0.0) {
                 double desiredReclamationTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(
                         Math.min(0.02 * agriBiomass, 0.015 * agriBiomass * tractorSubstitution * dtYears));
-                double retiredLivestockTonnes = Math.min(livestock * (1.0 - Math.exp(-0.10 * dtYears)), desiredReclamationTonnes);
+                double retireFrac = (dtYears == cachedRetireDt) ? cachedRetireFrac : (1.0 - Math.exp(-0.10 * dtYears));
+                double retiredLivestockTonnes = Math.min(livestock * retireFrac, desiredReclamationTonnes);
                 acc.dBiomassLivestock -= (float) retiredLivestockTonnes;
                 acc.dBiomassAgriculture += (float) org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(retiredLivestockTonnes);
             }
+        }
+    }
+
+    private double cachedRetireFrac = 0.0;
+    private double cachedRetireDt = -1.0;
+
+    @Override
+    public void prepareTick(WorldBuffer buffer, double dtYears) {
+        if (dtYears > 0.0) {
+            cachedRetireFrac = 1.0 - Math.exp(-0.10 * dtYears);
+            cachedRetireDt = dtYears;
         }
     }
 

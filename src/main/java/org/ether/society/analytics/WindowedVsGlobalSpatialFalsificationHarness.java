@@ -319,10 +319,7 @@ public class WindowedVsGlobalSpatialFalsificationHarness {
         }
 
         // Test High-Res 5, 6, 7 (Windowed High-Resolution Execution compared against Global Res 4 parent cells)
-        com.uber.h3core.H3Core h3Core = null;
-        try {
-            h3Core = com.uber.h3core.H3Core.newInstance();
-        } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger(WindowedVsGlobalSpatialFalsificationHarness.class).debug("Non-fatal condition in WindowedVsGlobalSpatialFalsificationHarness: {}", ignored.getMessage()); }
+        com.uber.h3core.H3Core h3Core = org.ether.society.h3.H3Service.getInstance().getH3();
 
         for (int res : new int[] { 5, 6, 7 }) {
             Scenario winHigh = new Scenario();

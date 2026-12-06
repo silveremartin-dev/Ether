@@ -109,7 +109,6 @@ public class SimulationPipeline implements AutoCloseable {
      * directly from conserved physical and biological buffers, with zero synthetic technology input.
      */
     public void executeTick(H3SimulationEngine engine,
-                            List<H3Cell> cells,
                             WorldBuffer worldBuffer,
                             AgentBuffer agentBuffer,
                             SimulationProfiler profiler,
@@ -242,9 +241,9 @@ public class SimulationPipeline implements AutoCloseable {
                     org.ether.society.engines.tier2.theories.CliodynamicsEngine.updateCliodynamics(engine.getNations(), wb, dtYears);
                 }
                 if (states == null || Boolean.TRUE.equals(states.get("WarDiplomacyEngine"))) {
-                    if (cells != null && !cells.isEmpty()) {
+                    if (wb.getCapacity() > 0) {
                         org.ether.society.engines.tier2.theories.WarDiplomacyEngine.processGeopoliticalConflicts(
-                                engine.getNations(), cells, wb, cachedH3ToSlot, activeScenario, dtYears);
+                                engine.getNations(), wb, cachedH3ToSlot, activeScenario, dtYears);
                     }
                 }
                 if (states == null || Boolean.TRUE.equals(states.get("SovereignTreasuryBondEngine"))) {

@@ -34,6 +34,8 @@ import java.util.Map;
 public final class TypeBEnginePassRunner {
 
     private static final Logger logger = LoggerFactory.getLogger(TypeBEnginePassRunner.class);
+    private static final ThreadLocal<org.ether.society.core.engine.DerivativeAccumulator> THREAD_LOCAL_ACC =
+            ThreadLocal.withInitial(org.ether.society.core.engine.DerivativeAccumulator::new);
 
     /**
      * Explicit Stratum 2 -> Stratum 3 consolidation ownership table preventing double-counting.
@@ -389,7 +391,7 @@ public final class TypeBEnginePassRunner {
                 java.util.stream.IntStream.range(0, chunks).parallel().forEach(c -> {
                     int start = c * chunkSize;
                     int end = Math.min(capacity, start + chunkSize);
-                    org.ether.society.core.engine.DerivativeAccumulator localAcc = new org.ether.society.core.engine.DerivativeAccumulator();
+                    org.ether.society.core.engine.DerivativeAccumulator localAcc = THREAD_LOCAL_ACC.get();
                     runCellularRange(worldBuffer, activeCellular, engineCount, dtYears, dtMonthly, isEnvelopeTier,
                             embodiedEnergyGjPerKg, maxMarginalExergyInvestmentShare, somaticAndHearthWattsPerInd,
                             popArr, capArr, fireArr, windArr, solarArr, foodEnergyArr, woodArr, bioNatArr, metalArr, clayArr, elevArr,

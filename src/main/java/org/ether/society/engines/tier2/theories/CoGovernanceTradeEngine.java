@@ -38,6 +38,17 @@ public class CoGovernanceTradeEngine extends AbstractSimulationEngine {
         super("CoGovernanceTradeEngine", "Co-Governance & Atmospheric Commons", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
+    private double cachedDecayFactor = 1.0;
+    private double cachedDecayDt = -1.0;
+
+    @Override
+    public void prepareTick(WorldBuffer buffer, double dtYears) {
+        if (dtYears > 0.0) {
+            cachedDecayFactor = Math.exp(-0.02 * dtYears);
+            cachedDecayDt = dtYears;
+        }
+    }
+
     @Override
     public boolean supportsCellularDerivatives() {
         return true;
@@ -48,7 +59,8 @@ public class CoGovernanceTradeEngine extends AbstractSimulationEngine {
         if (globalCarbonQuotaTreatyActive && buffer != null && buffer.getPollutionLevel() != null) {
             float pol = buffer.getPollutionLevel()[i];
             if (pol > 200.0f) {
-                double decayed = pol * Math.exp(-0.02 * dtYears);
+                double decayFactor = (dtYears == cachedDecayDt) ? cachedDecayFactor : Math.exp(-0.02 * dtYears);
+                double decayed = pol * decayFactor;
                 acc.dPollutionLevel += (float) (decayed - pol);
             }
         }

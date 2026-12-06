@@ -475,6 +475,9 @@ public class SpatialHeatmapPanel extends VBox {
         playPauseBtn.setTooltip(new Tooltip(I18n.getOrDefault("heatmap.tooltip.play", "Lancer la séquence temporelle (2D+1D)")));
     }
 
+    /** Stops the temporal heatmap animation timeline on shutdown. */
+    public void dispose() { if (animationTimeline != null) animationTimeline.stop(); }
+
     private void toggleAnimation() {
         if (isPlayingAnimation) {
             pauseAnimation();

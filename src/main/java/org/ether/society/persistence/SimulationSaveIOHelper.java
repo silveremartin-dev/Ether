@@ -51,10 +51,10 @@ public final class SimulationSaveIOHelper {
      * @throws IOException on I/O failure
      */
     public static byte[] readGzipBytes(Path path) throws IOException {
-        try (InputStream fis = Files.newInputStream(path);
-             GZIPInputStream gzis = new GZIPInputStream(fis);
-             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            byte[] buf = new byte[8192];
+        try (InputStream fis = new java.io.BufferedInputStream(Files.newInputStream(path), 65536);
+             GZIPInputStream gzis = new GZIPInputStream(fis, 65536);
+             ByteArrayOutputStream baos = new ByteArrayOutputStream(65536)) {
+            byte[] buf = new byte[16384];
             int r;
             while ((r = gzis.read(buf)) != -1) {
                 baos.write(buf, 0, r);
@@ -74,8 +74,8 @@ public final class SimulationSaveIOHelper {
         Path parent = path.getParent();
         if (parent != null) Files.createDirectories(parent);
         Path tmp = path.resolveSibling(path.getFileName() + ".tmp");
-        try (OutputStream fos = Files.newOutputStream(tmp);
-             GZIPOutputStream gzos = new GZIPOutputStream(fos)) {
+        try (OutputStream fos = new java.io.BufferedOutputStream(Files.newOutputStream(tmp), 65536);
+             GZIPOutputStream gzos = new GZIPOutputStream(fos, 65536)) {
             gzos.write(data);
             gzos.finish();
         }

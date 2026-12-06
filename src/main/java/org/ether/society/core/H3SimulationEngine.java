@@ -102,7 +102,6 @@ public final class H3SimulationEngine implements ISimulationEngine {
     volatile double cachedTotalFood = -1;
     volatile double cachedPotableWater = -1;
     volatile float cachedBiomassNatural = -1;
-    volatile float cachedAverageTechnology = -1;
     volatile double cachedResourceCapital = -1;
     volatile long lastCacheTick = -1;
 
@@ -476,7 +475,6 @@ public final class H3SimulationEngine implements ISimulationEngine {
             this.cachedBiomassNatural = (float) res.getNaturalBiomass();
         }
         if ((mask & CompiledTelemetryPlan.MASK_ENERGY_CAPITAL) != 0) {
-            this.cachedAverageTechnology = (float) res.getAvgTech();
             this.cachedResourceCapital = res.getBuiltCapitalTotal();
         }
         if (res.getGdp() > 0.0f) this.currentGDP = res.getGdp();

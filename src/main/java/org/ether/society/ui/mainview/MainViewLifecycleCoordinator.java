@@ -460,7 +460,7 @@ public final class MainViewLifecycleCoordinator {
                 if (controlPanel != null) {
                     controlPanel.updateAge(resolveAgeName(engine.getAverageTechnology()));
                     controlPanel.updateStats(engine.getTotalPopulation(), engine.getTotalFood(), engine.getPopulatedCellCount(), engine.getCurrentTPS());
-                    if (statsPanel != null && statsPanel.isVisible()) statsPanel.update();
+                    if (statsPanel != null && isEffectivelyVisible(statsPanel)) statsPanel.update();
                     controlPanel.updateSeason(engine.getTimeManager().getCurrentMonth());
                 }
             }
@@ -468,12 +468,13 @@ public final class MainViewLifecycleCoordinator {
         activeEventLoop.start();
     }
 
-    private static AnimationTimer activeEventLoop;
-
-    /** Stops the active UI telemetry event loop on application teardown. */
-    public static void dispose() {
-        if (activeEventLoop != null) { activeEventLoop.stop(); activeEventLoop = null; }
+    private static boolean isEffectivelyVisible(javafx.scene.Node node) {
+        if (node.getScene() == null) return false;
+        for (javafx.scene.Node n = node; n != null; n = n.getParent()) if (!n.isVisible()) return false; return true;
     }
+    private static AnimationTimer activeEventLoop;
+    /** Stops the active UI telemetry event loop on application teardown. */
+    public static void dispose() { if (activeEventLoop != null) { activeEventLoop.stop(); activeEventLoop = null; } }
 
     /**
      * Resolves localized historical age designation from average civilizational technology index.

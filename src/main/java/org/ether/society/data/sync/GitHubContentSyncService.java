@@ -67,7 +67,7 @@ public final class GitHubContentSyncService {
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
-    private static final ObjectMapper mapper = org.ether.society.persistence.EtherJsonHelper.getMapper().enable(SerializationFeature.INDENT_OUTPUT);
+    private static final ObjectMapper mapper = org.ether.society.persistence.EtherJsonHelper.getPrettyMapper();
     private static final ExecutorService backgroundExecutor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "Ether-GitHubContentSyncThread");
         t.setDaemon(true);

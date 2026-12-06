@@ -155,27 +155,34 @@ public class TemporalTensorRepository {
         return p + "_" + epoch + "_" + tag + ".png";
     }
 
+    private static final Map<String, List<Long>> AVAILABLE_EPOCHS_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Invalidates the cached available epoch directories when new epoch snapshots are written to disk. */
+    public static void invalidateEpochCache() {
+        AVAILABLE_EPOCHS_CACHE.clear();
+    }
+
     /**
-     * Discovers all available snapshot year folders on disk for a given planet.
+     * Discovers all available snapshot year folders on disk for a given planet (cached per planet).
      */
     public static List<Long> getAvailableEpochYears(String planet) {
         String p = normalizePlanet(planet);
-        File planetDir = org.ether.society.config.EtherPaths.getEtherDir().resolve(p).toFile(); if (!planetDir.exists()) planetDir = new File("data/maps/ether/" + p); if (!planetDir.exists()) planetDir = new File("data/ether/" + p);
-        List<Long> years = new ArrayList<>();
-        if (!planetDir.exists() || !planetDir.isDirectory()) {
-            return years;
-        }
-        File[] subDirs = planetDir.listFiles(File::isDirectory);
-        if (subDirs != null) {
-            for (File d : subDirs) {
-                try {
-                    long y = Long.parseLong(d.getName());
-                    years.add(y);
-                } catch (NumberFormatException ignored) { org.slf4j.LoggerFactory.getLogger(TemporalTensorRepository.class).debug("Non-fatal condition in TemporalTensorRepository: {}", ignored.getMessage()); }
+        return AVAILABLE_EPOCHS_CACHE.computeIfAbsent(p, key -> {
+            File planetDir = org.ether.society.config.EtherPaths.getEtherDir().resolve(key).toFile();
+            if (!planetDir.exists()) planetDir = new File("data/maps/ether/" + key);
+            if (!planetDir.exists()) planetDir = new File("data/ether/" + key);
+            List<Long> years = new ArrayList<>();
+            if (!planetDir.exists() || !planetDir.isDirectory()) return List.of();
+            File[] subDirs = planetDir.listFiles(File::isDirectory);
+            if (subDirs != null) {
+                for (File d : subDirs) {
+                    try { years.add(Long.parseLong(d.getName())); }
+                    catch (NumberFormatException ignored) { org.slf4j.LoggerFactory.getLogger(TemporalTensorRepository.class).debug("Non-fatal condition in TemporalTensorRepository: {}", ignored.getMessage()); }
+                }
             }
-        }
-        Collections.sort(years);
-        return years;
+            Collections.sort(years);
+            return List.copyOf(years);
+        });
     }
 
     /**

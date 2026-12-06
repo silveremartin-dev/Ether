@@ -312,8 +312,7 @@ final class HistoricalBenchmarkDatasetRepository {
             Map<String, Map<Integer, Double>> modelData = PREDICTIVE_BENCHMARK_DATASETS.get(modelId);
             if (modelData != null && modelData.containsKey(key)) {
                 Map<Integer, Double> dataset = modelData.get(key);
-                List<Integer> years = new ArrayList<>(dataset.keySet());
-                Collections.sort(years);
+                List<Integer> years = getSortedYearsCached(modelId + ":" + key, dataset);
                 if (!years.isEmpty()) {
                     if (year <= years.get(0)) {
                         return getInterpolatedBenchmarkValue(key, year, method);
@@ -328,6 +327,16 @@ final class HistoricalBenchmarkDatasetRepository {
         return getInterpolatedBenchmarkValue(key, year, method);
     }
 
+    private static final Map<String, List<Integer>> SORTED_YEARS_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static List<Integer> getSortedYearsCached(String cacheKey, Map<Integer, Double> dataset) {
+        return SORTED_YEARS_CACHE.computeIfAbsent(cacheKey, k -> {
+            List<Integer> yrs = new ArrayList<>(dataset.keySet());
+            Collections.sort(yrs);
+            return List.copyOf(yrs);
+        });
+    }
+
     /**
      * Evaluates historical benchmark value using PCHIP, Catmull-Rom, or linear interpolation,
      * strictly enforcing deep-time Paleolithic invariants prior to earliest empirical observations.
@@ -336,8 +345,7 @@ final class HistoricalBenchmarkDatasetRepository {
         Map<Integer, Double> dataset = getBenchmarkDataset(key);
         if (dataset == null || dataset.isEmpty()) return Double.NaN;
 
-        List<Integer> years = new ArrayList<>(dataset.keySet());
-        Collections.sort(years);
+        List<Integer> years = getSortedYearsCached("hist:" + key, dataset);
 
         int n = years.size();
         if (n == 0) return Double.NaN;

@@ -85,23 +85,23 @@ public class DeterministicSpatialAdjacencyTable {
 
     private void buildAdjacencyMatrix() {
         try {
-            H3Core h3 = H3Service.getInstance().getH3();
+            H3Service h3Service = H3Service.getInstance();
+            H3Core h3 = h3Service.getH3();
             long start = System.nanoTime();
 
-            for (int i = 0; i < numCells; i++) {
+            java.util.stream.IntStream.range(0, numCells).parallel().forEach(i -> {
                 long h3Index = cellIndices[i];
-                if (h3Index == 0L || !h3.isValidCell(h3Index)) continue;
-                List<Long> disk = h3.gridDisk(h3Index, 1);
+                if (h3Index == 0L || !h3.isValidCell(h3Index)) return;
+                List<Long> neighbors = h3Service.getNeighbors(h3Index);
                 int neighborCount = 0;
-                // Traverse hexagonal topological neighbor ring for spatial diffusion / flux
-                for (Long neighborH3 : disk) {
+                for (Long neighborH3 : neighbors) {
                     if (neighborH3 == null || neighborH3 == h3Index) continue;
                     Integer neighborLocalIndex = h3ToIndexMap.get(neighborH3);
                     if (neighborLocalIndex != null && neighborCount < 6) {
                         neighborTable[i][neighborCount++] = neighborLocalIndex;
                     }
                 }
-            }
+            });
 
             long durationMs = (System.nanoTime() - start) / 1_000_000;
             logger.info(" Precomputed O(1) H3 Adjacency Table for {} cells in {} ms (Zero-JNI Active).", numCells, durationMs);

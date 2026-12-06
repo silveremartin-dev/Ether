@@ -133,7 +133,7 @@ final class GrataloupBoundaryDebateHelper {
 
         for (int tick = 0; tick < 20; tick++) {
             CliodynamicsEngine.updateCliodynamics(List.of(romanEmpire, chiefdom), grid);
-            WarDiplomacyEngine.processGeopoliticalConflicts(List.of(romanEmpire, chiefdom), grid, romanScenario);
+            WarDiplomacyEngine.processGeopoliticalConflicts(List.of(romanEmpire, chiefdom), romanScenario);
         }
 
         return new PaxRomanaResult(borderFriction, chiefdom.getTerritory().size(), romanEmpire.getTerritory().contains(alpinePass));
@@ -221,8 +221,8 @@ final class GrataloupBoundaryDebateHelper {
         for (int tick = 0; tick < 25; tick++) {
             CliodynamicsEngine.updateCliodynamics(List.of(feudalPlainsAggressor, feudalPlainsDefender), grid);
             CliodynamicsEngine.updateCliodynamics(List.of(feudalMountainAggressor, feudalMountainDefender), grid);
-            WarDiplomacyEngine.processGeopoliticalConflicts(List.of(feudalPlainsAggressor, feudalPlainsDefender), grid, feudalScenario);
-            WarDiplomacyEngine.processGeopoliticalConflicts(List.of(feudalMountainAggressor, feudalMountainDefender), grid, feudalScenario);
+            WarDiplomacyEngine.processGeopoliticalConflicts(List.of(feudalPlainsAggressor, feudalPlainsDefender), feudalScenario);
+            WarDiplomacyEngine.processGeopoliticalConflicts(List.of(feudalMountainAggressor, feudalMountainDefender), feudalScenario);
         }
 
         int plainConquests = initialPlainDefenderCells - feudalPlainsDefender.getTerritory().size();

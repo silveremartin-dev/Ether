@@ -56,7 +56,7 @@ public class WarDiplomacyEngineTest {
 
         int initialDefTerritory = defender.getTerritory().size();
 
-        WarDiplomacyEngine.processGeopoliticalConflicts(List.of(aggressor, defender), List.of(aggCapital, defCapital, defTarget));
+        WarDiplomacyEngine.processGeopoliticalConflicts(List.of(aggressor, defender));
 
         assertTrue(defender.getTerritory().size() <= initialDefTerritory, "Defender should lose border territory under high instability and weak capacity");
     }
@@ -140,7 +140,7 @@ public class WarDiplomacyEngineTest {
         def.setStateCapacity(0.10);
 
         assertDoesNotThrow(() -> {
-            WarDiplomacyEngine.processGeopoliticalConflicts(List.of(agg, def), List.of(aggCell, defCap, defBorder));
+            WarDiplomacyEngine.processGeopoliticalConflicts(List.of(agg, def));
         }, "War resolution must cleanly handle null demographic cohorts without NPE");
     }
 }

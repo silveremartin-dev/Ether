@@ -134,7 +134,8 @@ public class AtmosphericCirculationHadleyEngine extends AbstractSimulationEngine
             }
             WindVector wind = calculateAtmosphericWind(latDeg, month);
             double totalWindSpeed = Math.hypot(wind.zonalSpeedM_S(), wind.meridionalSpeedM_S());
-            double kineticPowerDensityWM2 = 0.5 * airDensityKgM3 * Math.pow(Math.max(1.0, totalWindSpeed), 3.0) * 0.40;
+            double windClamped = Math.max(1.0, totalWindSpeed);
+            double kineticPowerDensityWM2 = 0.5 * airDensityKgM3 * (windClamped * windClamped * windClamped) * 0.40;
 
             double cellAreaM2 = SpatialSurfaceHelper.resolveCellAreaKm2(buffer, i)
                     * PhysicalUnitsHelper.SQ_METERS_PER_SQ_KM;

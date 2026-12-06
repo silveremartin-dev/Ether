@@ -88,8 +88,8 @@ public class H3HaloBoundaryExchanger {
      * Extracts state values for all boundary cell indices of a partition into a compact delta list.
      */
     public static List<HaloCellDelta> extractHaloDeltas(WorldBuffer buffer, Set<Integer> boundaryIndices) {
-        List<HaloCellDelta> deltas = new ArrayList<>();
-        if (buffer == null || boundaryIndices == null || boundaryIndices.isEmpty()) return deltas;
+        if (buffer == null || boundaryIndices == null || boundaryIndices.isEmpty()) return List.of();
+        List<HaloCellDelta> deltas = new ArrayList<>(boundaryIndices.size());
 
         float[] flux = buffer.getFluxPressure();
         float[] temp = buffer.getTemperature();

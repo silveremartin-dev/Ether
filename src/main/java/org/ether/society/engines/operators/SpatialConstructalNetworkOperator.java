@@ -61,7 +61,16 @@ public class SpatialConstructalNetworkOperator extends AbstractSimulationEngine 
         int cap = buffer.getCapacity();
         if (snapPop.length < cap) snapPop = new float[cap];
         if (buffer.getHumanPopulation() != null) System.arraycopy(buffer.getHumanPopulation(), 0, snapPop, 0, cap);
+        if (dtYears > 0.0) {
+            cachedEmptyDecay = 1.0 - Math.exp(-0.5 * dtYears);
+            cachedFluxRelax = 1.0 - Math.exp(-1.2 * dtYears);
+            cachedDt = dtYears;
+        }
     }
+
+    private double cachedEmptyDecay = 0.0;
+    private double cachedFluxRelax = 0.0;
+    private double cachedDt = -1.0;
 
     @Override
     public boolean supportsCellularDerivatives() {
@@ -77,7 +86,8 @@ public class SpatialConstructalNetworkOperator extends AbstractSimulationEngine 
         if (pop <= 0.001) {
             double curFlux = buffer.getCommercialFluxVolume()[i];
             if (curFlux > 0.0) {
-                acc.dCommercialFluxVolume -= (float) (curFlux * (1.0 - Math.exp(-0.5 * dtYears)));
+                double emptyDecay = (dtYears == cachedDt) ? cachedEmptyDecay : (1.0 - Math.exp(-0.5 * dtYears));
+                acc.dCommercialFluxVolume -= (float) (curFlux * emptyDecay);
             }
             return;
         }
@@ -121,7 +131,7 @@ public class SpatialConstructalNetworkOperator extends AbstractSimulationEngine 
                 * Math.sqrt(Math.max(0.0, pop * Math.max(1.0, neighborMassSum))) * 0.0025;
 
         double curFlux = buffer.getCommercialFluxVolume()[i];
-        double relax = 1.0 - Math.exp(-1.2 * dtYears);
+        double relax = (dtYears == cachedDt) ? cachedFluxRelax : (1.0 - Math.exp(-1.2 * dtYears));
         acc.dCommercialFluxVolume += (float) ((targetFluxVolume - curFlux) * relax);
     }
 }

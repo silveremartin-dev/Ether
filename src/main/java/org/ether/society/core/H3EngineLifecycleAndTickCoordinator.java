@@ -247,7 +247,7 @@ final class H3EngineLifecycleAndTickCoordinator {
 
                 double dtSlowSeconds = multiFreq ? Math.max(dtTickSeconds, slowModulo * dtTickSeconds) : dtTickSeconds;
                 engine.simulationPipeline.executeTick(
-                        engine, engine.cells, engine.worldBuffer, engine.agentBuffer,
+                        engine, engine.worldBuffer, engine.agentBuffer,
                         engine.profiler, engine.performanceConfig, Math.round(dtSlowSeconds)
                 );
 
@@ -272,9 +272,10 @@ final class H3EngineLifecycleAndTickCoordinator {
                 H3BufferAndEventCoordinator.checkScenarioClimateEvents(
                         engine.currentScenario, engine.timeManager, engine.tickCounter, engine.firedScenarioEventKeys,
                         engine.eventSystem, engine.worldBuffer, engine.agentBuffer);
+                long tickTotalPop = engine.getTotalPopulation();
                 engine.eventSystem.checkEvents(
                         engine.timeManager.getCurrentYear(), engine.timeManager.getCurrentMonth(), engine.timeManager.getCurrentDay(),
-                        engine.getTotalPopulation(), engine.getTotalFood(),
+                        tickTotalPop, engine.getTotalFood(),
                         engine.worldBuffer, engine.agentBuffer, engine.nations);
                 engine.eventSystem.checkCellEvents(
                         engine.timeManager.getCurrentYear(), engine.timeManager.getCurrentMonth(), engine.timeManager.getCurrentDay(),
@@ -293,11 +294,12 @@ final class H3EngineLifecycleAndTickCoordinator {
                     logger.info("[Step {}] Year {} Month {} | Pop: {} | TPS: {} it/s",
                             engine.tickCounter, engine.timeManager.getCurrentYear(),
                             String.format("%02d", engine.timeManager.getCurrentMonth() + 1),
-                            String.format("%,d", engine.getTotalPopulation()),
+                            String.format("%,d", tickTotalPop),
                             String.format("%.1f", engine.currentTPS));
                 }
             }
 
+            long eventTotalPop = engine.getTotalPopulation();
             if (engine.tickCounter > 0 && engine.tickCounter % 60 == 0) {
                 autoSaveCheckpoint(engine);
             }
@@ -307,7 +309,7 @@ final class H3EngineLifecycleAndTickCoordinator {
                     engine.tickCounter,
                     engine.timeManager.getCurrentYear(),
                     engine.timeManager.getCurrentMonth(),
-                    engine.getTotalPopulation(),
+                    eventTotalPop,
                     engine.currentTPS,
                     engine.currentGDP,
                     engine.currentGini,
@@ -472,7 +474,6 @@ final class H3EngineLifecycleAndTickCoordinator {
         engine.cachedBiomassNatural = sumBio;
         engine.cachedResourceCapital = sumRes;
         engine.lastCacheTick = engine.tickCounter;
-        engine.cachedAverageTechnology = (float) (engine.metricsAggregator != null ? engine.metricsAggregator.getEmergentTechnologyLevel() : 1.0);
     }
 
     static void stepBackward(H3SimulationEngine engine, int ticks) {

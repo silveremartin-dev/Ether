@@ -68,12 +68,11 @@ pub unsafe fn process_flux(world: &mut WorldBufferRaw, dt_seconds: f32) {
 
         let base_conductivity: f32 = 0.05;
         let dt_days = (if dt_seconds > 1000.0 { dt_seconds / crate::constants::SECONDS_PER_DAY } else { dt_seconds }).max(0.0001);
+        let inv_dt_days = 1.0_f32 / dt_days;
         if let Some(ref mut cf) = comm_flux {
             let days_per_year = (crate::constants::SECONDS_PER_JULIAN_YEAR / crate::constants::SECONDS_PER_DAY) as f64;
             let retain = (-0.5_f64 * (dt_days as f64 / days_per_year)).exp() as f32;
-            for v in cf.iter_mut() {
-                *v *= retain;
-            }
+            cf.par_iter_mut().with_min_len(512).for_each(|v| *v *= retain);
         }
 
         // 2. Symmetric edge flux (6 * 0.15 = 0.90 <= 1.0 guarantees exact mass conservation)
@@ -108,7 +107,7 @@ pub unsafe fn process_flux(world: &mut WorldBufferRaw, dt_seconds: f32) {
                 delta_food[n] += flux;
 
                 if let Some(ref mut cf) = comm_flux {
-                    let daily_flux_rate = flux.abs() / dt_days;
+                    let daily_flux_rate = flux.abs() * inv_dt_days;
                     cf[i] += daily_flux_rate;
                     cf[n] += daily_flux_rate;
                 }

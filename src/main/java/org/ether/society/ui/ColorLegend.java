@@ -66,6 +66,11 @@ public class ColorLegend extends VBox {
         double median = 0.0;
     }
     private final Map<DisplayMode, ModeStats> statsMap = new EnumMap<>(DisplayMode.class);
+    private final Map<DisplayMode, Label> statsBadgeLabels = new EnumMap<>(DisplayMode.class);
+    private final Map<DisplayMode, Canvas> gradientCanvases = new EnumMap<>(DisplayMode.class);
+    private double[] statsScratch = new double[0];
+    private long lastStatsUpdateNs = 0L;
+    private static final long STATS_THROTTLE_NS = 300_000_000L;
 
     /**
      * Color legend.
@@ -185,20 +190,28 @@ public class ColorLegend extends VBox {
      * @param mapCanvas the map canvas parameter (H3MapCanvas)
      */
     public void updateFromCanvas(H3MapCanvas mapCanvas) {
-        // UI Thread Dispatch: Synchronize JavaFX scene graph with atomic simulation state
-        if (mapCanvas == null) return;
+        if (mapCanvas == null || !isVisible() || collapsed) return;
 
+        boolean structureChanged = layersContainer.getChildren().isEmpty();
         Set<DisplayMode> canvasActiveModes = mapCanvas.getActiveDisplayModes();
         if (canvasActiveModes != null && !canvasActiveModes.equals(this.activeModes)) {
             this.activeModes = new LinkedHashSet<>(canvasActiveModes);
             this.primaryMode = mapCanvas.getPrimaryDisplayMode();
             updateTitle();
+            structureChanged = true;
         }
 
         ScientificColorMap cmap = mapCanvas.getScientificColorMap();
         if (cmap != null && cmap != scientificColorMap) {
             setScientificColorMap(cmap);
+            structureChanged = true;
         }
+
+        long nowNs = System.nanoTime();
+        if (!structureChanged && (nowNs - lastStatsUpdateNs) < STATS_THROTTLE_NS) {
+            return;
+        }
+        lastStatsUpdateNs = nowNs;
 
         List<H3Cell> cells = mapCanvas.getCells();
         if (cells == null || cells.isEmpty()) {
@@ -208,18 +221,19 @@ public class ColorLegend extends VBox {
         }
 
         int cellCount = cells.size();
+        if (statsScratch.length < cellCount) {
+            statsScratch = new double[cellCount];
+        }
         for (DisplayMode mode : activeModes) {
             if (mode == DisplayMode.BIOME) continue;
 
             double min = Double.MAX_VALUE;
             double max = -Double.MAX_VALUE;
             double sum = 0.0;
-            double[] values = new double[cellCount];
 
-            // Iterate over spatial cell domains and apply localized cellular state transformations
             for (int i = 0; i < cellCount; i++) {
                 double v = mapCanvas.getCellDisplayValue(cells.get(i), mode, i);
-                values[i] = v;
+                statsScratch[i] = v;
                 if (v < min) min = v;
                 if (v > max) max = v;
                 sum += v;
@@ -229,10 +243,10 @@ public class ColorLegend extends VBox {
             if (max == -Double.MAX_VALUE) max = 1.0;
             double mean = sum / cellCount;
 
-            Arrays.sort(values);
-            double median = (values.length % 2 == 0)
-                    ? (values[values.length / 2 - 1] + values[values.length / 2]) / 2.0
-                    : values[values.length / 2];
+            Arrays.sort(statsScratch, 0, cellCount);
+            double median = (cellCount % 2 == 0)
+                    ? (statsScratch[cellCount / 2 - 1] + statsScratch[cellCount / 2]) / 2.0
+                    : statsScratch[cellCount / 2];
 
             ModeStats st = statsMap.computeIfAbsent(mode, k -> new ModeStats());
             st.min = min;
@@ -241,7 +255,28 @@ public class ColorLegend extends VBox {
             st.median = median;
         }
 
-        rebuildLegendCards();
+        if (structureChanged) {
+            rebuildLegendCards();
+        } else {
+            refreshLegendCardStats();
+        }
+    }
+
+    private void refreshLegendCardStats() {
+        for (DisplayMode mode : activeModes) {
+            if (mode == DisplayMode.BIOME) continue;
+            ModeStats st = statsMap.get(mode);
+            if (st == null) continue;
+            String unit = getUnitForMode(mode);
+            Label badge = statsBadgeLabels.get(mode);
+            if (badge != null) {
+                badge.setText(String.format("▲ μ: %.1f%s  ▼ M: %.1f%s", st.mean, unit, st.median, unit));
+            }
+            Canvas gradCanvas = gradientCanvases.get(mode);
+            if (gradCanvas != null) {
+                drawGradientBar(gradCanvas.getGraphicsContext2D(), st, unit);
+            }
+        }
     }
 
     private void updateTitle() {
@@ -260,6 +295,8 @@ public class ColorLegend extends VBox {
 
     private void rebuildLegendCards() {
         layersContainer.getChildren().clear();
+        statsBadgeLabels.clear();
+        gradientCanvases.clear();
 
         if (activeModes == null || activeModes.isEmpty()) {
             Label noLayer = new Label(I18n.getOrDefault("sim.layer.none", "Aucun calque"));
@@ -294,15 +331,17 @@ public class ColorLegend extends VBox {
         ModeStats st = statsMap.getOrDefault(mode, new ModeStats());
         String unit = getUnitForMode(mode);
 
-        Label statsBadge = new Label(String.format("â–² Î¼: %.1f%s  â–¼ M: %.1f%s", st.mean, unit, st.median, unit));
+        Label statsBadge = new Label(String.format("▲ μ: %.1f%s  ▼ M: %.1f%s", st.mean, unit, st.median, unit));
         statsBadge.setFont(Font.font("Segoe UI", 8.5));
         statsBadge.setTextFill(Color.web("#38bdf8"));
+        statsBadgeLabels.put(mode, statsBadge);
 
         HBox cardTopRow = new HBox(4, modeTitle);
         cardTopRow.setAlignment(Pos.CENTER_LEFT);
 
         Canvas gradCanvas = new Canvas(CANVAS_WIDTH, CANVAS_HEIGHT);
         drawGradientBar(gradCanvas.getGraphicsContext2D(), st, unit);
+        gradientCanvases.put(mode, gradCanvas);
 
         card.getChildren().addAll(cardTopRow, statsBadge, gradCanvas);
         return card;
@@ -312,7 +351,7 @@ public class ColorLegend extends VBox {
         if (mode == null) return "";
         return switch (mode) {
             case POPULATION -> " hab";
-            case TEMPERATURE -> "Â°C";
+            case TEMPERATURE -> "°C";
             case PRECIPITATION -> " mm";
             case INEQUALITY -> "";
             case TECHNOLOGY -> " lvl";

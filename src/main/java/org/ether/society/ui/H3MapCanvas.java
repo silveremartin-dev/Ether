@@ -349,8 +349,6 @@ public class H3MapCanvas extends Canvas {
     public void setMiniMap(MiniMap miniMap) { this.miniMap = miniMap; notifyMiniMap(); }
     public void setCenterView(double lat, double lng) { this.centerLat = Math.max(-90.0, Math.min(90.0, lat)); this.centerLng = Math.max(-180.0, Math.min(180.0, lng)); draw(); notifyMiniMap(); }
 
-    public void centerOnCoordinates(double lat, double lng) { setCenterView(lat, lng); }
-
     void notifyMiniMap() {
         if (miniMap != null) miniMap.updateViewport(zoomFactor, centerLat, centerLng);
     }
@@ -484,9 +482,8 @@ public class H3MapCanvas extends Canvas {
 
     // --- Public Color & Metric Delegation ---
 
-    public Color blendColors(Color base, Color overlay, double alpha) { return H3CellColorResolver.blendColors(base, overlay, alpha); }
+    public Color blendColors(Color base, Color overlay, double alpha) { return org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(base, overlay, alpha); }
     public boolean hasThematicOverlay(H3Cell cell) { return colorResolver.hasThematicOverlay(cell, getPrimaryDisplayMode()); }
-    public double getCellDisplayValue(H3Cell cell, int unusedIndex) { return colorResolver.getCellDisplayValue(cell, getPrimaryDisplayMode(), getPrimaryDisplayMode()); }
     public double getCellDisplayValue(H3Cell cell, DisplayMode mode, int unusedIndex) { return colorResolver.getCellDisplayValue(cell, mode, getPrimaryDisplayMode()); }
 }
 

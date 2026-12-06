@@ -130,25 +130,19 @@ public class NuclearWarfareClimateEngine extends AbstractSimulationEngine {
             double transmittance = calculateSolarTransmittance(globalSootOpticalDepth);
             double tempAnomaly = -15.0 * (1.0 - transmittance);
 
+            double thermalRelaxationFactor = 1.0 - Math.exp(-0.50 * dtSafe);
+            float frostSurvFactor = (float) Math.exp(-2.3 * dtSafe);
             for (int i = 0; i < n; i++) {
                 double curTemp = tempArr[i];
                 double elev = elevArr[i];
-                double lat = 0.0;
-                if (h3Arr != null && h3Arr[i] != 0L) {
-                    try {
-                        lat = buffer.getLatitude(i);
-                    } catch (Exception ignored) {
-                        lat = 0.0;
-                    }
-                }
+                double lat = (h3Arr != null && h3Arr[i] != 0L) ? buffer.getLatitude(i) : 0.0;
                 double baselineTemp = 28.0 - 0.0065 * Math.max(0.0, elev) - 0.45 * Math.abs(lat);
                 double targetTemp = baselineTemp + tempAnomaly;
-                double thermalRelaxationFactor = 1.0 - Math.exp(-0.50 * dtSafe);
                 float nextTemp = (float) (curTemp + (targetTemp - curTemp) * thermalRelaxationFactor);
                 tempArr[i] = nextTemp;
 
                 if (nextTemp < 0.0f) {
-                    agriArr[i] = Math.max(0.0f, agriArr[i] * (float) Math.exp(-2.3 * dtSafe));
+                    agriArr[i] = Math.max(0.0f, agriArr[i] * frostSurvFactor);
                 }
             }
 

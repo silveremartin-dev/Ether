@@ -455,8 +455,12 @@ public class MainView extends StackPane {
         if (comparativeAnalyticsPanel != null && comparativeAnalyticsPanel.isBatchRunning()) {
             comparativeAnalyticsPanel.pauseOrCancelBatchForInteractiveSimulation();
         }
-        if (executionContextPanel != null && executionContextPanel.getClusterManager() != null) {
-            executionContextPanel.getClusterManager().stop();
+        if (executionContextPanel != null) {
+            executionContextPanel.dispose();
+            if (executionContextPanel.getClusterManager() != null) {
+                executionContextPanel.getClusterManager().stop();
+            }
         }
+        org.ether.society.data.DataDownloaderService.shutdown();
     }
 }

@@ -102,7 +102,8 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
 
         float[] giniArr = buffer.getGiniIndex();
         double gini = (giniArr != null && giniArr[i] > 0.0f) ? giniArr[i] : 0.35;
-        double emp = Math.clamp(Math.pow(org.ether.society.core.math.SmoothMath.softplus(gini - 0.20, 8.0) / 0.25, 2.0), 0.2, 5.0);
+        double empTerm = org.ether.society.core.math.SmoothMath.softplus(gini - 0.20, 8.0) / 0.25;
+        double emp = Math.clamp(empTerm * empTerm, 0.2, 5.0);
 
         // Turchin (2003, 2016) State Fiscal Distress (SF): driven by declining real caloric/surplus cushion
         // and extreme fiscal inequality rather than high industrial physical capital per capita.

@@ -37,13 +37,16 @@ public final class SvgGeometryParser {
      * @param viewBox the view box parameter (double[])
      * @return the resulting computation or state reference
      */
+    private static final Pattern SVG_TOKEN_PATTERN =
+            Pattern.compile("([a-zA-Z])|([-+]?(?:\\d*\\.\\d+|\\d+)(?:[eE][-+]?\\d+)?)");
+
     public static Path2D parseSvgPathD(String d, double[] viewBox) {
         Path2D path = new Path2D.Double();
         if (d == null || d.isBlank()) return path;
 
         // Tokenize command letters and numbers
         List<String> tokens = new ArrayList<>();
-        Matcher matcher = Pattern.compile("([a-zA-Z])|([-+]?(?:\\d*\\.\\d+|\\d+)(?:[eE][-+]?\\d+)?)").matcher(d);
+        Matcher matcher = SVG_TOKEN_PATTERN.matcher(d);
         while (matcher.find()) {
             tokens.add(matcher.group());
         }

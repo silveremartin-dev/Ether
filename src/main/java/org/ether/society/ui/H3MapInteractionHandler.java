@@ -163,8 +163,8 @@ public class H3MapInteractionHandler {
             double mouseX = event.getX();
             double mouseY = event.getY();
             double[] latLng = getLatLngAt(mouseX, mouseY);
-            H3Cell cell = (latLng != null && onHoverCallback != null) || canvas.isShowMouseOverInfo()
-                    ? findCellAt(mouseX, mouseY) : null;
+            H3Cell cell = (latLng != null && (onHoverCallback != null || canvas.isShowMouseOverInfo()))
+                    ? findCellAtLatLng(latLng[0], latLng[1]) : null;
             if (latLng != null && onHoverCallback != null) {
                 onHoverCallback.accept(cell, latLng);
             }
@@ -240,17 +240,35 @@ public class H3MapInteractionHandler {
      * @return closest {@link H3Cell}, or {@code null} if no cell matches within proximity threshold
      */
     public H3Cell findCellAt(double mouseX, double mouseY) {
+        double[] latLng = getLatLngAt(mouseX, mouseY);
+        return latLng != null ? findCellAtLatLng(latLng[0], latLng[1]) : null;
+    }
+
+    private H3Cell findCellAtLatLng(double lat, double lng) {
         List<H3Cell> cells = canvas.getCells();
         if (cells == null || cells.isEmpty()) return null;
-        double[] latLng = getLatLngAt(mouseX, mouseY);
-        if (latLng == null) return null;
-        double lat = latLng[0], lng = latLng[1];
 
         H3Service h3Service = canvas.getH3Service();
         Map<Long, H3Cell> cellMap = canvas.getCellMap();
-        if (h3Service != null && cellMap != null) {
+        if (h3Service != null && cellMap != null && !cellMap.isEmpty()) {
             long h3Index = h3Service.latLngToCell(lat, lng);
-            if (cellMap.containsKey(h3Index)) return cellMap.get(h3Index);
+            H3Cell hit = cellMap.get(h3Index);
+            if (hit != null) return hit;
+            H3Cell nearestNb = null;
+            double bestDistSq = Double.MAX_VALUE;
+            for (Long nbIdx : h3Service.getNeighbors(h3Index)) {
+                H3Cell nb = cellMap.get(nbIdx);
+                if (nb != null && nb.getLatitude() != null && nb.getLongitude() != null) {
+                    double dLat = nb.getLatitude() - lat;
+                    double dLng = nb.getLongitude() - lng;
+                    double dSq = dLat * dLat + dLng * dLng;
+                    if (dSq < bestDistSq) {
+                        bestDistSq = dSq;
+                        nearestNb = nb;
+                    }
+                }
+            }
+            return nearestNb;
         }
 
         H3Cell closest = null;
