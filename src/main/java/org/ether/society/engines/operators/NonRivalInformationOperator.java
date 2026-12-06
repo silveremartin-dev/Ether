@@ -54,6 +54,18 @@ public class NonRivalInformationOperator extends AbstractSimulationEngine {
                """;
     }
 
+    private float[] snapPop = new float[0];
+    private float[] snapInfo = new float[0];
+
+    @Override
+    public void prepareTick(WorldBuffer buffer, double dtYears) {
+        if (buffer == null) return;
+        int cap = buffer.getCapacity();
+        if (snapPop.length < cap) { snapPop = new float[cap]; snapInfo = new float[cap]; }
+        if (buffer.getHumanPopulation() != null) System.arraycopy(buffer.getHumanPopulation(), 0, snapPop, 0, cap);
+        if (buffer.getInformationBits() != null) System.arraycopy(buffer.getInformationBits(), 0, snapInfo, 0, cap);
+    }
+
     @Override
     public boolean supportsCellularDerivatives() {
         return true;
@@ -93,13 +105,15 @@ public class NonRivalInformationOperator extends AbstractSimulationEngine {
         int[] neighbors = buffer.getNeighborIndexes();
         int nbBase = i * 6;
         if (neighbors != null && nbBase + 6 <= neighbors.length) {
+            float[] nbPopArr = snapPop.length >= buffer.getCapacity() ? snapPop : buffer.getHumanPopulation();
+            float[] nbInfoArr = snapInfo.length >= buffer.getCapacity() ? snapInfo : buffer.getInformationBits();
             for (int k = 0; k < 6; k++) {
                 int nb = neighbors[nbBase + k];
                 if (nb >= 0 && nb < buffer.getCapacity()) {
-                    double nbPop = Math.max(0.0, buffer.getHumanPopulation()[nb]);
+                    double nbPop = Math.max(0.0, nbPopArr[nb]);
                     if (nbPop > 0.001) {
                         neighborPop += nbPop;
-                        neighborInfoWeighted += nbPop * Math.max(0.0, buffer.getInformationBits()[nb]);
+                        neighborInfoWeighted += nbPop * Math.max(0.0, nbInfoArr[nb]);
                     }
                 }
             }

@@ -64,61 +64,41 @@ public final class HomininPaleoOccupancyHelper {
         boolean isAfricanLandmass = (lat <= 37.2 && lon >= -18.5 && lon <= 32.5);
         boolean isEuropeanLandmass = (lat >= 35.8 && lon >= -10.0 && lon <= 36.0);
 
-        // --- 3. COMPUTE MINIMUM EFFECTIVE DISTANCE TO EACH CLADE ---
-        double[] dists = new double[6];
+        // --- 3. COMPUTE MINIMUM EFFECTIVE DISTANCE TO EACH CLADE (single sqrt per clade) ---
+        double d0Sq = Double.MAX_VALUE;
+        for (double[] h : PaleoGeographyCoordinatesRegistry.HEARTHS_SAPIENS_AFRICA) d0Sq = Math.min(d0Sq, distSq(lon, lat, h[0], h[1]));
+        double d0 = Math.sqrt(d0Sq) + (isEuropeanLandmass ? 50.0 : 0.0);
 
-        // Clade 0: Sapiens African Core
-        double d0 = Double.MAX_VALUE;
-        for (double[] h : PaleoGeographyCoordinatesRegistry.HEARTHS_SAPIENS_AFRICA) d0 = Math.min(d0, Math.sqrt(distSq(lon, lat, h[0], h[1])));
-        if (isEuropeanLandmass) d0 += 50.0;
-        dists[0] = d0;
+        double d1Sq = Double.MAX_VALUE;
+        for (double[] h : PaleoGeographyCoordinatesRegistry.HEARTHS_SAPIENS_PIONEERS) d1Sq = Math.min(d1Sq, distSq(lon, lat, h[0], h[1]));
+        double d1 = Math.sqrt(d1Sq) + (isEuropeanLandmass ? 50.0 : 0.0);
 
-        // Clade 1: Sapiens Out-of-Africa Pioneers (Levant / Arabia)
-        double d1 = Double.MAX_VALUE;
-        for (double[] h : PaleoGeographyCoordinatesRegistry.HEARTHS_SAPIENS_PIONEERS) d1 = Math.min(d1, Math.sqrt(distSq(lon, lat, h[0], h[1])));
-        if (isEuropeanLandmass) d1 += 50.0;
-        dists[1] = d1;
+        double d2Sq = Double.MAX_VALUE;
+        for (double[] h : PaleoGeographyCoordinatesRegistry.HEARTHS_NEANDERTHAL_WEST) d2Sq = Math.min(d2Sq, distSq(lon, lat, h[0], h[1]));
+        double d2 = Math.sqrt(d2Sq) + (isAfricanLandmass ? 50.0 : 0.0);
 
-        // Clade 2: Neanderthals Western Classical Mousterian (Europe & Iberia)
-        double d2 = Double.MAX_VALUE;
-        for (double[] h : PaleoGeographyCoordinatesRegistry.HEARTHS_NEANDERTHAL_WEST) d2 = Math.min(d2, Math.sqrt(distSq(lon, lat, h[0], h[1])));
-        if (isAfricanLandmass) d2 += 50.0;
-        dists[2] = d2;
+        double d3Sq = Double.MAX_VALUE;
+        for (double[] h : PaleoGeographyCoordinatesRegistry.HEARTHS_NEANDERTHAL_ZAGROS) d3Sq = Math.min(d3Sq, distSq(lon, lat, h[0], h[1]));
+        double d3 = Math.sqrt(d3Sq) + (isAfricanLandmass ? 50.0 : 0.0);
 
-        // Clade 3: Neanderthals Zagros & Near East
-        double d3 = Double.MAX_VALUE;
-        for (double[] h : PaleoGeographyCoordinatesRegistry.HEARTHS_NEANDERTHAL_ZAGROS) d3 = Math.min(d3, Math.sqrt(distSq(lon, lat, h[0], h[1])));
-        if (isAfricanLandmass) d3 += 50.0;
-        dists[3] = d3;
+        double d4Sq = Double.MAX_VALUE;
+        for (double[] h : PaleoGeographyCoordinatesRegistry.HEARTHS_DENISOVAN_ALTAI) d4Sq = Math.min(d4Sq, distSq(lon, lat, h[0], h[1]));
+        double d4 = Math.sqrt(d4Sq) + ((isAfricanLandmass || isEuropeanLandmass) ? 50.0 : 0.0) + himalayas * 16.0;
 
-        // Clade 4: Denisovans Altai & Siberian Archaic
-        double d4 = Double.MAX_VALUE;
-        for (double[] h : PaleoGeographyCoordinatesRegistry.HEARTHS_DENISOVAN_ALTAI) d4 = Math.min(d4, Math.sqrt(distSq(lon, lat, h[0], h[1])));
-        if (isAfricanLandmass || isEuropeanLandmass) d4 += 50.0;
-        d4 += himalayas * 16.0;
-        dists[4] = d4;
-
-        // Clade 5: Eastern Archaic & Sundaland
-        double d5 = Double.MAX_VALUE;
-        for (double[] h : PaleoGeographyCoordinatesRegistry.HEARTHS_EASTERN_ARCHAIC) d5 = Math.min(d5, Math.sqrt(distSq(lon, lat, h[0], h[1])));
-        if (isAfricanLandmass || isEuropeanLandmass) d5 += 50.0;
-        d5 += himalayas * 16.0;
-        dists[5] = d5;
+        double d5Sq = Double.MAX_VALUE;
+        for (double[] h : PaleoGeographyCoordinatesRegistry.HEARTHS_EASTERN_ARCHAIC) d5Sq = Math.min(d5Sq, distSq(lon, lat, h[0], h[1]));
+        double d5 = Math.sqrt(d5Sq) + ((isAfricanLandmass || isEuropeanLandmass) ? 50.0 : 0.0) + himalayas * 16.0;
 
         // --- 4. SOFT-VORONOI GAUSSIAN BLEND ---
-        double minDist = Double.MAX_VALUE;
-        for (double d : dists) minDist = Math.min(minDist, d);
-
-        double sigma = 3.5; // Smooth transition scale in degrees (~380 km soft gradient)
-        double[] weights = new double[6];
-        double sum = 0.0;
-        for (int i = 0; i < 6; i++) {
-            weights[i] = Math.exp(-(dists[i] - minDist) / sigma);
-            sum += weights[i];
-        }
-        for (int i = 0; i < 6; i++) {
-            weights[i] /= sum;
-        }
+        double minDist = Math.min(Math.min(Math.min(d0, d1), Math.min(d2, d3)), Math.min(d4, d5));
+        double invSigma = 1.0 / 3.5; // Smooth transition scale in degrees (~380 km soft gradient)
+        double[] weights = {
+                Math.exp(-(d0 - minDist) * invSigma), Math.exp(-(d1 - minDist) * invSigma),
+                Math.exp(-(d2 - minDist) * invSigma), Math.exp(-(d3 - minDist) * invSigma),
+                Math.exp(-(d4 - minDist) * invSigma), Math.exp(-(d5 - minDist) * invSigma)
+        };
+        double invSum = 1.0 / (weights[0] + weights[1] + weights[2] + weights[3] + weights[4] + weights[5]);
+        for (int i = 0; i < 6; i++) weights[i] *= invSum;
         return weights;
     }
 

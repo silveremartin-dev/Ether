@@ -239,9 +239,13 @@ public class ThematicShaderRenderer {
         return Color.color(normalized, 1.0f - normalized, 0);
     }
 
+    private final java.util.EnumMap<Biome, Color> desaturatedBiomeCache = new java.util.EnumMap<>(Biome.class);
+
     public Color getPoliticalColor(H3Cell cell) {
         if (cell.getOwner() == null) {
-            return getBiomeColor(cell.getBiome()).desaturate().darker();
+            Biome b = cell.getBiome();
+            if (b == null) return getBiomeColor(null).desaturate().darker();
+            return desaturatedBiomeCache.computeIfAbsent(b, k -> getBiomeColor(k).desaturate().darker());
         }
         return cell.getOwner().getColor();
     }

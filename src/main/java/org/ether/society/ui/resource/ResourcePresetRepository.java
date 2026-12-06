@@ -142,9 +142,7 @@ public class ResourcePresetRepository {
             @Override
             public void onExportPreset(File targetFile, EcologyPreset preset) {
                 try {
-                    ObjectMapper mapper = EtherJsonHelper.getMapper();
-                    mapper.enable(SerializationFeature.INDENT_OUTPUT);
-                    mapper.writeValue(targetFile, preset);
+                    EtherJsonHelper.getPrettyMapper().writeValue(targetFile, preset);
                     logger.info("Exported ecology preset to {}", targetFile.getAbsolutePath());
                 } catch (IOException ex) {
                     logger.error("Failed to export ecology preset", ex);

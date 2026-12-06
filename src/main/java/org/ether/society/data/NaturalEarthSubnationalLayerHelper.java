@@ -32,30 +32,38 @@ public final class NaturalEarthSubnationalLayerHelper {
      * @param elevationMask optional elevation mask
      */
     public static void applySubnationalCenters(BufferedImage img, double[][] centers, int width, int height, BufferedImage elevationMask) {
-        for (int y = 0; y < height; y++) {
-            double lat = 90.0 - (y + 0.5) / height * 180.0;
-            for (int x = 0; x < width; x++) {
-                double lon = -180.0 + (x + 0.5) / width * 360.0;
-                int currentRgb = img.getRGB(x, y) & 0xFFFFFF;
-                if (currentRgb == 0x000000) continue;
-
-                double maxInfl = 0.0;
-                int bestCol = currentRgb;
-
-                for (double[] sc : centers) {
-                    double dLat = lat - sc[1];
-                    double dLon = (lon - sc[0]) * Math.cos(Math.toRadians((lat + sc[1]) * 0.5));
-                    double d2 = dLat * dLat + dLon * dLon;
-                    double sigma = sc[3];
-                    double infl = Math.exp(-d2 / (2.0 * sigma * sigma));
-                    if (infl > maxInfl) {
-                        maxInfl = infl;
-                        bestCol = (int) sc[2];
+        if (centers == null || centers.length == 0) return;
+        int[] pixels = ((java.awt.image.DataBufferInt) img.getRaster().getDataBuffer()).getData();
+        float[] bestInfl = new float[width * height];
+        // Inverted bounding-box loop: exp(-d2/(2*sigma^2)) >= 0.45 <=> d <= sqrt(-2*ln(0.45))*sigma = 1.2638*sigma
+        for (double[] sc : centers) {
+            double cLon = sc[0], cLat = sc[1], sigma = sc[3];
+            int col = (int) sc[2];
+            double invTwoSigmaSq = 1.0 / (2.0 * sigma * sigma);
+            double maxLatDeg = 1.27 * sigma;
+            double cosLatMin = Math.max(0.15, Math.cos(Math.toRadians(Math.min(85.0, Math.abs(cLat) + maxLatDeg))));
+            double maxLonDeg = maxLatDeg / cosLatMin;
+            int minY = Math.clamp((int) Math.floor(((90.0 - (cLat + maxLatDeg)) / 180.0) * height), 0, height - 1);
+            int maxY = Math.clamp((int) Math.ceil(((90.0 - (cLat - maxLatDeg)) / 180.0) * height), 0, height - 1);
+            int minX = (int) Math.floor(((cLon - maxLonDeg + 180.0) / 360.0) * width);
+            int maxX = (int) Math.ceil(((cLon + maxLonDeg + 180.0) / 360.0) * width);
+            for (int y = minY; y <= maxY; y++) {
+                double lat = 90.0 - (y + 0.5) / height * 180.0;
+                double dLat = lat - cLat;
+                double dLatSq = dLat * dLat;
+                double cosMid = Math.cos(Math.toRadians((lat + cLat) * 0.5));
+                int row = y * width;
+                for (int xRaw = minX; xRaw <= maxX; xRaw++) {
+                    int x = ((xRaw % width) + width) % width;
+                    int idx = row + x;
+                    if ((pixels[idx] & 0xFFFFFF) == 0x000000) continue;
+                    double lon = -180.0 + (x + 0.5) / width * 360.0;
+                    double dLon = (lon - cLon) * cosMid;
+                    float infl = (float) Math.exp(-(dLatSq + dLon * dLon) * invTwoSigmaSq);
+                    if (infl >= 0.45f && infl > bestInfl[idx]) {
+                        bestInfl[idx] = infl;
+                        pixels[idx] = col;
                     }
-                }
-
-                if (maxInfl >= 0.45) {
-                    img.setRGB(x, y, bestCol);
                 }
             }
         }
@@ -74,15 +82,25 @@ public final class NaturalEarthSubnationalLayerHelper {
         int h = img.getHeight();
         int ew = elevationMask.getWidth();
         int eh = elevationMask.getHeight();
+        var maskRaster = elevationMask.getRaster();
+        byte[] maskBytes = maskRaster.getDataBuffer() instanceof java.awt.image.DataBufferByte dbb ? dbb.getData() : null;
+        int[] pixels = img.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferInt dbi ? dbi.getData() : null;
 
         for (int y = 0; y < h; y++) {
             double lat = 90.0 - (y + 0.5) / h * 180.0;
             int my = Math.clamp(y * eh / h, 0, eh - 1);
+            int row = y * w;
+            int maskRow = my * ew;
+            if (lat < -60.0 && pixels != null) {
+                java.util.Arrays.fill(pixels, row, row + w, 0x000000);
+                continue;
+            }
             for (int x = 0; x < w; x++) {
                 int mx = Math.clamp(x * ew / w, 0, ew - 1);
-                int land = elevationMask.getRaster().getSample(mx, my, 0);
+                int land = maskBytes != null ? (maskBytes[maskRow + mx] & 0xFF) : maskRaster.getSample(mx, my, 0);
                 if (land == 0 || lat < -60.0) {
-                    img.setRGB(x, y, 0x000000);
+                    if (pixels != null) pixels[row + x] = 0x000000;
+                    else img.setRGB(x, y, 0x000000);
                 }
             }
         }

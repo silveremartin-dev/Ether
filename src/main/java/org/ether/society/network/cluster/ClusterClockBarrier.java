@@ -26,9 +26,9 @@ public class ClusterClockBarrier {
 
     private final AtomicLong currentTickId = new AtomicLong(0);
     private final ConcurrentHashMap<String, Long> workerTickAcks = new ConcurrentHashMap<>();
-    private CountDownLatch currentBarrierLatch;
+    private volatile CountDownLatch currentBarrierLatch;
     /** Internal state: expected workers count (int). */
-    private int expectedWorkersCount = 0;
+    private volatile int expectedWorkersCount = 0;
 
     /**
      * Prepare tick barrier.
@@ -51,9 +51,9 @@ public class ClusterClockBarrier {
      */
     public void acknowledgeWorkerTick(String workerId, long tickId) {
         if (tickId == currentTickId.get()) {
-            workerTickAcks.put(workerId, tickId);
-            if (currentBarrierLatch != null) {
-                currentBarrierLatch.countDown();
+            CountDownLatch latch = currentBarrierLatch;
+            if (workerTickAcks.putIfAbsent(workerId, tickId) == null && latch != null) {
+                latch.countDown();
             }
         }
     }
@@ -65,9 +65,10 @@ public class ClusterClockBarrier {
      * @return the resulting computation or state reference
      */
     public boolean awaitBarrier(long timeoutMs) {
-        if (expectedWorkersCount == 0 || currentBarrierLatch == null) return true;
+        CountDownLatch latch = currentBarrierLatch;
+        if (expectedWorkersCount == 0 || latch == null) return true;
         try {
-            boolean reached = currentBarrierLatch.await(timeoutMs, TimeUnit.MILLISECONDS);
+            boolean reached = latch.await(timeoutMs, TimeUnit.MILLISECONDS);
             if (!reached) {
                 logger.warn("⏱️ Clock Barrier timeout for Tick {} (Acks: {}/{})",
                         currentTickId.get(), workerTickAcks.size(), expectedWorkersCount);

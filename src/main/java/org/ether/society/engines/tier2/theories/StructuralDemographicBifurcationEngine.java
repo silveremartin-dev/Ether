@@ -30,10 +30,9 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
     private final double psiThreshold;
     private final double baseJumpIntensity;
     private long baseSeed = 42L;
-    private long totalCrisesTriggered = 0;
-    private double meanPlanetaryPSI = 0.0;
-    private transient double tickPsiAccumulator = 0.0;
-    private transient int tickActiveCells = 0;
+    private final java.util.concurrent.atomic.LongAdder totalCrisesTriggered = new java.util.concurrent.atomic.LongAdder();
+    private final transient java.util.concurrent.atomic.DoubleAdder tickPsiAccumulator = new java.util.concurrent.atomic.DoubleAdder();
+    private final transient java.util.concurrent.atomic.LongAdder tickActiveCells = new java.util.concurrent.atomic.LongAdder();
 
     /**
      * Constructs the SDT bifurcation engine with default threshold and jump hazard parameters.
@@ -84,8 +83,8 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
 
     @Override
     public void prepareTick(WorldBuffer buffer, double dtYears) {
-        tickPsiAccumulator = 0.0;
-        tickActiveCells = 0;
+        tickPsiAccumulator.reset();
+        tickActiveCells.reset();
     }
 
     @Override
@@ -112,9 +111,8 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
         double sf = Math.clamp(0.60 + 1.20 * foodDeficitStress + 1.20 * fiscalInequalityStress, 0.5, 3.0);
 
         double psi = mmp * emp * sf;
-        tickPsiAccumulator += psi;
-        tickActiveCells++;
-        meanPlanetaryPSI = tickPsiAccumulator / tickActiveCells;
+        tickPsiAccumulator.add(psi);
+        tickActiveCells.increment();
 
         double excessPsi = Math.min(10.0, org.ether.society.core.math.SmoothMath.softplus(psi - psiThreshold, 2.0));
         if (psi > psiThreshold && excessPsi > 1e-4) {
@@ -123,7 +121,7 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
 
             double prng = DeterministicPRNG.nextDouble(baseSeed, buffer.getSimulationTick(), i, 105L);
             if (prng < jumpProbability) {
-                totalCrisesTriggered++;
+                totalCrisesTriggered.increment();
                 double targetCap = Math.min(capital, Math.max(10.0 * areaScale, capital * 0.75));
                 acc.dResourceCapital += (float) (targetCap - capital);
                 if (giniArr != null) {
@@ -145,10 +143,9 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
 
     @Override
     public void reset() {
-        totalCrisesTriggered = 0;
-        meanPlanetaryPSI = 0.0;
-        tickPsiAccumulator = 0.0;
-        tickActiveCells = 0;
+        totalCrisesTriggered.reset();
+        tickPsiAccumulator.reset();
+        tickActiveCells.reset();
     }
 
     /**
@@ -215,7 +212,7 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
      * @return crisis count
      */
     public long getTotalCrisesTriggered() {
-        return totalCrisesTriggered;
+        return totalCrisesTriggered.sum();
     }
 
     /**
@@ -224,7 +221,8 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
      * @return mean PSI
      */
     public double getMeanPlanetaryPSI() {
-        return meanPlanetaryPSI;
+        long active = tickActiveCells.sum();
+        return active > 0 ? tickPsiAccumulator.sum() / active : 0.0;
     }
 
     @Override

@@ -7,6 +7,7 @@ pub const KELVIN_ZERO_CELSIUS: f32 = 273.15;
 pub const SOLAR_CONSTANT_WPM2: f32 = 1361.0;
 pub const SECONDS_PER_JULIAN_YEAR: f32 = 31557600.0;
 pub const SECONDS_PER_DAY: f32 = 86400.0;
+pub const WATTS_PER_GJ_PER_YEAR: f64 = 1.0e9 / (365.25 * 86_400.0);
 
 // Metabolic & Demographic Constants
 pub const HUMAN_ANNUAL_METABOLIC_ENERGY_GJ: f32 = 3.362;

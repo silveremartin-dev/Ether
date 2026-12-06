@@ -435,6 +435,7 @@ pub fn process_stratum2_operators(
             });
 
         // Apply deltas to contiguous buffers with positivity & bounds invariants
+        let metal_flux_decay = (-2.0 * dt).exp() as f32;
         unsafe {
             for (i, d) in deltas.iter().enumerate() {
             if !s2.information_bits.is_null() && d.d_info != 0.0 {
@@ -459,7 +460,7 @@ pub fn process_stratum2_operators(
             }
             if !s2.metal_extraction_flux.is_null() && (mask & 2) != 0 {
                 let p = s2.metal_extraction_flux.add(i);
-                *p = (*p * (-2.0 * dt).exp() as f32 + d.d_metal_flux).max(0.0);
+                *p = (*p * metal_flux_decay + d.d_metal_flux).max(0.0);
             }
             if !world.gini_index.is_null() && d.d_gini != 0.0 {
                 let p = world.gini_index.add(i);

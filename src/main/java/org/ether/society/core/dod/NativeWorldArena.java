@@ -175,7 +175,6 @@ public class NativeWorldArena implements AutoCloseable {
             copyIn(wb.getResourceCapital(), resourceCapitalSeg, count);
             copyIn(wb.getLifespan(), lifespanSeg, count);
             copyIn(wb.getInstitutionalComplexity(), institutionalComplexitySeg, count);
-            copyIn(wb.getLocalPrice(), localPriceSeg, count);
             copyIn(wb.getEnergyFoodConsumed(), energyFoodConsumedSeg, count);
             copyIn(wb.getEnergyWind(), energyWindSeg, count);
             copyIn(wb.getEnergySolar(), energySolarSeg, count);
@@ -203,11 +202,8 @@ public class NativeWorldArena implements AutoCloseable {
                 if (ab.getH3Indexes() != null) MemorySegment.copy(ab.getH3Indexes(), 0, agentH3Seg, ValueLayout.JAVA_LONG, 0, aCount);
                 copyIn(ab.getMass(), massSeg, aCount);
                 copyIn(ab.getEnergy(), energySeg, aCount);
-                copyIn(ab.getSigmaCost(), sigmaCostSeg, aCount);
                 copyIn(ab.getPerceivedImr(), perceivedImrSeg, aCount);
                 copyIn(ab.getAge(), ageSeg, aCount);
-                copyIn(ab.getBirths(), birthsSeg, aCount);
-                copyIn(ab.getDeaths(), deathsSeg, aCount);
                 if (ab.getGenerationCount() != null) MemorySegment.copy(ab.getGenerationCount(), 0, genCountSeg, ValueLayout.JAVA_INT, 0, aCount);
                 copyIn(ab.getAgeStage0_14(), ageStage0_14Seg, aCount);
                 copyIn(ab.getAgeStage15_44(), ageStage15_44Seg, aCount);

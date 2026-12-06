@@ -231,26 +231,30 @@ public final class UnescoWhymapAquiferRasterizer {
                 }
                 gw.dispose();
 
-                float[][] k = {
-                    {0.003f, 0.013f, 0.022f, 0.013f, 0.003f},
-                    {0.013f, 0.059f, 0.097f, 0.059f, 0.013f},
-                    {0.022f, 0.097f, 0.159f, 0.097f, 0.022f},
-                    {0.013f, 0.059f, 0.097f, 0.059f, 0.013f},
-                    {0.003f, 0.013f, 0.022f, 0.013f, 0.003f}
-                };
-
+                // Separable 5-tap Gaussian blur (sigma ~ 1.0) over bulk DataBufferInt (replaces 52.4M getRGB calls)
+                float[] k1d = {0.06136f, 0.24477f, 0.38774f, 0.24477f, 0.06136f};
+                int[] rawPixels = ((java.awt.image.DataBufferInt) whymapImg.getRaster().getDataBuffer()).getData();
+                float[][] horiz = new float[height][width];
                 for (int y = 0; y < height; y++) {
+                    int row = y * width;
+                    float[] hRow = horiz[y];
                     for (int x = 0; x < width; x++) {
                         float sum = 0.0f;
-                        for (int dy = -2; dy <= 2; dy++) {
-                            int ny = Math.clamp(y + dy, 0, height - 1);
-                            for (int dx = -2; dx <= 2; dx++) {
-                                int nx = (x + dx + width) % width;
-                                int val = whymapImg.getRGB(nx, ny) & 0xFF;
-                                sum += val * k[dy + 2][dx + 2];
-                            }
+                        for (int dx = -2; dx <= 2; dx++) {
+                            int nx = (x + dx + width) % width;
+                            sum += (rawPixels[row + nx] & 0xFF) * k1d[dx + 2];
                         }
-                        blurred[y][x] = sum;
+                        hRow[x] = sum;
+                    }
+                }
+                for (int y = 0; y < height; y++) {
+                    float[] dstRow = blurred[y];
+                    for (int dy = -2; dy <= 2; dy++) {
+                        float wgt = k1d[dy + 2];
+                        float[] srcRow = horiz[Math.clamp(y + dy, 0, height - 1)];
+                        for (int x = 0; x < width; x++) {
+                            dstRow[x] += srcRow[x] * wgt;
+                        }
                     }
                 }
                 cachedWhymapBlurredGrid = blurred;
@@ -261,14 +265,20 @@ public final class UnescoWhymapAquiferRasterizer {
         }
 
         BufferedImage mask = HistoricalMapGenerator.loadElevationMask();
+        int maskW = mask != null ? mask.getWidth() : width;
+        int maskH = mask != null ? mask.getHeight() : height;
+        var maskRaster = mask != null ? mask.getRaster() : null;
+        byte[] maskBytes = (maskRaster != null && maskRaster.getDataBuffer() instanceof java.awt.image.DataBufferByte dbb) ? dbb.getData() : null;
         for (int y = 0; y < height; y++) {
+            int my = Math.clamp((int) ((y + 0.5) * maskH / height), 0, maskH - 1);
+            int maskRow = my * maskW;
+            float[] dstRow = blurred[y];
             for (int x = 0; x < width; x++) {
-                int mx = Math.clamp((int) ((x + 0.5) * (mask != null ? mask.getWidth() : width) / width), 0, (mask != null ? mask.getWidth() : width) - 1);
-                int my = Math.clamp((int) ((y + 0.5) * (mask != null ? mask.getHeight() : height) / height), 0, (mask != null ? mask.getHeight() : height) - 1);
-                int land = (mask != null) ? mask.getRaster().getSample(mx, my, 0) : 255;
+                int mx = Math.clamp((int) ((x + 0.5) * maskW / width), 0, maskW - 1);
+                int land = maskBytes != null ? (maskBytes[maskRow + mx] & 0xFF) : (maskRaster != null ? maskRaster.getSample(mx, my, 0) : 255);
                 double elevM = (mask != null) ? (land / 255.0) * 8848.0 : 200.0;
                 double orographicCapacityFactor = elevM <= 350.0 ? 1.0 : (elevM <= 1000.0 ? 1.0 - (elevM - 350.0) / 650.0 * 0.70 : Math.max(0.08, 0.30 - (elevM - 1000.0) / 2000.0 * 0.22));
-                blurred[y][x] = (float) (65.0 * orographicCapacityFactor);
+                dstRow[x] = (float) (65.0 * orographicCapacityFactor);
             }
         }
         cachedWhymapBlurredGrid = blurred;

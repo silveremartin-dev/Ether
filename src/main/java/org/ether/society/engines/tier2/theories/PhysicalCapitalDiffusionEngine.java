@@ -67,6 +67,18 @@ public class PhysicalCapitalDiffusionEngine extends AbstractSimulationEngine {
                """;
     }
 
+    private float[] snapPop = new float[0];
+    private float[] snapCap = new float[0];
+
+    @Override
+    public void prepareTick(WorldBuffer buffer, double dtYears) {
+        if (buffer == null) return;
+        int cap = buffer.getCapacity();
+        if (snapPop.length < cap) { snapPop = new float[cap]; snapCap = new float[cap]; }
+        if (buffer.getHumanPopulation() != null) System.arraycopy(buffer.getHumanPopulation(), 0, snapPop, 0, cap);
+        if (buffer.getResourceCapital() != null) System.arraycopy(buffer.getResourceCapital(), 0, snapCap, 0, cap);
+    }
+
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || dtYears <= 0.0 || buffer.getHumanPopulation() == null || buffer.getResourceCapital() == null) {
@@ -82,9 +94,9 @@ public class PhysicalCapitalDiffusionEngine extends AbstractSimulationEngine {
         int[] neighbors = buffer.getNeighborIndexes();
         int nbBase = i * 6;
         if (neighbors != null && nbBase + 6 <= neighbors.length) {
-            float[] popArr = buffer.getHumanPopulation();
-            float[] capArr = buffer.getResourceCapital();
             int cap = buffer.getCapacity();
+            float[] popArr = snapPop.length >= cap ? snapPop : buffer.getHumanPopulation();
+            float[] capArr = snapCap.length >= cap ? snapCap : buffer.getResourceCapital();
             for (int k = 0; k < 6; k++) {
                 int nIdx = neighbors[nbBase + k];
                 if (nIdx >= 0 && nIdx < cap && popArr[nIdx] > 1.0f) {

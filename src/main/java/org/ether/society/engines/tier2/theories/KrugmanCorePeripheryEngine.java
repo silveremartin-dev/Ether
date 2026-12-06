@@ -92,6 +92,10 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
         return true;
     }
 
+    private float[] snapPop = new float[0];
+    private float[] snapCap = new float[0];
+    private float[] snapFlux = new float[0];
+
     @Override
     public void prepareTick(WorldBuffer buffer, double dtYears) {
         meanCapitalDensityPerKm2 = 10.0;
@@ -100,10 +104,15 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
 
         float[] capArr = buffer.getResourceCapital();
         float[] popArr = buffer.getHumanPopulation();
+        float[] fluxArr = buffer.getFluxPressure();
+        int n = buffer.getCapacity();
+        if (snapPop.length < n) { snapPop = new float[n]; snapCap = new float[n]; snapFlux = new float[n]; }
+        System.arraycopy(popArr, 0, snapPop, 0, n);
+        System.arraycopy(capArr, 0, snapCap, 0, n);
+        if (fluxArr != null) System.arraycopy(fluxArr, 0, snapFlux, 0, n);
         double capSum = 0.0;
         double incSum = 0.0;
         double areaSumKm2 = 0.0;
-        int n = buffer.getCapacity();
         for (int i = 0; i < n; i++) {
             double pop = popArr[i];
             if (pop > 1.0 && capArr[i] > 0.0f) {
@@ -127,9 +136,10 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
         double popI = buffer.getHumanPopulation()[i];
         if (popI <= 1.0) return;
 
-        float[] popArr = buffer.getHumanPopulation();
-        float[] capArr = buffer.getResourceCapital();
-        float[] fluxArr = buffer.getFluxPressure();
+        int cap = buffer.getCapacity();
+        float[] popArr = snapPop.length >= cap ? snapPop : buffer.getHumanPopulation();
+        float[] capArr = snapCap.length >= cap ? snapCap : buffer.getResourceCapital();
+        float[] fluxArr = (buffer.getFluxPressure() != null && snapFlux.length >= cap) ? snapFlux : buffer.getFluxPressure();
         double capI = capArr != null ? Math.max(0.0, capArr[i]) : 10.0;
         if (capI <= 0.0) return;
 
@@ -149,7 +159,6 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
 
         int[] neighborIndexes = buffer.getNeighborIndexes();
         int nbBase = i * 6;
-        int cap = buffer.getCapacity();
 
         if (neighborIndexes != null && nbBase + 6 <= neighborIndexes.length) {
             for (int k = 0; k < 6; k++) {

@@ -401,6 +401,21 @@ pub unsafe fn process_demographics_full(
             let fish_bio = if !bio_fish.is_empty() { bio_fish[h] as f64 } else { 0.0 };
             let cell_area_scale = unsafe { w_ro.resolve_area_scale(h, area_scale) };
             let food_satisfaction = cell_sat_ro[h];
+            // Hoist cell-invariant somatic energy, water security, medical knowledge & deficit mortality out of cohort loop
+            let sat_gate = sigmoid(food_satisfaction as f64, 0.80, 0.05);
+            let target_energy = 100.0 * sat_gate * (food_satisfaction as f64);
+            let energy_relax_rate_yr = 1.8 * sat_gate + 3.6 * (1.0 - sat_gate);
+            let relax_alpha = 1.0 - (-energy_relax_rate_yr * dt_f64).exp();
+            let cell_water = water[h] as f64;
+            let water_half_sat = (10.0 * cell_area_scale).max(1.0e-4);
+            let water_security = 0.30 + 0.70 * (cell_water / (water_half_sat + cell_water.max(0.0)));
+            let info_bits = if h < info_bits_arr.len() { (info_bits_arr[h] as f64).max(0.0) } else { 0.0 };
+            let pi_info = info_bits / basal_info_bits;
+            let medical_knowledge_mitigation = 0.65 * sigmoid((1.0 + pi_info).log10(), 1.8, 0.35);
+            let nutritional_stress = 1.5 - 0.5 * (food_satisfaction as f64);
+            let water_stress = 1.5 - 0.5 * water_security;
+            let acute_deficit = (1.0 - food_satisfaction as f64).max(0.0);
+            let deficit_mortality = if acute_deficit > 1e-4 { 0.35 * sigmoid(acute_deficit, 0.40, 0.06) } else { 0.0 };
 
             for &ci in &csr_ro[start..end] {
                 let i = ci as usize;
@@ -432,10 +447,6 @@ pub unsafe fn process_demographics_full(
                 }
 
                 // Smooth C^infty L-stable exponential somatic energy relaxation in [0, 100] (Contract 1 dt-invariant)
-                let sat_gate = sigmoid(food_satisfaction as f64, 0.80, 0.05);
-                let target_energy = 100.0 * sat_gate * (food_satisfaction as f64);
-                let energy_relax_rate_yr = 1.8 * sat_gate + 3.6 * (1.0 - sat_gate);
-                let relax_alpha = 1.0 - (-energy_relax_rate_yr * dt_f64).exp();
                 *energy_i = (((*energy_i as f64) + (target_energy - *energy_i as f64) * relax_alpha) as f32).clamp(0.0, 100.0);
 
                 // 1. 4-Stage Leslie Age Structure & Siler (1979) Competing-Risks Mortality + Exact Life Table e_0
@@ -462,12 +473,6 @@ pub unsafe fn process_demographics_full(
             let m3 = (m as f64) * (f3 as f64);
 
             // Omran (1971) / Cutler & Miller (2005) Sanitary, Potable Water & Non-Rival Medical Knowledge Infant Mortality q_0
-            let cell_water = water[h] as f64;
-            let water_half_sat = (10.0 * cell_area_scale).max(1.0e-4);
-            let water_security = 0.30 + 0.70 * (cell_water / (water_half_sat + cell_water.max(0.0)));
-            let info_bits = if h < info_bits_arr.len() { (info_bits_arr[h] as f64).max(0.0) } else { 0.0 };
-            let pi_info = info_bits / basal_info_bits;
-            let medical_knowledge_mitigation = 0.65 * sigmoid((1.0 + pi_info).log10(), 1.8, 0.35);
             let f_clean = ((pi_k / (pi_k + 18.461538)) * water_security.min(1.0) + medical_knowledge_mitigation * 0.55).min(1.0);
             let pi_k_sq = pi_k * pi_k;
             let f_sewer = pi_k_sq / (pi_k_sq + (38.461538 * 38.461538));
@@ -475,12 +480,8 @@ pub unsafe fn process_demographics_full(
             let unsanitary_exposure = one_minus_clean * one_minus_clean.sqrt()
                 * (1.0 - 0.5 * f_sewer)
                 * (1.0 - 0.55 * medical_knowledge_mitigation);
-            let nutritional_stress = 1.5 - 0.5 * (food_satisfaction as f64);
-            let water_stress = 1.5 - 0.5 * water_security;
             let q0 = ((0.008 + 0.295 * unsanitary_exposure) * nutritional_stress * water_stress).clamp(0.008, 0.55);
 
-            let acute_deficit = (1.0 - food_satisfaction as f64).max(0.0);
-            let deficit_mortality = if acute_deficit > 1e-4 { 0.35 * sigmoid(acute_deficit, 0.40, 0.06) } else { 0.0 };
             let energy_mortality = if *energy_i < 40.0 { 0.45 * (1.0 - sigmoid(*energy_i as f64, 15.0, 4.0)) } else { 0.0 };
             let starvation_mortality = (deficit_mortality + energy_mortality) / lifespan_scale;
             let mu_child = (0.0015 + 0.0185 * unsanitary_exposure) / lifespan_scale;

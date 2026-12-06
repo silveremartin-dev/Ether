@@ -93,15 +93,16 @@ public class ScenarioPresetRepository {
 
             @Override
             public void onDeletePreset(Scenario scenario) {
+                if (scenarioRepo != null && scenario != null) {
+                    scenarioRepo.delete(scenario);
+                }
                 scenarioPresetBar.getPresetCombo().getItems().remove(scenario);
             }
 
             @Override
             public void onExportPreset(File targetFile, Scenario scenario) {
                 try {
-                    ObjectMapper mapper = EtherJsonHelper.getMapper();
-                    mapper.enable(SerializationFeature.INDENT_OUTPUT);
-                    mapper.writeValue(targetFile, scenario);
+                    EtherJsonHelper.getPrettyMapper().writeValue(targetFile, scenario);
                     logger.info("Exported scenario preset to {}", targetFile.getAbsolutePath());
                 } catch (IOException ex) {
                     logger.error("Failed to export scenario preset", ex);
@@ -141,6 +142,7 @@ public class ScenarioPresetRepository {
      * Refreshes the list of scenario presets on the JavaFX UI thread.
      */
     public void refreshScenarioPresets() {
+        PresetStorageService.invalidateCache();
         Platform.runLater(() -> {
             try {
                 List<Scenario> all = getBuiltInScenarios();

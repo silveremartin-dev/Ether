@@ -302,10 +302,21 @@ public class H3MapViewportAndRenderHelper {
         if (cells == null || cells.isEmpty()) {
             return new double[]{defMinLat, defMaxLat, defMinLng, defMaxLng};
         }
-        double minLat = cells.stream().mapToDouble(H3Cell::getLatitude).min().orElse(defMinLat);
-        double maxLat = cells.stream().mapToDouble(H3Cell::getLatitude).max().orElse(defMaxLat);
-        double minLng = cells.stream().mapToDouble(H3Cell::getLongitude).min().orElse(defMinLng);
-        double maxLng = cells.stream().mapToDouble(H3Cell::getLongitude).max().orElse(defMaxLng);
+        double minLat = Double.MAX_VALUE, maxLat = -Double.MAX_VALUE;
+        double minLng = Double.MAX_VALUE, maxLng = -Double.MAX_VALUE;
+        for (int i = 0, n = cells.size(); i < n; i++) {
+            H3Cell c = cells.get(i);
+            if (c == null) continue;
+            double lat = c.getLatitude();
+            double lng = c.getLongitude();
+            if (lat < minLat) minLat = lat;
+            if (lat > maxLat) maxLat = lat;
+            if (lng < minLng) minLng = lng;
+            if (lng > maxLng) maxLng = lng;
+        }
+        if (minLat == Double.MAX_VALUE) {
+            return new double[]{defMinLat, defMaxLat, defMinLng, defMaxLng};
+        }
         return new double[]{minLat, maxLat, minLng, maxLng};
     }
 

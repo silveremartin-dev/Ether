@@ -101,9 +101,7 @@ public final class PlanetGeneratorDataAndValidationHelper {
             @Override
             public void onExportPreset(File targetFile, PlanetPreset preset) {
                 try {
-                    ObjectMapper mapper = EtherJsonHelper.getMapper();
-                    mapper.enable(SerializationFeature.INDENT_OUTPUT);
-                    mapper.writeValue(targetFile, preset);
+                    EtherJsonHelper.getPrettyMapper().writeValue(targetFile, preset);
                     logger.info("Exported planet preset to {}", targetFile.getAbsolutePath());
                 } catch (IOException ex) {
                     logger.error("Failed to export planet preset", ex);

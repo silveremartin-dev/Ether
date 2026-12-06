@@ -121,7 +121,6 @@ public class H3MapCanvas extends Canvas {
         this.h3Service = new H3Service(8);
         this.colorResolver.setH3Service(this.h3Service);
         this.colorResolver.setActiveDisplayModes(this.activeDisplayModes);
-        this.colorResolver.setSmoothMap(this.smoothMap);
         this.interactionHandler = new H3MapInteractionHandler(this);
         Runnable scheduleResizeDraw = () -> {
             if (!resizeRedrawPending) {
@@ -203,7 +202,6 @@ public class H3MapCanvas extends Canvas {
     public boolean isSmoothMap() { return smoothMap; }
     public void setSmoothMap(boolean smoothMap) {
         this.smoothMap = smoothMap;
-        this.colorResolver.setSmoothMap(smoothMap);
         this.globe3DRenderer.invalidateSmoothCache();
         draw();
     }
@@ -374,7 +372,7 @@ public class H3MapCanvas extends Canvas {
         if (cells == null) {
             this.cells = new ArrayList<>();
             this.cellMap = new HashMap<>();
-            this.colorResolver.setCells(this.cells);
+            this.colorResolver.invalidateHillshadeCache();
             this.colorResolver.setCellMap(this.cellMap);
             return;
         }
@@ -394,7 +392,7 @@ public class H3MapCanvas extends Canvas {
         double[] bounds = H3MapViewportAndRenderHelper.computeGeographicBounds(cells, false);
         minLat = bounds[0]; maxLat = bounds[1]; minLng = bounds[2]; maxLng = bounds[3];
 
-        this.colorResolver.setCells(this.cells);
+        this.colorResolver.invalidateHillshadeCache();
         this.colorResolver.setCellMap(this.cellMap);
         this.globe3DRenderer.invalidateSmoothCache();
         resetView();
@@ -467,15 +465,11 @@ public class H3MapCanvas extends Canvas {
         beaconOverlayRenderer.pingLocation(lat, lng, title, type, magnitude, this::draw);
     }
 
-    public static class BeaconItem extends H3BeaconOverlayRenderer.BeaconItem {
-        public BeaconItem(double lat, double lng, String title, String type, double magnitude, long createdAtMs, long durationMs) {
-            super(lat, lng, title, type, magnitude, createdAtMs, durationMs);
-        }
-    }
-
-    public static class ProjectedPoint extends H3VectorLayerRenderer.ProjectedPoint {
-        public ProjectedPoint() { super(); }
-        public ProjectedPoint(double screenX, double screenY, double z) { super(screenX, screenY, z); }
+    /** Stops active AnimationTimers owned by viewport flight, event beacons, and 3D subscene. */
+    public void dispose() {
+        if (viewportHelper != null) viewportHelper.dispose();
+        if (beaconOverlayRenderer != null) beaconOverlayRenderer.dispose();
+        if (globe3DSubScene != null) globe3DSubScene.dispose();
     }
 
     // --- Mouse Interaction & Picking Delegation ---

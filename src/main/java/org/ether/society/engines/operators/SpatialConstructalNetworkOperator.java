@@ -53,6 +53,16 @@ public class SpatialConstructalNetworkOperator extends AbstractSimulationEngine 
                """;
     }
 
+    private float[] snapPop = new float[0];
+
+    @Override
+    public void prepareTick(WorldBuffer buffer, double dtYears) {
+        if (buffer == null) return;
+        int cap = buffer.getCapacity();
+        if (snapPop.length < cap) snapPop = new float[cap];
+        if (buffer.getHumanPopulation() != null) System.arraycopy(buffer.getHumanPopulation(), 0, snapPop, 0, cap);
+    }
+
     @Override
     public boolean supportsCellularDerivatives() {
         return true;
@@ -95,10 +105,11 @@ public class SpatialConstructalNetworkOperator extends AbstractSimulationEngine 
         int[] neighbors = buffer.getNeighborIndexes();
         int nbBase = i * 6;
         if (neighbors != null && nbBase + 6 <= neighbors.length) {
+            float[] nbPopArr = snapPop.length >= buffer.getCapacity() ? snapPop : buffer.getHumanPopulation();
             for (int k = 0; k < 6; k++) {
                 int nb = neighbors[nbBase + k];
                 if (nb >= 0 && nb < buffer.getCapacity()) {
-                    neighborMassSum += Math.max(0.0, buffer.getHumanPopulation()[nb]);
+                    neighborMassSum += Math.max(0.0, nbPopArr[nb]);
                 }
             }
         }

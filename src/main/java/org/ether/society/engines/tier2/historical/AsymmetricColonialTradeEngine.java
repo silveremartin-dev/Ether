@@ -44,7 +44,7 @@ public class AsymmetricColonialTradeEngine extends AbstractSimulationEngine {
             double drainFactor = metal / (metal + 15.0);
             float bullionOutflow = (float) (0.5 * drainFactor * dtYears);
             float capitalGain = (float) (0.2 * drainFactor * dtYears);
-            buffer.getMetalResource()[i] = Math.max(0.0f, metal - bullionOutflow);
+            acc.dMetalResource -= bullionOutflow;
             acc.dResourceCapital += capitalGain;
         }
     }

@@ -1,13 +1,7 @@
 use crate::buffers::WorldBufferRaw;
-use crate::environmental::{sigmoid, softplus};
+use crate::constants::WATTS_PER_GJ_PER_YEAR;
+use crate::environmental::{sigmoid, softmin as softmin_f64, softplus};
 use rayon::prelude::*;
-
-#[inline(always)]
-fn softmin_f64(a: f64, b: f64, k: f64) -> f64 {
-    let m = a.min(b);
-    let diff = (a - b).abs();
-    m - ((-k * diff).exp().ln_1p()) / k
-}
 
 /// Updates Physical Capital Accumulation, Agglomeration, and Tainter Institutional Entropy.
 /// Mathematically identical to `UrbanKernel.java` (Single-Responsibility Solow-Swan + Lavoisier).
@@ -48,7 +42,6 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
     let metal_ptr = world.metal_resource as usize;
     let clay_ptr = world.clay_resource as usize;
 
-    const WATTS_PER_GJ_PER_YEAR: f64 = 1.0e9 / (365.25 * 86_400.0);
     let fallback_area_scale = world.resolve_fallback_area_scale(1.0e-5);
     let cell_areas = if !world.cell_area_km2.is_null() {
         std::slice::from_raw_parts(world.cell_area_km2, n)

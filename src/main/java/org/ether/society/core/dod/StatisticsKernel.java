@@ -41,22 +41,26 @@ public class StatisticsKernel {
 
         if (positiveCount == 0) return 0.0f;
 
+        float[] scratch = cachedGiniScratch.get();
         if (positiveCount < n / 2) {
-            float[] positives = new float[positiveCount];
+            if (scratch == null || scratch.length < positiveCount) {
+                scratch = new float[positiveCount];
+                cachedGiniScratch.set(scratch);
+            }
             int idx = 0;
             for (int i = 0; i < n; i++) {
                 float v = values[i];
                 if (!Float.isNaN(v) && !Float.isInfinite(v) && v > 0.0f) {
-                    positives[idx++] = v;
+                    scratch[idx++] = v;
                 }
             }
-            Arrays.sort(positives);
+            Arrays.sort(scratch, 0, positiveCount);
 
             double sum = 0.0;
             double weightedSum = 0.0;
             long zeroOffset = (long) (n - positiveCount);
             for (int j = 0; j < positiveCount; j++) {
-                float v = positives[j];
+                float v = scratch[j];
                 sum += v;
                 weightedSum += (zeroOffset + j + 1) * (double) v;
             }
@@ -68,13 +72,17 @@ public class StatisticsKernel {
             return Math.clamp(gini, 0.0f, 1.0f);
         }
 
-        float[] sorted = values.clone();
-        Arrays.sort(sorted);
+        if (scratch == null || scratch.length < n) {
+            scratch = new float[n];
+            cachedGiniScratch.set(scratch);
+        }
+        System.arraycopy(values, 0, scratch, 0, n);
+        Arrays.sort(scratch, 0, n);
 
         double sum = 0;
         double weightedSum = 0;
         for (int i = 0; i < n; i++) {
-            float v = sorted[i];
+            float v = scratch[i];
             if (Float.isNaN(v) || Float.isInfinite(v) || v < 0) v = 0;
             sum += v;
             weightedSum += (i + 1) * (double) v;
@@ -236,11 +244,6 @@ public class StatisticsKernel {
     }
 
     /**
-     * Calculates Gross World Product (GWP) annual flow in 1990 Geary-Khamis USD directly from
-     * conserved physical capital stock ($Y = K / \beta$, Piketty 2014 $\beta \approx 3.5$) and
-     * metabolic subsistence baseline ($400\,\text{GK\$}/\text{capita}$, Maddison 2020), blended smoothly ($C^\infty$).
-     *
-    /**
      * Evaluates Gross World Product (GWP) using the Ayres &amp; Warr (2009) / Kümmel (2011)
      * physical Exergy-Augmented Cobb-Douglas production function anchored to the Maddison Project (2020)
      * physiological subsistence baseline ($Y_0 = 102\text{ Int\$1990/capita}$):
@@ -292,13 +295,6 @@ public class StatisticsKernel {
      */
     public float calculateGDP(float[] capital, float[] humanBiomass) {
         return calculateGDP(capital, humanBiomass, 0.0);
-    }
-
-    /**
-     * Calculates Gross World Product (GWP) from physical capital stock alone.
-     */
-    public float calculateGDP(float[] capital) {
-        return calculateGDP(capital, null);
     }
 
     /**

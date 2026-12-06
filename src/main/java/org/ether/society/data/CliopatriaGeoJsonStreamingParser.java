@@ -78,6 +78,7 @@ public final class CliopatriaGeoJsonStreamingParser {
         String wiki = null;
         List<Path2D> paths = new ArrayList<>();
 
+        boolean propertiesParsed = false;
         while (parser.nextToken() != JsonToken.END_OBJECT) {
             String field = parser.currentName();
             if ("properties".equals(field)) {
@@ -92,9 +93,14 @@ public final class CliopatriaGeoJsonStreamingParser {
                     else if ("Wikipedia".equalsIgnoreCase(prop)) wiki = parser.getText();
                     else parser.skipChildren();
                 }
+                propertiesParsed = true;
             } else if ("geometry".equals(field)) {
                 parser.nextToken();
-                GeoJsonStreamingGeometryHelper.parseGeometryObject(parser, imgW, imgH, paths);
+                if (propertiesParsed && (targetYear < fromYear || targetYear > toYear || name == null)) {
+                    parser.skipChildren();
+                } else {
+                    GeoJsonStreamingGeometryHelper.parseGeometryObject(parser, imgW, imgH, paths);
+                }
             } else {
                 parser.nextToken();
                 parser.skipChildren();

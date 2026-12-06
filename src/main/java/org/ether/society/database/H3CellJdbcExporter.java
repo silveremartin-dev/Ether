@@ -66,6 +66,7 @@ public class H3CellJdbcExporter {
             "energy_fire = EXCLUDED.energy_fire, gini_index = EXCLUDED.gini_index";
 
     private final DataSource dataSource;
+    private volatile boolean schemaInitialized;
 
     /**
      * Creates a pure-JDBC H3 cell exporter backed by the given {@link DataSource}.
@@ -104,7 +105,10 @@ public class H3CellJdbcExporter {
     public int exportCells(String runLabel, long tickIndex, List<H3Cell> cells) {
         if (dataSource == null || cells == null || cells.isEmpty()) return 0;
         String safeRun = (runLabel == null || runLabel.isBlank()) ? "default" : runLabel;
-        if (!ensureSchema()) return 0;
+        if (!schemaInitialized) {
+            if (!ensureSchema()) return 0;
+            schemaInitialized = true;
+        }
 
         int exported = 0;
         try (Connection conn = dataSource.getConnection()) {

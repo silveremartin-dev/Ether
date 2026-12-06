@@ -279,12 +279,31 @@ pub unsafe fn process_culture_full(
             }
         }
 
-        // Step 2: Parallel neighbor memetic diffusion and regional forcing (contiguous per-dimension slices, bounded to active_limit)
+        // Step 2: Precompute neighbor mean sum & valid neighbor count once per active cell, then parallel diffuse
         let diff_coeff = ((diffusion_rate / 6.0) * dt).min(0.14);
         let force_coeff = (forcing_rate * dt).min(0.80);
+        let mut valid_nb_count = vec![0.0_f32; w_cap];
+        let mut nb_mean_sum = vec![0.0_f32; dims * w_cap];
+        if !neighbors.is_empty() {
+            for &u in active_hexes.iter() {
+                let base_idx = u * 6;
+                let mut v_cnt = 0.0_f32;
+                for j in 0..6 {
+                    let n_idx = neighbors[base_idx + j];
+                    if n_idx >= 0 && (n_idx as usize) < w_cap {
+                        let nu = n_idx as usize;
+                        v_cnt += 1.0;
+                        for d in 0..dims {
+                            nb_mean_sum[d * w_cap + u] += hex_culture_mean[d * w_cap + nu];
+                        }
+                    }
+                }
+                valid_nb_count[u] = v_cnt;
+            }
+        }
 
         culture.par_chunks_mut(a_cap).enumerate().for_each(|(d, dim_slice)| {
-            let mean_row = &hex_culture_mean[d * w_cap..(d + 1) * w_cap];
+            let nb_sum_row = &nb_mean_sum[d * w_cap..(d + 1) * w_cap];
             let anchor_row = &spatial_anchors[d * w_cap..(d + 1) * w_cap];
             for i in 0..active_limit {
                 let h_idx = hex_ids[i];
@@ -293,19 +312,8 @@ pub unsafe fn process_culture_full(
                 }
                 let my_hex = h_idx as usize;
                 let my_val = dim_slice[i];
-                let mut delta = 0.0_f32;
-
-                if !neighbors.is_empty() {
-                    let base_idx = my_hex * 6;
-                    for j in 0..6 {
-                        let n_idx = neighbors[base_idx + j];
-                        if n_idx >= 0 && (n_idx as usize) < w_cap {
-                            delta += (mean_row[n_idx as usize] - my_val) * diff_coeff;
-                        }
-                    }
-                }
-
-                delta += (anchor_row[my_hex] - my_val) * force_coeff;
+                let delta = (nb_sum_row[my_hex] - valid_nb_count[my_hex] * my_val) * diff_coeff
+                    + (anchor_row[my_hex] - my_val) * force_coeff;
                 dim_slice[i] = (my_val + delta).clamp(0.0, 1.0);
             }
         });

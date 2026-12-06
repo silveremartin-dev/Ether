@@ -149,8 +149,9 @@ public class SimulationPersistenceService {
             Path currentSnapPath = snapshotsDir.resolve(currentSnapFileName);
             Files.copy(statePath, currentSnapPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 
-            // Persist all recorded world replay snapshots if not already written on disk
+            // Persist all recorded world replay snapshots if not already written on disk (reusing single scratch WorldBuffer)
             if (engine.getHistoryManager() != null && engine.getHistoryManager().getSnapshotCount() > 0) {
+                WorldBuffer scratchSnapBuffer = null;
                 for (Long snapTickObj : new java.util.ArrayList<>(engine.getHistoryManager().getWorldSnapshots().keySet())) {
                     if (snapTickObj == null) continue;
                     long snapTick = snapTickObj;
@@ -159,9 +160,11 @@ public class SimulationPersistenceService {
                     if (!Files.exists(snapPath)) {
                         List<H3Cell> snapCells = engine.getHistoryManager().getWorldSnapshot(snapTick);
                         if (snapCells != null && !snapCells.isEmpty()) {
-                            WorldBuffer snapBuffer = new WorldBuffer(snapCells.size());
-                            org.ether.society.data.DODDataGenerator.populateWorldBuffer(snapCells, snapBuffer);
-                            byte[] snapBytes = WorldBufferWireCodec.encodeChunk(snapBuffer, 0, snapBuffer.getCapacity(), snapTick);
+                            if (scratchSnapBuffer == null || scratchSnapBuffer.getCapacity() < snapCells.size()) {
+                                scratchSnapBuffer = new WorldBuffer(snapCells.size());
+                            }
+                            org.ether.society.data.DODDataGenerator.populateWorldBuffer(snapCells, scratchSnapBuffer);
+                            byte[] snapBytes = WorldBufferWireCodec.encodeChunk(scratchSnapBuffer, 0, snapCells.size(), snapTick);
                             SimulationSaveIOHelper.writeGzipBytes(snapPath, snapBytes);
                         }
                     }

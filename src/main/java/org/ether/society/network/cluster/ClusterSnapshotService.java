@@ -6,8 +6,6 @@
  */
 package org.ether.society.network.cluster;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.database.H3Cell;
 import org.ether.society.model.Scenario;
@@ -41,7 +39,6 @@ public class ClusterSnapshotService {
     private final Path snapshotDir;
     /** Internal state: max retained snapshots (int). */
     private final int maxRetainedSnapshots;
-    private final ObjectMapper objectMapper;
     /** Internal state: topology saved (boolean). */
     private boolean topologySaved = false;
 
@@ -62,7 +59,6 @@ public class ClusterSnapshotService {
     public ClusterSnapshotService(Path snapshotDir, int maxRetainedSnapshots) {
         this.snapshotDir = snapshotDir;
         this.maxRetainedSnapshots = Math.max(1, maxRetainedSnapshots);
-        this.objectMapper = org.ether.society.persistence.EtherJsonHelper.getPrettyMapper();
 
         try {
             Files.createDirectories(this.snapshotDir);
@@ -118,11 +114,7 @@ public class ClusterSnapshotService {
 
         byte[] rawBytes = WorldBufferWireCodec.encodeChunk(buffer, 0, buffer.getCapacity(), tickId);
 
-        try (OutputStream fos = Files.newOutputStream(targetFile);
-             GZIPOutputStream gzos = new GZIPOutputStream(fos)) {
-            gzos.write(rawBytes);
-            gzos.finish();
-        }
+        org.ether.society.persistence.SimulationSaveIOHelper.writeGzipBytes(targetFile, rawBytes);
 
         // Also update state.bin.gz as the current head
         Path headState = snapshotDir.resolve("state.bin.gz");
@@ -144,10 +136,10 @@ public class ClusterSnapshotService {
                     currentMonth,
                     scenarioName
             );
-            objectMapper.writeValue(snapshotDir.resolve("metadata.json").toFile(), meta);
+            org.ether.society.persistence.EtherJsonHelper.writePrettyAtomic(snapshotDir.resolve("metadata.json"), meta);
 
             if (optionalScenario != null) {
-                objectMapper.writeValue(snapshotDir.resolve("scenario.json").toFile(), optionalScenario);
+                org.ether.society.persistence.EtherJsonHelper.writePrettyAtomic(snapshotDir.resolve("scenario.json"), optionalScenario);
             }
         } catch (Exception ex) {
             logger.debug("Failed to write metadata in cluster snapshot directory: {}", ex.getMessage());

@@ -78,27 +78,36 @@ public class CliopatriaPolityVectorReader {
 
         g.dispose();
 
-        // Pre-generate orographic tribal domain background over NOAA ETOPO digital elevation model
-        List<OrographicGlottologPropagator.CulturalSeed> tribalSeeds = getTribalDomainSeeds(targetYear);
-        BufferedImage tribalBg = OrographicGlottologPropagator.propagateCulturalSeeds(tribalSeeds, width, height, elevationMask);
+        // Only compute tribal orographic background when actually used (targetYear >= 1900)
+        BufferedImage tribalBg = targetYear >= 1900L
+                ? OrographicGlottologPropagator.propagateCulturalSeeds(getTribalDomainSeeds(targetYear), width, height, elevationMask)
+                : null;
 
         if (elevationMask != null) {
+            int[] pixels = ((java.awt.image.DataBufferInt) img.getRaster().getDataBuffer()).getData();
+            int[] tribalPixels = tribalBg != null ? ((java.awt.image.DataBufferInt) tribalBg.getRaster().getDataBuffer()).getData() : null;
+            int maskW = elevationMask.getWidth();
+            int maskH = elevationMask.getHeight();
+            var maskRaster = elevationMask.getRaster();
+            byte[] maskBytes = maskRaster.getDataBuffer() instanceof java.awt.image.DataBufferByte dbb ? dbb.getData() : null;
             for (int y = 0; y < height; y++) {
                 double lat = 90.0 - (y + 0.5) / height * 180.0;
+                int my = Math.clamp(y * maskH / height, 0, maskH - 1);
+                int row = y * width;
+                int maskRow = my * maskW;
                 for (int x = 0; x < width; x++) {
                     double lon = -180.0 + (x + 0.5) / width * 360.0;
-                    int mx = Math.clamp(x * elevationMask.getWidth() / width, 0, elevationMask.getWidth() - 1);
-                    int my = Math.clamp(y * elevationMask.getHeight() / height, 0, elevationMask.getHeight() - 1);
-                    int land = elevationMask.getRaster().getSample(mx, my, 0);
+                    int mx = Math.clamp(x * maskW / width, 0, maskW - 1);
+                    int land = maskBytes != null ? (maskBytes[maskRow + mx] & 0xFF) : maskRaster.getSample(mx, my, 0);
+                    int idx = row + x;
                     if (land == 0 || (lat < -60.0 && targetYear < 1900L)) {
-                        img.setRGB(x, y, 0x000000);
-                    } else if (img.getRGB(x, y) == 0xFF000000 || img.getRGB(x, y) == 0x000000) {
+                        pixels[idx] = 0x000000;
+                    } else if ((pixels[idx] & 0xFFFFFF) == 0x000000) {
                         double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, targetYear);
                         if (occWeight <= 0.001 && targetYear < 1900L) {
-                            img.setRGB(x, y, 0x000000);
+                            pixels[idx] = 0x000000;
                         } else {
-                            int unassignedColor = (targetYear >= 1900L && tribalBg != null) ? tribalBg.getRGB(x, y) : 0x2D3748;
-                            img.setRGB(x, y, unassignedColor);
+                            pixels[idx] = (tribalPixels != null) ? tribalPixels[idx] : 0x2D3748;
                         }
                     }
                 }

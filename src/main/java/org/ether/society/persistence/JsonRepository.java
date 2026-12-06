@@ -119,6 +119,7 @@ public abstract class JsonRepository<T> {
     public void saveAll(List<T> entities) {
         try {
             org.ether.society.persistence.EtherJsonHelper.writePrettyAtomic(filePath, entities);
+            PresetStorageService.invalidateCache();
         } catch (IOException e) {
             logger.error("Failed to save entities to {}", filePath, e);
         }

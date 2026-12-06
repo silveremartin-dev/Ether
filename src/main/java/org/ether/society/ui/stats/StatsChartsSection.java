@@ -348,7 +348,9 @@ public class StatsChartsSection {
             data.add(new XYChart.Data<>(currentTime, yVal));
             if (currentWindowYears > 0) {
                 double minTime = Math.max(minAllowedYear, currentTime - currentWindowYears);
-                while (!data.isEmpty() && data.get(0).getXValue().doubleValue() < minTime - 0.0001) data.remove(0);
+                int removeCount = 0;
+                while (removeCount < data.size() && data.get(removeCount).getXValue().doubleValue() < minTime - 0.0001) removeCount++;
+                if (removeCount > 0) data.remove(0, removeCount);
                 xAxis.setAutoRanging(false);
                 xAxis.setLowerBound(minTime);
                 double maxTime = Math.max(minTime + 1.0, currentTime);
@@ -440,9 +442,8 @@ public class StatsChartsSection {
             for (int i = 0; i < points.size(); i += step) {
                 downsampled.add(points.get(i));
             }
-            if (!downsampled.contains(points.get(points.size() - 1))) {
-                downsampled.add(points.get(points.size() - 1));
-            }
+            var lastPt = points.get(points.size() - 1);
+            if (downsampled.isEmpty() || downsampled.get(downsampled.size() - 1) != lastPt) downsampled.add(lastPt);
             chartSeries.getData().addAll(downsampled);
         } else {
             chartSeries.getData().addAll(points);

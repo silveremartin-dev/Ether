@@ -341,14 +341,20 @@ public class H3Globe3DRenderer {
         double cosT = Math.cos(radTilt);
         double sinT = Math.sin(radTilt);
         double solarLngRad = Math.toRadians(-centerLng);
+        double sinSol = Math.sin(solarLngRad);
+        double cosSol = Math.cos(solarLngRad);
+        double invRadius = 1.0 / radius;
 
         double spanLng = maxLng - minLng;
         double spanLat = maxLat - minLat;
         if (spanLng <= 0) spanLng = 360.0;
         if (spanLat <= 0) spanLat = 180.0;
+        double scaleX = imgW / spanLng;
+        double scaleY = imgH / spanLat;
+        final double radToDeg = 180.0 / Math.PI;
 
         for (int py = 0; py < diam; py++) {
-            double dy = (rInt - py) / radius;
+            double dy = (rInt - py) * invRadius;
             double dy2 = dy * dy;
             if (dy2 >= 1.0) continue;
             double dxMax = Math.sqrt(Math.max(0.0, 1.0 - dy2));
@@ -356,7 +362,7 @@ public class H3Globe3DRenderer {
             int maxPx = Math.min(diam - 1, (int) Math.ceil(rInt + dxMax * radius));
 
             for (int px = minPx; px <= maxPx; px++) {
-                double dx = (px - rInt) / radius;
+                double dx = (px - rInt) * invRadius;
                 double r2 = dx * dx + dy2;
                 if (r2 >= 1.0) continue;
 
@@ -367,11 +373,11 @@ public class H3Globe3DRenderer {
                 double xr = dx * cosR - zrt * sinR;
                 double zr_orig = dx * sinR + zrt * cosR;
 
-                double latDeg = Math.toDegrees(Math.asin(Math.clamp(yrt, -1.0, 1.0)));
-                double lngDeg = Math.toDegrees(Math.atan2(xr, zr_orig));
+                double latDeg = Math.asin(Math.clamp(yrt, -1.0, 1.0)) * radToDeg;
+                double lngDeg = Math.atan2(xr, zr_orig) * radToDeg;
 
-                int texX = (int) Math.clamp(Math.floor(((lngDeg - minLng) / spanLng) * imgW), 0, imgW - 1);
-                int texY = (int) Math.clamp(Math.floor(((maxLat - latDeg) / spanLat) * imgH), 0, imgH - 1);
+                int texX = (int) Math.clamp(Math.floor((lngDeg - minLng) * scaleX), 0, imgW - 1);
+                int texY = (int) Math.clamp(Math.floor((maxLat - latDeg) * scaleY), 0, imgH - 1);
 
                 int srcColor = srcPixels[texY * imgW + texX];
                 int a = (srcColor >> 24) & 0xff;
@@ -381,9 +387,7 @@ public class H3Globe3DRenderer {
 
                 double light = 0.40 + 0.60 * zr;
                 if (showSolarTerminator) {
-                    double latRad = Math.toRadians(latDeg);
-                    double lngRad = Math.toRadians(lngDeg);
-                    double cosZenith = Math.cos(latRad) * Math.cos(lngRad - solarLngRad);
+                    double cosZenith = xr * sinSol + zr_orig * cosSol;
                     double termFactor = (cosZenith < -0.08) ? 0.35 : (cosZenith > 0.08 ? 1.0 : (0.35 + (cosZenith + 0.08) / 0.16 * 0.65));
                     light *= termFactor;
                 }

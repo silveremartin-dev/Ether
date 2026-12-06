@@ -78,11 +78,18 @@ public final class H3RasterAggregator {
             if (img.getType() == BufferedImage.TYPE_USHORT_GRAY
                     || (img.getRaster().getNumBands() == 1 && img.getSampleModel().getSampleSize(0) == 16)) {
                 var raster = img.getRaster();
-                int idx = 0;
-                for (int y = 0; y < h; y++) {
-                    for (int x = 0; x < w; x++) {
-                        int u16 = raster.getSample(x, y, 0) & 0xFFFF;
-                        pixels[idx++] = H3RasterBinningCoordinator.USHORT_GRAY_SENTINEL | u16;
+                if (raster.getDataBuffer() instanceof java.awt.image.DataBufferUShort dbus) {
+                    short[] src = dbus.getData();
+                    int len = Math.min(pixels.length, src.length);
+                    for (int i = 0; i < len; i++) {
+                        pixels[i] = H3RasterBinningCoordinator.USHORT_GRAY_SENTINEL | (src[i] & 0xFFFF);
+                    }
+                } else {
+                    int idx = 0;
+                    for (int y = 0; y < h; y++) {
+                        for (int x = 0; x < w; x++) {
+                            pixels[idx++] = H3RasterBinningCoordinator.USHORT_GRAY_SENTINEL | (raster.getSample(x, y, 0) & 0xFFFF);
+                        }
                     }
                 }
                 return new RasterArgbBuffer(w, h, pixels);

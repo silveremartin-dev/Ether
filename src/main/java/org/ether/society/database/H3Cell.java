@@ -168,24 +168,24 @@ public class H3Cell extends H3CellSocioDemographicBase {
     }
 
     public H3Cell snapshot() {
-        return H3CellPhysicsAndStateHelper.snapshot(this);
+        return H3CellStateSnapshotHelper.snapshot(this);
     }
 
     // =========================================================================
     // DATA-ORIENTED DESIGN (DOD) COMPONENT ACCESSORS
     // =========================================================================
 
-    public ClimateState getClimateState() { return H3CellPhysicsAndStateHelper.extractClimateState(this); }
-    public void setClimateState(ClimateState state) { H3CellPhysicsAndStateHelper.applyClimateState(this, state); }
+    public ClimateState getClimateState() { return H3CellStateSnapshotHelper.extractClimateState(this); }
+    public void setClimateState(ClimateState state) { H3CellStateSnapshotHelper.applyClimateState(this, state); }
 
-    public BiomassState getBiomassState() { return H3CellPhysicsAndStateHelper.extractBiomassState(this); }
-    public void setBiomassState(BiomassState state) { H3CellPhysicsAndStateHelper.applyBiomassState(this, state); }
+    public BiomassState getBiomassState() { return H3CellStateSnapshotHelper.extractBiomassState(this); }
+    public void setBiomassState(BiomassState state) { H3CellStateSnapshotHelper.applyBiomassState(this, state); }
 
-    public DemographicState getDemographicState() { return H3CellPhysicsAndStateHelper.extractDemographicState(this); }
-    public void setDemographicState(DemographicState state) { H3CellPhysicsAndStateHelper.applyDemographicState(this, state); }
+    public DemographicState getDemographicState() { return H3CellStateSnapshotHelper.extractDemographicState(this); }
+    public void setDemographicState(DemographicState state) { H3CellStateSnapshotHelper.applyDemographicState(this, state); }
 
-    public MineralState getMineralState() { return H3CellPhysicsAndStateHelper.extractMineralState(this); }
-    public void setMineralState(MineralState state) { H3CellPhysicsAndStateHelper.applyMineralState(this, state); }
+    public MineralState getMineralState() { return H3CellStateSnapshotHelper.extractMineralState(this); }
+    public void setMineralState(MineralState state) { H3CellStateSnapshotHelper.applyMineralState(this, state); }
 
     // =========================================================================
     // STANDARD GETTERS & SETTERS

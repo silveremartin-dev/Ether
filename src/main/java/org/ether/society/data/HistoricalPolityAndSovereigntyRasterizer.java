@@ -99,27 +99,32 @@ public final class HistoricalPolityAndSovereigntyRasterizer {
         }
         BufferedImage sovImg = OrographicGlottologPropagator.propagateCulturalSeeds(sovSeeds, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask, 38.0f);
 
-        // Pre-generate orographic tribal background for stateless frontiers
-        List<OrographicGlottologPropagator.CulturalSeed> tribalSeeds = CliopatriaPolityVectorReader.getTribalDomainSeeds(year);
-        BufferedImage tribalBg = OrographicGlottologPropagator.propagateCulturalSeeds(tribalSeeds, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask);
+        // Only compute tribal orographic background when actually used (year >= 1900)
+        BufferedImage tribalBg = year >= 1900L
+                ? OrographicGlottologPropagator.propagateCulturalSeeds(
+                        CliopatriaPolityVectorReader.getTribalDomainSeeds(year), HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask)
+                : null;
 
-        // Apply hominin occupancy and assign authentic regional tribal domains outside imperial reach
-        for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-            double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-            for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                if (lat < -60.0 && year < 1900L) {
-                    // Antarctica before modern era: uninhabited land a†’ neutral gray
-                    sovImg.setRGB(x, y, 0x2D3748);
-                } else if (occWeight <= 0.001 && year < 1900L) {
-                    // Uninhabited land (remote tundra, uninhabited islands) a†’ neutral gray
-                    sovImg.setRGB(x, y, 0x2D3748);
+        int[] pixels = ((java.awt.image.DataBufferInt) sovImg.getRaster().getDataBuffer()).getData();
+        int[] tribalPixels = tribalBg != null ? ((java.awt.image.DataBufferInt) tribalBg.getRaster().getDataBuffer()).getData() : null;
+        int w = HistoricalMapGenerator.WIDTH;
+        int h = HistoricalMapGenerator.HEIGHT;
+        for (int y = 0; y < h; y++) {
+            double lat = 90.0 - (y + 0.5) / h * 180.0;
+            int row = y * w;
+            if (lat < -60.0 && year < 1900L) {
+                java.util.Arrays.fill(pixels, row, row + w, 0x2D3748);
+                continue;
+            }
+            for (int x = 0; x < w; x++) {
+                double lon = -180.0 + (x + 0.5) / w * 360.0;
+                int idx = row + x;
+                if (year < 1900L && HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year) <= 0.001) {
+                    pixels[idx] = 0x2D3748;
                 } else {
-                    int currentRgb = sovImg.getRGB(x, y) & 0xFFFFFF;
+                    int currentRgb = pixels[idx] & 0xFFFFFF;
                     if (currentRgb == 0x374151 || currentRgb == 0x000000) {
-                        int unassignedColor = (year >= 1900L && tribalBg != null) ? tribalBg.getRGB(x, y) : 0x2D3748;
-                        sovImg.setRGB(x, y, unassignedColor);
+                        pixels[idx] = tribalPixels != null ? tribalPixels[idx] : 0x2D3748;
                     }
                 }
             }

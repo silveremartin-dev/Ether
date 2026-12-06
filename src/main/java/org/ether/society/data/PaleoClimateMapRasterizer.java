@@ -324,28 +324,27 @@ public final class PaleoClimateMapRasterizer {
     public static BufferedImage rasterizeBiomesMap(long year) {
         int w = HistoricalMapGenerator.WIDTH, h = HistoricalMapGenerator.HEIGHT;
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        int[] pixels = ((java.awt.image.DataBufferInt) img.getRaster().getDataBuffer()).getData();
         float[][] etopo = EtopoGeoTiffReader.loadEtopoGrid(w, h);
         BufferedImage elevMask = HistoricalMapGenerator.loadElevationMask();
+        byte[] maskBytes = (elevMask != null && elevMask.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferByte dbb) ? dbb.getData() : null;
         Hyde34LandUseReader.LandUseFields landUse = Hyde34LandUseReader.loadForYear(year);
 
         IntStream.range(0, h).parallel().forEach(y -> {
             double lat = 90.0 - (y + 0.5) * 180.0 / h;
+            int row = y * w;
             for (int x = 0; x < w; x++) {
                 double lon = -180.0 + (x + 0.5) * 360.0 / w;
-                double elevM = (etopo != null) ? etopo[y][x] : ((elevMask != null && (elevMask.getRGB(x, y) & 0xFF) > 128) ? 100.0 : -100.0);
-                boolean isLand = elevM >= 0.0;
-
-                if (!isLand) {
-                    img.setRGB(x, y, (elevM < -2000.0) ? BIOME_DEEP_OCEAN : BIOME_OCEAN);
+                double elevM = (etopo != null) ? etopo[y][x]
+                        : ((maskBytes != null ? (maskBytes[row + x] & 0xFF) : (elevMask != null ? (elevMask.getRGB(x, y) & 0xFF) : 0)) > 128 ? 100.0 : -100.0);
+                if (elevM < 0.0) {
+                    pixels[row + x] = (elevM < -2000.0) ? BIOME_DEEP_OCEAN : BIOME_OCEAN;
                     continue;
                 }
-
                 double tempC = WorldClimEmpiricalRasterLoader.getTemperature(lat, lon, elevM, year);
                 double rainMm = WorldClimEmpiricalRasterLoader.getPrecipitation(lat, lon, elevM, year);
-
                 int bColor = WorldClimEmpiricalRasterLoader.classifyBiome(tempC, rainMm, elevM, lat, lon, year);
-                bColor = Hyde34LandUseReader.modulateBiomeWithLandUse(bColor, x, y, landUse);
-                img.setRGB(x, y, bColor);
+                pixels[row + x] = Hyde34LandUseReader.modulateBiomeWithLandUse(bColor, x, y, landUse);
             }
         });
         return img;

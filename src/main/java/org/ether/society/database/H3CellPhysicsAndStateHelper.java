@@ -388,25 +388,4 @@ public final class H3CellPhysicsAndStateHelper {
         cell.setPop80Plus(n80);
         cell.setPopulation(targetPop);
     }
-
-    // --- Delegated Snapshot & Data-Oriented Design (DOD) Projections ---
-
-    /** @param src source cell @return deep cloned snapshot */
-    public static H3Cell snapshot(H3Cell src) { return H3CellStateSnapshotHelper.snapshot(src); }
-    /** @param cell source cell @return immutable climate state */
-    public static ClimateState extractClimateState(H3Cell cell) { return H3CellStateSnapshotHelper.extractClimateState(cell); }
-    /** @param cell target cell @param state climate state to apply */
-    public static void applyClimateState(H3Cell cell, ClimateState state) { H3CellStateSnapshotHelper.applyClimateState(cell, state); }
-    /** @param cell source cell @return immutable biomass state */
-    public static BiomassState extractBiomassState(H3Cell cell) { return H3CellStateSnapshotHelper.extractBiomassState(cell); }
-    /** @param cell target cell @param state biomass state to apply */
-    public static void applyBiomassState(H3Cell cell, BiomassState state) { H3CellStateSnapshotHelper.applyBiomassState(cell, state); }
-    /** @param cell source cell @return immutable demographic state */
-    public static DemographicState extractDemographicState(H3Cell cell) { return H3CellStateSnapshotHelper.extractDemographicState(cell); }
-    /** @param cell target cell @param state demographic state to apply */
-    public static void applyDemographicState(H3Cell cell, DemographicState state) { H3CellStateSnapshotHelper.applyDemographicState(cell, state); }
-    /** @param cell source cell @return immutable mineral state */
-    public static MineralState extractMineralState(H3Cell cell) { return H3CellStateSnapshotHelper.extractMineralState(cell); }
-    /** @param cell target cell @param state mineral state to apply */
-    public static void applyMineralState(H3Cell cell, MineralState state) { H3CellStateSnapshotHelper.applyMineralState(cell, state); }
 }

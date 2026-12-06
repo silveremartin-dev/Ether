@@ -149,6 +149,9 @@ public final class GitHubContentSyncService {
                     boolean downloaded = processRemoteCandidate(repo, branch, candidate, localManifest);
                     if (downloaded) {
                         downloadedCount++;
+                        if (candidate.path().startsWith("data/presets/")) {
+                            org.ether.society.persistence.PresetStorageService.invalidateCache();
+                        }
                         notifyFileSynced(candidate.path());
                         if (candidate.path().startsWith("data/presets/scenarios/")) {
                             notifyScenarioDiscovered(candidate.path());

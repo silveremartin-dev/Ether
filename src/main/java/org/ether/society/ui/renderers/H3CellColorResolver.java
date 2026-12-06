@@ -49,13 +49,11 @@ public class H3CellColorResolver {
     private WorldBuffer worldBuffer;
     private Map<Long, Integer> h3ToBufferIndexMap = Collections.emptyMap();
     private Map<Long, H3Cell> cellMap = Collections.emptyMap();
-    private List<H3Cell> cells = Collections.emptyList();
     private H3Service h3Service;
 
     private Set<DisplayMode> activeDisplayModes = Collections.emptySet();
     private boolean showHillshading = true;
     private boolean showSolarTerminator = false;
-    private boolean smoothMap = false;
 
     /**
      * Constructs an H3CellColorResolver with default colormap configurations.
@@ -107,11 +105,6 @@ public class H3CellColorResolver {
         this.hillshadeCache.clear();
     }
 
-    public void setCells(List<H3Cell> cells) {
-        this.cells = cells != null ? cells : Collections.emptyList();
-        this.hillshadeCache.clear();
-    }
-
     public void setH3Service(H3Service h3Service) {
         this.h3Service = h3Service;
     }
@@ -126,10 +119,6 @@ public class H3CellColorResolver {
 
     public void setShowSolarTerminator(boolean show) {
         this.showSolarTerminator = show;
-    }
-
-    public void setSmoothMap(boolean smooth) {
-        this.smoothMap = smooth;
     }
 
     // --- High-level color resolution ---
@@ -297,50 +286,6 @@ public class H3CellColorResolver {
             case HABITAT_INFRASTRUCTURE -> getHabitatInfrastructureColor(cell);
             default -> getBiomeColor(cell.getBiome());
         };
-    }
-
-    /**
-     * Compute Inverse Distance Weighting (IDW) spatial continuous color interpolation.
-     */
-    public Color getIdwInterpolatedColor(H3Cell cell, int cellIndex) {
-        Color baseCol = getBufferOrCellColor(cell);
-        if (!smoothMap || cells == null || cells.isEmpty()) return baseCol;
-
-        int neighborRange = 3;
-        int minIdx = Math.max(0, cellIndex - neighborRange);
-        int maxIdx = Math.min(cells.size() - 1, cellIndex + neighborRange);
-
-        double totalWeight = 1.0;
-        double rWeighted = baseCol.getRed();
-        double gWeighted = baseCol.getGreen();
-        double bWeighted = baseCol.getBlue();
-
-        double cLat = cell.getLatitude();
-        double cLng = cell.getLongitude();
-
-        for (int j = minIdx; j <= maxIdx; j++) {
-            if (j == cellIndex) continue;
-            H3Cell neighbor = cells.get(j);
-            double dLat = neighbor.getLatitude() - cLat;
-            double dLng = neighbor.getLongitude() - cLng;
-            double distSq = dLat * dLat + dLng * dLng;
-
-            if (distSq < 25.0) {
-                double w = 1.0 / (distSq + 0.15);
-                Color nCol = getBufferOrCellColor(neighbor);
-                rWeighted += nCol.getRed() * w;
-                gWeighted += nCol.getGreen() * w;
-                bWeighted += nCol.getBlue() * w;
-                totalWeight += w;
-            }
-        }
-
-        return Color.color(
-                Math.clamp(rWeighted / totalWeight, 0.0, 1.0),
-                Math.clamp(gWeighted / totalWeight, 0.0, 1.0),
-                Math.clamp(bWeighted / totalWeight, 0.0, 1.0),
-                baseCol.getOpacity()
-        );
     }
 
     public double computeHillshadeFactor(H3Cell cell) {

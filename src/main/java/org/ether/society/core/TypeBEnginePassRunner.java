@@ -359,11 +359,7 @@ public final class TypeBEnginePassRunner {
             SimulationEngineModule[] activeCellular = cellularEngines;
             int engineCount = cellularEngines.length;
             for (int e = 0; e < engineCount; e++) {
-                SimulationEngineModule eng = activeCellular[e];
-                eng.prepareTick(worldBuffer, dtYears);
-                if (eng instanceof KurzweilAcceleratingReturnsEngine k) {
-                    k.prepareTick(dtYears);
-                }
+                activeCellular[e].prepareTick(worldBuffer, dtYears);
             }
 
             DerivativeAccumulator acc = reusableAcc;

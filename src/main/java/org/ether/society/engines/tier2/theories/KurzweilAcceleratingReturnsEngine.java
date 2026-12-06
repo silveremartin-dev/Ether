@@ -45,6 +45,11 @@ public class KurzweilAcceleratingReturnsEngine extends AbstractSimulationEngine 
         return true;
     }
 
+    @Override
+    public void prepareTick(WorldBuffer buffer, double dtYears) {
+        prepareTick(dtYears);
+    }
+
     /**
      * Prepares global knowledge expansion step before cellular derivative accumulation.
      *

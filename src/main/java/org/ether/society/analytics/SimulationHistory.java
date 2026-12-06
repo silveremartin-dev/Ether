@@ -72,11 +72,15 @@ public class SimulationHistory {
         if (snapshot == null) return;
         synchronized (snapshots) {
             if (snapshots.size() >= maxCapacity) {
-                // Pin the very first snapshot (index 0, scenario startup step): NEVER REMOVE INDEX 0
-                // Thin out alternate intermediate snapshots from end to 1
-                for (int i = snapshots.size() - 2; i >= 1; i -= 2) {
-                    snapshots.remove(i);
+                // Pin index 0 (scenario startup) and compact alternate snapshots in O(N) single pass
+                int n = snapshots.size();
+                int writeIdx = 1;
+                for (int readIdx = 1; readIdx < n; readIdx++) {
+                    if (((n - 2 - readIdx) & 1) != 0 || readIdx == n - 1) {
+                        snapshots.set(writeIdx++, snapshots.get(readIdx));
+                    }
                 }
+                snapshots.subList(writeIdx, n).clear();
             }
             snapshots.add(snapshot);
         }

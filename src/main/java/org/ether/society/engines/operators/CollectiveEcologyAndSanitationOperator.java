@@ -55,6 +55,18 @@ public class CollectiveEcologyAndSanitationOperator extends AbstractSimulationEn
                """;
     }
 
+    private float[] snapPop = new float[0];
+    private float[] snapPol = new float[0];
+
+    @Override
+    public void prepareTick(WorldBuffer buffer, double dtYears) {
+        if (buffer == null) return;
+        int cap = buffer.getCapacity();
+        if (snapPop.length < cap) { snapPop = new float[cap]; snapPol = new float[cap]; }
+        if (buffer.getHumanPopulation() != null) System.arraycopy(buffer.getHumanPopulation(), 0, snapPop, 0, cap);
+        if (buffer.getPollutionLevel() != null) System.arraycopy(buffer.getPollutionLevel(), 0, snapPol, 0, cap);
+    }
+
     @Override
     public boolean supportsCellularDerivatives() {
         return true;
@@ -126,10 +138,12 @@ public class CollectiveEcologyAndSanitationOperator extends AbstractSimulationEn
         if (flux > 1.0 && crowdingRisk > 0.05 && neighbors != null && nbBase + 6 <= neighbors.length) {
             double neighborStress = 0.0;
             int validNb = 0;
+            float[] nbPopArr = snapPop.length >= buffer.getCapacity() ? snapPop : buffer.getHumanPopulation();
+            float[] nbPolArr = snapPol.length >= buffer.getCapacity() ? snapPol : buffer.getPollutionLevel();
             for (int k = 0; k < 6; k++) {
                 int nb = neighbors[nbBase + k];
-                if (nb >= 0 && nb < buffer.getCapacity() && buffer.getHumanPopulation()[nb] > 1.0) {
-                    neighborStress += Math.min(1.0, Math.max(0.0, buffer.getPollutionLevel()[nb]) / 100.0);
+                if (nb >= 0 && nb < buffer.getCapacity() && nbPopArr[nb] > 1.0) {
+                    neighborStress += Math.min(1.0, Math.max(0.0, nbPolArr[nb]) / 100.0);
                     validNb++;
                 }
             }

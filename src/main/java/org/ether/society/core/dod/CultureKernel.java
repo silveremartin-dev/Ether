@@ -104,14 +104,27 @@ public class CultureKernel {
         float noiseCoeff = (float) (mutationRate * Math.sqrt(dt));
 
         int activeLimit = agents.getActiveSlotLimit();
-        for (int d = 0; d < dims; d++) {
-            float[] cultRow = culture[d];
-            for (int i = 0; i < activeLimit; i++) {
-                if (hexIds[i] == -1) continue;
-                double gaussianNoise = Math.clamp(
-                        org.ether.society.util.DeterministicPRNG.nextGaussian(baseSeed, tickIndex, ((long) i << 5) | d),
-                        -3.0, 3.0);
-                cultRow[i] = Math.clamp(cultRow[i] + (float) (gaussianNoise * noiseCoeff), 0.0f, 1.0f);
+        if (activeLimit >= 512 && dims > 1) {
+            java.util.stream.IntStream.range(0, dims).parallel().forEach(d -> {
+                float[] cultRow = culture[d];
+                for (int i = 0; i < activeLimit; i++) {
+                    if (hexIds[i] == -1) continue;
+                    double gaussianNoise = Math.clamp(
+                            org.ether.society.util.DeterministicPRNG.nextGaussian(baseSeed, tickIndex, ((long) i << 5) | d),
+                            -3.0, 3.0);
+                    cultRow[i] = Math.clamp(cultRow[i] + (float) (gaussianNoise * noiseCoeff), 0.0f, 1.0f);
+                }
+            });
+        } else {
+            for (int d = 0; d < dims; d++) {
+                float[] cultRow = culture[d];
+                for (int i = 0; i < activeLimit; i++) {
+                    if (hexIds[i] == -1) continue;
+                    double gaussianNoise = Math.clamp(
+                            org.ether.society.util.DeterministicPRNG.nextGaussian(baseSeed, tickIndex, ((long) i << 5) | d),
+                            -3.0, 3.0);
+                    cultRow[i] = Math.clamp(cultRow[i] + (float) (gaussianNoise * noiseCoeff), 0.0f, 1.0f);
+                }
             }
         }
     }
@@ -179,30 +192,44 @@ public class CultureKernel {
 
         float diffCoeff = Math.min(0.14f, (diffusionRate / 6.0f) * dt);
         float forceCoeff = Math.min(0.80f, forcingRate * dt);
+        final int[] validNbCount = new int[worldCapacity];
+        final float[][] nbMeanSum = new float[dims][worldCapacity];
+        if (neighbors != null) {
+            for (int k = 0; k < activeHexCount; k++) {
+                int h = activeHexes[k];
+                int nbBase = h * 6;
+                if (nbBase + 6 > neighbors.length) continue;
+                int vCount = 0;
+                for (int j = 0; j < 6; j++) {
+                    int nHex = neighbors[nbBase + j];
+                    if (nHex >= 0 && nHex < worldCapacity) {
+                        vCount++;
+                        for (int d = 0; d < dims; d++) {
+                            nbMeanSum[d][h] += cachedHexCultureMean[d][nHex];
+                        }
+                    }
+                }
+                validNbCount[h] = vCount;
+            }
+        }
 
-        for (int d = 0; d < dims; d++) {
+        java.util.function.IntConsumer diffuseDim = d -> {
             float[] cultRow = culture[d];
-            float[] meanRow = cachedHexCultureMean[d];
+            float[] nbSumRow = nbMeanSum[d];
             float[] anchorRow = cachedSpatialAnchors[d];
             for (int i = 0; i < agentCapacity; i++) {
                 int myHex = hexIds[i];
                 if (myHex < 0 || myHex >= worldCapacity) continue;
-                int nbBase = myHex * 6;
                 float myVal = cultRow[i];
-                float delta = 0.0f;
-
-                if (neighbors != null && nbBase + 6 <= neighbors.length) {
-                    for (int j = 0; j < 6; j++) {
-                        int nHex = neighbors[nbBase + j];
-                        if (nHex >= 0 && nHex < worldCapacity) {
-                            delta += (meanRow[nHex] - myVal) * diffCoeff;
-                        }
-                    }
-                }
-
-                delta += (anchorRow[myHex] - myVal) * forceCoeff;
+                float delta = (nbSumRow[myHex] - validNbCount[myHex] * myVal) * diffCoeff
+                        + (anchorRow[myHex] - myVal) * forceCoeff;
                 cultRow[i] = Math.clamp(myVal + delta, 0.0f, 1.0f);
             }
+        };
+        if (agentCapacity >= 512 && dims > 1) {
+            java.util.stream.IntStream.range(0, dims).parallel().forEach(diffuseDim);
+        } else {
+            for (int d = 0; d < dims; d++) diffuseDim.accept(d);
         }
 
         for (int k = 0; k < activeHexCount; k++) {
@@ -220,10 +247,6 @@ public class CultureKernel {
      */
     private void computeSpatialTensorAnchors(WorldBuffer world, int hexIdx, int dims, float[][] outAnchors, boolean copyToMean) {
         if (world == null || hexIdx < 0 || hexIdx >= world.getCapacity()) {
-            for (int d = 0; d < dims; d++) {
-                outAnchors[d][hexIdx] = 0.5f;
-                if (copyToMean) cachedHexCultureMean[d][hexIdx] = 0.5f;
-            }
             return;
         }
 
