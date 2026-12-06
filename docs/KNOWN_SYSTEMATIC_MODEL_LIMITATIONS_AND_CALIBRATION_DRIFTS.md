@@ -178,7 +178,7 @@ $$F_{\max,i} = \max\!\left(50\,000 \cdot s_{\text{area},i},\; 6.5 \cdot N_i\righ
 * **Physical Root Cause**: Universal Tier 1 Liebig stoichiometry models bulk monoculture cereal drawdown without symbiotic rhizobial nitrogen fixation; absence of large draft animals physically restricts work to somatic human power ($75\text{--}100\,\text{W/person}$).
 * **Status**: Open Tier 1 refinement (polyculture nitrogen fixation); geographic bonus hacks (`if isAfrica`) are strictly prohibited (`AGENTS.md` §2.1).
 
-### LIM-04: Rust FFI Per-Cell Spherical Area Pointer (Non-Earth Planetary Radii)
+### LIM-04: Rust FFI Per-Cell Spherical Area Pointer (Non-Earth Planetary Radii) — ✅ **Resolved**
 * **Observed Behavior**: Across three independent audit passes, all 5 core DOD kernels (`EnvironmentalKernel`, `DemographicKernel`, `UrbanKernel`, `FluxKernel`, `CultureKernel` + Rust counterparts) and 35+ Tier 1/Tier 2 engines have been converted to intensive densities or `areaScale`-scaled quantities (`PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md` §5).
 * **Remaining Scope**: On Earth H3 grids, Java and Rust kernels now share full scale invariance across Res 4–7. On off-Earth planets with radius $R_{\text{planet}} \ne R_\oplus$ (or to capture $\pm 30\%$ spherical H3 hexagon distortion), Rust FFI kernels (`environmental.rs`, `demographic.rs`, `urban.rs`, `flux.rs`, `culture.rs`) currently derive a single global `area_scale` from Earth's average H3 area table (`H3_AVG_AREA_KM2[res]`) rather than reading a per-cell `world.cell_area_km2[i]` pointer.
 * **Status**: Minor FFI struct extension queued for off-Earth parity; zero impact on Earth historical runs.

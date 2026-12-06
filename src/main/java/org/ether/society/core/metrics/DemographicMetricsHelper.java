@@ -278,9 +278,8 @@ public final class DemographicMetricsHelper {
         if (pop <= 0.0) return 0.0;
         double safeAreaKm2 = Math.max(1.0, cellAreaKm2);
         double density = pop / safeAreaKm2;
-        double agglomerationFactor = SmoothMath.sigmoid(pop, 5000.0, 1500.0);
-        double densityFactor = SmoothMath.sigmoid(density, 12.0, 4.0);
-        double nucleationFactor = Math.max(agglomerationFactor, densityFactor);
+        // Strictly geodesic density-based nucleation (Contract 3: H3 resolution-invariant across Res 2..Res 7)
+        double nucleationFactor = SmoothMath.sigmoid(density, 8.0, 3.0);
 
         double capExcessAgr = SmoothMath.softplus(kpc - 25.0, 0.25);
         double capAgrarianActivation = SmoothMath.sigmoid(kpc, 180.0, 30.0) * Math.tanh(capExcessAgr / 80.0);

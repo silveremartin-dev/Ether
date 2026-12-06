@@ -305,13 +305,22 @@ public final class EventCellularShockHelper {
 
             case PANDEMIC -> {
                 double virulence = 0.12;
-                if (lowerName.contains("cocoliztli") || lowerName.contains("variole") || lowerName.contains("smallpox") || lowerName.contains("virgin soil")) {
+                boolean isVirginSoil = lowerName.contains("cocoliztli") || lowerName.contains("virgin soil")
+                        || lowerName.contains("columbian") || lowerName.contains("amerindian")
+                        || lowerName.contains("aztec") || lowerName.contains("inca");
+                if (isVirginSoil) {
                     // Virgin-soil immunological naivety epidemic (Black 1992; Acuna-Soto et al. 2002; Koch et al. 2019)
                     virulence = 0.85;
+                } else if (lowerName.contains("antonine")) {
+                    // Antonine Plague (165-180 CE Old World smallpox/measles: ~10-20% cumulative mortality, Littman 1973; Harper 2017)
+                    virulence = 0.16;
                 } else if (lowerName.contains("grippe") || lowerName.contains("influenza") || lowerName.contains("flu")) {
                     virulence = 0.035;
                 } else if (lowerName.contains("peste") || lowerName.contains("black death") || lowerName.contains("plague") || lowerName.contains("pestis")) {
                     virulence = 0.35;
+                } else if (lowerName.contains("variole") || lowerName.contains("smallpox")) {
+                    // Endemic / Old World smallpox epidemic
+                    virulence = 0.18;
                 } else if (lowerName.contains("covid") || lowerName.contains("sars") || lowerName.contains("corona")) {
                     virulence = 0.055;
                 }
