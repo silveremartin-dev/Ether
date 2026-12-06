@@ -8,14 +8,12 @@ package org.ether.society.core;
 
 import org.ether.society.core.dod.AgentBuffer;
 import org.ether.society.core.dod.WorldBuffer;
-import org.ether.society.data.DODDataGenerator;
 import org.ether.society.database.H3Cell;
-import org.ether.society.database.H3CellPhysicsAndStateHelper;
-import org.ether.society.engines.tier1.ThermodynamicMigrationEngine;
-import org.ether.society.i18n.I18n;
 import org.ether.society.database.Polity;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.ether.society.engines.tier1.ThermodynamicMigrationEngine;
+import org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine;
+import org.ether.society.i18n.I18n;
+import org.ether.society.model.Biome;
 
 import java.util.Arrays;
 import java.util.List;
@@ -26,45 +24,66 @@ import static org.ether.society.core.EventCellularShockHelper.*;
 /**
  * <h1>EventPhysicalImpactExecutor</h1>
  * <p>
- * Centralized, fully headless physical execution engine for planetary events,
- * astronomical forcings, cataclysms, and ecological shocks.
- * </p>
- * <p>
- * <b>Epistemic Modeling Principle — Exogenous Boundary Forcings vs. Emergence:</b><br>
- * In macroeconomic and Earth System Models (ESMs, CMIP6, IPCC), external shocks such as
- * explosive volcanic eruptions (e.g., 1815 Tambora, 1257 Samalas) or extraterrestrial impacts
- * are not artificial ad-hoc overrides of internal dynamics; they constitute authentic
- * <i>exogenous boundary conditions</i>. Ether strictly routes these external events through
- * biophysical conservation channels:
- * <ul>
- *   <li>Atmospheric aerosol optical depth \(\tau\) attenuating top-of-atmosphere solar irradiance:
- *       \(S = S_0 \cdot e^{-\tau}\) (Beer-Lambert law).</li>
- *   <li>Thermodynamic surface cooling and precipitation reduction impacting net primary productivity (NPP).</li>
- *   <li>Physical infrastructure and agricultural capital degradation through exponential survival curves:
- *       \(K(t^+) = K(t^-) \cdot e^{-\alpha \cdot \text{magnitude}}\).</li>
- * </ul>
- * Governs both scheduled scenario shocks and live exploratory sandbox interventions,
- * ensuring complete bitwise and mathematical parity between GUI and headless executions
- * ({@code AGENTS.md} §1, §7, §10).
+ * Centralized, fully headless, 100% DoD physical execution engine for planetary events,
+ * astronomical forcings, cataclysms, and ecological shocks operating directly on
+ * {@link WorldBuffer} and {@link AgentBuffer}.
  * </p>
  *
  * @author Silvere Martin-Michiellot
- * @version 1.0.0-beta.3
+ * @version 1.0.0-beta.8
  */
 public final class EventPhysicalImpactExecutor {
 
+    private static final byte BIOME_OCEAN = (byte) Biome.OCEAN.ordinal();
+    private static final byte BIOME_DEEP_OCEAN = (byte) Biome.DEEP_OCEAN.ordinal();
+    private static final byte BIOME_GLACIER = (byte) Biome.GLACIER.ordinal();
+    private static final byte BIOME_SNOW = (byte) Biome.SNOW.ordinal();
+    private static final byte BIOME_TUNDRA = (byte) Biome.TUNDRA.ordinal();
+    private static final byte BIOME_DESERT = (byte) Biome.DESERT.ordinal();
 
     private EventPhysicalImpactExecutor() {
         // Static headless utility class
     }
 
     /**
-     * Finds the nearest simulation cell to the specified latitude and longitude coordinates.
-     *
-     * @param cells cell list
-     * @param lat target latitude in degrees
-     * @param lng target longitude in degrees
-     * @return nearest H3Cell, or {@code null} if list is empty
+     * Checks whether slot {@code i} in {@link WorldBuffer} is an oceanic water cell.
+     */
+    public static boolean isWaterSlot(WorldBuffer wb, int i) {
+        byte[] biomes = wb.getBiomes();
+        if (biomes != null) {
+            byte b = biomes[i];
+            return b == BIOME_OCEAN || b == BIOME_DEEP_OCEAN;
+        }
+        float[] elev = wb.getElevation();
+        return elev != null && elev[i] < 0.0f;
+    }
+
+    /**
+     * Checks whether slot {@code i} in {@link WorldBuffer} is coastal (low elevation or bordering an ocean slot).
+     */
+    public static boolean isCoastalSlot(WorldBuffer wb, int i) {
+        if (isWaterSlot(wb, i)) return false;
+        float[] elev = wb.getElevation();
+        if (elev != null && elev[i] <= 25.0f) return true;
+        int[] neighbors = wb.getNeighborIndexes();
+        byte[] biomes = wb.getBiomes();
+        if (neighbors != null && biomes != null) {
+            int n = wb.getCapacity();
+            int base = i * 6;
+            if (base + 5 < neighbors.length) {
+                for (int k = 0; k < 6; k++) {
+                    int nb = neighbors[base + k];
+                    if (nb >= 0 && nb < n && (biomes[nb] == BIOME_OCEAN || biomes[nb] == BIOME_DEEP_OCEAN)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Finds the nearest simulation cell to the specified latitude and longitude coordinates (UI god-mode helper).
      */
     public static H3Cell findNearestCell(List<H3Cell> cells, double lat, double lng) {
         if (cells == null || cells.isEmpty()) return null;
@@ -104,92 +123,52 @@ public final class EventPhysicalImpactExecutor {
     }
 
     /**
-     * Checks if a cell is bioclimatically and geographically plausible for a physical event type.
-     * Prevents biological, geographical, and physical anomalies (e.g. desert locusts in arctic tundra,
-     * fishery collapses in landlocked deserts, tsunamis on high mountains, or wildfires in open ocean).
-     *
-     * @param upperType uppercase event type string
-     * @param cell simulation cell
-     * @return true if shock can physically manifest on this cell
+     * Checks if slot {@code i} of {@link WorldBuffer} is bioclimatically and geographically plausible for an event type.
      */
-    public static boolean isBioclimaticallyPlausible(String upperType, H3Cell cell) {
-        if (cell == null || upperType == null) return true;
+    public static boolean isBioclimaticallyPlausible(String upperType, WorldBuffer wb, int i) {
+        if (wb == null || upperType == null) return true;
 
-        double lat = Math.abs(cell.getLatitudeOr(0.0));
-        double temp = cell.getTemperatureOr(15.0);
-        org.ether.society.model.Biome biome = cell.getBiome();
-        double elev = cell.getElevationOr(0.0);
-        boolean isCoastal = (cell.getIsCoastal() != null && cell.getIsCoastal()) || elev <= 25.0;
-        boolean isWater = biome == org.ether.society.model.Biome.OCEAN || biome == org.ether.society.model.Biome.DEEP_OCEAN;
+        double lat = Math.abs(wb.getLatitude(i));
+        double temp = wb.getTemperature() != null ? wb.getTemperature()[i] : 15.0;
+        byte biome = wb.getBiomes() != null ? wb.getBiomes()[i] : 0;
+        double elev = wb.getElevation() != null ? wb.getElevation()[i] : 0.0;
+        boolean isWater = biome == BIOME_OCEAN || biome == BIOME_DEEP_OCEAN;
+        boolean isCoastal = !isWater && (elev <= 25.0 || isCoastalSlot(wb, i));
 
         if (upperType.contains("LOCUST")) {
-            // Desert locusts (Schistocerca gregaria) require warm arid/semi-arid/subtropical conditions.
-            // Biologically impossible in polar, glacial, tundra, or freezing boreal zones.
-            if (isWater) return false;
-            if (lat > 45.0) return false;
-            if (temp < 10.0) return false;
-            if (biome == org.ether.society.model.Biome.GLACIER
-                    || biome == org.ether.society.model.Biome.SNOW
-                    || biome == org.ether.society.model.Biome.TUNDRA) {
-                return false;
-            }
-            return true;
+            if (isWater || lat > 45.0 || temp < 10.0) return false;
+            return biome != BIOME_GLACIER && biome != BIOME_SNOW && biome != BIOME_TUNDRA;
         }
-
         if (upperType.contains("FISHERY")) {
-            // Fishery collapses occur strictly in marine, coastal, or large aquatic environments.
-            // Physically impossible in landlocked deserts, mountain ranges, or dry continental interiors.
             if (!isWater && !isCoastal) return false;
-            if (!isWater && elev > 150.0) return false;
-            return true;
+            return isWater || elev <= 150.0;
         }
-
         if (upperType.contains("TSUNAMI")) {
-            // Tsunamis strictly affect marine and low-lying coastal cells.
-            if (!isWater && !isCoastal && elev > 35.0) return false;
-            return true;
+            return isWater || isCoastal || elev <= 35.0;
         }
-
         if (upperType.contains("CROP_BLIGHT") || upperType.contains("BLIGHT")) {
-            // Crop blights affect cultivated crops and standing agricultural biomass.
-            // Impossible in open deep oceans, barren salt flats, or polar ice caps.
             if (isWater) return false;
-            if (biome == org.ether.society.model.Biome.GLACIER || biome == org.ether.society.model.Biome.SNOW || biome == org.ether.society.model.Biome.DESERT) {
-                double ag = cell.getBiomassAgricultureOr(0.0);
-                return ag > 5.0;
+            if (biome == BIOME_GLACIER || biome == BIOME_SNOW || biome == BIOME_DESERT) {
+                return wb.getBiomassAgriculture() != null && wb.getBiomassAgriculture()[i] > 5.0f;
             }
             return true;
         }
-
         if (upperType.contains("WILDLIFE")) {
-            // Wildlife die-offs affect terrestrial fauna, game, and herds.
-            // Impossible in open oceans.
-            if (isWater) return false;
-            return true;
+            return !isWater;
         }
-
         if (upperType.contains("CYCLONE") || upperType.contains("HURRICANE") || upperType.contains("TYPHOON")) {
-            // Tropical cyclones form in warm tropical/subtropical waters (5° to 38° latitude).
-            // Impossible in polar zones or deep inland continental interiors.
             if (lat < 4.0 || lat > 42.0) return false;
-            if (!isWater && !isCoastal && elev > 400.0) return false;
-            return true;
+            return isWater || isCoastal || elev <= 400.0;
         }
-
         if (upperType.contains("WILDFIRE")) {
-            // Wildfires consume terrestrial vegetation (forests, savannas, grasslands, taiga).
-            // Impossible in open oceans, glaciers, or barren rocky deserts without biomass.
-            if (isWater) return false;
-            if (biome == org.ether.society.model.Biome.GLACIER || biome == org.ether.society.model.Biome.SNOW) return false;
-            double nat = cell.getBiomassNaturalOr(0.0);
-            return nat > 5.0;
+            if (isWater || biome == BIOME_GLACIER || biome == BIOME_SNOW) return false;
+            return wb.getBiomassNatural() != null && wb.getBiomassNatural()[i] > 5.0f;
         }
-
         return true;
     }
 
     /**
-     * Executes physical, climatic, epidemiological, or infrastructural forcing across cells.
+     * Executes physical, climatic, epidemiological, or infrastructural forcing across the DOD grid.
      */
     public static void executeEventForcing(
             H3SimulationEngine engine,
@@ -201,12 +180,10 @@ public final class EventPhysicalImpactExecutor {
             double depth,
             double radiusKm,
             int durationDays) {
-        if (engine == null || engine.getCells() == null || engine.getCells().isEmpty() || type == null) {
+        if (engine == null || engine.getWorldBuffer() == null || type == null) {
             return;
         }
-
         applyPhysicalForcingToGrid(
-                engine.getCells(),
                 engine.getWorldBuffer(),
                 engine.getAgentBuffer(),
                 engine.getNations(),
@@ -222,11 +199,10 @@ public final class EventPhysicalImpactExecutor {
     }
 
     /**
-     * Applies physical forcing directly to cellular collections and DOD buffers.
-     * Fully headless: zero dependency on JavaFX, GUI, or audio rendering.
+     * Applies physical forcing directly to DOD {@link WorldBuffer} and {@link AgentBuffer} (100% DoD).
+     * Fully headless: zero dependency on JavaFX, GUI, or {@link H3Cell} copies.
      */
     public static void applyPhysicalForcingToGrid(
-            List<H3Cell> cells,
             WorldBuffer worldBuffer,
             AgentBuffer agentBuffer,
             List<Polity> nations,
@@ -239,11 +215,11 @@ public final class EventPhysicalImpactExecutor {
             double radiusKm,
             int durationDays) {
 
-        if (cells == null || cells.isEmpty() || type == null) return;
+        if (worldBuffer == null || worldBuffer.getCapacity() == 0 || type == null) return;
 
         String upperType = type.toUpperCase(Locale.ROOT);
         String lowerName = name != null ? name.toLowerCase(Locale.ROOT) : "";
-        int totalCells = cells.size();
+        int totalCells = worldBuffer.getCapacity();
 
         double effectiveRadiusKm = radiusKm > 0.0 ? radiusKm : calculateDefaultRadiusKm(upperType, lowerName, mag);
 
@@ -252,61 +228,41 @@ public final class EventPhysicalImpactExecutor {
         float[] cellSurvival = null;
         boolean anyAgentMortality = false;
         var seirMod = org.ether.society.core.engine.SimulationEngineRegistry.getInstance().getEngine("SpatialMetapopulationSEIREngine");
-        org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine seirEngine =
-                (seirMod instanceof org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine s) ? s : null;
+        SpatialMetapopulationSEIREngine seirEngine = (seirMod instanceof SpatialMetapopulationSEIREngine s) ? s : null;
 
+        Polity[] slotOwners = null;
+        if (upperType.startsWith("LEADER_") && nations != null && !nations.isEmpty()) {
+            slotOwners = new Polity[totalCells];
+            for (Polity p : nations) {
+                if (p == null) continue;
+                int[] slots = p.getTerritoryBufferIndices();
+                if (slots == null) continue;
+                for (int slot : slots) {
+                    if (slot >= 0 && slot < totalCells) slotOwners[slot] = p;
+                }
+            }
+        }
+
+        float[] popArr = worldBuffer.getHumanPopulation();
+        double safeDepth = Math.max(0.0, depth);
         for (int i = 0; i < totalCells; i++) {
-            H3Cell cell = cells.get(i);
-            if (cell == null) continue;
-
-            double cellLat = cell.getLatitudeOr(0.0);
-            double cellLng = cell.getLongitudeOr(0.0);
-            double distKm = ThermodynamicMigrationEngine.calculateHaversineDistance(cellLat, cellLng, lat, lng);
-            double distance3dKm = Math.hypot(distKm, Math.max(0.0, depth));
+            double distKm = ThermodynamicMigrationEngine.calculateHaversineDistance(
+                    worldBuffer.getLatitude(i), worldBuffer.getLongitude(i), lat, lng);
+            double distance3dKm = Math.hypot(distKm, safeDepth);
 
             if (distance3dKm <= effectiveRadiusKm) {
-                if (!isBioclimaticallyPlausible(upperType, cell)) {
+                if (!isBioclimaticallyPlausible(upperType, worldBuffer, i)) {
                     continue;
                 }
                 double attenuation = Math.max(0.0, 1.0 - (distance3dKm / effectiveRadiusKm));
-                // Sync live DOD WorldBuffer state into cell prior to shock so shocks never operate on stale t0 H3Cell values
-                if (worldBuffer != null && i < worldBuffer.getCapacity()) {
-                    cell.setPopulation(Math.max(0, Math.round(worldBuffer.getHumanPopulation()[i])));
-                    cell.setHumanPopulation((double) worldBuffer.getHumanPopulation()[i]);
-                    cell.setTemperature((double) worldBuffer.getTemperature()[i]);
-                    cell.setResourceCapital((double) worldBuffer.getResourceCapital()[i]);
-                    cell.setFoodResource((double) worldBuffer.getFoodResource()[i]);
-                    cell.setBiomassAgriculture((double) worldBuffer.getBiomassAgriculture()[i]);
-                    cell.setBiomassNatural((double) worldBuffer.getBiomassNatural()[i]);
-                    cell.setBiomassFish((double) worldBuffer.getBiomassFish()[i]);
-                    cell.setBiomassLivestock((double) worldBuffer.getBiomassLivestock()[i]);
-                    if (worldBuffer.getPollutionLevel() != null) {
-                        cell.setPollutionLevel((double) worldBuffer.getPollutionLevel()[i]);
-                    }
-                    if (worldBuffer.getFreshwaterAquifer() != null) {
-                        cell.setFreshwaterAquifer((double) worldBuffer.getFreshwaterAquifer()[i]);
-                    }
-                    if (worldBuffer.getWoodResource() != null) {
-                        cell.setWoodResource((double) worldBuffer.getWoodResource()[i]);
-                    }
-                    if (worldBuffer.getElevation() != null) {
-                        cell.setElevation((double) worldBuffer.getElevation()[i]);
-                    }
-                    if (worldBuffer.getRainfall() != null) {
-                        cell.setRainfall((double) worldBuffer.getRainfall()[i]);
-                    }
-                    if (worldBuffer.getFluxPressure() != null) {
-                        cell.setMovementFriction((double) worldBuffer.getFluxPressure()[i]);
-                    }
-                }
-                int prevPop = cell.getPopulationOr(0);
+                int prevPop = popArr != null ? Math.max(0, Math.round(popArr[i])) : 0;
+                Polity owner = slotOwners != null ? slotOwners[i] : null;
 
-                int lostPop = applyCellularShock(cell, upperType, lowerName, mag, attenuation, prevPop);
+                int lostPop = applyCellularShock(worldBuffer, i, upperType, lowerName, mag, attenuation, prevPop, seirEngine, owner);
 
-                if (lostPop > 0 && prevPop > 0) {
+                if (lostPop > 0 && prevPop > 0 && popArr != null) {
                     int remaining = Math.max(0, prevPop - lostPop);
-                    H3CellPhysicsAndStateHelper.synchronizeCohortsToPopulation(cell, remaining);
-                    cell.setHumanPopulation((double) remaining);
+                    popArr[i] = remaining;
 
                     if (agentBuffer != null) {
                         if (cellSurvival == null) {
@@ -317,39 +273,6 @@ public final class EventPhysicalImpactExecutor {
                         anyAgentMortality = true;
                     }
                 }
-
-                if (seirEngine != null && cell.getEpidemicInfectedOr(0) > 0) {
-                    seirEngine.seedInfection(i, (float) cell.getEpidemicInfectedOr(0));
-                }
-
-                if (worldBuffer != null && i < worldBuffer.getCapacity()) {
-                    if (cell.getTemperature() != null) worldBuffer.getTemperature()[i] = cell.getTemperature().floatValue();
-                    if (cell.getResourceCapital() != null) worldBuffer.getResourceCapital()[i] = cell.getResourceCapital().floatValue();
-                    if (cell.getFoodResource() != null) worldBuffer.getFoodResource()[i] = cell.getFoodResource().floatValue();
-                    if (cell.getPopulation() != null) worldBuffer.getHumanPopulation()[i] = cell.getPopulation().floatValue();
-                    if (cell.getBiomassAgriculture() != null) worldBuffer.getBiomassAgriculture()[i] = cell.getBiomassAgriculture().floatValue();
-                    if (cell.getBiomassNatural() != null) worldBuffer.getBiomassNatural()[i] = cell.getBiomassNatural().floatValue();
-                    if (cell.getBiomassFish() != null) worldBuffer.getBiomassFish()[i] = cell.getBiomassFish().floatValue();
-                    if (cell.getBiomassLivestock() != null) worldBuffer.getBiomassLivestock()[i] = cell.getBiomassLivestock().floatValue();
-                    if (cell.getPollutionLevel() != null && worldBuffer.getPollutionLevel() != null) {
-                        worldBuffer.getPollutionLevel()[i] = cell.getPollutionLevel().floatValue();
-                    }
-                    if (cell.getFreshwaterAquifer() != null && worldBuffer.getFreshwaterAquifer() != null) {
-                        worldBuffer.getFreshwaterAquifer()[i] = cell.getFreshwaterAquifer().floatValue();
-                    }
-                    if (cell.getWoodResource() != null && worldBuffer.getWoodResource() != null) {
-                        worldBuffer.getWoodResource()[i] = cell.getWoodResource().floatValue();
-                    }
-                    if (cell.getElevation() != null && worldBuffer.getElevation() != null) {
-                        worldBuffer.getElevation()[i] = cell.getElevation().floatValue();
-                    }
-                    if (cell.getRainfall() != null && worldBuffer.getRainfall() != null) {
-                        worldBuffer.getRainfall()[i] = cell.getRainfall().floatValue();
-                    }
-                    if (cell.getMovementFriction() != null && worldBuffer.getFluxPressure() != null) {
-                        worldBuffer.getFluxPressure()[i] = cell.getMovementFriction().floatValue();
-                    }
-                }
             }
         }
 
@@ -358,7 +281,7 @@ public final class EventPhysicalImpactExecutor {
             int[] hexIds = agentBuffer.getHexIds();
             float[] mass = agentBuffer.getMass();
             float[] deaths = agentBuffer.getDeaths();
-            float invDt = (float) (1.0 / Math.max(1e-4, worldBuffer != null ? worldBuffer.getLastTickDtYears() : (1.0 / 12.0)));
+            float invDt = (float) (1.0 / Math.max(1e-4, worldBuffer.getLastTickDtYears() > 0.0 ? worldBuffer.getLastTickDtYears() : (1.0 / 12.0)));
             for (int a = 0; a < cap; a++) {
                 int hId = hexIds[a];
                 if (hId >= 0 && hId < totalCells && mass[a] > 0.0f) {

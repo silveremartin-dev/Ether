@@ -5,9 +5,10 @@
  */
 package org.ether.society.events;
 
-import org.ether.society.database.H3Cell;
-import org.ether.society.model.Biome;
+import org.ether.society.core.dod.AgentBuffer;
+import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.database.Polity;
+import org.ether.society.model.Biome;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -233,15 +234,15 @@ public class EventSystem {
      * @param day current calendar day of month (1-30/31)
      * @param totalPopulation global simulation population
      * @param totalFood global aggregated food reserve (GJ)
-     * @param cells domain active cellular grid
+     * @param worldBuffer domain active {@link WorldBuffer}
      */
-    public void checkEvents(int year, int month, int day, long totalPopulation, double totalFood, List<H3Cell> cells) {
-        checkEvents(year, month, day, totalPopulation, totalFood, cells, null, null, null);
+    public void checkEvents(int year, int month, int day, long totalPopulation, double totalFood, WorldBuffer worldBuffer) {
+        checkEvents(year, month, day, totalPopulation, totalFood, worldBuffer, null, null);
     }
 
     /**
      * Evaluates historical milestones, leader interventions, and stochastic natural disasters,
-     * propagating physical forcing directly into both {@link H3Cell} and DOD {@link org.ether.society.core.dod.WorldBuffer} / {@link org.ether.society.core.dod.AgentBuffer}.
+     * propagating physical forcing directly into DOD {@link WorldBuffer} and {@link AgentBuffer} (100% DoD).
      */
     public void checkEvents(
             int year,
@@ -249,9 +250,8 @@ public class EventSystem {
             int day,
             long totalPopulation,
             double totalFood,
-            List<H3Cell> cells,
-            org.ether.society.core.dod.WorldBuffer worldBuffer,
-            org.ether.society.core.dod.AgentBuffer agentBuffer,
+            WorldBuffer worldBuffer,
+            AgentBuffer agentBuffer,
             List<Polity> nations) {
         // 1. Historical milestone markers with exact temporal trigger
         if (enableHistoricalMilestones) {
@@ -265,9 +265,9 @@ public class EventSystem {
                             && !currentScenario.isCoordinateWithinBounds(event.latitude(), event.longitude())) {
                         continue;
                     }
-                    H3Cell cell = naturalDisasterEvaluator.findBestPopulatedOrLandCellNear(cells, event.latitude(), event.longitude());
-                    double lat = (cell != null && cell.getLatitude() != null) ? cell.getLatitude() : event.latitude();
-                    double lng = (cell != null && cell.getLongitude() != null) ? cell.getLongitude() : event.longitude();
+                    int slot = naturalDisasterEvaluator.findBestPopulatedOrLandSlotNear(worldBuffer, event.latitude(), event.longitude());
+                    double lat = slot >= 0 ? worldBuffer.getLatitude(slot) : event.latitude();
+                    double lng = slot >= 0 ? worldBuffer.getLongitude(slot) : event.longitude();
                     ActiveEvent ae = new ActiveEvent(
                         "HIST_" + year + "_" + event.month() + "_" + event.day(),
                         "📜 HISTORIQUE : " + event.title() + " - " + event.message(),
@@ -295,9 +295,9 @@ public class EventSystem {
                     }
                     activeInterventions.add(hi);
                     firedInterventionIds.add(hi.getId());
-                    H3Cell snapCell = naturalDisasterEvaluator.findBestPopulatedOrLandCellNear(cells, hi.getLatitude(), hi.getLongitude());
-                    double sLat = (snapCell != null && snapCell.getLatitude() != null) ? snapCell.getLatitude() : hi.getLatitude();
-                    double sLng = (snapCell != null && snapCell.getLongitude() != null) ? snapCell.getLongitude() : hi.getLongitude();
+                    int snapSlot = naturalDisasterEvaluator.findBestPopulatedOrLandSlotNear(worldBuffer, hi.getLatitude(), hi.getLongitude());
+                    double sLat = snapSlot >= 0 ? worldBuffer.getLatitude(snapSlot) : hi.getLatitude();
+                    double sLng = snapSlot >= 0 ? worldBuffer.getLongitude(snapSlot) : hi.getLongitude();
                     String tagPrefix = "👑 LEADER HISTORIQUE";
                     ActiveEvent ae = new ActiveEvent(
                         hi.getId(),
@@ -315,7 +315,7 @@ public class EventSystem {
         long procMonthKey = (long) year * 12L + (normProcMonth - 1);
         if (enableProceduralLeaders && procMonthKey != lastProceduralLeaderMonthKey) {
             lastProceduralLeaderMonthKey = procMonthKey;
-            HistoricalIntervention procLeader = proceduralLeaderGenerator.evaluateEmergence(year, month, day, totalPopulation, cells);
+            HistoricalIntervention procLeader = proceduralLeaderGenerator.evaluateEmergence(year, month, day, totalPopulation, worldBuffer);
             if (procLeader != null && !firedInterventionIds.contains(procLeader.getId())) {
                 activeInterventions.add(procLeader);
                 firedInterventionIds.add(procLeader.getId());
@@ -330,27 +330,26 @@ public class EventSystem {
             }
         }
 
-        // 4. Apply Active Interventions Effects (propagated directly to WorldBuffer when present)
-        applyActiveInterventions(year, month, day, cells, worldBuffer);
+        // 4. Apply Active Interventions Effects directly on WorldBuffer & Polities
+        applyActiveInterventions(year, month, day, worldBuffer, nations);
 
         // 5. Stochastic natural disasters (physical exogenous shocks only - famines are endogenous in Tier 1)
         if (enableRandomEvents) {
-            naturalDisasterEvaluator.checkPlague(year, month, day, totalPopulation, cells, worldBuffer, agentBuffer, nations);
-            naturalDisasterEvaluator.checkNaturalDisasters(year, month, day, totalPopulation, cells, worldBuffer, agentBuffer, nations);
+            naturalDisasterEvaluator.checkPlague(year, month, day, totalPopulation, worldBuffer, agentBuffer, nations);
+            naturalDisasterEvaluator.checkNaturalDisasters(year, month, day, totalPopulation, worldBuffer, agentBuffer, nations);
         }
-        naturalDisasterEvaluator.checkAchievements(year, month, day, totalPopulation, cells, firedHistoricalEvents);
+        naturalDisasterEvaluator.checkAchievements(year, month, day, totalPopulation, firedHistoricalEvents);
     }
 
-
-
-    private void applyActiveInterventions(int year, int month, int day, List<H3Cell> cells, org.ether.society.core.dod.WorldBuffer worldBuffer) {
-        HistoricalInterventionApplier.applyActiveInterventions(activeInterventions, year, month, day, cells, worldBuffer);
+    private void applyActiveInterventions(int year, int month, int day, WorldBuffer worldBuffer, List<Polity> nations) {
+        HistoricalInterventionApplier.applyActiveInterventions(activeInterventions, year, month, day, worldBuffer, nations);
     }
 
-
-
-    public void checkCellEvents(int year, int month, int day, List<H3Cell> cells) {
-        if (!enableRandomEvents || cells == null || cells.isEmpty()) return;
+    /**
+     * Evaluates macro-ecological deforestation and desertification alerts directly on {@link WorldBuffer}.
+     */
+    public void checkCellEvents(int year, int month, int day, WorldBuffer buffer) {
+        if (!enableRandomEvents || buffer == null || buffer.getCapacity() == 0) return;
         int normCellMonth = (month >= 0 && month < 12) ? (month + 1) : Math.clamp(month, 1, 12);
         long cellMonthKey = (long) year * 12L + (normCellMonth - 1);
         if (cellMonthKey == lastCellEventMonthKey) return;
@@ -362,28 +361,40 @@ public class EventSystem {
             return;
         }
 
+        byte[] biomes = buffer.getBiomes();
+        if (biomes == null) return;
+        int n = buffer.getCapacity();
+        byte ocean = (byte) Biome.OCEAN.ordinal();
+        byte deepOcean = (byte) Biome.DEEP_OCEAN.ordinal();
+        byte forest = (byte) Biome.FOREST.ordinal();
+        byte jungle = (byte) Biome.JUNGLE.ordinal();
+        byte desert = (byte) Biome.DESERT.ordinal();
+
         int forestCount = 0;
         int desertCount = 0;
         int totalLandCells = 0;
-        H3Cell sampleForest = null;
-        H3Cell sampleDesert = null;
+        int sampleForestSlot = -1;
+        int sampleDesertSlot = -1;
 
-        for (H3Cell c : cells) {
-            if (c == null) continue;
-            Biome b = c.getBiome();
-            if (b != Biome.OCEAN && b != Biome.DEEP_OCEAN) {
+        for (int i = 0; i < n; i++) {
+            byte b = biomes[i];
+            if (b != ocean && b != deepOcean) {
                 totalLandCells++;
-                if (b == Biome.FOREST || b == Biome.JUNGLE) {
+                if (b == forest || b == jungle) {
                     forestCount++;
                     if (pDefor < 0.01) {
                         long streamForest = (long) year * 1000L + forestCount;
-                        if (sampleForest == null || org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, streamForest, 51L) < 0.05) sampleForest = c;
+                        if (sampleForestSlot < 0 || org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, streamForest, 51L) < 0.05) {
+                            sampleForestSlot = i;
+                        }
                     }
-                } else if (b == Biome.DESERT) {
+                } else if (b == desert) {
                     desertCount++;
                     if (pDesert < 0.01) {
                         long streamDesert = (long) year * 1000L + desertCount;
-                        if (sampleDesert == null || org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, streamDesert, 52L) < 0.05) sampleDesert = c;
+                        if (sampleDesertSlot < 0 || org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, streamDesert, 52L) < 0.05) {
+                            sampleDesertSlot = i;
+                        }
                     }
                 }
             }
@@ -392,12 +403,12 @@ public class EventSystem {
         if (totalLandCells > 0 && pDefor < 0.01) {
             double forestRatio = (double) forestCount / totalLandCells;
             if (forestRatio < 0.1) {
-                H3Cell target = sampleForest != null ? sampleForest : naturalDisasterEvaluator.getRandomLandCell(cells, (long) year * 100L + month);
-                if (target != null && target.getLatitude() != null && target.getLongitude() != null) {
+                int targetSlot = sampleForestSlot >= 0 ? sampleForestSlot : naturalDisasterEvaluator.getRandomLandSlot(buffer, (long) year * 100L + month);
+                if (targetSlot >= 0) {
                     recordSpatialEvent(new ActiveEvent(
                         "ECO_DEFOR_" + year,
                         "⚠️ ÉCOLOGIE : Déforestation critique! Plus que " + String.format(Locale.ROOT, "%.1f%%", forestRatio * 100) + " de forêts.",
-                        "ECOLOGICAL", target.getLatitude(), target.getLongitude(), year, month, day, 20.0, 4.5
+                        "ECOLOGICAL", buffer.getLatitude(targetSlot), buffer.getLongitude(targetSlot), year, month, day, 20.0, 4.5
                     ));
                 }
             }
@@ -406,33 +417,32 @@ public class EventSystem {
         if (totalLandCells > 0 && pDesert < 0.01) {
             double desertRatio = (double) desertCount / totalLandCells;
             if (desertRatio > 0.4) {
-                H3Cell target = sampleDesert != null ? sampleDesert : naturalDisasterEvaluator.getRandomLandCell(cells, (long) year * 100L + month + 1L);
-                if (target != null && target.getLatitude() != null && target.getLongitude() != null) {
+                int targetSlot = sampleDesertSlot >= 0 ? sampleDesertSlot : naturalDisasterEvaluator.getRandomLandSlot(buffer, (long) year * 100L + month + 1L);
+                if (targetSlot >= 0) {
                     recordSpatialEvent(new ActiveEvent(
                         "ECO_DESERT_" + year,
                         "🏜️ ÉCOLOGIE : Désertification rampante! " + String.format(Locale.ROOT, "%.1f%%", desertRatio * 100) + " des terres sont de véritables déserts.",
-                        "ECOLOGICAL", target.getLatitude(), target.getLongitude(), year, month, day, 20.0, 5.0
+                        "ECOLOGICAL", buffer.getLatitude(targetSlot), buffer.getLongitude(targetSlot), year, month, day, 20.0, 5.0
                     ));
                 }
             }
         }
     }
 
-
-
     /**
-     * Evaluates spatial phase transitions across active domain cells and emits calibrated chronicle events.
+     * Evaluates spatial phase transitions directly across {@link WorldBuffer} and emits calibrated chronicle events.
      *
      * @param year     current simulation year
      * @param month    current simulation month
-     * @param cells    active cell list
+     * @param buffer   active DOD world buffer
+     * @param nations  active polities for institutional PSI evaluation
      * @param scenario current scenario configuration
      */
-    public void checkPhaseTransitions(int year, int month, List<H3Cell> cells, org.ether.society.model.Scenario scenario) {
-        if (!enableChronicleSingularityObserver || cells == null || cells.isEmpty()) {
+    public void checkPhaseTransitions(int year, int month, WorldBuffer buffer, List<Polity> nations, org.ether.society.model.Scenario scenario) {
+        if (!enableChronicleSingularityObserver || buffer == null || buffer.getCapacity() == 0) {
             return;
         }
-        phaseTransitionObserver.evaluatePhaseTransitions(year, month, cells, this, scenario, random);
+        phaseTransitionObserver.evaluatePhaseTransitions(year, month, buffer, nations, this, scenario, random);
     }
 
     public void triggerEvent(String message) {

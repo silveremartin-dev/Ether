@@ -1,33 +1,41 @@
 /*
  * MIT License
  * Copyright (c) 2024 Gemini AI Assistant
- * Copyright (c) 2024 Silvere Martin-Michiellot
+ * Copyright (c) 2024-2026 Silvere Martin-Michiellot
  */
 package org.ether.society.events;
 
-import org.ether.society.database.H3Cell;
+import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.model.Biome;
+import org.ether.society.model.SpatialSurfaceHelper;
 import org.ether.society.util.DeterministicPRNG;
 
-import java.util.Comparator;
-import java.util.List;
+import java.util.Arrays;
 
 /**
  * Procedural Outlier Generator for emergent historical leaders, innovators, and reformers.
- * All stochastic evaluations use stateless {@link DeterministicPRNG}.
+ * Operates directly on the Structure-of-Arrays {@link WorldBuffer} (100% DoD) using stateless
+ * {@link DeterministicPRNG}.
  * Leaders are strictly constrained by the historical epoch:
  * - Paleolithic (-100,000 to -10,000 BP): Chieftains, master trackers, lithic innovators, shamans.
  * - Agrarian/Neolithic: Hydraulic innovators, city founders, legislators.
  * - Classical/Modern: Empire conquerors, legal reformers, industrial builders.
  *
  * @author Silvere Martin-Michiellot
- * @version 1.0.0-beta.3
+ * @version 1.0.0-beta.8
  */
 public class ProceduralLeaderGenerator {
 
-    private long baseSeed = 42L;
+    private static final byte BIOME_OCEAN = (byte) Biome.OCEAN.ordinal();
+    private static final byte BIOME_DEEP_OCEAN = (byte) Biome.DEEP_OCEAN.ordinal();
+    private static final byte BIOME_SAVANNAH = (byte) Biome.SAVANNAH.ordinal();
+    private static final byte BIOME_PLAINS = (byte) Biome.PLAINS.ordinal();
+    private static final byte BIOME_TUNDRA = (byte) Biome.TUNDRA.ordinal();
+    private static final byte BIOME_HILLS = (byte) Biome.HILLS.ordinal();
 
-    // Epoch-specific titles
+    private long baseSeed = 42L;
+    private long[] scratchPacked = new long[0];
+
     private static final String[] LEADER_TITLES_PALEOLITHIC_TRACKER = {"Chef de Clan", "Pisteur Émérite", "Maître du Silex", "Traqueur de Mégafaune", "Guide Nomade"};
     private static final String[] LEADER_TITLES_PALEOLITHIC_SHAMAN = {"Chamane des Grottes", "Gardien du Feu", "Vénérable Ancien", "Visionnaire Lithique"};
 
@@ -48,14 +56,6 @@ public class ProceduralLeaderGenerator {
     }
 
     /**
-     * Checks whether an emergent historical outlier should spawn this year.
-     *
-     * @param year current simulation year
-     * @param totalPopulation total population in world
-     * @param cells land/populated cells
-     * @return a new HistoricalIntervention or null if no outlier emerges
-     */
-    /**
      * Checks whether an emergent historical outlier should spawn at the given {@code (year, month, day)} date.
      * Monthly emergence probability is scaled by 1/12 of the annual baseline so monthly evaluation preserves
      * the canonical annual arrival rate.
@@ -64,11 +64,11 @@ public class ProceduralLeaderGenerator {
      * @param month           current simulation month (0–11 or 1–12)
      * @param day             current simulation day of month (1–30/31)
      * @param totalPopulation total population in world
-     * @param cells           land/populated cells
+     * @param buffer          DOD world buffer
      * @return a new HistoricalIntervention or null if no outlier emerges
      */
-    public HistoricalIntervention evaluateEmergence(int year, int month, int day, long totalPopulation, List<H3Cell> cells) {
-        if (cells == null || cells.isEmpty() || totalPopulation < 2000) {
+    public HistoricalIntervention evaluateEmergence(int year, int month, int day, long totalPopulation, WorldBuffer buffer) {
+        if (buffer == null || buffer.getCapacity() == 0 || totalPopulation < 2000) {
             return null;
         }
 
@@ -82,38 +82,55 @@ public class ProceduralLeaderGenerator {
             return null;
         }
 
-        // Filter candidate cells to populated land cells, sorted descending by population density
-        List<H3Cell> populated = cells.stream()
-                .filter(c -> c != null && (c.getBiome() != Biome.OCEAN && c.getBiome() != Biome.DEEP_OCEAN)
-                        && c.getPopulation() != null && c.getPopulation() > 0)
-                .sorted((a, b) -> Integer.compare(b.getPopulation(), a.getPopulation()))
-                .toList();
+        int n = buffer.getCapacity();
+        byte[] biomes = buffer.getBiomes();
+        float[] popArr = buffer.getHumanPopulation();
+        if (popArr == null) return null;
 
-        if (populated.isEmpty()) {
+        int count = 0;
+        for (int i = 0; i < n; i++) {
+            byte b = biomes != null ? biomes[i] : 0;
+            if (b != BIOME_OCEAN && b != BIOME_DEEP_OCEAN && popArr[i] > 0.0f) {
+                count++;
+            }
+        }
+        if (count == 0) {
             return null;
         }
 
-        int topK = Math.max(1, (int) Math.ceil(populated.size() * 0.20));
-        List<H3Cell> topHubs = populated.subList(0, topK);
+        if (scratchPacked.length < count) {
+            scratchPacked = new long[count];
+        }
+        int k = 0;
+        for (int i = 0; i < n; i++) {
+            byte b = biomes != null ? biomes[i] : 0;
+            float p = popArr[i];
+            if (b != BIOME_OCEAN && b != BIOME_DEEP_OCEAN && p > 0.0f) {
+                scratchPacked[k++] = ((long) Float.floatToRawIntBits(p) << 32) | (i & 0xFFFFFFFFL);
+            }
+        }
+        Arrays.sort(scratchPacked, 0, count);
 
+        int topK = Math.max(1, (int) Math.ceil(count * 0.20));
         long totalHubPop = 0;
-        for (H3Cell hub : topHubs) {
-            totalHubPop += Math.max(1, hub.getPopulation());
+        for (int r = 0; r < topK; r++) {
+            int slot = (int) scratchPacked[count - 1 - r];
+            totalHubPop += Math.max(1L, Math.round(popArr[slot]));
         }
         double weightFrac = DeterministicPRNG.nextDouble(baseSeed, (long) year, stream, 802L);
         long randWeight = (long) (weightFrac * totalHubPop);
         long cumWeight = 0;
-        H3Cell originCell = topHubs.get(0);
-        for (H3Cell hub : topHubs) {
-            cumWeight += Math.max(1, hub.getPopulation());
+        int originSlot = (int) scratchPacked[count - 1];
+        for (int r = 0; r < topK; r++) {
+            int slot = (int) scratchPacked[count - 1 - r];
+            cumWeight += Math.max(1L, Math.round(popArr[slot]));
             if (cumWeight >= randWeight) {
-                originCell = hub;
+                originSlot = slot;
                 break;
             }
         }
 
-        // Determine Archetype constrained by historical epoch
-        LeaderArchetype archetype = determineArchetype(originCell, year);
+        LeaderArchetype archetype = determineArchetype(buffer, originSlot, year);
 
         double zMag = DeterministicPRNG.nextGaussian(baseSeed, (long) year, stream);
         double uMag = DeterministicPRNG.nextDouble(baseSeed, (long) year, stream, 804L);
@@ -132,7 +149,7 @@ public class ProceduralLeaderGenerator {
 
         HistoricalIntervention hi = new HistoricalIntervention(
                 id, name, desc, year, duration,
-                originCell.getLatitude(), originCell.getLongitude(),
+                buffer.getLatitude(originSlot), buffer.getLongitude(originSlot),
                 radiusKm, archetype, magnitude
         );
         hi.setMonthStart(safeMonth);
@@ -140,41 +157,36 @@ public class ProceduralLeaderGenerator {
         return hi;
     }
 
-    private LeaderArchetype determineArchetype(H3Cell cell, int year) {
-        long stream = (long) year * 7919L + (cell.getH3Index() != 0 ? cell.getH3Index() : 1L);
+    private LeaderArchetype determineArchetype(WorldBuffer buffer, int slot, int year) {
+        long h3Idx = buffer.getH3Indexes() != null ? buffer.getH3Indexes()[slot] : 0L;
+        long stream = (long) year * 7919L + (h3Idx != 0L ? h3Idx : 1L);
         double r = DeterministicPRNG.nextDouble(baseSeed, (long) year, stream, 810L);
 
-        // Deep Paleolithic: Strictly tribal chieftains, hunters, and spiritual sages
         if (year < -10000) {
-            if (r < 0.55) return LeaderArchetype.MILITARY_CONQUEROR; // Clan war leader / megafauna hunt master
-            return LeaderArchetype.MORAL_RELIGIOUS_SAGE; // Cave artist, shaman, oral keeper
+            if (r < 0.55) return LeaderArchetype.MILITARY_CONQUEROR;
+            return LeaderArchetype.MORAL_RELIGIOUS_SAGE;
         }
 
-        Biome biome = cell.getBiome();
-
-        // Nomadic / Savannah / Plains / Hills encourage conquerors or sages
-        if (biome == Biome.SAVANNAH || biome == Biome.PLAINS || biome == Biome.TUNDRA || biome == Biome.HILLS) {
+        byte biome = buffer.getBiomes() != null ? buffer.getBiomes()[slot] : 0;
+        if (biome == BIOME_SAVANNAH || biome == BIOME_PLAINS || biome == BIOME_TUNDRA || biome == BIOME_HILLS) {
             if (r < 0.45) return LeaderArchetype.MILITARY_CONQUEROR;
             if (r < 0.70) return LeaderArchetype.MORAL_RELIGIOUS_SAGE;
         }
 
-        // River / agricultural / lowlands encourage hydraulic & builders (only if sedentary or Holocene)
-        int cellRes = cell.getH3Index() != 0L ? (int) ((cell.getH3Index() >> 52) & 0xFL) : 4;
-        double cellAreaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveCellAreaKm2(cellRes)
-                / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
-        if (year >= -10000 && cell.getElevation() != null && cell.getElevation() < 400
-                && cell.getWaterResource() != null && cell.getWaterResource() > 0.3 * cellAreaScale) {
+        double cellAreaScale = Math.max(1e-5, SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, slot));
+        float elev = buffer.getElevation() != null ? buffer.getElevation()[slot] : 0.0f;
+        float water = buffer.getWaterResource() != null ? buffer.getWaterResource()[slot] : 0.0f;
+        if (year >= -10000 && elev < 400.0f && water > 0.3 * cellAreaScale) {
             if (r < 0.35) return LeaderArchetype.HYDRAULIC_AGRARIAN_INNOVATOR;
             if (r < 0.65) return LeaderArchetype.INFRASTRUCTURE_BUILDER;
         }
 
-        // High Gini index / inequality encourages purgers or moral sages
-        if (cell.getGiniIndex() != null && cell.getGiniIndex() > 0.5) {
+        float gini = buffer.getGiniIndex() != null ? buffer.getGiniIndex()[slot] : 0.0f;
+        if (gini > 0.5f) {
             if (r < 0.35) return LeaderArchetype.TOTALITARIAN_PURGER;
             if (r < 0.70) return LeaderArchetype.MORAL_RELIGIOUS_SAGE;
         }
 
-        // Balanced distribution across the 6 historical governance archetypes
         if (r < 0.20) return LeaderArchetype.MILITARY_CONQUEROR;
         if (r < 0.38) return LeaderArchetype.INFRASTRUCTURE_BUILDER;
         if (r < 0.56) return LeaderArchetype.INSTITUTIONAL_REFORMER;

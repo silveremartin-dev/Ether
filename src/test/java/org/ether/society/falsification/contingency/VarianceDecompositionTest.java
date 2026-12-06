@@ -92,7 +92,7 @@ public class VarianceDecompositionTest {
 
         List<H3Cell> cells = buildCells(40.0, 22.0);
         for (int yr = startYear; yr < startYear + SIM_YEARS; yr++) {
-            sys.checkEvents(yr, 0, 1, 500_000L, 2_500_000.0, cells);
+            org.ether.society.events.EventTestBufferHelper.checkEvents(sys, yr, 0, 1, 500_000L, 2_500_000.0, cells);
         }
         return cells.stream().mapToDouble(H3Cell::getResourceCapital).sum();
     }
@@ -212,7 +212,7 @@ public class VarianceDecompositionTest {
 
                 List<H3Cell> cells = buildCells(40.0, 22.0);
                 for (int yr = -400; yr < -400 + SIM_YEARS; yr++) {
-                    sys.checkEvents(yr, 0, 1, 500_000L, 2_500_000.0, cells);
+                    org.ether.society.events.EventTestBufferHelper.checkEvents(sys, yr, 0, 1, 500_000L, 2_500_000.0, cells);
                 }
                 archetypeOutcomes.add(cells.stream().mapToDouble(H3Cell::getResourceCapital).sum());
             }

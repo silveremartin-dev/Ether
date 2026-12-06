@@ -152,7 +152,7 @@ public class MasterHistoricalBifurcationSuite {
         macedon.setMovementFriction(1.0);
         List<H3Cell> cells = List.of(macedon);
 
-        eventSystem.checkEvents(-334, 1, 1, 1_000_000L, 500_000.0, cells);
+        org.ether.society.events.EventTestBufferHelper.checkEvents(eventSystem, -334, 1, 1, 1_000_000L, 500_000.0, cells);
 
         boolean alexanderFired = eventSystem.getActiveInterventions().stream()
                 .anyMatch(hi -> hi.getName().contains("Alexandre") || hi.getName().contains("Alexander"));
@@ -214,7 +214,7 @@ public class MasterHistoricalBifurcationSuite {
         );
         mongolShock.setMovementFrictionMultiplier(0.35);
         eventSystem.injectCustomIntervention(mongolShock);
-        eventSystem.checkEvents(1206, 1, 1, 2_000_000L, 1_000_000.0, cells);
+        org.ether.society.events.EventTestBufferHelper.checkEvents(eventSystem, 1206, 1, 1, 2_000_000L, 1_000_000.0, cells);
 
         assertTrue(steppeCell.getMovementFriction() < 1.0, "Mongol cavalry mobilization must reduce terrain movement friction.");
 
@@ -245,7 +245,7 @@ public class MasterHistoricalBifurcationSuite {
         messina.setPopulation(10000);
         messina.setResourceCapital(1000.0);
 
-        eventSystem.checkEvents(1347, 1, 1, 80_000_000L, 50_000_000.0, List.of(messina));
+        org.ether.society.events.EventTestBufferHelper.checkEvents(eventSystem, 1347, 1, 1, 80_000_000L, 50_000_000.0, List.of(messina));
 
         boolean blackDeathFired = eventSystem.getChronicleHistory().stream()
                 .anyMatch(ae -> ae.getTitle().contains("Black Death") || ae.getFullMessage().contains("Black Death"));
@@ -274,7 +274,7 @@ public class MasterHistoricalBifurcationSuite {
         hiroshima.setPopulation(50000);
         hiroshima.setResourceCapital(2000000.0);
 
-        eventSystem.checkEvents(1945, 1, 1, 2_000_000_000L, 1_000_000_000.0, List.of(hiroshima));
+        org.ether.society.events.EventTestBufferHelper.checkEvents(eventSystem, 1945, 1, 1, 2_000_000_000L, 1_000_000_000.0, List.of(hiroshima));
 
         boolean nuclearAgeFired = eventSystem.getChronicleHistory().stream()
                 .anyMatch(ae -> ae.getTitle().contains("Nuclear Age") || ae.getFullMessage().contains("Nuclear Age"));
@@ -328,11 +328,11 @@ public class MasterHistoricalBifurcationSuite {
 
         EventSystem eventSystemA = new EventSystem();
         eventSystemA.injectCustomIntervention(leaderA);
-        eventSystemA.checkEvents(-334, 1, 1, 10000L, 5000.0, List.of(cellA));
+        org.ether.society.events.EventTestBufferHelper.checkEvents(eventSystemA, -334, 1, 1, 10000L, 5000.0, List.of(cellA));
 
         EventSystem eventSystemB = new EventSystem();
         eventSystemB.injectCustomIntervention(leaderB);
-        eventSystemB.checkEvents(-334, 1, 1, 10000L, 5000.0, List.of(cellB));
+        org.ether.society.events.EventTestBufferHelper.checkEvents(eventSystemB, -334, 1, 1, 10000L, 5000.0, List.of(cellB));
 
         assertEquals(cellA.getPopulation(), cellB.getPopulation(), "Identity invariance violated: Population differs by name.");
         assertEquals(cellA.getResourceCapital(), cellB.getResourceCapital(), 1e-9, "Identity invariance violated: Capital differs by name.");

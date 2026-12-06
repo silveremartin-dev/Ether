@@ -64,7 +64,7 @@ public class EventSystemTemporalTriggerTest {
 
         List<H3Cell> cells = List.of(createCell(41.9, 12.5, 10_000, null));
         // Tick 1: Year 0, Month 0 (Jan), Day 15
-        es.checkEvents(0, 0, 15, 10_000L, 50_000.0, cells);
+        EventTestBufferHelper.checkEvents(es, 0, 0, 15, 10_000L, 50_000.0, cells);
 
         for (ActiveEvent evt : es.getChronicleHistory()) {
             assertTrue(evt.getYear() >= 0, "Prehistoric event leaked at Year 0: " + evt.getTitle());
@@ -102,7 +102,7 @@ public class EventSystemTemporalTriggerTest {
         es.injectCustomIntervention(hi);
 
         // Execute 1 tick at Year 10, Jan (simMonth=0), Day 1
-        es.checkEvents(10, 0, 1, 500_000L, 1_000_000.0, cells);
+        EventTestBufferHelper.checkEvents(es, 10, 0, 1, 500_000L, 1_000_000.0, cells);
 
         // Over 10 years * 12 = 120 monthly ticks, 1 tick should shift by +0.24 / 120 = +0.002 (NOT 500 * 0.02 = saturated 1.0!)
         assertEquals(0.502, rome.getAsabiyyah(), 1e-4, "Asabiyyah must shift once per Polity, not 500x");

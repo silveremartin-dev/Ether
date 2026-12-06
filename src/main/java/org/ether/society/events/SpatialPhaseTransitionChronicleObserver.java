@@ -5,7 +5,7 @@
  */
 package org.ether.society.events;
 
-import org.ether.society.database.H3Cell;
+import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.database.Polity;
 import org.ether.society.model.Biome;
 import org.ether.society.model.Scenario;
@@ -16,10 +16,10 @@ import java.util.*;
 /**
  * <h1>SpatialPhaseTransitionChronicleObserver</h1>
  * <p>
- * Evaluates spatial and macrosociological phase transitions across the active simulation domain
- * to enrich generative historical chronicles. Detects emergent urban concentrations, acute
- * demographic collapses, local golden ages of material capital accumulation, and systemic
- * institutional bifurcations.
+ * Evaluates spatial and macrosociological phase transitions directly over the Structure-of-Arrays
+ * {@link WorldBuffer} (100% DoD) to enrich generative historical chronicles. Detects emergent urban
+ * concentrations, acute demographic collapses, local golden ages of material capital accumulation,
+ * and systemic institutional bifurcations.
  * </p>
  * <p>
  * Calibrated against peer-reviewed cliodynamic models (Zipf's urban rank-size law, Bairoch 1988
@@ -28,7 +28,7 @@ import java.util.*;
  * </p>
  *
  * @author Silvere Martin-Michiellot
- * @version 1.0.0-beta.3
+ * @version 1.0.0-beta.8
  */
 public class SpatialPhaseTransitionChronicleObserver implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -38,6 +38,9 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
 
     /** Maximum chronicle events emitted per annual observation cycle to prevent spam. */
     public static final int MAX_EVENTS_PER_CYCLE = 2;
+
+    private static final byte BIOME_OCEAN = (byte) Biome.OCEAN.ordinal();
+    private static final byte BIOME_DEEP_OCEAN = (byte) Biome.DEEP_OCEAN.ordinal();
 
     /** Canonical urban agglomeration threshold tiers (Bairoch 1988, Zipf 1949). */
     private static final int[] CANONICAL_URBAN_TIERS = {
@@ -70,29 +73,30 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
     }
 
     /**
-     * Evaluates spatial phase transitions across active domain cells in a single fused pass
+     * Evaluates spatial phase transitions across active domain slots in a single fused DoD pass
      * and emits calibrated chronicle events.
      *
-     * @param year simulation calendar year
-     * @param month simulation calendar month (1-12)
-     * @param cells active simulation mesh
+     * @param year        simulation calendar year
+     * @param month       simulation calendar month (0-11 or 1-12)
+     * @param buffer      active simulation {@link WorldBuffer}
+     * @param nations     active polities for institutional PSI monitoring (nullable)
      * @param eventSystem parent event coordinator
-     * @param scenario active scenario definition
-     * @param random seeded pseudo-random generator
+     * @param scenario    active scenario definition
+     * @param random      seeded pseudo-random generator
      */
     public void evaluatePhaseTransitions(
             int year,
             int month,
-            List<H3Cell> cells,
+            WorldBuffer buffer,
+            List<Polity> nations,
             EventSystem eventSystem,
             Scenario scenario,
             Random random) {
 
-        if (cells == null || cells.isEmpty() || eventSystem == null) {
+        if (buffer == null || buffer.getCapacity() == 0 || eventSystem == null) {
             return;
         }
 
-        // Only evaluate on the first month (0 or 1) of each designated observation year
         if (month > 1) {
             return;
         }
@@ -101,7 +105,7 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
         }
         lastEvaluationYear = year;
 
-        int n = cells.size();
+        int n = buffer.getCapacity();
         if (previousPopulations.length < n) {
             int oldLen = previousPopulations.length;
             previousPopulations = Arrays.copyOf(previousPopulations, n);
@@ -116,33 +120,29 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
         double minLng = clip ? scenario.getMinLng() : -180.0;
         double maxLng = clip ? scenario.getMaxLng() : 180.0;
 
-        H3Cell maxCityCell = null;
+        float[] popArr = buffer.getHumanPopulation();
+        float[] capArr = buffer.getResourceCapital();
+        byte[] biomes = buffer.getBiomes();
+
+        int maxCitySlot = -1;
         int maxPop = 0;
-        H3Cell peakCapitalCell = null;
+        int peakCapitalSlot = -1;
         double highestLocalCapitalPerCapita = 0.0;
         ActiveEvent collapseEvent = null;
-        ActiveEvent institutionalEvent = null;
-        Set<Polity> evaluatedPolities = null;
 
-        for (int i = 0; i < n; i++) {
-            H3Cell c = cells.get(i);
-            if (c == null) continue;
-            if (clip) {
-                Double latObj = c.getLatitude();
-                Double lngObj = c.getLongitude();
-                if (latObj == null || lngObj == null) continue;
-                double lat = latObj;
-                double lng = lngObj;
-                if (lat < minLat || lat > maxLat || lng < minLng || lng > maxLng) continue;
-            }
+        if (popArr != null) {
+            for (int i = 0; i < n; i++) {
+                if (clip) {
+                    double lat = buffer.getLatitude(i);
+                    double lng = buffer.getLongitude(i);
+                    if (lat < minLat || lat > maxLat || lng < minLng || lng > maxLng) continue;
+                }
 
-            Integer popObj = c.getPopulation();
-            if (popObj != null) {
-                int pop = popObj;
-                Biome biome = c.getBiome();
-                if (biome != Biome.OCEAN && biome != Biome.DEEP_OCEAN && pop > maxPop) {
+                int pop = Math.max(0, Math.round(popArr[i]));
+                byte biome = biomes != null ? biomes[i] : 0;
+                if (biome != BIOME_OCEAN && biome != BIOME_DEEP_OCEAN && pop > maxPop) {
                     maxPop = pop;
-                    maxCityCell = c;
+                    maxCitySlot = i;
                 }
 
                 if (collapseEvent == null) {
@@ -160,8 +160,8 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
                                     "COLLAPSE_TRANSITION_" + i + "_" + year,
                                     title,
                                     "CHRONICLE_CRISIS",
-                                    c.getLatitude(),
-                                    c.getLongitude(),
+                                    buffer.getLatitude(i),
+                                    buffer.getLongitude(i),
                                     year, month, 1,
                                     25.0,
                                     magnitude
@@ -170,56 +170,29 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
                     }
                 }
 
-                if (pop >= 500) {
-                    Double capital = c.getResourceCapital();
-                    if (capital != null && capital > 0.0) {
+                if (pop >= 500 && capArr != null) {
+                    double capital = capArr[i];
+                    if (capital > 0.0) {
                         double capPerCapita = capital / pop;
                         if (capPerCapita > highestLocalCapitalPerCapita) {
                             highestLocalCapitalPerCapita = capPerCapita;
-                            peakCapitalCell = c;
+                            peakCapitalSlot = i;
                         }
                     }
                 }
 
                 previousPopulations[i] = pop;
             }
-
-            if (institutionalEvent == null) {
-                Polity owner = c.getOwner();
-                if (owner != null) {
-                    if (evaluatedPolities == null) {
-                        evaluatedPolities = new HashSet<>();
-                    }
-                    if (evaluatedPolities.add(owner)) {
-                        double psi = owner.getPoliticalInstability();
-                        String crisisKey = owner.getId() + "_" + (year / 20);
-                        if (psi >= 0.80 && !firedPolityCrises.contains(crisisKey)) {
-                            firedPolityCrises.add(crisisKey);
-                            String title = String.format(Locale.ROOT,
-                                    "⚔️ CRISE INSTITUTIONNELLE : Fracture politique et surproduction des élites (PSI: %.2f) dans %s!",
-                                    psi, owner.getName());
-                            institutionalEvent = new ActiveEvent(
-                                    "INSTITUTIONAL_CRISIS_" + owner.getId() + "_" + year,
-                                    title,
-                                    "CHRONICLE_INSTITUTIONAL",
-                                    c.getLatitude(),
-                                    c.getLongitude(),
-                                    year, month, 1,
-                                    25.0,
-                                    7.2
-                            );
-                        }
-                    }
-                }
-            }
         }
 
+        ActiveEvent institutionalEvent = evaluateInstitutionalCrises(year, month, buffer, nations, clip, minLat, maxLat, minLng, maxLng);
+
         List<ActiveEvent> candidateEvents = new ArrayList<>(4);
-        appendUrbanTransitionEvent(year, month, maxCityCell, maxPop, candidateEvents);
+        appendUrbanTransitionEvent(year, month, buffer, maxCitySlot, maxPop, candidateEvents);
         if (collapseEvent != null) {
             candidateEvents.add(collapseEvent);
         }
-        appendGoldenAgeEvent(year, month, peakCapitalCell, highestLocalCapitalPerCapita, candidateEvents);
+        appendGoldenAgeEvent(year, month, buffer, peakCapitalSlot, highestLocalCapitalPerCapita, candidateEvents);
         if (institutionalEvent != null) {
             candidateEvents.add(institutionalEvent);
         }
@@ -230,13 +203,55 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
         }
     }
 
+    private ActiveEvent evaluateInstitutionalCrises(
+            int year, int month, WorldBuffer buffer, List<Polity> nations,
+            boolean clip, double minLat, double maxLat, double minLng, double maxLng) {
+        if (nations == null || nations.isEmpty()) return null;
+        int n = buffer.getCapacity();
+        for (Polity owner : nations) {
+            if (owner == null) continue;
+            double psi = owner.getPoliticalInstability();
+            if (psi < 0.80) continue;
+            String crisisKey = owner.getId() + "_" + (year / 20);
+            if (firedPolityCrises.contains(crisisKey)) continue;
+
+            int[] slots = owner.getTerritoryBufferIndices();
+            int anchorSlot = -1;
+            if (slots != null) {
+                for (int slot : slots) {
+                    if (slot < 0 || slot >= n) continue;
+                    if (clip) {
+                        double lat = buffer.getLatitude(slot);
+                        double lng = buffer.getLongitude(slot);
+                        if (lat < minLat || lat > maxLat || lng < minLng || lng > maxLng) continue;
+                    }
+                    anchorSlot = slot;
+                    break;
+                }
+            }
+            if (anchorSlot < 0) continue;
+
+            firedPolityCrises.add(crisisKey);
+            String title = String.format(Locale.ROOT,
+                    "⚔️ CRISE INSTITUTIONNELLE : Fracture politique et surproduction des élites (PSI: %.2f) dans %s!",
+                    psi, owner.getName());
+            return new ActiveEvent(
+                    "INSTITUTIONAL_CRISIS_" + owner.getId() + "_" + year,
+                    title,
+                    "CHRONICLE_INSTITUTIONAL",
+                    buffer.getLatitude(anchorSlot),
+                    buffer.getLongitude(anchorSlot),
+                    year, month, 1,
+                    25.0,
+                    7.2
+            );
+        }
+        return null;
+    }
+
     private void appendUrbanTransitionEvent(
-            int year,
-            int month,
-            H3Cell maxCityCell,
-            int maxPop,
-            List<ActiveEvent> candidates) {
-        if (maxCityCell == null || maxPop < CANONICAL_URBAN_TIERS[0]) {
+            int year, int month, WorldBuffer buffer, int maxCitySlot, int maxPop, List<ActiveEvent> candidates) {
+        if (maxCitySlot < 0 || maxPop < CANONICAL_URBAN_TIERS[0]) {
             return;
         }
         int highestCrossedTier = -1;
@@ -258,8 +273,8 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
                     "URBAN_TRANSITION_" + highestCrossedTier + "_" + year,
                     title,
                     "CHRONICLE_URBAN_EMERGENCE",
-                    maxCityCell.getLatitude(),
-                    maxCityCell.getLongitude(),
+                    buffer.getLatitude(maxCitySlot),
+                    buffer.getLongitude(maxCitySlot),
                     year, month, 1,
                     25.0,
                     magnitude
@@ -268,12 +283,8 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
     }
 
     private void appendGoldenAgeEvent(
-            int year,
-            int month,
-            H3Cell peakCell,
-            double highestLocalCapitalPerCapita,
-            List<ActiveEvent> candidates) {
-        if (peakCell != null && highestLocalCapitalPerCapita >= highestRecordedCapitalPerCapita * 1.50) {
+            int year, int month, WorldBuffer buffer, int peakSlot, double highestLocalCapitalPerCapita, List<ActiveEvent> candidates) {
+        if (peakSlot >= 0 && highestLocalCapitalPerCapita >= highestRecordedCapitalPerCapita * 1.50) {
             highestRecordedCapitalPerCapita = highestLocalCapitalPerCapita;
             double magnitude = Math.min(8.5, 5.5 + Math.log10(highestLocalCapitalPerCapita / 100.0));
             String title = String.format(Locale.ROOT,
@@ -283,8 +294,8 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
                     "GOLDEN_AGE_TRANSITION_" + year,
                     title,
                     "CHRONICLE_GOLDEN_AGE",
-                    peakCell.getLatitude(),
-                    peakCell.getLongitude(),
+                    buffer.getLatitude(peakSlot),
+                    buffer.getLongitude(peakSlot),
                     year, month, 1,
                     25.0,
                     magnitude

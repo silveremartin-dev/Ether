@@ -90,7 +90,7 @@ public class TopologicalConvergenceTest {
 
             List<H3Cell> cells = buildCells(N_CELLS, 40.0, 22.0, 100_000.0, 50_000.0);
             for (int yr = startYear; yr < startYear + SIM_YEARS; yr++) {
-                sys.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, cells);
+                org.ether.society.events.EventTestBufferHelper.checkEvents(sys, yr, 0, 1, 400_000L, 2_000_000.0, cells);
             }
             outcomes[run] = cells.stream().mapToDouble(H3Cell::getResourceCapital).sum();
         }
@@ -204,8 +204,8 @@ public class TopologicalConvergenceTest {
         List<H3Cell> cellsAnon      = buildCells(N_CELLS, 40.0, 22.0, 100_000.0, 50_000.0);
 
         for (int yr = START_YEAR; yr < START_YEAR + SIM_YEARS; yr++) {
-            sysAlexander.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, cellsAlexander);
-            sysAnon.checkEvents(yr, 0, 1, 400_000L, 2_000_000.0, cellsAnon);
+            org.ether.society.events.EventTestBufferHelper.checkEvents(sysAlexander, yr, 0, 1, 400_000L, 2_000_000.0, cellsAlexander);
+            org.ether.society.events.EventTestBufferHelper.checkEvents(sysAnon, yr, 0, 1, 400_000L, 2_000_000.0, cellsAnon);
         }
 
         double capitalAlexander  = cellsAlexander.stream().mapToDouble(H3Cell::getResourceCapital).sum();

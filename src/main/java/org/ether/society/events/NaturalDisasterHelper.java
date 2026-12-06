@@ -2,29 +2,45 @@
  * MIT License
  *
  * Copyright (c) 2024 Gemini AI Assistant
- * Copyright (c) 2024 Silvere Martin-Michiellot
+ * Copyright (c) 2024-2026 Silvere Martin-Michiellot
  */
 package org.ether.society.events;
 
-import org.ether.society.database.H3Cell;
+import org.ether.society.core.EventPhysicalImpactExecutor;
+import org.ether.society.core.dod.AgentBuffer;
+import org.ether.society.core.dod.WorldBuffer;
+import org.ether.society.database.Polity;
 import org.ether.society.model.Biome;
 import org.ether.society.util.DeterministicPRNG;
 
-import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.function.IntPredicate;
 
 /**
  * <h1>NaturalDisasterHelper</h1>
  * <p>
  * Evaluates stochastic and triggered natural disasters (volcanism along tectonic faults,
- * droughts, famines, plagues, earthquakes, tsunamis, and regional ecological stress).
+ * droughts, famines, plagues, earthquakes, tsunamis, and regional ecological stress)
+ * directly on the Structure-of-Arrays {@link WorldBuffer} (100% DoD).
  * All evaluations use strictly stateless deterministic PRNG anchored to scenario seed, year, and tick.
  * </p>
  *
  * @author Silvere Martin-Michiellot
- * @version 1.0.0-beta.3
+ * @version 1.0.0-beta.8
  */
 public final class NaturalDisasterHelper {
+
+    private static final byte BIOME_OCEAN = (byte) Biome.OCEAN.ordinal();
+    private static final byte BIOME_DEEP_OCEAN = (byte) Biome.DEEP_OCEAN.ordinal();
+    private static final byte BIOME_DESERT = (byte) Biome.DESERT.ordinal();
+    private static final byte BIOME_GLACIER = (byte) Biome.GLACIER.ordinal();
+    private static final byte BIOME_MOUNTAINS = (byte) Biome.MOUNTAINS.ordinal();
+    private static final byte BIOME_SNOW = (byte) Biome.SNOW.ordinal();
+    private static final byte BIOME_FOREST = (byte) Biome.FOREST.ordinal();
+    private static final byte BIOME_JUNGLE = (byte) Biome.JUNGLE.ordinal();
+    private static final byte BIOME_SAVANNAH = (byte) Biome.SAVANNAH.ordinal();
+    private static final byte BIOME_PLAINS = (byte) Biome.PLAINS.ordinal();
 
     private final EventSystem eventSystem;
     private long baseSeed = 42L;
@@ -52,6 +68,9 @@ public final class NaturalDisasterHelper {
         this.baseSeed = seed;
     }
 
+    /**
+     * Resets disaster cooldown timers between scenario runs.
+     */
     public void reset() {
         this.lastPlagueYear = NO_PRIOR_DISASTER_YEAR;
         this.lastDroughtYear = NO_PRIOR_DISASTER_YEAR;
@@ -59,161 +78,106 @@ public final class NaturalDisasterHelper {
     }
 
     /**
-     * Finds the most physically plausible volcanic or tectonic fault cell near coordinates.
+     * Finds the most physically plausible volcanic or tectonic fault slot near coordinates.
      */
-    public H3Cell findBestVolcanicFaultCell(List<H3Cell> cells, double targetLat, double targetLng, boolean coastalPreference) {
-        if (cells == null || cells.isEmpty()) return null;
+    public int findBestVolcanicFaultSlot(WorldBuffer wb, double targetLat, double targetLng, boolean coastalPreference) {
+        if (wb == null || wb.getCapacity() == 0) return -1;
+        int n = wb.getCapacity();
+        byte[] biomes = wb.getBiomes();
+        float[] elev = wb.getElevation();
+        float[] temp = wb.getTemperature();
+        long[] h3 = wb.getH3Indexes();
 
-        List<H3Cell> candidates = cells.stream()
-                .filter(c -> c != null && (c.getBiome() != Biome.OCEAN && c.getBiome() != Biome.DEEP_OCEAN)
-                        && c.getElevation() != null && c.getElevation() > 200.0)
-                .toList();
-
-        if (candidates.isEmpty()) return getRandomLandCell(cells, 0L);
-
-        H3Cell best = null;
+        int best = -1;
         double bestScore = -Double.MAX_VALUE;
+        for (int i = 0; i < n; i++) {
+            if (!isLandSlot(biomes, elev, i)) continue;
+            float e = elev != null ? elev[i] : 0.0f;
+            if (e <= 200.0f) continue;
 
-        for (H3Cell c : candidates) {
-            if (c.getLatitude() == null || c.getLongitude() == null) continue;
+            double elevScore = Math.min(100.0, e / 35.0);
+            double heatScore = Math.max(0.0, (temp != null ? temp[i] : 15.0) * 1.5);
+            byte b = biomes != null ? biomes[i] : 0;
+            double mountainBonus = (b == BIOME_MOUNTAINS || b == BIOME_SNOW) ? 40.0 : 0.0;
+            double coastalArcBonus = (coastalPreference && e < 1200.0f && e > 50.0f) ? 25.0 : 0.0;
 
-            double elevScore = Math.min(100.0, c.getElevation() / 35.0);
-            double heatScore = Math.max(0.0, c.getTemperatureOr(15.0) * 1.5);
-
-            boolean isMountainous = c.getBiome() == Biome.MOUNTAINS || c.getBiome() == Biome.SNOW;
-            double mountainBonus = isMountainous ? 40.0 : 0.0;
-
-            double coastalArcBonus = 0.0;
-            if (coastalPreference) {
-                boolean isNearSea = (c.getElevation() < 1200.0 && c.getElevation() > 50.0);
-                if (isNearSea) coastalArcBonus = 25.0;
-            }
-
-            double dLat = c.getLatitude() - targetLat;
-            double dLng = c.getLongitude() - targetLng;
+            double dLat = wb.getLatitude(i) - targetLat;
+            double dLng = wb.getLongitude(i) - targetLng;
             double distPenalty = Math.sqrt(dLat * dLat + dLng * dLng) * 0.15;
-            double jitter = DeterministicPRNG.nextDouble(baseSeed, 0L, c.getH3Index(), 11L) * 15.0;
+            long h3Idx = h3 != null ? h3[i] : i;
+            double jitter = DeterministicPRNG.nextDouble(baseSeed, 0L, h3Idx, 11L) * 15.0;
 
             double totalScore = (heatScore * 1.5) + elevScore + mountainBonus + coastalArcBonus - distPenalty + jitter;
             if (totalScore > bestScore) {
                 bestScore = totalScore;
-                best = c;
+                best = i;
             }
         }
-        return best != null ? best : getRandomLandCell(cells, 0L);
+        return best >= 0 ? best : getRandomLandSlot(wb, 0L);
     }
 
     /**
-     * Picks a random land cell deterministically.
+     * Picks a random land slot deterministically from the {@link WorldBuffer}.
      */
-    public H3Cell getRandomLandCell(List<H3Cell> cells, long streamId) {
-        if (cells == null || cells.isEmpty()) return null;
-        List<H3Cell> land = cells.stream()
-                .filter(c -> c != null && ((c.getBiome() != Biome.OCEAN && c.getBiome() != Biome.DEEP_OCEAN)
-                        || (c.getElevation() != null && c.getElevation() > 0)))
-                .toList();
-        if (!land.isEmpty()) {
-            int idx = DeterministicPRNG.nextInt(baseSeed, 0L, streamId, land.size());
-            return land.get(idx);
+    public int getRandomLandSlot(WorldBuffer wb, long streamId) {
+        if (wb == null || wb.getCapacity() == 0) return -1;
+        int[] land = wb.getLandIndices();
+        if (land != null && land.length > 0) {
+            return land[DeterministicPRNG.nextInt(baseSeed, 0L, streamId, land.length)];
         }
-        int idx = DeterministicPRNG.nextInt(baseSeed, 0L, streamId, cells.size());
-        return cells.get(idx);
-    }
-
-
-
-    /**
-     * Picks a random populated cell or land cell deterministically.
-     */
-    public H3Cell getRandomPopulatedOrLandCell(List<H3Cell> cells, long streamId) {
-        if (cells == null || cells.isEmpty()) return null;
-        List<H3Cell> populated = cells.stream()
-                .filter(c -> c != null && ((c.getBiome() != Biome.OCEAN && c.getBiome() != Biome.DEEP_OCEAN) || (c.getElevation() != null && c.getElevation() > 0))
-                        && c.getPopulation() != null && c.getPopulation() > 0)
-                .toList();
-        if (!populated.isEmpty()) {
-            int idx = DeterministicPRNG.nextInt(baseSeed, 0L, streamId, populated.size());
-            return populated.get(idx);
+        int n = wb.getCapacity();
+        byte[] biomes = wb.getBiomes();
+        float[] elev = wb.getElevation();
+        int count = 0;
+        for (int i = 0; i < n; i++) {
+            if (isLandSlot(biomes, elev, i)) count++;
         }
-        return getRandomLandCell(cells, streamId);
+        if (count == 0) {
+            return DeterministicPRNG.nextInt(baseSeed, 0L, streamId, n);
+        }
+        int rank = DeterministicPRNG.nextInt(baseSeed, 0L, streamId, count);
+        int seen = 0;
+        for (int i = 0; i < n; i++) {
+            if (isLandSlot(biomes, elev, i)) {
+                if (seen == rank) return i;
+                seen++;
+            }
+        }
+        return 0;
     }
 
-
-
     /**
-     * Finds the closest populated or land cell to target coordinates in a single linear pass.
+     * Finds the closest populated or land slot to target coordinates in a single linear pass.
      */
-    public H3Cell findBestPopulatedOrLandCellNear(List<H3Cell> cells, double targetLat, double targetLng) {
-        if (cells == null || cells.isEmpty()) return null;
+    public int findBestPopulatedOrLandSlotNear(WorldBuffer wb, double targetLat, double targetLng) {
+        if (wb == null || wb.getCapacity() == 0) return -1;
+        int n = wb.getCapacity();
+        byte[] biomes = wb.getBiomes();
+        float[] elev = wb.getElevation();
+        float[] pop = wb.getHumanPopulation();
 
-        H3Cell closestPopulated = null;
+        int closestPop = -1;
         double minPopDist = Double.MAX_VALUE;
-        H3Cell closestLand = null;
+        int closestLand = -1;
         double minLandDist = Double.MAX_VALUE;
-        for (H3Cell c : cells) {
-            if (c == null || c.getLatitude() == null || c.getLongitude() == null) continue;
-            Biome b = c.getBiome();
-            boolean isLand = (b != Biome.OCEAN && b != Biome.DEEP_OCEAN) || (c.getElevation() != null && c.getElevation() > 0);
-            if (!isLand) continue;
-
-            double dLat = c.getLatitude() - targetLat;
-            double dLng = c.getLongitude() - targetLng;
+        for (int i = 0; i < n; i++) {
+            if (!isLandSlot(biomes, elev, i)) continue;
+            double dLat = wb.getLatitude(i) - targetLat;
+            double dLng = wb.getLongitude(i) - targetLng;
             double dist = dLat * dLat + dLng * dLng;
-            if (c.getPopulation() != null && c.getPopulation() > 0) {
+            if (pop != null && pop[i] > 0.0f) {
                 if (dist < minPopDist) {
                     minPopDist = dist;
-                    closestPopulated = c;
+                    closestPop = i;
                 }
             }
-            if (closestPopulated == null && dist < minLandDist) {
+            if (closestPop < 0 && dist < minLandDist) {
                 minLandDist = dist;
-                closestLand = c;
+                closestLand = i;
             }
         }
-        if (closestPopulated != null) return closestPopulated;
-        return closestLand != null ? closestLand : getRandomLandCell(cells, 0L);
-    }
-
-    /**
-     * Finds the most populated cell.
-     */
-    public H3Cell findMostPopulatedCell(List<H3Cell> cells) {
-        if (cells == null || cells.isEmpty()) return null;
-        return cells.stream()
-                .filter(c -> c != null && c.getPopulation() != null && c.getPopulation() > 0)
-                .max(Comparator.comparingInt(H3Cell::getPopulation))
-                .orElseGet(() -> getRandomLandCell(cells, 0L));
-    }
-
-    /**
-     * Finds agrarian river basin cell.
-     */
-    public H3Cell findBestAgrarianRiverBasinCell(List<H3Cell> cells, double targetLat, double targetLng) {
-        if (cells == null || cells.isEmpty()) return null;
-
-        List<H3Cell> candidates = cells.stream()
-                .filter(c -> c != null && (c.getBiome() != Biome.OCEAN && c.getBiome() != Biome.DEEP_OCEAN)
-                        && c.getElevation() != null && c.getElevation() < 500.0
-                        && ((c.getWaterResource() != null && c.getWaterResource() > 0.2)
-                            || (c.getFoodResource() != null && c.getFoodResource() > 10.0)))
-                .toList();
-
-        if (candidates.isEmpty()) return getRandomLandCell(cells, 0L);
-
-        H3Cell best = null;
-        double minDistanceSq = Double.MAX_VALUE;
-
-        for (H3Cell c : candidates) {
-            if (c.getLatitude() == null || c.getLongitude() == null) continue;
-            double dLat = c.getLatitude() - targetLat;
-            double dLng = c.getLongitude() - targetLng;
-            double distSq = dLat * dLat + dLng * dLng;
-            if (distSq < minDistanceSq) {
-                minDistanceSq = distSq;
-                best = c;
-            }
-        }
-        return best != null ? best : getRandomLandCell(cells, 0L);
+        if (closestPop >= 0) return closestPop;
+        return closestLand >= 0 ? closestLand : getRandomLandSlot(wb, 0L);
     }
 
     /**
@@ -224,28 +188,25 @@ public final class NaturalDisasterHelper {
             int month,
             int day,
             long totalPopulation,
-            List<H3Cell> cells,
-            org.ether.society.core.dod.WorldBuffer worldBuffer,
-            org.ether.society.core.dod.AgentBuffer agentBuffer,
-            List<org.ether.society.database.Polity> nations) {
-        if (year - lastPlagueYear < 50) return;
+            WorldBuffer worldBuffer,
+            AgentBuffer agentBuffer,
+            List<Polity> nations) {
+        if (year - lastPlagueYear < 50 || worldBuffer == null || worldBuffer.getCapacity() == 0) return;
 
         double plagueRisk = Math.min(0.01, totalPopulation / 20_000_000.0);
         long stream = (long) year * 100L + month;
         double pVal = DeterministicPRNG.nextDouble(baseSeed, (long) year, stream, 201L);
 
         if (totalPopulation > 50_000 && pVal < plagueRisk) {
-            List<H3Cell> populated = cells != null ? cells.stream()
-                    .filter(c -> c != null && c.getPopulation() != null && c.getPopulation() > 5.0)
-                    .toList() : List.of();
-            if (populated.isEmpty()) return;
+            float[] popArr = worldBuffer.getHumanPopulation();
+            if (popArr == null) return;
+            int targetSlot = pickSlot(worldBuffer.getCapacity(), year, stream + 2L, i -> popArr[i] > 5.0f);
+            if (targetSlot < 0) return;
 
-            int popIdx = DeterministicPRNG.nextInt(baseSeed, (long) year, stream + 2L, populated.size());
-            H3Cell target = populated.get(popIdx);
-            double lat = target.getLatitude() != null ? target.getLatitude() : 0.0;
-            double lng = target.getLongitude() != null ? target.getLongitude() : 0.0;
-            double targetPop = target.getPopulation() != null ? target.getPopulation() : 1.0;
-            double targetCap = target.getResourceCapital() != null ? target.getResourceCapital() : 0.0;
+            double lat = worldBuffer.getLatitude(targetSlot);
+            double lng = worldBuffer.getLongitude(targetSlot);
+            double targetPop = popArr[targetSlot];
+            double targetCap = worldBuffer.getResourceCapital() != null ? worldBuffer.getResourceCapital()[targetSlot] : 0.0;
             double targetKpc = targetCap / Math.max(1.0, targetPop);
             boolean isLowDensityForagerRegime = targetKpc < 20.0 && totalPopulation < 200_000;
 
@@ -264,7 +225,7 @@ public final class NaturalDisasterHelper {
             }
 
             eventSystem.recordSpatialEvent(new ActiveEvent("PLAGUE_" + year, msg, "PANDEMIC", lat, lng, year, month, day, 20.0, mag, 730));
-            org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, worldBuffer, agentBuffer, nations, "PANDEMIC", msg, mag, lat, lng, 0.0, 0.0, 730);
+            EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(worldBuffer, agentBuffer, nations, "PANDEMIC", msg, mag, lat, lng, 0.0, 0.0, 730);
             lastPlagueYear = year;
         }
     }
@@ -277,126 +238,153 @@ public final class NaturalDisasterHelper {
             int month,
             int day,
             long totalPopulation,
-            List<H3Cell> cells,
-            org.ether.society.core.dod.WorldBuffer worldBuffer,
-            org.ether.society.core.dod.AgentBuffer agentBuffer,
-            List<org.ether.society.database.Polity> nations) {
+            WorldBuffer wb,
+            AgentBuffer ab,
+            List<Polity> nations) {
+        if (wb == null || wb.getCapacity() == 0) return;
+        int n = wb.getCapacity();
         long stream = (long) year * 100L + month;
+        byte[] biomes = wb.getBiomes();
+        float[] elev = wb.getElevation();
+        float[] pop = wb.getHumanPopulation();
+        float[] food = wb.getFoodResource();
+        float[] water = wb.getWaterResource();
+        float[] temp = wb.getTemperature();
+        float[] bioAgr = wb.getBiomassAgriculture();
+        float[] bioNat = wb.getBiomassNatural();
+        float[] bioLive = wb.getBiomassLivestock();
+        float[] bioFish = wb.getBiomassFish();
 
         // Drought
         if (year - lastDroughtYear > 20 && DeterministicPRNG.nextDouble(baseSeed, year, stream, 301L) < 0.005) {
-            H3Cell target = pickCell(cells, year, stream + 11L, (c, i) -> isLand(c) && (livePop(c, worldBuffer, i) > 0 || liveFood(c, worldBuffer, i) > 10.0));
-            if (target == null) target = getRandomLandCell(cells, stream + 12L);
-            fireDisaster(target, cells, worldBuffer, agentBuffer, nations, year, month, day, "DROUGHT_" + year, "☀️ DROUGHT: Prolonged water stress and aquifer depletion.", "DROUGHT", "Drought", 20.0, 5.5, 0.0, 180);
+            int target = pickSlot(n, year, stream + 11L, i -> isLandSlot(biomes, elev, i)
+                    && ((pop != null && pop[i] > 0.0f) || (food != null && food[i] > 10.0f)));
+            if (target < 0) target = getRandomLandSlot(wb, stream + 12L);
+            fireDisaster(target, wb, ab, nations, year, month, day, "DROUGHT_" + year, "☀️ DROUGHT: Prolonged water stress and aquifer depletion.", "DROUGHT", "Drought", 20.0, 5.5, 0.0, 180);
             lastDroughtYear = year;
         }
         // Volcanic eruption
         if (year - lastVolcanoYear > 100 && DeterministicPRNG.nextDouble(baseSeed, year, stream, 401L) < 0.001) {
-            H3Cell vCell = findBestVolcanicFaultCell(cells, 0.0, 0.0, false);
-            fireDisaster(vCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "VOLCANO_" + year, "🌋 VOLCANIC ERUPTION: Massive ash ejection along a tectonic fault!", "VOLCANO", "Volcano", 25.0, 8.0, 10.0, 365);
+            int vSlot = findBestVolcanicFaultSlot(wb, 0.0, 0.0, false);
+            fireDisaster(vSlot, wb, ab, nations, year, month, day, "VOLCANO_" + year, "🌋 VOLCANIC ERUPTION: Massive ash ejection along a tectonic fault!", "VOLCANO", "Volcano", 25.0, 8.0, 10.0, 365);
             lastVolcanoYear = year;
         }
         // Earthquake
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 501L) < 0.002) {
-            fireDisaster(getRandomLandCell(cells, stream + 51L), cells, worldBuffer, agentBuffer, nations, year, month, day, "EARTHQUAKE_" + year, "🌍 EARTHQUAKE: Local cataclysmic seismic tremor.", "EARTHQUAKE", "Earthquake", 20.0, 6.8, 10.0, 3);
+            fireDisaster(getRandomLandSlot(wb, stream + 51L), wb, ab, nations, year, month, day, "EARTHQUAKE_" + year, "🌍 EARTHQUAKE: Local cataclysmic seismic tremor.", "EARTHQUAKE", "Earthquake", 20.0, 6.8, 10.0, 3);
         }
         // Flood
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 601L) < 0.003) {
-            H3Cell target = pickCell(cells, year, stream + 61L, (c, i) -> isLand(c) && c.getBiome() != Biome.DESERT && c.getBiome() != Biome.GLACIER
-                    && ((c.getWaterResource() != null && c.getWaterResource() > 0.2) || livePop(c, worldBuffer, i) > 0 || (c.getElevation() != null && c.getElevation() >= 0 && c.getElevation() < 400)));
-            if (target == null) target = getRandomLandCell(cells, stream + 62L);
-            fireDisaster(target, cells, worldBuffer, agentBuffer, nations, year, month, day, "FLOOD_" + year, "🌊 MAJOR FLOOD: River basins overflow their banks.", "FLOOD", "Flood", 20.0, 5.2, 0.0, 30);
+            int target = pickSlot(n, year, stream + 61L, i -> {
+                byte b = biomes != null ? biomes[i] : 0;
+                return isLandSlot(biomes, elev, i) && b != BIOME_DESERT && b != BIOME_GLACIER
+                        && ((water != null && water[i] > 0.2f) || (pop != null && pop[i] > 0.0f)
+                        || (elev != null && elev[i] >= 0.0f && elev[i] < 400.0f));
+            });
+            if (target < 0) target = getRandomLandSlot(wb, stream + 62L);
+            fireDisaster(target, wb, ab, nations, year, month, day, "FLOOD_" + year, "🌊 MAJOR FLOOD: River basins overflow their banks.", "FLOOD", "Flood", 20.0, 5.2, 0.0, 30);
         }
         // Tsunami
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 701L) < 0.0015) {
-            H3Cell tCell = pickCell(cells, year, stream + 71L, (c, i) -> !isLand(c) || (c.getElevation() != null && c.getElevation() <= 50.0));
-            if (tCell != null && tCell.getLatitude() != null && tCell.getLongitude() != null) {
-                fireDisaster(tCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "TSUNAMI_" + year, "🌊 TSUNAMI: Oceanic wave surging across coastal lowlands.", "TSUNAMI", "Tsunami", 25.0, 7.8, 0.0, 1);
+            int tSlot = pickSlot(n, year, stream + 71L, i -> !isLandSlot(biomes, elev, i) || (elev != null && elev[i] <= 50.0f));
+            if (tSlot >= 0) {
+                fireDisaster(tSlot, wb, ab, nations, year, month, day, "TSUNAMI_" + year, "🌊 TSUNAMI: Oceanic wave surging across coastal lowlands.", "TSUNAMI", "Tsunami", 25.0, 7.8, 0.0, 1);
             }
         }
         // Locust Swarm
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 801L) < 0.0025) {
-            H3Cell lCell = pickCell(cells, year, stream + 81L, (c, i) -> c.getLatitude() != null && Math.abs(c.getLatitude()) <= 42.0 && c.getTemperatureOr(15.0) >= 15.0
-                    && (liveBioAgr(c, worldBuffer, i) > 0.1 || (c.getBiomassLivestock() != null && c.getBiomassLivestock() > 0.1))
-                    && (c.getBiome() == Biome.DESERT || c.getBiome() == Biome.SAVANNAH || c.getBiome() == Biome.PLAINS));
-            if (lCell != null) fireDisaster(lCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "LOCUST_" + year, "🦗 LOCUST SWARM: Devastating swarm consuming crops and pastures.", "LOCUST_SWARM", "Locust Swarm", 20.0, 6.8, 0.0, 60);
+            int lSlot = pickSlot(n, year, stream + 81L, i -> {
+                byte b = biomes != null ? biomes[i] : 0;
+                return Math.abs(wb.getLatitude(i)) <= 42.0 && (temp == null || temp[i] >= 15.0f)
+                        && ((bioAgr != null && bioAgr[i] > 0.1f) || (bioLive != null && bioLive[i] > 0.1f))
+                        && (b == BIOME_DESERT || b == BIOME_SAVANNAH || b == BIOME_PLAINS);
+            });
+            if (lSlot >= 0) fireDisaster(lSlot, wb, ab, nations, year, month, day, "LOCUST_" + year, "🦗 LOCUST SWARM: Devastating swarm consuming crops and pastures.", "LOCUST_SWARM", "Locust Swarm", 20.0, 6.8, 0.0, 60);
         }
         // Crop Blight & Rot
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 821L) < 0.0025) {
-            H3Cell bCell = pickCell(cells, year, stream + 83L, (c, i) -> isLand(c) && c.getBiome() != Biome.DESERT && c.getBiome() != Biome.GLACIER && liveBioAgr(c, worldBuffer, i) > 0.1);
-            if (bCell != null) fireDisaster(bCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "BLIGHT_" + year, "🌾 CROP BLIGHT: Epiphytic fungal rot destroying standing harvests.", "CROP_BLIGHT", "Crop Blight", 20.0, 6.5, 0.0, 90);
+            int bSlot = pickSlot(n, year, stream + 83L, i -> {
+                byte b = biomes != null ? biomes[i] : 0;
+                return isLandSlot(biomes, elev, i) && b != BIOME_DESERT && b != BIOME_GLACIER && bioAgr != null && bioAgr[i] > 0.1f;
+            });
+            if (bSlot >= 0) fireDisaster(bSlot, wb, ab, nations, year, month, day, "BLIGHT_" + year, "🌾 CROP BLIGHT: Epiphytic fungal rot destroying standing harvests.", "CROP_BLIGHT", "Crop Blight", 20.0, 6.5, 0.0, 90);
         }
         // Wildlife Die-Off
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 841L) < 0.0020) {
-            H3Cell wCell = pickCell(cells, year, stream + 85L, (c, i) -> isLand(c) && c.getBiome() != Biome.DESERT && liveBioNat(c, worldBuffer, i) > 25.0);
-            if (wCell != null) fireDisaster(wCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "WILDLIFE_" + year, "🦌 WILDLIFE EPIZOOTIC: Acute mortality wave across wild terrestrial fauna.", "WILDLIFE_DIE_OFF", "Wildlife Die-Off", 25.0, 6.2, 0.0, 180);
+            int wSlot = pickSlot(n, year, stream + 85L, i -> {
+                byte b = biomes != null ? biomes[i] : 0;
+                return isLandSlot(biomes, elev, i) && b != BIOME_DESERT && bioNat != null && bioNat[i] > 25.0f;
+            });
+            if (wSlot >= 0) fireDisaster(wSlot, wb, ab, nations, year, month, day, "WILDLIFE_" + year, "🦌 WILDLIFE EPIZOOTIC: Acute mortality wave across wild terrestrial fauna.", "WILDLIFE_DIE_OFF", "Wildlife Die-Off", 25.0, 6.2, 0.0, 180);
         }
         // Fishery Collapse
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 861L) < 0.0020) {
-            H3Cell mCell = pickCell(cells, year, stream + 87L, (c, i) -> !isLand(c) || Boolean.TRUE.equals(c.getIsCoastal()) || (c.getBiomassFish() != null && c.getBiomassFish() > 10.0));
-            if (mCell != null) fireDisaster(mCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "FISHERY_" + year, "🐟 MARINE ANOXIA: Sudden collapse of fish stocks and coastal fisheries.", "FISHERY_COLLAPSE", "Fishery Collapse", 30.0, 6.5, 0.0, 365);
+            int mSlot = pickSlot(n, year, stream + 87L, i -> !isLandSlot(biomes, elev, i)
+                    || EventPhysicalImpactExecutor.isCoastalSlot(wb, i)
+                    || (bioFish != null && bioFish[i] > 10.0f));
+            if (mSlot >= 0) fireDisaster(mSlot, wb, ab, nations, year, month, day, "FISHERY_" + year, "🐟 MARINE ANOXIA: Sudden collapse of fish stocks and coastal fisheries.", "FISHERY_COLLAPSE", "Fishery Collapse", 30.0, 6.5, 0.0, 365);
         }
         // Tropical Cyclone
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 881L) < 0.0030) {
-            H3Cell cycCell = pickCell(cells, year, stream + 89L, (c, i) -> c.getLatitude() != null && Math.abs(c.getLatitude()) >= 5.0 && Math.abs(c.getLatitude()) <= 35.0
-                    && (Boolean.TRUE.equals(c.getIsCoastal()) || c.getBiome() == Biome.OCEAN) && c.getTemperatureOr(15.0) >= 22.0);
-            if (cycCell != null) fireDisaster(cycCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "CYCLONE_" + year, "🌀 TROPICAL CYCLONE: Destructive hurricane striking tropical coastlines.", "TROPICAL_CYCLONE", "Tropical Cyclone", 25.0, 7.5, 0.0, 7);
+            int cycSlot = pickSlot(n, year, stream + 89L, i -> {
+                double absLat = Math.abs(wb.getLatitude(i));
+                byte b = biomes != null ? biomes[i] : 0;
+                return absLat >= 5.0 && absLat <= 35.0
+                        && (b == BIOME_OCEAN || EventPhysicalImpactExecutor.isCoastalSlot(wb, i))
+                        && (temp == null || temp[i] >= 22.0f);
+            });
+            if (cycSlot >= 0) fireDisaster(cycSlot, wb, ab, nations, year, month, day, "CYCLONE_" + year, "🌀 TROPICAL CYCLONE: Destructive hurricane striking tropical coastlines.", "TROPICAL_CYCLONE", "Tropical Cyclone", 25.0, 7.5, 0.0, 7);
         }
         // Natural Wildfire
         if (DeterministicPRNG.nextDouble(baseSeed, year, stream, 901L) < 0.0025) {
-            H3Cell wfCell = pickCell(cells, year, stream + 91L, (c, i) -> (c.getBiome() == Biome.FOREST || c.getBiome() == Biome.JUNGLE || c.getBiome() == Biome.SAVANNAH || c.getBiome() == Biome.PLAINS)
-                    && liveBioNat(c, worldBuffer, i) > 30.0);
-            if (wfCell != null) fireDisaster(wfCell, cells, worldBuffer, agentBuffer, nations, year, month, day, "WILDFIRE_" + year, "🔥 MEGA-WILDFIRE: Uncontrolled forest fires consuming wild biomass.", "WILDFIRE", "Wildfire", 20.0, 6.5, 0.0, 30);
+            int wfSlot = pickSlot(n, year, stream + 91L, i -> {
+                byte b = biomes != null ? biomes[i] : 0;
+                return (b == BIOME_FOREST || b == BIOME_JUNGLE || b == BIOME_SAVANNAH || b == BIOME_PLAINS)
+                        && bioNat != null && bioNat[i] > 30.0f;
+            });
+            if (wfSlot >= 0) fireDisaster(wfSlot, wb, ab, nations, year, month, day, "WILDFIRE_" + year, "🔥 MEGA-WILDFIRE: Uncontrolled forest fires consuming wild biomass.", "WILDFIRE", "Wildfire", 20.0, 6.5, 0.0, 30);
         }
     }
 
-    private static boolean isLand(H3Cell c) { return c.getBiome() != Biome.OCEAN && c.getBiome() != Biome.DEEP_OCEAN; }
-    private static double livePop(H3Cell c, org.ether.society.core.dod.WorldBuffer wb, int i) {
-        return (wb != null && wb.getHumanPopulation() != null && i < wb.getCapacity()) ? wb.getHumanPopulation()[i] : (c.getPopulation() != null ? c.getPopulation() : 0.0);
-    }
-    private static double liveFood(H3Cell c, org.ether.society.core.dod.WorldBuffer wb, int i) {
-        return (wb != null && wb.getFoodResource() != null && i < wb.getCapacity()) ? wb.getFoodResource()[i] : (c.getFoodResource() != null ? c.getFoodResource() : 0.0);
-    }
-    private static double liveBioAgr(H3Cell c, org.ether.society.core.dod.WorldBuffer wb, int i) {
-        return (wb != null && wb.getBiomassAgriculture() != null && i < wb.getCapacity()) ? wb.getBiomassAgriculture()[i] : (c.getBiomassAgriculture() != null ? c.getBiomassAgriculture() : 0.0);
-    }
-    private static double liveBioNat(H3Cell c, org.ether.society.core.dod.WorldBuffer wb, int i) {
-        return (wb != null && wb.getBiomassNatural() != null && i < wb.getCapacity()) ? wb.getBiomassNatural()[i] : (c.getBiomassNatural() != null ? c.getBiomassNatural() : 0.0);
+    private static boolean isLandSlot(byte[] biomes, float[] elev, int i) {
+        if (biomes != null) {
+            byte b = biomes[i];
+            if (b != BIOME_OCEAN && b != BIOME_DEEP_OCEAN) return true;
+        }
+        return elev != null && elev[i] > 0.0f;
     }
 
-    private H3Cell pickCell(List<H3Cell> cells, int year, long streamKey, java.util.function.BiPredicate<H3Cell, Integer> pred) {
-        if (cells == null || cells.isEmpty()) return null;
+    private int pickSlot(int n, int year, long streamKey, IntPredicate pred) {
         int count = 0;
-        for (int i = 0; i < cells.size(); i++) {
-            H3Cell c = cells.get(i);
-            if (c != null && pred.test(c, i)) count++;
+        for (int i = 0; i < n; i++) {
+            if (pred.test(i)) count++;
         }
-        if (count == 0) return null;
+        if (count == 0) return -1;
         int targetRank = DeterministicPRNG.nextInt(baseSeed, year, streamKey, count);
         int seen = 0;
-        for (int i = 0; i < cells.size(); i++) {
-            H3Cell c = cells.get(i);
-            if (c != null && pred.test(c, i)) {
-                if (seen == targetRank) return c;
+        for (int i = 0; i < n; i++) {
+            if (pred.test(i)) {
+                if (seen == targetRank) return i;
                 seen++;
             }
         }
-        return null;
+        return -1;
     }
 
-    private void fireDisaster(H3Cell target, List<H3Cell> cells, org.ether.society.core.dod.WorldBuffer wb, org.ether.society.core.dod.AgentBuffer ab,
-                              List<org.ether.society.database.Polity> nations, int year, int month, int day,
-                              String id, String msg, String type, String label, double radiusDeg, double mag, double depth, int durationDays) {
-        double lat = (target != null && target.getLatitude() != null) ? target.getLatitude() : 0.0;
-        double lng = (target != null && target.getLongitude() != null) ? target.getLongitude() : 0.0;
+    private void fireDisaster(int targetSlot, WorldBuffer wb, AgentBuffer ab, List<Polity> nations,
+                              int year, int month, int day,
+                              String id, String msg, String type, String label,
+                              double radiusDeg, double mag, double depth, int durationDays) {
+        double lat = targetSlot >= 0 ? wb.getLatitude(targetSlot) : 0.0;
+        double lng = targetSlot >= 0 ? wb.getLongitude(targetSlot) : 0.0;
         eventSystem.recordSpatialEvent(new ActiveEvent(id, msg, type, lat, lng, year, month, day, radiusDeg, mag, durationDays));
-        org.ether.society.core.EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(cells, wb, ab, nations, type, label, mag, lat, lng, depth, 0.0, durationDays);
+        EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(wb, ab, nations, type, label, mag, lat, lng, depth, 0.0, durationDays);
     }
 
     /**
-     * Checks civilization achievements.
+     * Checks civilization demographic milestones.
      */
-    public void checkAchievements(int year, int month, int day, long totalPopulation, List<H3Cell> cells, java.util.Set<String> firedEvents) {
+    public void checkAchievements(int year, int month, int day, long totalPopulation, Set<String> firedEvents) {
         String milestoneId = null;
         String milestoneMsg = null;
         double mag = 5.0;

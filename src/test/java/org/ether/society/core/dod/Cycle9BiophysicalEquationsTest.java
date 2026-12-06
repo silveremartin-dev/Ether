@@ -349,16 +349,19 @@ public class Cycle9BiophysicalEquationsTest {
                 8.8);
         assertEquals(5500.0, radiusKm, 1e-6, "Virgin-soil Americas pandemic radius must cover Mesoamerica/Andes without crossing Atlantic");
 
-        org.ether.society.database.H3Cell cell = new org.ether.society.database.H3Cell();
-        cell.setPopulation(100_000);
-        cell.setResourceCapital(10_000_000.0);
+        WorldBuffer wb = new WorldBuffer(1);
+        wb.getHumanPopulation()[0] = 100_000.0f;
+        wb.getResourceCapital()[0] = 10_000_000.0f;
         int lost = org.ether.society.core.EventCellularShockHelper.applyCellularShock(
-                cell,
+                wb,
+                0,
                 "DISASTER_PANDEMIC",
                 "première épidémie dévastatrice de cocoliztli (mexique, fièvre hémorragique, 12-15m morts)",
                 8.8,
                 0.90,
-                100_000);
+                100_000,
+                null,
+                null);
         assertTrue(lost >= 40_000 && lost <= 65_000,
                 "Single Cocoliztli wave at 0.90 attenuation must inflict ~45-55% virgin-soil mortality; got " + lost);
     }

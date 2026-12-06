@@ -203,7 +203,6 @@ public final class H3BufferAndEventCoordinator {
             long tickCounter,
             Set<String> firedScenarioEventKeys,
             EventSystem eventSystem,
-            List<H3Cell> cells,
             WorldBuffer worldBuffer,
             AgentBuffer agentBuffer) {
         if (currentScenario == null || currentScenario.getClimateEvents() == null || currentScenario.getClimateEvents().isEmpty()) {
@@ -254,7 +253,7 @@ public final class H3BufferAndEventCoordinator {
 
                     // Chronicle milestones are strictly informative: zero physical shock on grid (AGENTS.md §10)
                     if (cat != org.ether.society.model.EventCategory.CHRONICLE_MILESTONE) {
-                        applyClimateEventImpact(evt, cells, worldBuffer, agentBuffer);
+                        applyClimateEventImpact(evt, worldBuffer, agentBuffer);
                     }
                 }
             }
@@ -262,22 +261,19 @@ public final class H3BufferAndEventCoordinator {
     }
 
     /**
-     * Applies physical, demographic, and capital shocks from a triggered {@link ClimateEvent} to affected cells and DOD buffers.
+     * Applies physical, demographic, and capital shocks from a triggered {@link ClimateEvent} directly to DOD buffers.
      * Delegates strictly to the central headless {@link EventPhysicalImpactExecutor}.
      *
      * @param evt         climate or cataclysm event
-     * @param cells       H3 cell list
      * @param worldBuffer DOD world buffer
      * @param agentBuffer DOD agent buffer
      */
     public static void applyClimateEventImpact(
             ClimateEvent evt,
-            List<H3Cell> cells,
             WorldBuffer worldBuffer,
             AgentBuffer agentBuffer) {
-        if (evt == null || cells == null || cells.isEmpty()) return;
+        if (evt == null || worldBuffer == null || worldBuffer.getCapacity() == 0) return;
         EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(
-                cells,
                 worldBuffer,
                 agentBuffer,
                 null,

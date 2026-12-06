@@ -156,7 +156,7 @@ final class HistoricalRuptureArmEvaluator {
         );
         systemicCollapse.setMovementFrictionMultiplier(0.20);
         eventSystem.injectCustomIntervention(systemicCollapse);
-        eventSystem.checkEvents(-1200, 1, 1, 100_000L, 50_000.0, forcedCells);
+        org.ether.society.events.EventTestBufferHelper.checkEvents(eventSystem, -1200, 1, 1, 100_000L, 50_000.0, forcedCells);
 
         org.ether.society.core.dod.WorldBuffer uBuf = new org.ether.society.core.dod.WorldBuffer(1);
         uBuf.getFluxPressure()[0] = 1.0f;

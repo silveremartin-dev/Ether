@@ -88,7 +88,7 @@ public class HistoricalLeaderBifurcationTest {
 
         HistoricalIntervention outlier = null;
         for (int yr = 1; yr <= 200; yr++) {
-            HistoricalIntervention cand = generator.evaluateEmergence(yr, 0, 1, 500_000L, mockCells);
+            HistoricalIntervention cand = generator.evaluateEmergence(yr, 0, 1, 500_000L, org.ether.society.events.EventTestBufferHelper.fromCells(mockCells));
             if (cand != null) {
                 outlier = cand;
                 break;
@@ -155,8 +155,8 @@ public class HistoricalLeaderBifurcationTest {
 
         // Run simulation from -350 BC to -300 BC
         for (int yr = -350; yr <= -300; yr++) {
-            systemA.checkEvents(yr, 0, 1, 20000, 100000.0, cellsA);
-            systemB.checkEvents(yr, 0, 1, 20000, 100000.0, cellsB);
+            org.ether.society.events.EventTestBufferHelper.checkEvents(systemA, yr, 0, 1, 20000, 100000.0, cellsA);
+            org.ether.society.events.EventTestBufferHelper.checkEvents(systemB, yr, 0, 1, 20000, 100000.0, cellsB);
         }
 
         // Evaluate at -330 BC (during Alexander's campaign)
@@ -253,10 +253,10 @@ public class HistoricalLeaderBifurcationTest {
         // Run simulation from Year 100 to Year 300 (200 years)
         for (int yr = 100; yr <= 300; yr++) {
             // Apply event system pulses
-            sysBaseline.checkEvents(yr, 0, 1, 50000, 250000.0, cells0);
-            sysConqueror.checkEvents(yr, 0, 1, 50000, 250000.0, cells1);
-            sysBuilder.checkEvents(yr, 0, 1, 50000, 250000.0, cells2);
-            sysPurger.checkEvents(yr, 0, 1, 50000, 250000.0, cells3);
+            org.ether.society.events.EventTestBufferHelper.checkEvents(sysBaseline, yr, 0, 1, 50000, 250000.0, cells0);
+            org.ether.society.events.EventTestBufferHelper.checkEvents(sysConqueror, yr, 0, 1, 50000, 250000.0, cells1);
+            org.ether.society.events.EventTestBufferHelper.checkEvents(sysBuilder, yr, 0, 1, 50000, 250000.0, cells2);
+            org.ether.society.events.EventTestBufferHelper.checkEvents(sysPurger, yr, 0, 1, 50000, 250000.0, cells3);
 
             // Apply standard thermodynamic capital update: dK/dt = I - delta * K
             // For Arm 4 (Geophysical Catastrophe striking at Year 100), environmental carrying capacity permanently drops by 40%

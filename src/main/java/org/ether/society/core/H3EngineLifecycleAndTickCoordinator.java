@@ -271,17 +271,17 @@ final class H3EngineLifecycleAndTickCoordinator {
                 int eventCountBefore = engine.eventSystem.getEventQueueSize();
                 H3BufferAndEventCoordinator.checkScenarioClimateEvents(
                         engine.currentScenario, engine.timeManager, engine.tickCounter, engine.firedScenarioEventKeys,
-                        engine.eventSystem, engine.cells, engine.worldBuffer, engine.agentBuffer);
+                        engine.eventSystem, engine.worldBuffer, engine.agentBuffer);
                 engine.eventSystem.checkEvents(
                         engine.timeManager.getCurrentYear(), engine.timeManager.getCurrentMonth(), engine.timeManager.getCurrentDay(),
-                        engine.getTotalPopulation(), engine.getTotalFood(), engine.cells,
+                        engine.getTotalPopulation(), engine.getTotalFood(),
                         engine.worldBuffer, engine.agentBuffer, engine.nations);
                 engine.eventSystem.checkCellEvents(
                         engine.timeManager.getCurrentYear(), engine.timeManager.getCurrentMonth(), engine.timeManager.getCurrentDay(),
-                        engine.cells);
+                        engine.worldBuffer);
                 engine.eventSystem.checkPhaseTransitions(
                         engine.timeManager.getCurrentYear(), engine.timeManager.getCurrentMonth(),
-                        engine.cells, engine.currentScenario);
+                        engine.worldBuffer, engine.nations, engine.currentScenario);
                 int eventCountAfter = engine.eventSystem.getEventQueueSize();
 
                 if (engine.pauseAtNextEvent.get() && eventCountAfter > eventCountBefore) {

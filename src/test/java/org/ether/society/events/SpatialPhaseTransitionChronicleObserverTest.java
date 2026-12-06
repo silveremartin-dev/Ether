@@ -5,21 +5,20 @@
  */
 package org.ether.society.events;
 
-import org.ether.society.database.H3Cell;
+import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.model.Biome;
 import org.ether.society.model.Scenario;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit Test Suite verifying the Spatial Phase Transition Chronicle Observer,
+ * Unit Test Suite verifying the Spatial Phase Transition Chronicle Observer on DOD {@link WorldBuffer},
  * default disabled status, rate limiting, and regional clipping.
  */
 public class SpatialPhaseTransitionChronicleObserverTest {
@@ -27,7 +26,7 @@ public class SpatialPhaseTransitionChronicleObserverTest {
     private EventSystem eventSystem;
     private SpatialPhaseTransitionChronicleObserver observer;
     private Scenario scenario;
-    private List<H3Cell> testCells;
+    private WorldBuffer testBuffer;
     private Random random;
 
     @BeforeEach
@@ -38,17 +37,15 @@ public class SpatialPhaseTransitionChronicleObserverTest {
         scenario.setSeed(42L);
         random = new Random(42L);
 
-        testCells = new ArrayList<>();
+        testBuffer = new WorldBuffer(20);
         for (int i = 0; i < 20; i++) {
-            H3Cell c = new H3Cell();
-            c.setH3Index((long) (1000 + i));
-            c.setLatitude(45.0 + i * 0.5);
-            c.setLongitude(5.0 + i * 0.5);
-            c.setBiome(Biome.PLAINS);
-            c.setElevation(150.0);
-            c.setPopulation(1_000);
-            c.setResourceCapital(100_000.0);
-            testCells.add(c);
+            testBuffer.getH3Indexes()[i] = 1000L + i;
+            testBuffer.getLatitudes()[i] = (float) (45.0 + i * 0.5);
+            testBuffer.getLongitudes()[i] = (float) (5.0 + i * 0.5);
+            testBuffer.getBiomes()[i] = (byte) Biome.PLAINS.ordinal();
+            testBuffer.getElevation()[i] = 150.0f;
+            testBuffer.getHumanPopulation()[i] = 1_000.0f;
+            testBuffer.getResourceCapital()[i] = 100_000.0f;
         }
     }
 
@@ -56,7 +53,7 @@ public class SpatialPhaseTransitionChronicleObserverTest {
     @DisplayName("Observer stays dormant when disabled by default in EventSystem")
     public void testObserverDefaultDisabled() {
         assertFalse(eventSystem.isEnableChronicleSingularityObserver());
-        eventSystem.checkPhaseTransitions(100, 0, testCells, scenario);
+        eventSystem.checkPhaseTransitions(100, 0, testBuffer, List.of(), scenario);
         assertTrue(eventSystem.getChronicleHistory().isEmpty());
     }
 
@@ -66,10 +63,9 @@ public class SpatialPhaseTransitionChronicleObserverTest {
         eventSystem.setEnableChronicleSingularityObserver(true);
         scenario.setChronicleSingularityObserverEnabled(true);
 
-        // Cell 0 crosses Classical Metropolis threshold (100,000 hab)
-        testCells.getFirst().setPopulation(120_000);
+        testBuffer.getHumanPopulation()[0] = 120_000.0f;
 
-        observer.evaluatePhaseTransitions(50, 0, testCells, eventSystem, scenario, random);
+        observer.evaluatePhaseTransitions(50, 0, testBuffer, List.of(), eventSystem, scenario, random);
 
         assertTrue(observer.isTierFired(100_000));
         assertFalse(eventSystem.getChronicleHistory().isEmpty());
@@ -82,12 +78,10 @@ public class SpatialPhaseTransitionChronicleObserverTest {
         eventSystem.setEnableChronicleSingularityObserver(true);
         scenario.setChronicleSingularityObserverEnabled(true);
 
-        // Initialize baseline at year 1
-        observer.evaluatePhaseTransitions(1, 0, testCells, eventSystem, scenario, random);
+        observer.evaluatePhaseTransitions(1, 0, testBuffer, List.of(), eventSystem, scenario, random);
 
-        // Year 2: catastrophic collapse of Cell 5 (1000 -> 200 = -80%)
-        testCells.get(5).setPopulation(200);
-        observer.evaluatePhaseTransitions(2, 0, testCells, eventSystem, scenario, random);
+        testBuffer.getHumanPopulation()[5] = 200.0f;
+        observer.evaluatePhaseTransitions(2, 0, testBuffer, List.of(), eventSystem, scenario, random);
 
         assertFalse(eventSystem.getChronicleHistory().isEmpty());
         assertTrue(eventSystem.getChronicleHistory().stream().anyMatch(e -> e.getTitle().contains("EFFONDREMENT DÉMOGRAPHIQUE")));
