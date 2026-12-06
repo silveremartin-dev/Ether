@@ -134,7 +134,7 @@ public final class SpatialTensorRasterRenderer {
                 col = getAgricultureColor(norm);
             } else if (chLower.contains("isogloss") || chLower.contains("linguist") || chLower.contains("lang") || chLower.contains("è¯­è¨€")) {
                 long clade = (c.getLanguageGroup() != null && !c.getLanguageGroup().isBlank())
-                        ? (long) Math.abs(c.getLanguageGroup().hashCode())
+                        ? (long) (c.getLanguageGroup().hashCode() & 0x7FFFFFFF)
                         : (c.getId() != null ? (long) Math.abs(c.getId().hashCode()) : 0L);
                 col = getPolityColor(clade);
             } else if (chLower.contains("souveraineté") || chLower.contains("sovereignty") || chLower.contains("ä¸»æƒ")) {

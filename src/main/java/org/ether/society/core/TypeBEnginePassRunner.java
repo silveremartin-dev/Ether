@@ -183,8 +183,7 @@ public final class TypeBEnginePassRunner {
     }
 
     private void ensureTierPartitionsCached(Scenario scenario) {
-        int statesHash = (scenario != null && scenario.getTypeBEngineStates() != null)
-                ? scenario.getTypeBEngineStates().hashCode() : 0;
+        int statesHash = (scenario != null) ? scenario.getTypeBEngineStatesVersion() : 0;
         if (scenario == cachedPartitionScenario && statesHash == cachedEngineStatesHash && !cachedCellularByTier.isEmpty()) {
             return;
         }

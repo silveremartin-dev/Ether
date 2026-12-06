@@ -37,7 +37,7 @@ public class ResourceDepositMapReader {
             return null;
         }
 
-        try (BufferedReader br = new BufferedReader(new FileReader(ascFile))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(ascFile, java.nio.charset.StandardCharsets.UTF_8))) {
             int ncols = 0, nrows = 0;
             double nodataVal = -9999.0;
             double maxVal = Double.NEGATIVE_INFINITY;

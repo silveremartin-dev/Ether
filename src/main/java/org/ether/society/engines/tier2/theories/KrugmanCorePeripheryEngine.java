@@ -173,8 +173,7 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
         double priceSumSym = uniformShare;
 
         // 2. Rest-of-World mean-field trading partner (d_0 = 2.5 * dNeighborKm, G_0 / G_sym = 1)
-        double tRoW = Math.exp(Math.min(12.0, ICEBERG_TRANSPORT_RATE_PER_KM * muI * (2.5 * dNeighborKm)));
-        double phiRoW = Math.pow(tRoW, oneMinusSigma); // T^(1 - sigma) in (0, 1]
+        double phiRoW = Math.exp(oneMinusSigma * Math.min(12.0, ICEBERG_TRANSPORT_RATE_PER_KM * muI * (2.5 * dNeighborKm))); // T^(1 - sigma) in (0, 1]
         priceSumActual += (1.0 * invSumSK) * phiRoW;
         priceSumSym += uniformShare * phiRoW;
 
@@ -187,8 +186,7 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
                 double capJ = capArr != null ? Math.max(0.0, capArr[nIdx]) : 0.0;
                 double muJ = (fluxArr != null && fluxArr[nIdx] > 0.0f) ? Math.max(0.20, fluxArr[nIdx]) : 1.0;
                 double muEdge = 0.5 * (muI + muJ);
-                double tIJ = Math.exp(Math.min(12.0, ICEBERG_TRANSPORT_RATE_PER_KM * muEdge * dNeighborKm));
-                double phiIJ = Math.pow(tIJ, oneMinusSigma);
+                double phiIJ = Math.exp(oneMinusSigma * Math.min(12.0, ICEBERG_TRANSPORT_RATE_PER_KM * muEdge * dNeighborKm));
                 double lambdaJ = ((capJ / areaJ) / meanCapitalDensityPerKm2) * invSumSK;
                 priceSumActual += lambdaJ * phiIJ;
                 priceSumSym += uniformShare * phiIJ;
@@ -212,8 +210,7 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
                 double popJ = popArr[nIdx];
                 double muJ = (fluxArr != null && fluxArr[nIdx] > 0.0f) ? Math.max(0.20, fluxArr[nIdx]) : 1.0;
                 double muEdge = 0.5 * (muI + muJ);
-                double tIJ = Math.exp(Math.min(12.0, ICEBERG_TRANSPORT_RATE_PER_KM * muEdge * dNeighborKm));
-                double phiIJ = Math.pow(tIJ, oneMinusSigma);
+                double phiIJ = Math.exp(oneMinusSigma * Math.min(12.0, ICEBERG_TRANSPORT_RATE_PER_KM * muEdge * dNeighborKm));
                 double yJ = (((popJ / areaJ) * (1.0 + (capJ / popJ) / 250.0)) / meanIncomeDensityPerKm2) * invSumSY;
                 wageSumActual += yJ * phiIJ;
                 wageSumSym += uniformShare * phiIJ;

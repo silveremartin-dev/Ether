@@ -102,8 +102,8 @@ public class StreamPowerErosionEngine extends AbstractSimulationEngine {
         double vegFactor = calculateVegetationProtectionFactor(totalBiomass);
 
         double kErod = BASE_ERODIBILITY_K0 * vegFactor;
-        // Stream Power Incision: E_dot = K * (A/1000)^m * S^n
-        return kErod * Math.pow(areaNorm / 1000.0, STREAM_POWER_EXPONENT_M) * Math.pow(slopeSafe, STREAM_POWER_EXPONENT_N);
+        // Stream Power Incision: E_dot = K * (A/1000)^m * S^n (m = 0.50 -> sqrt, n = 1.00 -> linear)
+        return kErod * Math.sqrt(areaNorm * 0.001) * slopeSafe;
     }
 
     @Override

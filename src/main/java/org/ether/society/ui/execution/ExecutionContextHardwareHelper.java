@@ -187,7 +187,7 @@ public final class ExecutionContextHardwareHelper {
                 try {
                     if (System.getProperty("os.name", "").toLowerCase().contains("win")) {
                         p = new ProcessBuilder("powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_VideoController).Name").start();
-                        try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                        try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
                             String line = reader.readLine();
                             if (line != null && !line.isBlank()) {
                                 cachedGpuName = line.trim();

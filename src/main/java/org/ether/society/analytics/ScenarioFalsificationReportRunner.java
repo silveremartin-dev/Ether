@@ -132,7 +132,7 @@ public class ScenarioFalsificationReportRunner {
             File reportsDir = new File("target/reports");
             reportsDir.mkdirs();
             File outReport = new File(reportsDir, "scenario_falsification_report.md");
-            try (PrintWriter pw = new PrintWriter(outReport)) {
+            try (PrintWriter pw = new PrintWriter(outReport, java.nio.charset.StandardCharsets.UTF_8)) {
                 pw.println(audit.reportMarkdown());
             }
             if (targetDirNames.size() == 1) {

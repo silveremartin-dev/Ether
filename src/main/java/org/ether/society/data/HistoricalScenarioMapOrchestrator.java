@@ -123,35 +123,37 @@ final class HistoricalScenarioMapOrchestrator {
         if (src == null) return null;
         BufferedImage mask = loadElevationMask();
         int w = src.getWidth(), h = src.getHeight();
+        int mw = mask != null ? mask.getWidth() : w;
+        int mh = mask != null ? mask.getHeight() : h;
+        var maskRaster = mask != null ? mask.getRaster() : null;
         if (src.getType() == BufferedImage.TYPE_USHORT_GRAY
                 || (src.getRaster().getNumBands() == 1 && src.getSampleModel().getSampleSize(0) == 16)) {
             BufferedImage out16 = new BufferedImage(w, h, BufferedImage.TYPE_USHORT_GRAY);
-            var srcRaster = src.getRaster();
-            var outRaster = out16.getRaster();
+            short[] outData = ((java.awt.image.DataBufferUShort) out16.getRaster().getDataBuffer()).getData();
+            short[] srcData = (src.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferUShort u16) ? u16.getData() : null;
+            var srcRaster = srcData == null ? src.getRaster() : null;
             for (int y = 0; y < h; y++) {
-                int my = Math.clamp((int) ((y + 0.5) * (mask != null ? mask.getHeight() : h) / h), 0, (mask != null ? mask.getHeight() : h) - 1);
+                int my = Math.clamp((int) ((y + 0.5) * mh / h), 0, mh - 1);
+                int rowOff = y * w;
                 for (int x = 0; x < w; x++) {
-                    int mx = Math.clamp((int) ((x + 0.5) * (mask != null ? mask.getWidth() : w) / w), 0, (mask != null ? mask.getWidth() : w) - 1);
-                    int land = (mask != null) ? mask.getRaster().getSample(mx, my, 0) : 255;
-                    outRaster.setSample(x, y, 0, land == 0 ? 0 : (srcRaster.getSample(x, y, 0) & 0xFFFF));
+                    int mx = Math.clamp((int) ((x + 0.5) * mw / w), 0, mw - 1);
+                    int land = (maskRaster != null) ? maskRaster.getSample(mx, my, 0) : 255;
+                    outData[rowOff + x] = land == 0 ? 0 : (srcData != null ? srcData[rowOff + x] : (short) (srcRaster.getSample(x, y, 0) & 0xFFFF));
                 }
             }
             return out16;
         }
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-
+        int[] outRgb = ((java.awt.image.DataBufferInt) out.getRaster().getDataBuffer()).getData();
+        int[] srcRgb = (src.getType() == BufferedImage.TYPE_INT_RGB && src.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferInt di)
+                ? di.getData() : null;
         for (int y = 0; y < h; y++) {
+            int my = Math.clamp((int) ((y + 0.5) * mh / h), 0, mh - 1);
+            int rowOff = y * w;
             for (int x = 0; x < w; x++) {
-                int mx = (int) ((x + 0.5) * (mask != null ? mask.getWidth() : w) / w);
-                int my = (int) ((y + 0.5) * (mask != null ? mask.getHeight() : h) / h);
-                mx = Math.clamp(mx, 0, (mask != null ? mask.getWidth() : w) - 1);
-                my = Math.clamp(my, 0, (mask != null ? mask.getHeight() : h) - 1);
-                int land = (mask != null) ? mask.getRaster().getSample(mx, my, 0) : 255;
-                if (land == 0) {
-                    out.setRGB(x, y, 0x000000);
-                } else {
-                    out.setRGB(x, y, src.getRGB(x, y));
-                }
+                int mx = Math.clamp((int) ((x + 0.5) * mw / w), 0, mw - 1);
+                int land = (maskRaster != null) ? maskRaster.getSample(mx, my, 0) : 255;
+                outRgb[rowOff + x] = (land == 0) ? 0x000000 : (srcRgb != null ? srcRgb[rowOff + x] : src.getRGB(x, y));
             }
         }
         return out;

@@ -157,7 +157,7 @@ public class SimulationPipeline implements AutoCloseable {
                     cachedNativeArenaCapacity = cap;
                 }
                 long sSeed = activeScenario != null && activeScenario.getSeed() != 0L ? activeScenario.getSeed() : 42L;
-                long cSeed = cultureKernel != null ? cultureKernel.getBaseSeed() : sSeed;
+                long cSeed = cultureKernel.getBaseSeed();
                 long tickCount = engine != null ? engine.getTickCounter() : 1L;
                 float dtY = timeStep.dtYearsF();
                 float dtSec = timeStep.dtSecondsF();

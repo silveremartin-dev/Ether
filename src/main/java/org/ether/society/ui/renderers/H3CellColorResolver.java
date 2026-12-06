@@ -95,12 +95,16 @@ public class H3CellColorResolver {
         this.h3ToBufferIndexMap = map != null ? map : Collections.emptyMap();
     }
 
+    private final Map<Long, Double> hillshadeCache = new java.util.HashMap<>();
+
     public void setCellMap(Map<Long, H3Cell> map) {
         this.cellMap = map != null ? map : Collections.emptyMap();
+        this.hillshadeCache.clear();
     }
 
     public void setCells(List<H3Cell> cells) {
         this.cells = cells != null ? cells : Collections.emptyList();
+        this.hillshadeCache.clear();
     }
 
     public void setH3Service(H3Service h3Service) {
@@ -217,6 +221,8 @@ public class H3CellColorResolver {
         return composite;
     }
 
+    private static final Color WATER_FALLBACK_COLOR = Color.rgb(10, 20, 50);
+
     /**
      * Resolves single-layer color mode with DOD buffer awareness.
      */
@@ -226,14 +232,14 @@ public class H3CellColorResolver {
             return switch (mode) {
                 case BIOME -> getBiomeColor(cellBiome);
                 case POPULATION -> getPopulationColor((int) worldBuffer.getHumanPopulation()[index], isWater);
-                case FOOD -> isWater ? Color.rgb(10, 20, 50) : getFoodColor(worldBuffer.getFoodResource()[index]);
+                case FOOD -> isWater ? WATER_FALLBACK_COLOR : getFoodColor(worldBuffer.getFoodResource()[index]);
                 case TEMPERATURE -> getTemperatureColor(worldBuffer.getTemperature()[index]);
                 case PRECIPITATION -> getPrecipitationColor(worldBuffer.getRainfall()[index]);
-                case TECHNOLOGY -> isWater ? Color.rgb(10, 20, 50) : getTechColor((double) worldBuffer.computeEmergentTechnologyDiagnostic(index));
+                case TECHNOLOGY -> isWater ? WATER_FALLBACK_COLOR : getTechColor((double) worldBuffer.computeEmergentTechnologyDiagnostic(index));
                 case WATER -> getWaterColor((double) worldBuffer.getWaterResource()[index]);
-                case WOOD -> isWater ? Color.rgb(10, 20, 50) : getWoodColor((double) worldBuffer.getWoodResource()[index]);
-                case INEQUALITY -> isWater ? Color.rgb(10, 20, 50) : getGiniColor((double) worldBuffer.getGiniIndex()[index]);
-                case FLUX -> isWater ? Color.rgb(10, 20, 50) : getPriceColor(worldBuffer.getLocalPrice()[index]);
+                case WOOD -> isWater ? WATER_FALLBACK_COLOR : getWoodColor((double) worldBuffer.getWoodResource()[index]);
+                case INEQUALITY -> isWater ? WATER_FALLBACK_COLOR : getGiniColor((double) worldBuffer.getGiniIndex()[index]);
+                case FLUX -> isWater ? WATER_FALLBACK_COLOR : getPriceColor(worldBuffer.getLocalPrice()[index]);
                 default -> getCellColorForMode(mode, cell, isWater);
             };
         }
@@ -333,7 +339,14 @@ public class H3CellColorResolver {
     }
 
     public double computeHillshadeFactor(H3Cell cell) {
-        return CartographicOpticsHelper.computeHillshadeFactor(cell, showHillshading, h3Service, cellMap);
+        if (cell == null || !showHillshading) return 1.0;
+        Long key = cell.getH3Index();
+        if (key == null) return 1.0;
+        Double cached = hillshadeCache.get(key);
+        if (cached != null) return cached;
+        double computed = CartographicOpticsHelper.computeHillshadeFactor(cell, true, h3Service, cellMap);
+        hillshadeCache.put(key, computed);
+        return computed;
     }
 
     public double computeSolarTerminatorFactor(H3Cell cell) {

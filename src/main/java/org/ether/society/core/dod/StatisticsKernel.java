@@ -18,6 +18,8 @@ import java.util.Arrays;
  */
 public class StatisticsKernel {
 
+    private float[] cachedGiniScratch;
+
     /**
      * Computes the exact Lorenz Gini inequality coefficient for a given resource or wealth array:
      * $$G = \frac{2 \sum_{i=1}^{n} i \cdot x_i}{n \sum_{i=1}^{n} x_i} - \frac{n + 1}{n}$$
@@ -115,7 +117,9 @@ public class StatisticsKernel {
         if (inhabitedCount == 0 || totalPop <= 0.0) return 0.17f;
 
         double meanKpc = totalCap / totalPop;
-        float[] kpcArray = new float[inhabitedCount];
+        float[] kpcArray = (cachedGiniScratch != null && cachedGiniScratch.length >= inhabitedCount)
+                ? cachedGiniScratch
+                : (cachedGiniScratch = new float[inhabitedCount]);
         int idx = 0;
         for (int i = 0; i < len; i++) {
             float pop = humanBiomass[i];
@@ -124,7 +128,22 @@ public class StatisticsKernel {
                 kpcArray[idx++] = cap / pop;
             }
         }
-        float spatialKpcGini = calculateGini(kpcArray);
+        Arrays.sort(kpcArray, 0, inhabitedCount);
+        double kpcSum = 0.0;
+        double kpcWeightedSum = 0.0;
+        for (int i = 0; i < inhabitedCount; i++) {
+            float v = kpcArray[i];
+            if (Float.isNaN(v) || Float.isInfinite(v) || v < 0.0f) v = 0.0f;
+            kpcSum += v;
+            kpcWeightedSum += (i + 1) * (double) v;
+        }
+        float spatialKpcGini = 0.0f;
+        if (kpcSum > 0.0) {
+            float g = (float) ((2.0 * kpcWeightedSum) / (inhabitedCount * kpcSum) - (inhabitedCount + 1.0) / inhabitedCount);
+            if (!Float.isNaN(g) && !Float.isInfinite(g)) {
+                spatialKpcGini = Math.clamp(g, 0.0f, 1.0f);
+            }
+        }
 
         // Smooth C^infty surplus stratification calibrated to Kohler et al. (2017), Milanovic et al. (2011) & Scheidel (2017):
         // 1. Mobile foraging baseline (meanKpc ~ 4 kg/cap): Gini ~ 0.19

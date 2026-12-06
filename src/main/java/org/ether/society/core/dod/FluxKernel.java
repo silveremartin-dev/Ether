@@ -25,6 +25,8 @@ public class FluxKernel {
     private float[] cachedDeltaFood;
     private float[] cachedExportCapacity;
     private float[] cachedImportDemand;
+    private double[] cachedKpc;
+    private double[] cachedWaterwayBonus;
 
     /**
      * Constructs a FluxKernel with baseline transport conductivity \(\sigma_0 = 0.05\).
@@ -156,6 +158,20 @@ public class FluxKernel {
             if (cachedExportCapacity == null || cachedExportCapacity.length < capacity) {
                 cachedExportCapacity = new float[capacity];
                 cachedImportDemand = new float[capacity];
+                cachedKpc = new double[capacity];
+                cachedWaterwayBonus = new double[capacity];
+            }
+            for (int i = 0; i < capacity; i++) {
+                float p = pop[i];
+                if (p <= 0.001f) {
+                    cachedKpc[i] = 0.0;
+                    cachedWaterwayBonus[i] = 0.0;
+                    continue;
+                }
+                cachedKpc[i] = Math.max(0.0, capital[i] / p);
+                double areaScale = Math.max(1e-4, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
+                double waterVal = (water != null && i < water.length) ? Math.max(0.0, water[i]) : 0.0;
+                cachedWaterwayBonus[i] = 0.35 + 0.65 * Math.tanh(waterVal / (5.0 * areaScale));
             }
             double dtYears = org.ether.society.model.PhysicalUnitsHelper.daysToYears(dtSafeDays);
             double annualMetabolicGJ = world.getOrganismProfile().annualBasalMetabolicEnergyGJ();
@@ -163,25 +179,25 @@ public class FluxKernel {
             double transferRate = 1.0 - Math.exp(-1.4 * dtYears);
 
             // 4a. Food [GJ] (activates smoothly above kpc ~ 120 kg/cap)
-            advectCommodityZeroSum(world, capacity, food, pop, capital, water, commFlux,
+            advectCommodityZeroSum(capacity, food, pop, commFlux,
                     dtSafeDays, annualMetabolicGJ * targetHorizonYr, 1.5, transferRate, 120.0, 1.0);
             // 4b. Timber [t] & Base Metals [t] (pre-industrial & industrial bulk trade)
-            advectCommodityZeroSum(world, capacity, world.getWoodResource(), pop, capital, water, commFlux,
+            advectCommodityZeroSum(capacity, world.getWoodResource(), pop, commFlux,
                     dtSafeDays, 0.25 * targetHorizonYr, 1.8, transferRate * 0.6, 150.0, 15.0);
-            advectCommodityZeroSum(world, capacity, world.getMetalResource(), pop, capital, water, commFlux,
+            advectCommodityZeroSum(capacity, world.getMetalResource(), pop, commFlux,
                     dtSafeDays, 0.05 * targetHorizonYr, 1.8, transferRate * 0.6, 180.0, 20.0);
             // 4c. Fossil Hydrocarbons [t] (industrial maritime/rail/pipeline trade, activates smoothly above kpc ~ 400 kg/cap)
-            advectCommodityZeroSum(world, capacity, world.getResourceCoal(), pop, capital, water, commFlux,
+            advectCommodityZeroSum(capacity, world.getResourceCoal(), pop, commFlux,
                     dtSafeDays, 0.40 * targetHorizonYr, 1.8, transferRate * 0.7, 400.0, 24.0);
-            advectCommodityZeroSum(world, capacity, world.getResourceOil(), pop, capital, water, commFlux,
+            advectCommodityZeroSum(capacity, world.getResourceOil(), pop, commFlux,
                     dtSafeDays, 0.25 * targetHorizonYr, 1.8, transferRate * 0.7, 600.0, 42.0);
-            advectCommodityZeroSum(world, capacity, world.getResourceGas(), pop, capital, water, commFlux,
+            advectCommodityZeroSum(capacity, world.getResourceGas(), pop, commFlux,
                     dtSafeDays, 0.20 * targetHorizonYr, 1.8, transferRate * 0.7, 600.0, 50.0);
         }
     }
 
     private void advectCommodityZeroSum(
-            WorldBuffer world, int capacity, float[] stock, float[] pop, float[] capital, float[] water,
+            int capacity, float[] stock, float[] pop,
             float[] commFlux, float dtSafeDays, double targetPerCapita, double surplusThresholdMult,
             double transferRate, double kpcHalfSat, double fluxWeight) {
         if (stock == null || stock.length < capacity || transferRate <= 0.0) {
@@ -189,6 +205,7 @@ public class FluxKernel {
         }
         double totalExportPool = 0.0;
         double totalImportPool = 0.0;
+        double invKpcHalfSat = 1.0 / kpcHalfSat;
         for (int i = 0; i < capacity; i++) {
             float p = pop[i];
             if (p <= 0.001f) {
@@ -196,11 +213,7 @@ public class FluxKernel {
                 cachedImportDemand[i] = 0.0f;
                 continue;
             }
-            double kpc = Math.max(0.0, capital[i] / p);
-            double areaScale = Math.max(1e-4, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
-            double waterVal = (water != null && i < water.length) ? Math.max(0.0, water[i]) : 0.0;
-            double waterwayBonus = 0.35 + 0.65 * Math.tanh(waterVal / (5.0 * areaScale));
-            double connectivity = Math.tanh(kpc / kpcHalfSat) * waterwayBonus;
+            double connectivity = Math.tanh(cachedKpc[i] * invKpcHalfSat) * cachedWaterwayBonus[i];
             if (connectivity < 0.01) {
                 cachedExportCapacity[i] = 0.0f;
                 cachedImportDemand[i] = 0.0f;

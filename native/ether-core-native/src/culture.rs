@@ -7,6 +7,8 @@ struct CultureScratch {
     hex_agent_count: Vec<i32>,
     hex_culture_mean: Vec<f32>,
     spatial_anchors: Vec<f32>,
+    anchor_populated: Vec<u8>,
+    active_hexes: Vec<usize>,
 }
 
 thread_local! {
@@ -15,6 +17,8 @@ thread_local! {
             hex_agent_count: Vec::new(),
             hex_culture_mean: Vec::new(),
             spatial_anchors: Vec::new(),
+            anchor_populated: Vec::new(),
+            active_hexes: Vec::new(),
         })
     };
 }
@@ -105,6 +109,11 @@ pub unsafe fn process_culture_full(
     if a_cap == 0 || w_cap == 0 {
         return;
     }
+    let active_limit = if agents.active_slot_limit > 0 && agents.active_slot_limit <= a_cap {
+        agents.active_slot_limit
+    } else {
+        a_cap
+    };
 
     let area_scale = world.resolve_fallback_area_scale(1.0e-5) as f32;
     let cell_areas = if !world.cell_area_km2.is_null() {
@@ -171,11 +180,11 @@ pub unsafe fn process_culture_full(
 
     let dt = dt_years.max(0.0001);
 
-    // Step 0: Parallel Langevin stochastic Wiener drift (contiguous per-dimension chunks)
+    // Step 0: Parallel Langevin stochastic Wiener drift (contiguous per-dimension chunks, bounded to active_limit)
     if mutation_rate > 0.0 {
         let noise_coeff = ((mutation_rate as f64) * (dt as f64).sqrt()) as f32;
         culture.par_chunks_mut(a_cap).enumerate().for_each(|(d, dim_slice)| {
-            for i in 0..a_cap {
+            for i in 0..active_limit {
                 if hex_ids[i] == -1 {
                     continue;
                 }
@@ -190,6 +199,7 @@ pub unsafe fn process_culture_full(
         let mut scratch = cell.borrow_mut();
         if scratch.hex_agent_count.len() < w_cap {
             scratch.hex_agent_count.resize(w_cap, 0);
+            scratch.anchor_populated.resize(w_cap, 0);
         }
         let needed_dim_cells = dims * w_cap;
         if scratch.hex_culture_mean.len() < needed_dim_cells {
@@ -200,18 +210,28 @@ pub unsafe fn process_culture_full(
             ref mut hex_agent_count,
             ref mut hex_culture_mean,
             ref mut spatial_anchors,
+            ref mut anchor_populated,
+            ref mut active_hexes,
         } = *scratch;
         let hex_agent_count = &mut hex_agent_count[..w_cap];
         let hex_culture_mean = &mut hex_culture_mean[..needed_dim_cells];
         let spatial_anchors = &mut spatial_anchors[..needed_dim_cells];
+        let anchor_populated = &mut anchor_populated[..w_cap];
         hex_agent_count.fill(0);
-        hex_culture_mean.fill(0.0);
+        anchor_populated.fill(0);
+        active_hexes.clear();
 
-        // Step 1: Spatial aggregation into cells (in-place sum -> mean)
-        for i in 0..a_cap {
+        // Step 1: Spatial aggregation into active cells (bounded to active_limit)
+        for i in 0..active_limit {
             let h = hex_ids[i];
             if h >= 0 && (h as usize) < w_cap {
                 let u = h as usize;
+                if hex_agent_count[u] == 0 {
+                    active_hexes.push(u);
+                    for d in 0..dims {
+                        hex_culture_mean[d * w_cap + u] = 0.0;
+                    }
+                }
                 hex_agent_count[u] += 1;
                 for d in 0..dims {
                     hex_culture_mean[d * w_cap + u] += culture[d * a_cap + i];
@@ -219,34 +239,51 @@ pub unsafe fn process_culture_full(
             }
         }
 
-        // Precompute cell means and spatial tensor anchors in parallel per dimension (eliminates 90-99% redundant anchor evals)
-        hex_culture_mean
-            .par_chunks_mut(w_cap)
-            .zip(spatial_anchors.par_chunks_mut(w_cap))
-            .enumerate()
-            .for_each(|(d, (mean_row, anchor_row))| {
-                for u in 0..w_cap {
-                    let count = hex_agent_count[u];
-                    let anchor = get_spatial_tensor_anchor(
-                        elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, u, d, area_scale_at(u),
+        // Precompute cell means and spatial tensor anchors ONLY for active cells and their empty Ring-1 neighbors (skips ~70% ocean cells)
+        for &u in active_hexes.iter() {
+            let inv_count = 1.0 / (hex_agent_count[u] as f32);
+            for d in 0..dims {
+                hex_culture_mean[d * w_cap + u] *= inv_count;
+            }
+            if anchor_populated[u] == 0 {
+                let a_scale = area_scale_at(u);
+                for d in 0..dims {
+                    spatial_anchors[d * w_cap + u] = get_spatial_tensor_anchor(
+                        elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, u, d, a_scale,
                     );
-                    anchor_row[u] = anchor;
-                    if count > 0 {
-                        mean_row[u] /= count as f32;
-                    } else {
-                        mean_row[u] = anchor;
+                }
+                anchor_populated[u] = 1;
+            }
+            if !neighbors.is_empty() {
+                let base_idx = u * 6;
+                for j in 0..6 {
+                    let n_idx = neighbors[base_idx + j];
+                    if n_idx >= 0 && (n_idx as usize) < w_cap {
+                        let nu = n_idx as usize;
+                        if hex_agent_count[nu] == 0 && anchor_populated[nu] == 0 {
+                            let a_scale = area_scale_at(nu);
+                            for d in 0..dims {
+                                let anchor = get_spatial_tensor_anchor(
+                                    elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, nu, d, a_scale,
+                                );
+                                spatial_anchors[d * w_cap + nu] = anchor;
+                                hex_culture_mean[d * w_cap + nu] = anchor;
+                            }
+                            anchor_populated[nu] = 1;
+                        }
                     }
                 }
-            });
+            }
+        }
 
-        // Step 2: Parallel neighbor memetic diffusion and regional forcing (contiguous per-dimension slices)
+        // Step 2: Parallel neighbor memetic diffusion and regional forcing (contiguous per-dimension slices, bounded to active_limit)
         let diff_coeff = ((diffusion_rate / 6.0) * dt).min(0.14);
         let force_coeff = (forcing_rate * dt).min(0.80);
 
         culture.par_chunks_mut(a_cap).enumerate().for_each(|(d, dim_slice)| {
             let mean_row = &hex_culture_mean[d * w_cap..(d + 1) * w_cap];
             let anchor_row = &spatial_anchors[d * w_cap..(d + 1) * w_cap];
-            for i in 0..a_cap {
+            for i in 0..active_limit {
                 let h_idx = hex_ids[i];
                 if h_idx < 0 || (h_idx as usize) >= w_cap {
                     continue;

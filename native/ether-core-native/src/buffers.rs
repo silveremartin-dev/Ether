@@ -127,7 +127,41 @@ impl WorldBufferRaw {
 unsafe impl Send for WorldBufferRaw {}
 unsafe impl Sync for WorldBufferRaw {}
 
-/// High-Performance Demographic Agent Buffer (Cohorts SoA layout, 144 bytes C-ABI).
+/// Canonical Homo sapiens basal metabolic power (4.24 * 65^0.75 W, Kleiber-Brown MTE).
+pub const HOMO_SAPIENS_BASAL_W: f64 = 97.02267580684828;
+
+/// Shared C^infty Smil exosomatic per-capita power law [W/person], single source of truth
+/// across `urban.rs` and `operators.rs` (matches `WorldBufferComponentAdapter.computeCellPowerWattsPerCapita`).
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn compute_cell_power_watts_per_capita(
+    profile_basal_w: f64,
+    pi_k: f64,
+    nat_t: f64,
+    wood_t: f64,
+    live_per_cap_t: f64,
+    active_fire_w: f64,
+    explicit_wind_solar_w: f64,
+) -> f64 {
+    let power_scale = profile_basal_w / HOMO_SAPIENS_BASAL_W;
+    let wood_biomass_kg = (nat_t.max(0.0) + wood_t.max(0.0)) * 1000.0;
+    let wood_thermal_w = (212.0 * power_scale) * ((wood_biomass_kg + 50.0) / 50.0).tanh();
+    let draft_animal_w = (65.0 * power_scale)
+        * (live_per_cap_t / 0.25).tanh()
+        * crate::environmental::sigmoid(pi_k, 0.384615, 0.184615);
+    let draft_tool_w = (25.0 * power_scale)
+        * (crate::environmental::softplus(pi_k - 1.230769, 3.25) / 2.769231).tanh();
+    let organic_exosomatic_w = wood_thermal_w
+        + draft_animal_w
+        + draft_tool_w
+        + (25.0 * power_scale)
+            * (crate::environmental::softplus(pi_k - 4.923077, 3.25) / 6.461538).tanh();
+    let total_exosomatic_thermal_mech_w =
+        crate::environmental::softmax(active_fire_w, organic_exosomatic_w, 0.05);
+    profile_basal_w + 39.0 * power_scale + total_exosomatic_thermal_mech_w + explicit_wind_solar_w
+}
+
+/// High-Performance Demographic Agent Buffer (Cohorts SoA layout, 152 bytes C-ABI).
 #[repr(C)]
 pub struct AgentBufferRaw {
     pub capacity: usize,
@@ -154,6 +188,9 @@ pub struct AgentBufferRaw {
     pub age_stage_15_44: *mut c_float,
     pub age_stage_45_64: *mut c_float,
     pub age_stage_65_plus: *mut c_float,
+
+    // Active cohort high-water mark <= capacity (offset 144); 0 falls back to full capacity
+    pub active_slot_limit: usize,
 }
 
 unsafe impl Send for AgentBufferRaw {}

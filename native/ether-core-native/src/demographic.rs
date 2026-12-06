@@ -95,6 +95,11 @@ pub unsafe fn process_demographics_full(
     if a_cap == 0 || w_cap == 0 {
         return;
     }
+    let active_limit = if agents.active_slot_limit > 0 && agents.active_slot_limit <= a_cap {
+        agents.active_slot_limit
+    } else {
+        a_cap
+    };
 
     let dt_in_years = dt_years.max(0.0001);
     let min_mass_threshold = (target_cohort_size * 0.001).clamp(0.0001, 0.05);
@@ -229,7 +234,7 @@ pub unsafe fn process_demographics_full(
         cell_edible_agri.fill(0.0);
 
         // Step 1: Accumulate active cohort population per cell
-        for i in 0..a_cap {
+        for i in 0..active_limit {
             let h_idx = hex_ids[i];
             if h_idx < 0 || (h_idx as usize) >= w_cap {
                 continue;
@@ -316,7 +321,7 @@ pub unsafe fn process_demographics_full(
         let inv_food_horizon = 1.0 / dt_f64.max(0.25);
 
         // Step 3: Cohort Evolution Pass (100% parity with DemographicKernel.java)
-        for i in 0..a_cap {
+        for i in 0..active_limit {
             let h_idx = hex_ids[i];
             if h_idx < 0 || (h_idx as usize) >= w_cap {
                 continue;
@@ -519,7 +524,7 @@ pub unsafe fn process_demographics_full(
     });
 
     // Step 4: Dunbar Mitosis
-    process_mitosis(agents, a_cap, c_dims, target_cohort_size, lifespan_scale, seed);
+    process_mitosis(agents, a_cap, active_limit, c_dims, target_cohort_size, lifespan_scale, seed);
 }
 
 fn find_free_slot(hex_ids: &[i32], capacity: usize, hint: &mut usize) -> Option<usize> {
@@ -538,7 +543,7 @@ fn find_free_slot(hex_ids: &[i32], capacity: usize, hint: &mut usize) -> Option<
     None
 }
 
-unsafe fn process_mitosis(agents: &mut AgentBufferRaw, capacity: usize, culture_dims: usize, target_cohort_size: f32, _lifespan_scale: f64, seed: i64) {
+unsafe fn process_mitosis(agents: &mut AgentBufferRaw, capacity: usize, active_limit: usize, culture_dims: usize, target_cohort_size: f32, _lifespan_scale: f64, seed: i64) {
     let mass = std::slice::from_raw_parts_mut(agents.mass, capacity);
     let energy = std::slice::from_raw_parts_mut(agents.energy, capacity);
     let hex_ids = std::slice::from_raw_parts_mut(agents.hex_ids, capacity);
@@ -553,10 +558,11 @@ unsafe fn process_mitosis(agents: &mut AgentBufferRaw, capacity: usize, culture_
     let s2 = if !agents.age_stage_45_64.is_null() { std::slice::from_raw_parts_mut(agents.age_stage_45_64, capacity) } else { &mut [] };
     let s3 = if !agents.age_stage_65_plus.is_null() { std::slice::from_raw_parts_mut(agents.age_stage_65_plus, capacity) } else { &mut [] };
 
-    let mut pre_limit = capacity;
+    let mut pre_limit = active_limit.min(capacity);
     while pre_limit > 0 && hex_ids[pre_limit - 1] == -1 {
         pre_limit -= 1;
     }
+    let mut post_limit = pre_limit;
     let mut hint = pre_limit;
     for i in 0..pre_limit {
         if hex_ids[i] == -1 {
@@ -568,6 +574,9 @@ unsafe fn process_mitosis(agents: &mut AgentBufferRaw, capacity: usize, culture_
                 // Skip if free slot lies ahead inside (i, pre_limit) to prevent same-tick cascade mitosis
                 if new_slot > i && new_slot < pre_limit {
                     continue;
+                }
+                if new_slot + 1 > post_limit {
+                    post_limit = new_slot + 1;
                 }
                 mass[new_slot] = mass[i] / 2.0;
                 energy[new_slot] = energy[i];
@@ -596,4 +605,5 @@ unsafe fn process_mitosis(agents: &mut AgentBufferRaw, capacity: usize, culture_
             }
         }
     }
+    agents.active_slot_limit = post_limit;
 }

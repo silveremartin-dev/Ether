@@ -268,7 +268,7 @@ final class H3EngineLifecycleAndTickCoordinator {
                     engine.historyManager.captureWorldSnapshot(engine);
                 }
 
-                int eventCountBefore = engine.eventSystem.peekEvents().size();
+                int eventCountBefore = engine.eventSystem.getEventQueueSize();
                 H3BufferAndEventCoordinator.checkScenarioClimateEvents(
                         engine.currentScenario, engine.timeManager, engine.tickCounter, engine.firedScenarioEventKeys,
                         engine.eventSystem, engine.cells, engine.worldBuffer, engine.agentBuffer);
@@ -282,7 +282,7 @@ final class H3EngineLifecycleAndTickCoordinator {
                 engine.eventSystem.checkSingularities(
                         engine.timeManager.getCurrentYear(), engine.timeManager.getCurrentMonth(),
                         engine.cells, engine.currentScenario);
-                int eventCountAfter = engine.eventSystem.peekEvents().size();
+                int eventCountAfter = engine.eventSystem.getEventQueueSize();
 
                 if (engine.pauseAtNextEvent.get() && eventCountAfter > eventCountBefore) {
                     logger.info("[Step {}] Automatic simulation pause on event (pauseAtNextEvent=true)", engine.tickCounter);

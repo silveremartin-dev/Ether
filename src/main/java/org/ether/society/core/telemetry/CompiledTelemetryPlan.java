@@ -221,8 +221,9 @@ public final class CompiledTelemetryPlan {
                         edibleCaloricSum += org.ether.society.core.dod.WorldBufferComponentAdapter
                                 .computeAvailableEdibleCaloricGJ(world, i);
                     }
+                    double powerW = (needEnergyCap || needUrban) ? world.computeCellPowerWattsPerCapita(i) : 0.0;
                     if (needEnergyCap) {
-                        totalWatts += (double) p * world.computeCellPowerWattsPerCapita(i);
+                        totalWatts += (double) p * powerW;
                     }
                     if (fertArr != null && fertArr[i] > 0.0f && !Float.isNaN(fertArr[i])) {
                         weightedFertility += p * fertArr[i];
@@ -233,7 +234,6 @@ public final class CompiledTelemetryPlan {
                     if (needUrban) {
                         float cellCap = (capArr != null && capArr[i] > 0.0f) ? capArr[i] : 0.0f;
                         float kpc = cellCap / p;
-                        double powerW = world.computeCellPowerWattsPerCapita(i);
 
                         // Urban nucleation: shared Bairoch (1988) & de Vries (1984) cellular evaluation
                         double cellUrbanFraction = org.ether.society.core.metrics.DemographicMetricsHelper

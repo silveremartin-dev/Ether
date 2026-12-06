@@ -52,6 +52,41 @@ public class H3VectorLayerRenderer {
         }
     }
 
+    private static final Color RESOURCE_GOLD_COLOR = Color.rgb(234, 179, 8, 0.85);
+    private static final Color RESOURCE_METAL_COLOR = Color.rgb(148, 163, 184, 0.85);
+    private static final Color RESOURCE_AQUIFER_COLOR = Color.rgb(6, 182, 212, 0.80);
+    private static final Color RESOURCE_CAPITAL_COLOR = Color.rgb(168, 85, 247, 0.80);
+
+    private final double[] markerXPoints = new double[4];
+    private final double[] markerYPoints = new double[4];
+    private final ProjectedPoint scratchPoint = new ProjectedPoint();
+
+    /**
+     * Projects spherical coordinates \((lat, lng, elevation)\) to 2D orthographic screen space
+     * using precomputed camera rotation trigonometry.
+     */
+    public static boolean project3DInto(double lat, double lng, double elevation,
+                                        double cosR, double sinR, double cosT, double sinT,
+                                        double radius, double cx, double cy,
+                                        double verticalExaggeration, ProjectedPoint out) {
+        double latRad = Math.toRadians(lat);
+        double lngRad = Math.toRadians(lng);
+        double cosLat = Math.cos(latRad);
+        double x = cosLat * Math.sin(lngRad);
+        double y = Math.sin(latRad);
+        double z = cosLat * Math.cos(lngRad);
+        double xr = x * cosR + z * sinR;
+        double zr = -x * sinR + z * cosR;
+        double yrt = y * cosT - zr * sinT;
+        double zrt = y * sinT + zr * cosT;
+        if (zrt <= 0.02) return false;
+        double r = radius * (1.0 + (elevation / 6371000.0) * verticalExaggeration);
+        out.screenX = cx + xr * r;
+        out.screenY = cy - yrt * r;
+        out.z = zrt;
+        return true;
+    }
+
     /**
      * Projects spherical coordinates \((lat, lng, elevation)\) to 2D orthographic screen space.
      */
@@ -59,38 +94,10 @@ public class H3VectorLayerRenderer {
                                           double radRotationY, double radTilt,
                                           double radius, double cx, double cy,
                                           double verticalExaggeration) {
-        double latRad = Math.toRadians(lat);
-        double lngRad = Math.toRadians(lng);
-
-        // Spherical to Cartesian
-        double x = Math.cos(latRad) * Math.sin(lngRad);
-        double y = Math.sin(latRad);
-        double z = Math.cos(latRad) * Math.cos(lngRad);
-
-        // Apply Y-axis rotation (Longitude)
-        double cosR = Math.cos(radRotationY);
-        double sinR = Math.sin(radRotationY);
-        double xr = x * cosR + z * sinR;
-        double zr = -x * sinR + z * cosR;
-
-        // Apply X-axis tilt (Latitude)
-        double cosT = Math.cos(radTilt);
-        double sinT = Math.sin(radTilt);
-        double yrt = y * cosT - zr * sinT;
-        double zrt = y * sinT + zr * cosT;
-
-        // Backface culling
-        if (zrt <= 0.02) return null;
-
-        // Screen projection with heightmap 3D vertical exaggeration factor (default 25x)
-        double elevationRatio = (elevation / 6371000.0) * verticalExaggeration;
-        double r = radius * (1.0 + elevationRatio);
-
         ProjectedPoint p = new ProjectedPoint();
-        p.screenX = cx + xr * r;
-        p.screenY = cy - yrt * r;
-        p.z = zrt;
-        return p;
+        return project3DInto(lat, lng, elevation,
+                Math.cos(radRotationY), Math.sin(radRotationY), Math.cos(radTilt), Math.sin(radTilt),
+                radius, cx, cy, verticalExaggeration, p) ? p : null;
     }
 
     /**
@@ -334,11 +341,12 @@ public class H3VectorLayerRenderer {
                 double screenCy = canvasHeight / 2.0;
                 double radRotationY = Math.toRadians(-centerLng);
                 double radTilt = Math.toRadians(centerLat);
-
-                ProjectedPoint pt = project3D(cell.getLatitude(), cell.getLongitude(), cell.getElevation() != null ? cell.getElevation() : 0, radRotationY, radTilt, radius, screenCx, screenCy, 25.0);
-                if (pt != null) {
-                    cx = pt.screenX;
-                    cy = pt.screenY;
+                if (project3DInto(cell.getLatitude(), cell.getLongitude(),
+                        cell.getElevation() != null ? cell.getElevation() : 0,
+                        Math.cos(radRotationY), Math.sin(radRotationY), Math.cos(radTilt), Math.sin(radTilt),
+                        radius, screenCx, screenCy, 25.0, scratchPoint)) {
+                    cx = scratchPoint.screenX;
+                    cy = scratchPoint.screenY;
                     visible = true;
                 }
             }
@@ -346,15 +354,15 @@ public class H3VectorLayerRenderer {
             if (!visible) continue;
 
             if (precious > 0 || metal > 10.0) {
-                gc.setFill(precious > 0 ? Color.rgb(234, 179, 8, 0.85) : Color.rgb(148, 163, 184, 0.85));
-                double[] xPoints = {cx, cx + markerSize, cx, cx - markerSize};
-                double[] yPoints = {cy - markerSize, cy, cy + markerSize, cy};
-                gc.fillPolygon(xPoints, yPoints, 4);
+                gc.setFill(precious > 0 ? RESOURCE_GOLD_COLOR : RESOURCE_METAL_COLOR);
+                markerXPoints[0] = cx; markerXPoints[1] = cx + markerSize; markerXPoints[2] = cx; markerXPoints[3] = cx - markerSize;
+                markerYPoints[0] = cy - markerSize; markerYPoints[1] = cy; markerYPoints[2] = cy + markerSize; markerYPoints[3] = cy;
+                gc.fillPolygon(markerXPoints, markerYPoints, 4);
             } else if (aquifer > 30.0) {
-                gc.setFill(Color.rgb(6, 182, 212, 0.80));
+                gc.setFill(RESOURCE_AQUIFER_COLOR);
                 gc.fillOval(cx - markerSize * 0.7, cy - markerSize * 0.7, markerSize * 1.4, markerSize * 1.4);
             } else if (capital > 10.0) {
-                gc.setFill(Color.rgb(168, 85, 247, 0.80));
+                gc.setFill(RESOURCE_CAPITAL_COLOR);
                 gc.fillRect(cx - markerSize * 0.6, cy - markerSize * 0.6, markerSize * 1.2, markerSize * 1.2);
             }
         }

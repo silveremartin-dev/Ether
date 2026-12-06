@@ -240,12 +240,49 @@ public abstract class AbstractScenarioTensorAndEngineConfig implements Serializa
     public boolean isTier2CliodynamicsEnabled() { return tier2CliodynamicsEnabled; }
     public void setTier2CliodynamicsEnabled(boolean tier2CliodynamicsEnabled) { this.tier2CliodynamicsEnabled = tier2CliodynamicsEnabled; }
 
+    private transient int typeBEngineStatesVersion = 1;
+
+    private Map<String, Boolean> wrapVersionedEngineStates(Map<String, Boolean> source) {
+        Map<String, Boolean> tracked = new HashMap<>() {
+            @Override
+            public Boolean put(String key, Boolean value) {
+                typeBEngineStatesVersion++;
+                return super.put(key, value);
+            }
+            @Override
+            public void putAll(Map<? extends String, ? extends Boolean> m) {
+                typeBEngineStatesVersion++;
+                super.putAll(m);
+            }
+            @Override
+            public Boolean remove(Object key) {
+                typeBEngineStatesVersion++;
+                return super.remove(key);
+            }
+            @Override
+            public void clear() {
+                typeBEngineStatesVersion++;
+                super.clear();
+            }
+        };
+        if (source != null && !source.isEmpty()) {
+            tracked.putAll(source);
+        }
+        return tracked;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public int getTypeBEngineStatesVersion() {
+        return typeBEngineStatesVersion;
+    }
+
     public Map<String, Boolean> getTypeBEngineStates() {
-        if (typeBEngineStates == null) typeBEngineStates = new HashMap<>();
+        if (typeBEngineStates == null) typeBEngineStates = wrapVersionedEngineStates(null);
         return typeBEngineStates;
     }
     public void setTypeBEngineStates(Map<String, Boolean> typeBEngineStates) {
-        this.typeBEngineStates = typeBEngineStates != null ? typeBEngineStates : new HashMap<>();
+        this.typeBEngineStates = wrapVersionedEngineStates(typeBEngineStates);
+        this.typeBEngineStatesVersion++;
     }
 
     public Map<String, Map<String, Double>> getTypeBEngineParameters() {

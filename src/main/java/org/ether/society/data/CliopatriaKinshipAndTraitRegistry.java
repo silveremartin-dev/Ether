@@ -189,7 +189,7 @@ public final class CliopatriaKinshipAndTraitRegistry {
             t2 = (lower.contains("inca") || lower.contains("aztec") || lower.contains("teotihuacan")) ? 0.88 : 0.70;
             t3 = 0.78; t4 = 0.38;
         } else {
-            int hash = Math.abs(name.hashCode());
+            int hash = name.hashCode() & 0x7FFFFFFF;
             t1 = 0.15 + ((hash % 700) / 1000.0);
             t2 = 0.30 + (((hash / 7) % 600) / 1000.0);
             t3 = 0.35 + (((hash / 49) % 550) / 1000.0);

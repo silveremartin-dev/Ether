@@ -130,7 +130,13 @@ public final class PaleoClimateMapRasterizer {
         }
 
         // Glacial Cold Dome
-        if (year <= -18000L) {
+        if (year <= -40000L) {
+            double dLaurentide = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_LAURENTIDE_MIS3);
+            double dFenno = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_FENNOSCANDIA_MIS3);
+            double coolLaurentide = 11.0 / (1.0 + Math.exp(dLaurentide / 2.5));
+            double coolFenno = 10.0 / (1.0 + Math.exp(dFenno / 2.0));
+            tempC -= (coolLaurentide + coolFenno);
+        } else if (year <= -18000L) {
             double dLaurentide = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_LAURENTIDE_LGM);
             double dFenno = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_FENNOSCANDIA_LGM);
             double dAlps = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_ALPS_LGM);
@@ -141,12 +147,6 @@ public final class PaleoClimateMapRasterizer {
             double coolAlps = 9.0 / (1.0 + Math.exp(dAlps / 1.5));
             double coolPatagonia = 8.0 / (1.0 + Math.exp(dPatagonia / 1.5));
             tempC -= (coolLaurentide + coolFenno + coolAlps + coolPatagonia);
-        } else if (year <= -40000L) {
-            double dLaurentide = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_LAURENTIDE_MIS3);
-            double dFenno = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_FENNOSCANDIA_MIS3);
-            double coolLaurentide = 11.0 / (1.0 + Math.exp(dLaurentide / 2.5));
-            double coolFenno = 10.0 / (1.0 + Math.exp(dFenno / 2.0));
-            tempC -= (coolLaurentide + coolFenno);
         } else if (year <= -10500L) {
             double dLaurentide = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_LAURENTIDE_YD);
             double dFenno = HomininPaleoOccupancyHelper.signedDistanceToPolygon(lon, lat, PaleoGeographyCoordinatesRegistry.POLY_FENNOSCANDIA_YD);

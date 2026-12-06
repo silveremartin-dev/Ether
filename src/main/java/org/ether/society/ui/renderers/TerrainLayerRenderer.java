@@ -23,7 +23,25 @@ import org.ether.society.ui.ScientificColorMap;
  */
 public class TerrainLayerRenderer {
 
-    private final ScientificColorMap scientificColorMap;
+    private static final Color[] BIOME_COLORS = new Color[Biome.VALUES.length];
+    static {
+        BIOME_COLORS[Biome.OCEAN.ordinal()] = Color.rgb(25, 50, 150);
+        BIOME_COLORS[Biome.DEEP_OCEAN.ordinal()] = Color.rgb(15, 30, 100);
+        BIOME_COLORS[Biome.BEACH.ordinal()] = Color.rgb(238, 214, 175);
+        BIOME_COLORS[Biome.DESERT.ordinal()] = Color.rgb(237, 201, 175);
+        BIOME_COLORS[Biome.PLAINS.ordinal()] = Color.rgb(124, 252, 0);
+        BIOME_COLORS[Biome.SAVANNAH.ordinal()] = Color.rgb(180, 200, 70);
+        BIOME_COLORS[Biome.FOREST.ordinal()] = Color.rgb(34, 139, 34);
+        BIOME_COLORS[Biome.JUNGLE.ordinal()] = Color.rgb(0, 100, 0);
+        BIOME_COLORS[Biome.MOUNTAINS.ordinal()] = Color.rgb(139, 137, 137);
+        BIOME_COLORS[Biome.HILLS.ordinal()] = Color.rgb(160, 160, 120);
+        BIOME_COLORS[Biome.TUNDRA.ordinal()] = Color.rgb(221, 221, 187);
+        BIOME_COLORS[Biome.SNOW.ordinal()] = Color.rgb(255, 250, 250);
+        BIOME_COLORS[Biome.GLACIER.ordinal()] = Color.rgb(220, 240, 255);
+        BIOME_COLORS[Biome.LAKE.ordinal()] = Color.rgb(25, 50, 150);
+    }
+
+    private ScientificColorMap scientificColorMap;
 
     /**
      * Constructs a TerrainLayerRenderer with optional scientific colormap shader.
@@ -31,6 +49,15 @@ public class TerrainLayerRenderer {
      * @param colorMap scientific colormap (e.g. TURBO, TERRAIN, VIRIDIS)
      */
     public TerrainLayerRenderer(ScientificColorMap colorMap) {
+        this.scientificColorMap = colorMap != null ? colorMap : ScientificColorMap.TERRAIN;
+    }
+
+    /**
+     * Updates the active scientific colormap for terrain and biome shaders.
+     *
+     * @param colorMap scientific colormap
+     */
+    public void setScientificColorMap(ScientificColorMap colorMap) {
         this.scientificColorMap = colorMap != null ? colorMap : ScientificColorMap.TERRAIN;
     }
 
@@ -48,22 +75,8 @@ public class TerrainLayerRenderer {
             return scientificColorMap.getColor(norm);
         }
 
-        return switch (biome) {
-            case OCEAN -> Color.rgb(25, 50, 150);
-            case DEEP_OCEAN -> Color.rgb(15, 30, 100);
-            case BEACH -> Color.rgb(238, 214, 175);
-            case DESERT -> Color.rgb(237, 201, 175);
-            case PLAINS -> Color.rgb(124, 252, 0);
-            case SAVANNAH -> Color.rgb(180, 200, 70);
-            case FOREST -> Color.rgb(34, 139, 34);
-            case JUNGLE -> Color.rgb(0, 100, 0);
-            case MOUNTAINS -> Color.rgb(139, 137, 137);
-            case HILLS -> Color.rgb(160, 160, 120);
-            case TUNDRA -> Color.rgb(221, 221, 187);
-            case SNOW -> Color.rgb(255, 250, 250);
-            case GLACIER -> Color.rgb(220, 240, 255);
-            case LAKE -> Color.rgb(25, 50, 150);
-        };
+        Color cached = BIOME_COLORS[biome.ordinal()];
+        return cached != null ? cached : Color.GRAY;
     }
 
     /**

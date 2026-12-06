@@ -158,6 +158,8 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
         byte desertOrd = (byte) Biome.DESERT.ordinal();
 
         int migrationEvents = 0;
+        double maxMigFraction = Math.min(0.10, 1.0 - Math.exp(-0.10 * dtYears));
+        double minMigDt = Math.min(1.0, dtYears);
 
         for (int i = 0; i < n; i++) {
             double areaScaleOrigin = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(worldBuffer, i));
@@ -215,8 +217,8 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
                 migrationEvents++;
                 double annualRate = Math.clamp(PhysicalConstants.ONSAGER_BASELINE_MOBILITY * maxDeltaPhi * 0.05, 0.001, 0.015);
                 double fluxFraction = 1.0 - Math.exp(-annualRate * dtYears);
-                double maxMigrants = popOrigin * Math.min(0.10, 1.0 - Math.exp(-0.10 * dtYears));
-                double minMigrants = Math.min(maxMigrants, Math.max(1e-3, 1.0 * areaScaleOrigin * Math.min(1.0, dtYears)));
+                double maxMigrants = popOrigin * maxMigFraction;
+                double minMigrants = Math.min(maxMigrants, Math.max(1e-3, 1.0 * areaScaleOrigin * minMigDt));
                 double migrants = Math.clamp(popOrigin * fluxFraction, minMigrants, maxMigrants);
                 float massMoved = (float) migrants;
 

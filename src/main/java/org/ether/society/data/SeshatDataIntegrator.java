@@ -76,7 +76,7 @@ public class SeshatDataIntegrator {
         java.io.File csvFile = org.ether.society.config.EtherPaths.resolveSourceFile("seshat/seshat_polities_database.csv");
         if (!csvFile.exists()) return;
 
-        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(csvFile))) {
+        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(csvFile, java.nio.charset.StandardCharsets.UTF_8))) {
             String line;
             boolean header = true;
             while ((line = br.readLine()) != null) {

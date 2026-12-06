@@ -157,8 +157,10 @@ public final class StatsTelemetryUpdater {
                         if (card == null) continue;
 
                         if (!activeTelemetryVariables.contains(key) || !metrics.containsKey(key)) {
-                            card.updateValue(disabledLabel, 0.0);
-                            card.setOpacity(0.4);
+                            if (card.getOpacity() > 0.5) {
+                                card.updateValue(disabledLabel, 0.0);
+                                card.setOpacity(0.4);
+                            }
                             continue;
                         }
 
@@ -180,7 +182,7 @@ public final class StatsTelemetryUpdater {
                         chartsSection.updateAgePyramid(eval.getAgePyramid());
                     }
                 }
-                if (variancePanel != null) {
+                if (variancePanel != null && variancePanel.isVisible()) {
                     variancePanel.updateData(engine.getCells());
                 }
             } finally {

@@ -64,33 +64,53 @@ public final class WarDiplomacyDeterrenceHelper {
         double weightedPiP = 0.0;
         double totalPop = 0.0;
         OrganismBiophysicalProfile organism = wb != null ? wb.getOrganismProfile() : OrganismBiophysicalProfile.HOMO_SAPIENS;
-        int sampled = 0;
-        for (H3Cell cell : polity.getTerritory()) {
-            if (cell == null) {
-                continue;
-            }
-            if (wb != null && h3ToSlot != null) {
-                Integer slot = h3ToSlot.get(cell.getH3Index());
-                if (slot != null && slot >= 0 && slot < wb.getCapacity()) {
-                    if (wb.getResourceUranium() != null) {
-                        totalUranium += Math.max(0.0, wb.getResourceUranium()[slot]);
-                    }
-                    double p = Math.max(0.0, wb.getHumanPopulation()[slot]);
-                    if (p > 0.0) {
-                        weightedPiP += p * organism.computeMetabolicRatio(wb.computeCellPowerWattsPerCapita(slot));
-                        totalPop += p;
-                    }
-                    sampled++;
-                    if (sampled >= 120) {
-                        break;
-                    }
-                    continue;
+        int[] slots = polity.getTerritoryBufferIndices();
+        if (wb != null && slots != null && slots.length > 0) {
+            float[] uranArr = wb.getResourceUranium();
+            float[] popArr = wb.getHumanPopulation();
+            int cap = wb.getCapacity();
+            int limit = Math.min(slots.length, 120);
+            for (int k = 0; k < limit; k++) {
+                int slot = slots[k];
+                if (slot < 0 || slot >= cap) continue;
+                if (uranArr != null) {
+                    totalUranium += Math.max(0.0, uranArr[slot]);
+                }
+                double p = Math.max(0.0, popArr[slot]);
+                if (p > 0.0) {
+                    weightedPiP += p * organism.computeMetabolicRatio(wb.computeCellPowerWattsPerCapita(slot));
+                    totalPop += p;
                 }
             }
-            totalUranium += Math.max(0.0, cell.getResourceUraniumOr(0.0));
-            sampled++;
-            if (sampled >= 120) {
-                break;
+        } else {
+            int sampled = 0;
+            for (H3Cell cell : polity.getTerritory()) {
+                if (cell == null) {
+                    continue;
+                }
+                if (wb != null && h3ToSlot != null) {
+                    Integer slot = h3ToSlot.get(cell.getH3Index());
+                    if (slot != null && slot >= 0 && slot < wb.getCapacity()) {
+                        if (wb.getResourceUranium() != null) {
+                            totalUranium += Math.max(0.0, wb.getResourceUranium()[slot]);
+                        }
+                        double p = Math.max(0.0, wb.getHumanPopulation()[slot]);
+                        if (p > 0.0) {
+                            weightedPiP += p * organism.computeMetabolicRatio(wb.computeCellPowerWattsPerCapita(slot));
+                            totalPop += p;
+                        }
+                        sampled++;
+                        if (sampled >= 120) {
+                            break;
+                        }
+                        continue;
+                    }
+                }
+                totalUranium += Math.max(0.0, cell.getResourceUraniumOr(0.0));
+                sampled++;
+                if (sampled >= 120) {
+                    break;
+                }
             }
         }
         double meanPiP = totalPop > 0.0 ? (weightedPiP / totalPop) : 1.0;

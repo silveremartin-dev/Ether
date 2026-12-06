@@ -146,7 +146,7 @@ public final class NaturalEarthAttributeClassifier {
             case "GRC" -> new Color(0x06B6D4);
             case "IRL" -> new Color(0x10B981);
             default -> {
-                int hash = Math.abs(name != null ? name.hashCode() : iso.hashCode());
+                int hash = (name != null ? name.hashCode() : iso.hashCode()) & 0x7FFFFFFF;
                 float hue = (hash % 360) / 360.0f;
                 float sat = 0.70f + (hash % 25) * 0.01f;
                 float bri = 0.65f + (hash % 30) * 0.01f;

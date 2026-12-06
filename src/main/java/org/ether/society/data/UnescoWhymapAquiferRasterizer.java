@@ -110,7 +110,7 @@ public final class UnescoWhymapAquiferRasterizer {
                             if (recLen > 6) {
                                 dis.skipBytes(recLen - 6);
                             }
-                            String sH = new String(bHygeo).trim();
+                            String sH = new String(bHygeo, java.nio.charset.StandardCharsets.US_ASCII).trim();
                             try {
                                 hygeoCodes[r] = Integer.parseInt(sH);
                             } catch (Exception ignored) {

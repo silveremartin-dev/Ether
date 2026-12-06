@@ -21,7 +21,7 @@ import org.ether.society.ui.ScientificColorMap;
  */
 public class HeatmapRenderer {
 
-    private final ScientificColorMap scientificColorMap;
+    private ScientificColorMap scientificColorMap;
 
     /**
      * Constructs a HeatmapRenderer.
@@ -29,6 +29,15 @@ public class HeatmapRenderer {
      * @param colorMap scientific colormap
      */
     public HeatmapRenderer(ScientificColorMap colorMap) {
+        this.scientificColorMap = colorMap != null ? colorMap : ScientificColorMap.TURBO;
+    }
+
+    /**
+     * Updates the active scientific colormap for continuous heatmap shaders.
+     *
+     * @param colorMap scientific colormap
+     */
+    public void setScientificColorMap(ScientificColorMap colorMap) {
         this.scientificColorMap = colorMap != null ? colorMap : ScientificColorMap.TURBO;
     }
 

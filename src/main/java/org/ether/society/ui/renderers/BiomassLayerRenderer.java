@@ -22,7 +22,7 @@ import org.ether.society.ui.ScientificColorMap;
  */
 public class BiomassLayerRenderer {
 
-    private final ScientificColorMap scientificColorMap;
+    private ScientificColorMap scientificColorMap;
 
     /**
      * Constructs a BiomassLayerRenderer with optional scientific colormap shader.
@@ -30,6 +30,15 @@ public class BiomassLayerRenderer {
      * @param colorMap scientific colormap
      */
     public BiomassLayerRenderer(ScientificColorMap colorMap) {
+        this.scientificColorMap = colorMap != null ? colorMap : ScientificColorMap.TERRAIN;
+    }
+
+    /**
+     * Updates the active scientific colormap for biomass and food shaders.
+     *
+     * @param colorMap scientific colormap
+     */
+    public void setScientificColorMap(ScientificColorMap colorMap) {
         this.scientificColorMap = colorMap != null ? colorMap : ScientificColorMap.TERRAIN;
     }
 

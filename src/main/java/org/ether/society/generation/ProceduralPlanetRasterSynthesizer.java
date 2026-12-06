@@ -52,6 +52,7 @@ public final class ProceduralPlanetRasterSynthesizer {
         var elevImg = new BufferedImage(w, h, BufferedImage.TYPE_USHORT_GRAY);
         short[] elevData = ((java.awt.image.DataBufferUShort) elevImg.getRaster().getDataBuffer()).getData();
         var biomeImg = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        int[] biomeData = ((java.awt.image.DataBufferInt) biomeImg.getRaster().getDataBuffer()).getData();
         var tempImg = new BufferedImage(w, h, BufferedImage.TYPE_USHORT_GRAY);
         short[] tempData = ((java.awt.image.DataBufferUShort) tempImg.getRaster().getDataBuffer()).getData();
         var rainImg = new BufferedImage(w, h, BufferedImage.TYPE_USHORT_GRAY);
@@ -73,7 +74,7 @@ public final class ProceduralPlanetRasterSynthesizer {
                 int eU16 = (int) Math.clamp(Math.round(elevNorm * 65535.0), 0L, 65535L);
                 elevData[rowOff + x] = (short) (eU16 & 0xFFFF);
 
-                biomeImg.setRGB(x, y, biomeToStandardRgb(p.biome()));
+                biomeData[rowOff + x] = biomeToStandardRgb(p.biome());
 
                 double tNorm = Math.clamp((p.temperature() + 50.0) / 100.0, 0.0, 1.0);
                 int tU16 = (int) Math.clamp(Math.round(tNorm * 65535.0), 0L, 65535L);

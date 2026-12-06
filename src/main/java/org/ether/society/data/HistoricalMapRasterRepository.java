@@ -154,9 +154,9 @@ public final class HistoricalMapRasterRepository {
             }
 
             if (Files.exists(densityFile)) {
-                BufferedImage img = ImageIO.read(densityFile.toFile());
-                if (img != null) {
-                    scenario.setCustomDensityBase64(bufferedImageToBase64Png(img));
+                String b64 = readPngFileAsBase64(densityFile);
+                if (b64 != null) {
+                    scenario.setCustomDensityBase64(b64);
                 }
             }
 
@@ -167,9 +167,9 @@ public final class HistoricalMapRasterRepository {
             for (int i = 0; i < mapTags.length; i++) {
                 Path p = planetDir.resolve(planet + "_" + resolvedYear + "_" + mapTags[i] + ".png");
                 if (Files.exists(p)) {
-                    BufferedImage img = ImageIO.read(p.toFile());
-                    if (img != null) {
-                        scenario.setCustomTensorMapBase64(i, bufferedImageToBase64Png(img));
+                    String b64 = readPngFileAsBase64(p);
+                    if (b64 != null) {
+                        scenario.setCustomTensorMapBase64(i, b64);
                     }
                 }
             }
@@ -181,9 +181,9 @@ public final class HistoricalMapRasterRepository {
             for (int i = 0; i < geoTags.length; i++) {
                 Path p = planetDir.resolve(planet + "_" + resolvedYear + "_" + geoTags[i] + ".png");
                 if (Files.exists(p)) {
-                    BufferedImage img = ImageIO.read(p.toFile());
-                    if (img != null) {
-                        scenario.setCustomGeologyTensorMapBase64(i, bufferedImageToBase64Png(img));
+                    String b64 = readPngFileAsBase64(p);
+                    if (b64 != null) {
+                        scenario.setCustomGeologyTensorMapBase64(i, b64);
                     }
                 }
             }
@@ -213,10 +213,10 @@ public final class HistoricalMapRasterRepository {
             return false;
         }
         try {
-            BufferedImage imgDensity = ImageIO.read(densityCache.toFile());
-            if (imgDensity == null) return false;
+            String densityB64 = readPngFileAsBase64(densityCache);
+            if (densityB64 == null) return false;
 
-            scenario.setCustomDensityBase64(bufferedImageToBase64Png(imgDensity));
+            scenario.setCustomDensityBase64(densityB64);
 
             String[] mapKeys = {
                 "_isogloss.png", "_kinship.png", "_rituals.png", "_sovereignty.png",
@@ -225,9 +225,9 @@ public final class HistoricalMapRasterRepository {
             for (int i = 0; i < mapKeys.length; i++) {
                 Path p = cacheDir.resolve(safeName + mapKeys[i]);
                 if (Files.exists(p)) {
-                    BufferedImage img = ImageIO.read(p.toFile());
-                    if (img != null) {
-                        scenario.setCustomTensorMapBase64(i, bufferedImageToBase64Png(img));
+                    String b64 = readPngFileAsBase64(p);
+                    if (b64 != null) {
+                        scenario.setCustomTensorMapBase64(i, b64);
                     }
                 }
             }
@@ -245,9 +245,9 @@ public final class HistoricalMapRasterRepository {
                     p = cacheDir.resolve(safeName + "_rareearths.png");
                 }
                 if (Files.exists(p)) {
-                    BufferedImage img = ImageIO.read(p.toFile());
-                    if (img != null) {
-                        scenario.setCustomGeologyTensorMapBase64(i, bufferedImageToBase64Png(img));
+                    String b64 = readPngFileAsBase64(p);
+                    if (b64 != null) {
+                        scenario.setCustomGeologyTensorMapBase64(i, b64);
                     }
                 }
             }
@@ -257,6 +257,22 @@ public final class HistoricalMapRasterRepository {
             logger.warn("Failed to load scenario '{}' cartographic tensors from disk cache: {}", scenario.getName(), e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * Reads a PNG file directly from disk and Base64-encodes its raw bytes after validating
+     * the 8-byte PNG magic header, avoiding redundant ImageIO decode + zlib re-encode cycles.
+     */
+    private static String readPngFileAsBase64(Path path) throws java.io.IOException {
+        byte[] bytes = Files.readAllBytes(path);
+        if (bytes.length < 8
+                || bytes[0] != (byte) 0x89 || bytes[1] != (byte) 0x50
+                || bytes[2] != (byte) 0x4E || bytes[3] != (byte) 0x47
+                || bytes[4] != (byte) 0x0D || bytes[5] != (byte) 0x0A
+                || bytes[6] != (byte) 0x1A || bytes[7] != (byte) 0x0A) {
+            return null;
+        }
+        return java.util.Base64.getEncoder().encodeToString(bytes);
     }
 
     /**

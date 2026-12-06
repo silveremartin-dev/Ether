@@ -45,7 +45,7 @@ public final class CulturalAffinityMatrixExporter {
         chooser.setInitialFileName("cultural_affinity_matrix_" + Math.abs(currentEpoch) + ".csv");
         File file = chooser.showSaveDialog(owner);
         if (file != null) {
-            try (PrintWriter pw = new PrintWriter(new FileWriter(file))) {
+            try (PrintWriter pw = new PrintWriter(new FileWriter(file, java.nio.charset.StandardCharsets.UTF_8))) {
                 pw.print("EntityID");
                 for (CulturalEntity col : activeEntities) {
                     pw.print("," + col.id());

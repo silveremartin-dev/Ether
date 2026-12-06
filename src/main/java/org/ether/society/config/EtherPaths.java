@@ -456,15 +456,18 @@ public final class EtherPaths {
      * @param fileName raw file name or scenario identifier
      * @return sanitized base file name safe for filesystem operations
      */
+    private static final java.util.regex.Pattern SANITIZE_CONTROL_PATTERN = java.util.regex.Pattern.compile("[\\\\/\\r\\n\\t\\u0000]");
+    private static final java.util.regex.Pattern SANITIZE_DOTS_PATTERN = java.util.regex.Pattern.compile("\\.{2,}");
+    private static final java.util.regex.Pattern SANITIZE_CHARS_PATTERN = java.util.regex.Pattern.compile("[^a-zA-Z0-9._\\-\\s]");
+
     public static String sanitizeFileName(String fileName) {
         if (fileName == null || fileName.isBlank()) {
             return "unnamed";
         }
         // Strip path traversal sequences and illegal characters
-        String safe = fileName.replaceAll("[\\\\/\\r\\n\\t\\x00]", "_")
-                .replaceAll("\\.{2,}", "_")
-                .replaceAll("[^a-zA-Z0-9._\\-\\s]", "_")
-                .trim();
+        String safe = SANITIZE_CONTROL_PATTERN.matcher(fileName).replaceAll("_");
+        safe = SANITIZE_DOTS_PATTERN.matcher(safe).replaceAll("_");
+        safe = SANITIZE_CHARS_PATTERN.matcher(safe).replaceAll("_").trim();
         return safe.isEmpty() ? "unnamed" : safe;
     }
 

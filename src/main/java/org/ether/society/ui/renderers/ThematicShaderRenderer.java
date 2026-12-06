@@ -39,6 +39,9 @@ public class ThematicShaderRenderer {
 
     public void setScientificColorMap(ScientificColorMap colorMap) {
         this.scientificColorMap = colorMap != null ? colorMap : ScientificColorMap.TERRAIN;
+        this.terrainLayerRenderer.setScientificColorMap(this.scientificColorMap);
+        this.biomassLayerRenderer.setScientificColorMap(this.scientificColorMap);
+        this.heatmapRenderer.setScientificColorMap(this.scientificColorMap);
     }
 
     public Color getHabitatInfrastructureColor(H3Cell cell) {

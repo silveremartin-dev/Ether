@@ -123,9 +123,20 @@ public class H3MapCanvas extends Canvas {
         this.colorResolver.setActiveDisplayModes(this.activeDisplayModes);
         this.colorResolver.setSmoothMap(this.smoothMap);
         this.interactionHandler = new H3MapInteractionHandler(this);
-        widthProperty().addListener((obs, oldW, newW) -> draw());
-        heightProperty().addListener((obs, oldH, newH) -> draw());
+        Runnable scheduleResizeDraw = () -> {
+            if (!resizeRedrawPending) {
+                resizeRedrawPending = true;
+                javafx.application.Platform.runLater(() -> {
+                    resizeRedrawPending = false;
+                    draw();
+                });
+            }
+        };
+        widthProperty().addListener((obs, oldW, newW) -> scheduleResizeDraw.run());
+        heightProperty().addListener((obs, oldH, newH) -> scheduleResizeDraw.run());
     }
+
+    private boolean resizeRedrawPending = false;
 
     @Override public boolean isResizable() { return true; }
     @Override public double prefWidth(double height) { return getWidth(); }

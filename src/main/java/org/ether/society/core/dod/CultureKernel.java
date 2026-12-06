@@ -104,13 +104,14 @@ public class CultureKernel {
         float noiseCoeff = (float) (mutationRate * Math.sqrt(dt));
 
         int activeLimit = agents.getActiveSlotLimit();
-        for (int i = 0; i < activeLimit; i++) {
-            if (hexIds[i] == -1) continue;
-            for (int d = 0; d < dims; d++) {
+        for (int d = 0; d < dims; d++) {
+            float[] cultRow = culture[d];
+            for (int i = 0; i < activeLimit; i++) {
+                if (hexIds[i] == -1) continue;
                 double gaussianNoise = Math.clamp(
                         org.ether.society.util.DeterministicPRNG.nextGaussian(baseSeed, tickIndex, ((long) i << 5) | d),
                         -3.0, 3.0);
-                culture[d][i] = Math.clamp(culture[d][i] + (float) (gaussianNoise * noiseCoeff), 0.0f, 1.0f);
+                cultRow[i] = Math.clamp(cultRow[i] + (float) (gaussianNoise * noiseCoeff), 0.0f, 1.0f);
             }
         }
     }
@@ -161,9 +162,7 @@ public class CultureKernel {
                 }
             }
             if (!cachedAnchorPopulated[h]) {
-                for (int d = 0; d < dims; d++) {
-                    cachedSpatialAnchors[d][h] = getSpatialTensorAnchor(world, h, d);
-                }
+                computeSpatialTensorAnchors(world, h, dims, cachedSpatialAnchors, false);
                 cachedAnchorPopulated[h] = true;
             }
             int nbBase = h * 6;
@@ -171,11 +170,7 @@ public class CultureKernel {
                 for (int j = 0; j < 6; j++) {
                     int nHex = neighbors[nbBase + j];
                     if (nHex >= 0 && nHex < worldCapacity && cachedHexAgentCount[nHex] == 0 && !cachedAnchorPopulated[nHex]) {
-                        for (int d = 0; d < dims; d++) {
-                            float anchor = getSpatialTensorAnchor(world, nHex, d);
-                            cachedSpatialAnchors[d][nHex] = anchor;
-                            cachedHexCultureMean[d][nHex] = anchor;
-                        }
+                        computeSpatialTensorAnchors(world, nHex, dims, cachedSpatialAnchors, true);
                         cachedAnchorPopulated[nHex] = true;
                     }
                 }
@@ -185,15 +180,16 @@ public class CultureKernel {
         float diffCoeff = Math.min(0.14f, (diffusionRate / 6.0f) * dt);
         float forceCoeff = Math.min(0.80f, forcingRate * dt);
 
-        for (int i = 0; i < agentCapacity; i++) {
-            int myHex = hexIds[i];
-            if (myHex < 0 || myHex >= worldCapacity) continue;
-            int nbBase = myHex * 6;
-
-            for (int d = 0; d < dims; d++) {
-                float myVal = culture[d][i];
+        for (int d = 0; d < dims; d++) {
+            float[] cultRow = culture[d];
+            float[] meanRow = cachedHexCultureMean[d];
+            float[] anchorRow = cachedSpatialAnchors[d];
+            for (int i = 0; i < agentCapacity; i++) {
+                int myHex = hexIds[i];
+                if (myHex < 0 || myHex >= worldCapacity) continue;
+                int nbBase = myHex * 6;
+                float myVal = cultRow[i];
                 float delta = 0.0f;
-                float[] meanRow = cachedHexCultureMean[d];
 
                 if (neighbors != null && nbBase + 6 <= neighbors.length) {
                     for (int j = 0; j < 6; j++) {
@@ -204,8 +200,8 @@ public class CultureKernel {
                     }
                 }
 
-                delta += (cachedSpatialAnchors[d][myHex] - myVal) * forceCoeff;
-                culture[d][i] = Math.clamp(myVal + delta, 0.0f, 1.0f);
+                delta += (anchorRow[myHex] - myVal) * forceCoeff;
+                cultRow[i] = Math.clamp(myVal + delta, 0.0f, 1.0f);
             }
         }
 
@@ -219,55 +215,61 @@ public class CultureKernel {
     }
 
     /**
-     * Computes the smooth ($C^\infty$) geographic spatial tensor anchor for a given cell and cultural dimension
-     * strictly from conserved physical observables (elevation, physical capital per capita $K/N$,
-     * institutional complexity, population, biomass, and lifespan).
+     * Computes all smooth ($C^\infty$) geographic spatial tensor anchor dimensions for a cell in one pass,
+     * reading each {@link WorldBuffer} observable once instead of 9x per cell.
      */
-    private float getSpatialTensorAnchor(WorldBuffer world, int hexIdx, int dimension) {
-        if (world == null || hexIdx < 0 || hexIdx >= world.getCapacity()) return 0.5f;
+    private void computeSpatialTensorAnchors(WorldBuffer world, int hexIdx, int dims, float[][] outAnchors, boolean copyToMean) {
+        if (world == null || hexIdx < 0 || hexIdx >= world.getCapacity()) {
+            for (int d = 0; d < dims; d++) {
+                outAnchors[d][hexIdx] = 0.5f;
+                if (copyToMean) cachedHexCultureMean[d][hexIdx] = 0.5f;
+            }
+            return;
+        }
 
-        float elevation = world.getElevation() != null && hexIdx < world.getElevation().length ? world.getElevation()[hexIdx] : 0.0f;
-        float instComp = world.getInstitutionalComplexity() != null && hexIdx < world.getInstitutionalComplexity().length ? world.getInstitutionalComplexity()[hexIdx] : 0.0f;
-        float humanPop = world.getHumanPopulation() != null && hexIdx < world.getHumanPopulation().length ? world.getHumanPopulation()[hexIdx] : 0.0f;
-        float capital = world.getResourceCapital() != null && hexIdx < world.getResourceCapital().length ? world.getResourceCapital()[hexIdx] : 0.0f;
+        float[] elevArr = world.getElevation();
+        float[] instArr = world.getInstitutionalComplexity();
+        float[] popArr = world.getHumanPopulation();
+        float[] capArr = world.getResourceCapital();
+        float[] lifeArr = world.getLifespan();
+        float[] bioNatArr = world.getBiomassNatural();
+        float[] bioAgrArr = world.getBiomassAgriculture();
+
+        float elevation = elevArr != null && hexIdx < elevArr.length ? elevArr[hexIdx] : 0.0f;
+        float instComp = instArr != null && hexIdx < instArr.length ? instArr[hexIdx] : 0.0f;
+        float humanPop = popArr != null && hexIdx < popArr.length ? popArr[hexIdx] : 0.0f;
+        float capital = capArr != null && hexIdx < capArr.length ? capArr[hexIdx] : 0.0f;
         float capPerCap = humanPop > 0.001f ? (capital / humanPop) : 0.0f;
-        float lifespan = world.getLifespan() != null && hexIdx < world.getLifespan().length ? world.getLifespan()[hexIdx] : 35.0f;
-        float natBiomass = (world.getBiomassNatural() != null && hexIdx < world.getBiomassNatural().length ? world.getBiomassNatural()[hexIdx] : 0.0f)
+        float lifespan = lifeArr != null && hexIdx < lifeArr.length ? lifeArr[hexIdx] : 35.0f;
+        float natBiomass = (bioNatArr != null && hexIdx < bioNatArr.length ? bioNatArr[hexIdx] : 0.0f)
                 + (float) org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(
-                        world.getBiomassAgriculture() != null && hexIdx < world.getBiomassAgriculture().length ? world.getBiomassAgriculture()[hexIdx] : 0.0);
+                        bioAgrArr != null && hexIdx < bioAgrArr.length ? bioAgrArr[hexIdx] : 0.0);
+        float areaScale = (float) Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, hexIdx));
+        float safeInst = Math.max(0.0f, instComp);
 
-        switch (dimension) {
-            case 0: // Isogloss (topographic elevation roughness, Nichols 1992)
-                return Math.clamp(0.5f + (float) Math.tanh(elevation / 3500.0) * 0.35f, 0.0f, 1.0f);
-            case 1: // Kinship & Clan structure vs. Market/Institutional nuclearization (Henrich 2020; Goody 1983)
-                float clanPersistence = 1.0f - SmoothMath.sigmoidF(capPerCap, 120.0f, 45.0f);
-                return Math.clamp(0.20f + 0.60f * clanPersistence, 0.0f, 1.0f);
-            case 2: // Rituals & Asabiyyah (frontier solidarity, Turchin 2003)
-                float asabiyyahRuggedness = SmoothMath.sigmoidF(elevation, 1000.0f, 333.333f);
-                return Math.clamp(0.50f + 0.30f * asabiyyahRuggedness, 0.0f, 1.0f);
-            case 3: // Sovereignty & State Integration (Tilly 1990; coercive/administrative centralization)
-                float stateCentralization = instComp / (15.0f + Math.max(0.0f, instComp));
-                return Math.clamp(0.15f + 0.70f * stateCentralization, 0.0f, 1.0f);
-            case 4: // Material Capitalization (Solow 1956; intensive physical infrastructure K/N)
-                return Math.clamp(0.10f + 0.80f * (float) Math.tanh(capPerCap / 250.0), 0.0f, 1.0f);
-            case 5: // Trade networks & Market integration (Krugman 1991; lowland accessibility and settlement scale)
-                float lowlandAccess = 1.0f - SmoothMath.sigmoidF(elevation, 600.0f, 250.0f);
-                float areaScaleC5 = (float) Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, hexIdx));
-                float popDensityScale = (float) Math.tanh(humanPop / (5000.0f * areaScaleC5));
-                return Math.clamp(0.25f + 0.40f * lowlandAccess + 0.25f * popDensityScale, 0.0f, 1.0f);
-            case 6: // Institutional complexity (Seshat scale, Turchin et al. 2018)
-                float seshatHierarchy = instComp / (25.0f + Math.max(0.0f, instComp));
-                return Math.clamp(0.10f + 0.80f * seshatHierarchy, 0.0f, 1.0f);
-            case 7: // Ecological footprint / Malthusian stress (Boserup 1965)
-                float areaScaleC7 = (float) Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, hexIdx));
-                float malthusianLoad = humanPop / (100.0f * areaScaleC7 + Math.max(0.0f, natBiomass));
-                float footprintScale = malthusianLoad / (0.6f + malthusianLoad);
-                return Math.clamp(0.15f + 0.75f * footprintScale, 0.0f, 1.0f);
-            case 8: // Pathogen memory & Sanitary barrier (Omran 1971; Preston 1975)
-                float sanitaryTransition = SmoothMath.sigmoidF(lifespan, 45.0f, 8.333f);
-                return Math.clamp(0.20f + 0.65f * sanitaryTransition, 0.0f, 1.0f);
-            default:
-                return 0.5f;
+        if (dims > 0) outAnchors[0][hexIdx] = Math.clamp(0.5f + (float) Math.tanh(elevation / 3500.0) * 0.35f, 0.0f, 1.0f);
+        if (dims > 1) outAnchors[1][hexIdx] = Math.clamp(0.20f + 0.60f * (1.0f - SmoothMath.sigmoidF(capPerCap, 120.0f, 45.0f)), 0.0f, 1.0f);
+        if (dims > 2) outAnchors[2][hexIdx] = Math.clamp(0.50f + 0.30f * SmoothMath.sigmoidF(elevation, 1000.0f, 333.333f), 0.0f, 1.0f);
+        if (dims > 3) outAnchors[3][hexIdx] = Math.clamp(0.15f + 0.70f * (instComp / (15.0f + safeInst)), 0.0f, 1.0f);
+        if (dims > 4) outAnchors[4][hexIdx] = Math.clamp(0.10f + 0.80f * (float) Math.tanh(capPerCap / 250.0), 0.0f, 1.0f);
+        if (dims > 5) {
+            float lowlandAccess = 1.0f - SmoothMath.sigmoidF(elevation, 600.0f, 250.0f);
+            float popDensityScale = (float) Math.tanh(humanPop / (5000.0f * areaScale));
+            outAnchors[5][hexIdx] = Math.clamp(0.25f + 0.40f * lowlandAccess + 0.25f * popDensityScale, 0.0f, 1.0f);
+        }
+        if (dims > 6) outAnchors[6][hexIdx] = Math.clamp(0.10f + 0.80f * (instComp / (25.0f + safeInst)), 0.0f, 1.0f);
+        if (dims > 7) {
+            float malthusianLoad = humanPop / (100.0f * areaScale + Math.max(0.0f, natBiomass));
+            outAnchors[7][hexIdx] = Math.clamp(0.15f + 0.75f * (malthusianLoad / (0.6f + malthusianLoad)), 0.0f, 1.0f);
+        }
+        if (dims > 8) outAnchors[8][hexIdx] = Math.clamp(0.20f + 0.65f * SmoothMath.sigmoidF(lifespan, 45.0f, 8.333f), 0.0f, 1.0f);
+        for (int d = 9; d < dims; d++) {
+            outAnchors[d][hexIdx] = 0.5f;
+        }
+        if (copyToMean) {
+            for (int d = 0; d < dims; d++) {
+                cachedHexCultureMean[d][hexIdx] = outAnchors[d][hexIdx];
+            }
         }
     }
 

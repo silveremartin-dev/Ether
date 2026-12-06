@@ -89,7 +89,7 @@ public final class PresetStorageService {
         String slug = trimmed.replaceAll("[^a-z0-9\\-_]", "_")
                 .replaceAll("_+", "_")
                 .replaceAll("^_|_$", "");
-        return slug.isBlank() ? "preset_" + Math.abs(name.hashCode()) : slug;
+        return slug.isBlank() ? "preset_" + (name.hashCode() & 0x7FFFFFFF) : slug;
     }
 
     // --- Planetary Presets ---

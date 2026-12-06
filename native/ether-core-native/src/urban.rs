@@ -1,5 +1,5 @@
 use crate::buffers::WorldBufferRaw;
-use crate::environmental::{sigmoid, softmax, softplus};
+use crate::environmental::{sigmoid, softplus};
 use rayon::prelude::*;
 
 #[inline(always)]
@@ -103,26 +103,25 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         let agri_val = if !agri.is_empty() { agri[i] as f64 } else { 0.0 };
         let live_per_cap_t = if !livestock.is_empty() { (livestock[i] as f64 / p_f64).max(0.0) } else { 0.0 };
 
-        let hs_basal_w = 4.24_f64 * 65.0_f64.powf(0.75);
-        let power_scale = profile_basal_w / hs_basal_w;
-        let wood_biomass_kg = (nat_val.max(0.0) + wood_val.max(0.0)) * 1000.0;
-        let wood_thermal_w = (212.0 * power_scale) * ((wood_biomass_kg + 50.0) / 50.0).tanh();
-        let draft_animal_w = (65.0 * power_scale) * (live_per_cap_t / 0.25).tanh() * sigmoid(pi_k, 0.384615, 0.184615);
-        let draft_tool_w = (25.0 * power_scale) * (softplus(pi_k - 1.230769, 3.25) / 2.769231).tanh();
         let explicit_wind_solar_w = if !e_wind.is_empty() && !e_solar.is_empty() {
             ((e_wind[i].max(0.0) as f64 + e_solar[i].max(0.0) as f64) * WATTS_PER_GJ_PER_YEAR) / p_f64
         } else {
             0.0
         };
-        let organic_exosomatic_w = wood_thermal_w + draft_animal_w + draft_tool_w
-            + (25.0 * power_scale) * (softplus(pi_k - 4.923077, 3.25) / 6.461538).tanh();
         let active_fire_w = if !e_fire.is_empty() {
             ((e_fire[i].max(0.0) as f64) * WATTS_PER_GJ_PER_YEAR) / p_f64
         } else {
             0.0
         };
-        let total_exosomatic_thermal_mech_w = softmax(active_fire_w, organic_exosomatic_w, 0.05);
-        let power_per_capita_w = (profile_basal_w + 39.0 * power_scale + total_exosomatic_thermal_mech_w + explicit_wind_solar_w) as f32 as f64;
+        let power_per_capita_w = crate::buffers::compute_cell_power_watts_per_capita(
+            profile_basal_w,
+            pi_k,
+            nat_val,
+            wood_val,
+            live_per_cap_t,
+            active_fire_w,
+            explicit_wind_solar_w,
+        ) as f32 as f64;
         let pi_p = power_per_capita_w / profile_basal_w;
 
         let pi_k0 = 0.0769230769_f64;

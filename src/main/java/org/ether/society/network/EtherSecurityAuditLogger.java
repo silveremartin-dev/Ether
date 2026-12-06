@@ -39,7 +39,7 @@ public class EtherSecurityAuditLogger {
 
         logger.info(logEntry);
 
-        try (FileWriter writer = new FileWriter(auditLogFile, true)) {
+        try (FileWriter writer = new FileWriter(auditLogFile, java.nio.charset.StandardCharsets.UTF_8, true)) {
             writer.write(logEntry + "\n");
         } catch (IOException e) {
             logger.error("Failed to write security audit log: {}", e.getMessage());

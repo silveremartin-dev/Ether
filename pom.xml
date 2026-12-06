@@ -432,7 +432,6 @@
                     <release>25</release>
                     <additionalJOptions>
                         <additionalJOption>--add-modules=jdk.incubator.vector</additionalJOption>
-                        <additionalJOption>--enable-preview</additionalJOption>
                     </additionalJOptions>
                     <doclint>none</doclint>
                     <show>public</show>

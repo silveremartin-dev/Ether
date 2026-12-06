@@ -356,6 +356,12 @@ public class EventSystem {
         if (cellMonthKey == lastCellEventMonthKey) return;
         lastCellEventMonthKey = cellMonthKey;
 
+        double pDefor = org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, month, 61L);
+        double pDesert = org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, month, 62L);
+        if (pDefor >= 0.01 && pDesert >= 0.01) {
+            return;
+        }
+
         int forestCount = 0;
         int desertCount = 0;
         int totalLandCells = 0;
@@ -369,20 +375,23 @@ public class EventSystem {
                 totalLandCells++;
                 if (b == Biome.FOREST || b == Biome.JUNGLE) {
                     forestCount++;
-                    long streamForest = (long) year * 1000L + forestCount;
-                    if (sampleForest == null || org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, streamForest, 51L) < 0.05) sampleForest = c;
+                    if (pDefor < 0.01) {
+                        long streamForest = (long) year * 1000L + forestCount;
+                        if (sampleForest == null || org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, streamForest, 51L) < 0.05) sampleForest = c;
+                    }
                 } else if (b == Biome.DESERT) {
                     desertCount++;
-                    long streamDesert = (long) year * 1000L + desertCount;
-                    if (sampleDesert == null || org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, streamDesert, 52L) < 0.05) sampleDesert = c;
+                    if (pDesert < 0.01) {
+                        long streamDesert = (long) year * 1000L + desertCount;
+                        if (sampleDesert == null || org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, streamDesert, 52L) < 0.05) sampleDesert = c;
+                    }
                 }
             }
         }
 
-        if (totalLandCells > 0) {
+        if (totalLandCells > 0 && pDefor < 0.01) {
             double forestRatio = (double) forestCount / totalLandCells;
-            double pDefor = org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, month, 61L);
-            if (forestRatio < 0.1 && pDefor < 0.01) {
+            if (forestRatio < 0.1) {
                 H3Cell target = sampleForest != null ? sampleForest : naturalDisasterEvaluator.getRandomLandCell(cells, (long) year * 100L + month);
                 if (target != null && target.getLatitude() != null && target.getLongitude() != null) {
                     recordSpatialEvent(new ActiveEvent(
@@ -394,10 +403,9 @@ public class EventSystem {
             }
         }
 
-        if (totalLandCells > 0) {
+        if (totalLandCells > 0 && pDesert < 0.01) {
             double desertRatio = (double) desertCount / totalLandCells;
-            double pDesert = org.ether.society.util.DeterministicPRNG.nextDouble(currentSeed, year, month, 62L);
-            if (desertRatio > 0.4 && pDesert < 0.01) {
+            if (desertRatio > 0.4) {
                 H3Cell target = sampleDesert != null ? sampleDesert : naturalDisasterEvaluator.getRandomLandCell(cells, (long) year * 100L + month + 1L);
                 if (target != null && target.getLatitude() != null && target.getLongitude() != null) {
                     recordSpatialEvent(new ActiveEvent(
@@ -451,5 +459,14 @@ public class EventSystem {
 
     public List<String> peekEvents() {
         return new ArrayList<>(eventQueue);
+    }
+
+    /**
+     * Returns the current number of queued event notifications without copying the underlying list.
+     *
+     * @return queued event count
+     */
+    public int getEventQueueSize() {
+        return eventQueue.size();
     }
 }

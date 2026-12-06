@@ -174,6 +174,7 @@ public class Polity {
     @JsonIgnore
     public void setCapital(H3Cell capital) {
         this.capital = capital;
+        this.bufferIndicesDirty = true;
         if (capital != null) {
             addCell(capital);
         }
@@ -182,6 +183,7 @@ public class Polity {
     public void addCell(H3Cell cell) {
         if (cell != null && territory.add(cell)) {
             cell.setOwner(this);
+            this.bufferIndicesDirty = true;
         }
     }
 
@@ -190,6 +192,7 @@ public class Polity {
             if (cell.getOwner() == this) {
                 cell.setOwner(null);
             }
+            this.bufferIndicesDirty = true;
         }
     }
 
@@ -331,6 +334,12 @@ public class Polity {
         return capitalBufferIndex;
     }
 
+    @JsonIgnore
+    private transient boolean bufferIndicesDirty = true;
+
+    @JsonIgnore
+    private transient Map<Long, Integer> cachedH3ToSlotRef;
+
     /**
      * Synchronizes {@code territoryBufferIndices} and {@code capitalBufferIndex} against a
      * precomputed H3-index-to-slot map for Data-Oriented {@link org.ether.society.core.dod.WorldBuffer} passes.
@@ -338,6 +347,11 @@ public class Polity {
      * @param h3ToSlot map from 64-bit H3 index to contiguous {@code WorldBuffer} slot
      */
     public void syncBufferIndices(Map<Long, Integer> h3ToSlot) {
+        if (!bufferIndicesDirty && h3ToSlot == cachedH3ToSlotRef) {
+            return;
+        }
+        this.cachedH3ToSlotRef = h3ToSlot;
+        this.bufferIndicesDirty = false;
         if (h3ToSlot == null || h3ToSlot.isEmpty() || territory.isEmpty()) {
             this.territoryBufferIndices = new int[0];
             this.capitalBufferIndex = -1;

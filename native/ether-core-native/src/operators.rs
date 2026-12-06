@@ -44,15 +44,6 @@ fn softplus(x: f64, sharpness: f64) -> f64 {
     }
 }
 
-#[inline(always)]
-fn softmax(a: f64, b: f64, sharpness: f64) -> f64 {
-    let k = sharpness.max(1.0e-6);
-    let hi = a.max(b);
-    let lo = a.min(b);
-    let diff = k * (hi - lo);
-    if diff > 40.0 { hi } else { hi + (1.0 + (-diff).exp()).ln() / k }
-}
-
 #[derive(Default, Clone, Copy)]
 struct CellDelta {
     d_info: f32,
@@ -152,8 +143,6 @@ pub fn process_stratum2_operators(
         const MAX_MARGINAL_EXERGY_SHARE: f64 = 0.12;
         const GARRETT_CAPITAL_MAINTENANCE_W_PER_UNIT: f64 = 0.005;
         let somatic_and_hearth_w_per_ind = basal_power_w * 3.5876288659793816;
-        let hs_basal_w = 4.24_f64 * 65.0_f64.powf(0.75);
-        let power_scale = basal_power_w / hs_basal_w;
         let dt_clamped = dt.clamp(0.0001, 1.0);
 
         deltas
@@ -191,15 +180,17 @@ pub fn process_stratum2_operators(
                 let bio_nat_raw = unsafe { if !w.biomass_natural.is_null() { (*w.biomass_natural.add(i)).max(0.0) as f64 } else { 0.0 } };
                 let wood_raw = unsafe { if !w.wood_resource.is_null() { (*w.wood_resource.add(i)).max(0.0) as f64 } else { 0.0 } };
                 let live_per_cap_t = unsafe { if !w.biomass_livestock.is_null() { ((*w.biomass_livestock.add(i)).max(0.0) as f64) / pop } else { 0.0 } };
-                let wood_biomass_kg = (bio_nat_raw + wood_raw) * 1000.0;
-                let wood_thermal_w = (212.0 * power_scale) * ((wood_biomass_kg + 50.0) / 50.0).tanh();
-                let draft_animal_w = (65.0 * power_scale) * (live_per_cap_t / 0.25).tanh() * sigmoid(pi_k, 0.384615, 0.184615);
-                let draft_tool_w = (25.0 * power_scale) * (softplus(pi_k - 1.230769, 3.25) / 2.769231).tanh();
-                let organic_exosomatic_w = wood_thermal_w + draft_animal_w + draft_tool_w
-                    + (25.0 * power_scale) * (softplus(pi_k - 4.923077, 3.25) / 6.461538).tanh();
                 let active_fire_w = gj_per_year_to_watts(energy_fire) / pop;
                 let explicit_wind_solar_w = gj_per_year_to_watts(energy_wind + energy_solar) / pop;
-                let power_w = basal_power_w + 39.0 * power_scale + softmax(active_fire_w, organic_exosomatic_w, 0.05) + explicit_wind_solar_w;
+                let power_w = crate::buffers::compute_cell_power_watts_per_capita(
+                    basal_power_w,
+                    pi_k,
+                    bio_nat_raw,
+                    wood_raw,
+                    live_per_cap_t,
+                    active_fire_w,
+                    explicit_wind_solar_w,
+                );
                 let pi_p = (power_w / basal_power_w).max(1.0);
 
             let cell_area_km2 = unsafe { w.resolve_cell_area_km2(i, 1770.49).max(1.0e-3) };

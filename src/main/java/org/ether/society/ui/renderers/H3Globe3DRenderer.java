@@ -56,6 +56,34 @@ public class H3Globe3DRenderer {
     private WritableImage cachedSmoothImage;
     private boolean smoothImageDirty = true;
 
+    private List<H3Cell> cachedGeomCellsRef;
+    private int cachedGeomCount = -1;
+    private double[] cachedUnitNx = new double[0];
+    private double[] cachedUnitNy = new double[0];
+    private double[] cachedUnitNz = new double[0];
+
+    private void ensureUnitSphereGeometry(List<H3Cell> cells, int cellCount) {
+        if (cachedGeomCellsRef == cells && cachedGeomCount == cellCount) {
+            return;
+        }
+        if (cachedUnitNx.length < cellCount) {
+            cachedUnitNx = new double[cellCount];
+            cachedUnitNy = new double[cellCount];
+            cachedUnitNz = new double[cellCount];
+        }
+        for (int i = 0; i < cellCount; i++) {
+            H3Cell c = cells.get(i);
+            double latRad = Math.toRadians(c.getLatitudeOr(0.0));
+            double lngRad = Math.toRadians(c.getLongitudeOr(0.0));
+            double cosLat = Math.cos(latRad);
+            cachedUnitNx[i] = cosLat * Math.sin(lngRad);
+            cachedUnitNy[i] = Math.sin(latRad);
+            cachedUnitNz[i] = cosLat * Math.cos(lngRad);
+        }
+        cachedGeomCellsRef = cells;
+        cachedGeomCount = cellCount;
+    }
+
     /**
      * Marks the smooth texture image cache as dirty.
      */
@@ -130,7 +158,6 @@ public class H3Globe3DRenderer {
         double cosT = Math.cos(radTilt);
         double sinT = Math.sin(radTilt);
 
-        double radCamLat = Math.toRadians(centerLat);
         double viewWidth = canvasWidth;
         double viewHeight = canvasHeight;
 
@@ -139,25 +166,13 @@ public class H3Globe3DRenderer {
             drawSmoothGlobeSurface(gc, cx, cy, radius, radRotationY, radTilt, centerLat, centerLng, minLat, maxLat, minLng, maxLng, showSolarTerminator, smoothImg);
 
             if (showHexGrid && screenCellRadius >= 3.5) {
-                double sinCamLat = Math.sin(radCamLat);
-                double cosCamLat = Math.cos(radCamLat);
+                ensureUnitSphereGeometry(cells, cellCount);
                 gc.setStroke(Color.rgb(15, 23, 42, 0.35));
                 gc.setLineWidth(0.6);
                 for (int i = 0; i < cellCount; i++) {
-                    H3Cell cell = cells.get(i);
-                    double lat = cell.getLatitudeOr(0.0);
-                    double lng = cell.getLongitudeOr(0.0);
-
-                    double latRad = Math.toRadians(lat);
-                    double sinLat = Math.sin(latRad);
-                    double cosLat = Math.cos(latRad);
-                    double dotProd = sinLat * sinCamLat + cosLat * cosCamLat * Math.cos(Math.toRadians(lng - centerLng));
-                    if (dotProd < -0.05) continue;
-
-                    double lngRad = Math.toRadians(lng);
-                    double nx = cosLat * Math.sin(lngRad);
-                    double ny = sinLat;
-                    double nz = cosLat * Math.cos(lngRad);
+                    double nx = cachedUnitNx[i];
+                    double ny = cachedUnitNy[i];
+                    double nz = cachedUnitNz[i];
 
                     double xr = nx * cosR + nz * sinR;
                     double zr = -nx * sinR + nz * cosR;
@@ -165,6 +180,8 @@ public class H3Globe3DRenderer {
                     double zrt = ny * sinT + zr * cosT;
 
                     if (zrt <= 0.02) continue;
+
+                    H3Cell cell = cells.get(i);
 
                     double elev = cell.getElevation() != null ? cell.getElevation() : 0.0;
                     double elevationRatio = (elev / 6371000.0) * verticalExaggeration;
@@ -223,23 +240,13 @@ public class H3Globe3DRenderer {
             return;
         }
 
+        ensureUnitSphereGeometry(cells, cellCount);
         int visibleCount = 0;
 
         for (int i = 0; i < cellCount; i++) {
-            H3Cell cell = cells.get(i);
-            double lat = cell.getLatitude();
-            double lng = cell.getLongitude();
-
-            double radLat1 = Math.toRadians(lat);
-            double radLngDiff = Math.toRadians(lng - centerLng);
-            double dotProd = Math.sin(radLat1) * Math.sin(radCamLat) + Math.cos(radLat1) * Math.cos(radCamLat) * Math.cos(radLngDiff);
-            if (dotProd < -0.05) continue;
-
-            double latRad = Math.toRadians(lat);
-            double lngRad = Math.toRadians(lng);
-            double nx = Math.cos(latRad) * Math.sin(lngRad);
-            double ny = Math.sin(latRad);
-            double nz = Math.cos(latRad) * Math.cos(lngRad);
+            double nx = cachedUnitNx[i];
+            double ny = cachedUnitNy[i];
+            double nz = cachedUnitNz[i];
 
             double xr = nx * cosR + nz * sinR;
             double zr = -nx * sinR + nz * cosR;
@@ -247,6 +254,8 @@ public class H3Globe3DRenderer {
             double zrt = ny * sinT + zr * cosT;
 
             if (zrt <= 0.02) continue;
+
+            H3Cell cell = cells.get(i);
 
             double elev = cell.getElevation() != null ? cell.getElevation() : 0.0;
             double elevationRatio = (elev / 6371000.0) * verticalExaggeration;

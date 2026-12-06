@@ -6,6 +6,8 @@ struct FluxScratch {
     delta_food: Vec<f32>,
     export_cap: Vec<f32>,
     import_dem: Vec<f32>,
+    kpc_cache: Vec<f64>,
+    waterway_bonus: Vec<f64>,
 }
 
 thread_local! {
@@ -14,6 +16,8 @@ thread_local! {
             delta_food: Vec::new(),
             export_cap: Vec::new(),
             import_dem: Vec::new(),
+            kpc_cache: Vec::new(),
+            waterway_bonus: Vec::new(),
         })
     };
 }
@@ -137,19 +141,42 @@ pub unsafe fn process_flux(world: &mut WorldBufferRaw, dt_seconds: f32) {
                 scratch.export_cap.resize(capacity, 0.0);
                 scratch.import_dem.resize(capacity, 0.0);
             }
-            let FluxScratch { ref mut export_cap, ref mut import_dem, .. } = *scratch;
+            if scratch.kpc_cache.len() < capacity {
+                scratch.kpc_cache.resize(capacity, 0.0);
+                scratch.waterway_bonus.resize(capacity, 0.0);
+            }
+            let FluxScratch { ref mut export_cap, ref mut import_dem, ref mut kpc_cache, ref mut waterway_bonus, .. } = *scratch;
             let exp_buf = &mut export_cap[..capacity];
             let imp_buf = &mut import_dem[..capacity];
+            let kpc_buf = &mut kpc_cache[..capacity];
+            let ww_buf = &mut waterway_bonus[..capacity];
+
+            kpc_buf.par_iter_mut().zip(ww_buf.par_iter_mut()).enumerate().with_min_len(256).for_each(|(i, (kpc_o, ww_o))| {
+                let p = pop[i];
+                if p <= 0.001 {
+                    *kpc_o = 0.0;
+                    *ww_o = 0.0;
+                    return;
+                }
+                *kpc_o = ((capital[i] / p) as f64).max(0.0);
+                let water_val = if !water.is_empty() { (water[i] as f64).max(0.0) } else { 0.0 };
+                let area_scale = if i < cell_areas.len() && cell_areas[i].is_finite() && cell_areas[i] > 0.0 {
+                    (cell_areas[i] as f64 / crate::constants::H3_RES4_REF_AREA_KM2).clamp(1.0e-4, 20.0)
+                } else {
+                    fallback_area_scale as f64
+                };
+                *ww_o = 0.35 + 0.65 * (water_val / (5.0 * area_scale)).tanh();
+            });
 
             advect_commodity_zero_sum(
-                capacity, food, pop, capital, water, cell_areas, fallback_area_scale, &mut comm_flux,
+                capacity, food, pop, kpc_buf, ww_buf, &mut comm_flux,
                 dt_days, annual_metabolic_gj * target_horizon_yr, 1.5, transfer_rate, 120.0, 1.0,
                 exp_buf, imp_buf,
             );
             if !world.wood_resource.is_null() {
                 let wood = std::slice::from_raw_parts_mut(world.wood_resource, capacity);
                 advect_commodity_zero_sum(
-                    capacity, wood, pop, capital, water, cell_areas, fallback_area_scale, &mut comm_flux,
+                    capacity, wood, pop, kpc_buf, ww_buf, &mut comm_flux,
                     dt_days, 0.25 * target_horizon_yr, 1.8, transfer_rate * 0.6, 150.0, 15.0,
                     exp_buf, imp_buf,
                 );
@@ -157,7 +184,7 @@ pub unsafe fn process_flux(world: &mut WorldBufferRaw, dt_seconds: f32) {
             if !world.metal_resource.is_null() {
                 let metal = std::slice::from_raw_parts_mut(world.metal_resource, capacity);
                 advect_commodity_zero_sum(
-                    capacity, metal, pop, capital, water, cell_areas, fallback_area_scale, &mut comm_flux,
+                    capacity, metal, pop, kpc_buf, ww_buf, &mut comm_flux,
                     dt_days, 0.05 * target_horizon_yr, 1.8, transfer_rate * 0.6, 180.0, 20.0,
                     exp_buf, imp_buf,
                 );
@@ -165,7 +192,7 @@ pub unsafe fn process_flux(world: &mut WorldBufferRaw, dt_seconds: f32) {
             if !world.resource_coal.is_null() {
                 let coal = std::slice::from_raw_parts_mut(world.resource_coal, capacity);
                 advect_commodity_zero_sum(
-                    capacity, coal, pop, capital, water, cell_areas, fallback_area_scale, &mut comm_flux,
+                    capacity, coal, pop, kpc_buf, ww_buf, &mut comm_flux,
                     dt_days, 0.40 * target_horizon_yr, 1.8, transfer_rate * 0.7, 400.0, 24.0,
                     exp_buf, imp_buf,
                 );
@@ -173,7 +200,7 @@ pub unsafe fn process_flux(world: &mut WorldBufferRaw, dt_seconds: f32) {
             if !world.resource_oil.is_null() {
                 let oil = std::slice::from_raw_parts_mut(world.resource_oil, capacity);
                 advect_commodity_zero_sum(
-                    capacity, oil, pop, capital, water, cell_areas, fallback_area_scale, &mut comm_flux,
+                    capacity, oil, pop, kpc_buf, ww_buf, &mut comm_flux,
                     dt_days, 0.25 * target_horizon_yr, 1.8, transfer_rate * 0.7, 600.0, 42.0,
                     exp_buf, imp_buf,
                 );
@@ -181,7 +208,7 @@ pub unsafe fn process_flux(world: &mut WorldBufferRaw, dt_seconds: f32) {
             if !world.resource_gas.is_null() {
                 let gas = std::slice::from_raw_parts_mut(world.resource_gas, capacity);
                 advect_commodity_zero_sum(
-                    capacity, gas, pop, capital, water, cell_areas, fallback_area_scale, &mut comm_flux,
+                    capacity, gas, pop, kpc_buf, ww_buf, &mut comm_flux,
                     dt_days, 0.20 * target_horizon_yr, 1.8, transfer_rate * 0.7, 600.0, 50.0,
                     exp_buf, imp_buf,
                 );
@@ -195,10 +222,8 @@ fn advect_commodity_zero_sum(
     capacity: usize,
     stock: &mut [f32],
     pop: &[f32],
-    capital: &[f32],
-    water: &[f32],
-    cell_areas: &[f32],
-    fallback_area_scale: f32,
+    kpc_cache: &[f64],
+    waterway_bonus: &[f64],
     comm_flux: &mut Option<&mut [f32]>,
     dt_days: f32,
     target_per_capita: f64,
@@ -212,6 +237,7 @@ fn advect_commodity_zero_sum(
     if transfer_rate <= 0.0 {
         return;
     }
+    let inv_kpc_half_sat = 1.0 / kpc_half_sat;
 
     export_cap.par_iter_mut().zip(import_dem.par_iter_mut()).enumerate().with_min_len(256).for_each(|(i, (ec, id))| {
         let p = pop[i];
@@ -220,15 +246,7 @@ fn advect_commodity_zero_sum(
             *id = 0.0;
             return;
         }
-        let kpc = ((capital[i] / p) as f64).max(0.0);
-        let water_val = if !water.is_empty() { (water[i] as f64).max(0.0) } else { 0.0 };
-        let area_scale = if i < cell_areas.len() && cell_areas[i].is_finite() && cell_areas[i] > 0.0 {
-            (cell_areas[i] as f64 / crate::constants::H3_RES4_REF_AREA_KM2).clamp(1.0e-4, 20.0)
-        } else {
-            fallback_area_scale as f64
-        };
-        let waterway_bonus = 0.35 + 0.65 * (water_val / (5.0 * area_scale)).tanh();
-        let connectivity = (kpc / kpc_half_sat).tanh() * waterway_bonus;
+        let connectivity = (kpc_cache[i] * inv_kpc_half_sat).tanh() * waterway_bonus[i];
         if connectivity < 0.01 {
             *ec = 0.0;
             *id = 0.0;

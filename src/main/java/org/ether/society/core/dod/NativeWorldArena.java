@@ -155,8 +155,8 @@ public class NativeWorldArena implements AutoCloseable {
             this.ageStage45_64Seg = arena.allocate(aCap * Float.BYTES, 64);
             this.ageStage65PlusSeg = arena.allocate(aCap * Float.BYTES, 64);
 
-            // Populate AgentBufferRaw struct in native memory (144 bytes, strictly aligned to buffers.rs)
-            this.agentStructSeg = arena.allocate(144, 8);
+            // Populate AgentBufferRaw struct in native memory (152 bytes, strictly aligned to buffers.rs)
+            this.agentStructSeg = arena.allocate(152, 8);
             agentStructSeg.set(ValueLayout.JAVA_LONG, 0, aCap);
             agentStructSeg.set(ValueLayout.ADDRESS, 8, hexIdsSeg);
             agentStructSeg.set(ValueLayout.ADDRESS, 16, agentH3Seg);
@@ -175,6 +175,7 @@ public class NativeWorldArena implements AutoCloseable {
             agentStructSeg.set(ValueLayout.ADDRESS, 120, ageStage15_44Seg);
             agentStructSeg.set(ValueLayout.ADDRESS, 128, ageStage45_64Seg);
             agentStructSeg.set(ValueLayout.ADDRESS, 136, ageStage65PlusSeg);
+            agentStructSeg.set(ValueLayout.JAVA_LONG, 144, aCap);
         }
 
         private void syncOrganismProfile(org.ether.society.model.OrganismBiophysicalProfile profile) {
@@ -248,6 +249,7 @@ public class NativeWorldArena implements AutoCloseable {
 
             if (ab != null) {
                 int aCount = Math.min(agentCapacity, ab.getActiveSlotLimit());
+                agentStructSeg.set(ValueLayout.JAVA_LONG, 144, aCount);
                 if (ab.getHexIds() != null) {
                     MemorySegment.copy(ab.getHexIds(), 0, hexIdsSeg, ValueLayout.JAVA_INT, 0, aCount);
                     if (aCount < lastSyncedAgentLimit) {
@@ -313,20 +315,13 @@ public class NativeWorldArena implements AutoCloseable {
 
             if (ab != null) {
                 int prevLimit = Math.min(agentCapacity, ab.getActiveSlotLimit());
-                int aCount = prevLimit;
+                int newHwm = (int) Math.min(agentCapacity, Math.max(0L, agentStructSeg.get(ValueLayout.JAVA_LONG, 144)));
+                int aCount = newHwm;
                 int[] hexIds = ab.getHexIds();
                 if (hexIds != null) {
-                    int scanLimit = Math.min(Math.min(agentCapacity, hexIds.length), Math.max(1024, prevLimit * 2 + 64));
-                    MemorySegment.copy(hexIdsSeg, ValueLayout.JAVA_INT, 0, hexIds, 0, scanLimit);
-                    int newHwm = 0;
-                    for (int idx = scanLimit - 1; idx >= 0; idx--) {
-                        if (hexIds[idx] != -1) {
-                            newHwm = idx + 1;
-                            break;
-                        }
-                    }
+                    int copyLen = Math.min(hexIds.length, Math.max(prevLimit, newHwm));
+                    if (copyLen > 0) MemorySegment.copy(hexIdsSeg, ValueLayout.JAVA_INT, 0, hexIds, 0, copyLen);
                     ab.setActiveHighWaterMark(newHwm);
-                    aCount = newHwm;
                     lastSyncedAgentLimit = newHwm;
                 }
                 if (ab.getH3Indexes() != null) MemorySegment.copy(agentH3Seg, ValueLayout.JAVA_LONG, 0, ab.getH3Indexes(), 0, aCount);

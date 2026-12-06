@@ -296,7 +296,7 @@ public final class CliopatriaCulturalTaxonomyRegistry {
             lower.contains("swaziland")) return new Color(0xF59E0B);
 
         // Deterministic distinct fallback palette based on name hash
-        int hash = Math.abs(name.hashCode());
+        int hash = name.hashCode() & 0x7FFFFFFF;
         float hue = (hash % 360) / 360.0f;
         float sat = 0.75f + (hash % 20) * 0.01f;
         float bri = 0.70f + (hash % 25) * 0.01f;
@@ -419,7 +419,7 @@ public final class CliopatriaCulturalTaxonomyRegistry {
             t4 = 0.38; // Solar / Divine Polytheistic cosmology
         } else {
             // Deterministic hash embedding for long-tail unclassified polities
-            int hash = Math.abs(name.hashCode());
+            int hash = name.hashCode() & 0x7FFFFFFF;
             t1 = 0.15 + ((hash % 700) / 1000.0);
             t2 = 0.30 + (((hash / 7) % 600) / 1000.0);
             t3 = 0.35 + (((hash / 49) % 550) / 1000.0);

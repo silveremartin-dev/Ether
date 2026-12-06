@@ -104,11 +104,8 @@ final class ImageMapCodecAndBufferedMapper {
             BufferedImage bufferedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
             PixelReader reader = image.getPixelReader();
             if (reader != null) {
-                for (int y = 0; y < height; y++) {
-                    for (int x = 0; x < width; x++) {
-                        bufferedImage.setRGB(x, y, reader.getArgb(x, y));
-                    }
-                }
+                int[] pixels = ((java.awt.image.DataBufferInt) bufferedImage.getRaster().getDataBuffer()).getData();
+                reader.getPixels(0, 0, width, height, javafx.scene.image.PixelFormat.getIntArgbInstance(), pixels, 0, width);
             }
             exportBufferedMapToPngAndWorldFile(bufferedImage, targetPngFile);
         } catch (Exception e) {
@@ -140,7 +137,7 @@ final class ImageMapCodecAndBufferedMapper {
             double x0 = -180.0 + (dx / 2.0);
             double y0 = 90.0 + (dy / 2.0);
 
-            try (PrintWriter pw = new PrintWriter(new FileWriter(worldFile))) {
+            try (PrintWriter pw = new PrintWriter(new FileWriter(worldFile, java.nio.charset.StandardCharsets.UTF_8))) {
                 pw.printf(Locale.US, "%.8f%n", dx);
                 pw.println("0.0");
                 pw.println("0.0");
@@ -171,11 +168,8 @@ final class ImageMapCodecAndBufferedMapper {
             BufferedImage bImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
             PixelReader reader = image.getPixelReader();
             if (reader != null) {
-                for (int y = 0; y < height; y++) {
-                    for (int x = 0; x < width; x++) {
-                        bImage.setRGB(x, y, reader.getArgb(x, y));
-                    }
-                }
+                int[] pixels = ((java.awt.image.DataBufferInt) bImage.getRaster().getDataBuffer()).getData();
+                reader.getPixels(0, 0, width, height, javafx.scene.image.PixelFormat.getIntArgbInstance(), pixels, 0, width);
             }
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             ImageIO.write(bImage, "png", baos);
