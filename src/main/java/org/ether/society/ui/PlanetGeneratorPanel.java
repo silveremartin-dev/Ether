@@ -144,7 +144,7 @@ public class PlanetGeneratorPanel extends BorderPane {
         validationWarningLabel.setWrapText(true);
         validationWarningLabel.setStyle("-fx-text-fill: #f87171; -fx-font-size: 11px;");
         validationWarningBanner = new VBox(4,
-                new Label(I18n.getOrDefault("planet.validation.header", "âš ï¸ Paramètres ou cartes requis manquants ou invalides :")),
+                new Label(I18n.getOrDefault("planet.validation.header", "⚠️ Paramètres ou cartes requis manquants ou invalides :")),
                 validationWarningLabel
         );
         validationWarningBanner.setStyle("-fx-background-color: rgba(239, 68, 68, 0.15); -fx-border-color: #ef4444; -fx-border-width: 1; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 10;");

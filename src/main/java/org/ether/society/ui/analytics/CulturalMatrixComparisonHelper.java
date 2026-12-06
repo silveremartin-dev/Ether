@@ -22,7 +22,7 @@ import java.util.*;
  * @version 1.0.0
  * @see CulturalMatrixComparisonPane
  */
-final class CulturalMatrixComparisonHelper {
+public final class CulturalMatrixComparisonHelper {
 
     private CulturalMatrixComparisonHelper() {
         // Pure stateless utility
@@ -34,7 +34,7 @@ final class CulturalMatrixComparisonHelper {
     record MatrixStats(double meanA, double meanB, double frobeniusNorm,
                        double mad, double maxDelta, String maxOrig, String maxTarg) {}
 
-    static Rectangle createBadge(String colorHex, double size) {
+    public static Rectangle createBadge(String colorHex, double size) {
         Rectangle r = new Rectangle(size, size);
         r.setArcWidth(3);
         r.setArcHeight(3);
@@ -46,12 +46,12 @@ final class CulturalMatrixComparisonHelper {
         return r;
     }
 
-    static String truncateName(String name, int maxLen) {
+    public static String truncateName(String name, int maxLen) {
         if (name == null) return "";
         return name.length() > maxLen ? name.substring(0, maxLen - 1) + "…" : name;
     }
 
-    static Color computeAffinityColor(double val) {
+    public static Color computeAffinityColor(double val) {
         // [0..1] -> Hostile (crimson) -> Neutral (slate/blue) -> Assimilated (emerald)
         val = Math.clamp(val, 0.0, 1.0);
         if (val < 0.5) {
@@ -71,7 +71,7 @@ final class CulturalMatrixComparisonHelper {
         }
     }
 
-    static String computeDeltaCellStyle(double delta) {
+    public static String computeDeltaCellStyle(double delta) {
         if (Math.abs(delta) < 0.005) {
             return "-fx-background-color: rgba(30, 41, 59, 0.7); -fx-background-radius: 4;";
         } else if (delta > 0) {
@@ -83,7 +83,7 @@ final class CulturalMatrixComparisonHelper {
         }
     }
 
-    static double getAffinity(Scenario s, CulturalEntity e1, CulturalEntity e2) {
+    public static double getAffinity(Scenario s, CulturalEntity e1, CulturalEntity e2) {
         if (e1 == null || e2 == null) return 0.5;
         if (e1.id().equals(e2.id())) return 1.0;
         if (s != null && s.getCulturalAffinityMatrix() != null) {

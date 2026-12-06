@@ -79,71 +79,63 @@ public class TerrainLayerRenderer {
         return cached != null ? cached : Color.GRAY;
     }
 
-    /**
-     * Computes surface albedo reflectance color.
-     *
-     * @param cell H3 cell
-     * @return grayscale reflectance color
-     */
-    public Color getAlbedoColor(H3Cell cell) {
-        if (cell == null) return Color.rgb(40, 40, 40);
-        double albedo = cell.getDynamicAlbedo() != null ? cell.getDynamicAlbedo() : 0.30;
-        return Color.gray(Math.clamp(albedo, 0.05, 0.95));
+    private static final Color ALBEDO_NULL = Color.rgb(40, 40, 40);
+    private static final Color OCEAN_PH_NULL = Color.rgb(20, 30, 60);
+    private static final Color OCEAN_PH_LAND = Color.rgb(40, 45, 55);
+    private static final Color PERMAFROST_NULL = Color.rgb(30, 40, 50);
+    private static final Color PERMAFROST_NON_BOREAL = Color.rgb(50, 60, 70);
+    private static final Color PERMAFROST_STABLE = Color.rgb(180, 220, 255);
+    private static final Color PERMAFROST_THAW = Color.rgb(240, 180, 60);
+    private static final Color PERMAFROST_COLLAPSE = Color.rgb(220, 50, 50);
+    private static final Color HABITAT_NONE = Color.rgb(30, 35, 45);
+    private static final Color HABITAT_NOMINAL = Color.rgb(16, 185, 129);
+    private static final Color HABITAT_DEGRADED = Color.rgb(245, 158, 11);
+    private static final Color HABITAT_CRITICAL = Color.rgb(239, 68, 68);
+    private static final Color[] ALBEDO_LUT = new Color[256];
+    private static final Color[] OCEAN_PH_LUT = new Color[256];
+    static {
+        for (int i = 0; i < 256; i++) {
+            double t = i / 255.0;
+            ALBEDO_LUT[i] = Color.gray(Math.clamp(t, 0.05, 0.95));
+            OCEAN_PH_LUT[i] = Color.rgb(
+                    Math.clamp((int) (30 + t * 200), 0, 255),
+                    Math.clamp((int) (140 - t * 60), 0, 255),
+                    Math.clamp((int) (220 - t * 150), 0, 255));
+        }
     }
 
-    /**
-     * Computes ocean acidification pH gradient color.
-     *
-     * @param cell H3 cell
-     * @return color indicating sea surface pH
-     */
+    public Color getAlbedoColor(H3Cell cell) {
+        if (cell == null) return ALBEDO_NULL;
+        double albedo = Math.clamp(cell.getDynamicAlbedo() != null ? cell.getDynamicAlbedo() : 0.30, 0.05, 0.95);
+        return ALBEDO_LUT[(int) (albedo * 255.0 + 0.5)];
+    }
+
     public Color getOceanPhColor(H3Cell cell) {
-        if (cell == null) return Color.rgb(20, 30, 60);
+        if (cell == null) return OCEAN_PH_NULL;
         if (cell.getBiome() != Biome.OCEAN && cell.getBiome() != Biome.DEEP_OCEAN && cell.getBiome() != Biome.BEACH) {
-            return Color.rgb(40, 45, 55); // Grayed-out land
+            return OCEAN_PH_LAND;
         }
         double temp = cell.getTemperature() != null ? cell.getTemperature() : 15.0;
         double ph = org.ether.society.engines.tier1.OceanAcidificationEngine.calculateHenrySolubility(temp);
         double norm = Math.clamp((ph - 0.03) / 0.05, 0.0, 1.0);
-        int r = (int) (30 + norm * 200);
-        int g = (int) (140 - norm * 60);
-        int b = (int) (220 - norm * 150);
-        return Color.rgb(Math.clamp(r, 0, 255), Math.clamp(g, 0, 255), Math.clamp(b, 0, 255));
+        return OCEAN_PH_LUT[(int) (norm * 255.0 + 0.5)];
     }
 
-    /**
-     * Computes permafrost stability or active thaw color.
-     *
-     * @param cell H3 cell
-     * @return color indicating permafrost condition
-     */
     public Color getPermafrostColor(H3Cell cell) {
-        if (cell == null) return Color.rgb(30, 40, 50);
+        if (cell == null) return PERMAFROST_NULL;
         double lat = Math.abs(cell.getLatitude() != null ? cell.getLatitude() : 0.0);
-        if (lat < 50.0) return Color.rgb(50, 60, 70); // Outside boreal zone
+        if (lat < 50.0) return PERMAFROST_NON_BOREAL;
         double temp = cell.getTemperature() != null ? cell.getTemperature() : -5.0;
-        if (temp < -2.0) return Color.rgb(180, 220, 255); // Stable permafrost
-        if (temp < 3.0) return Color.rgb(240, 180, 60);   // Active thaw
-        return Color.rgb(220, 50, 50);                     // Thermal collapse
+        if (temp < -2.0) return PERMAFROST_STABLE;
+        if (temp < 3.0) return PERMAFROST_THAW;
+        return PERMAFROST_COLLAPSE;
     }
 
-    /**
-     * Computes pressurized extraterrestrial habitat infrastructure integrity color.
-     *
-     * @param cell H3 cell
-     * @return status color
-     */
     public Color getHabitatInfrastructureColor(H3Cell cell) {
-        if (cell == null || cell.getHabitatType() == null || cell.getHabitatType() == HabitatType.NONE) {
-            return Color.rgb(30, 35, 45);
-        }
+        if (cell == null || cell.getHabitatType() == null || cell.getHabitatType() == HabitatType.NONE) return HABITAT_NONE;
         double integrity = cell.getHabitatIntegrity() != null ? cell.getHabitatIntegrity() : 1.0;
-        if (integrity >= 0.80) {
-            return Color.rgb(16, 185, 129); // Nominal
-        } else if (integrity >= 0.40) {
-            return Color.rgb(245, 158, 11);  // Degraded
-        } else {
-            return Color.rgb(239, 68, 68);   // Critical breach
-        }
+        if (integrity >= 0.80) return HABITAT_NOMINAL;
+        if (integrity >= 0.40) return HABITAT_DEGRADED;
+        return HABITAT_CRITICAL;
     }
 }

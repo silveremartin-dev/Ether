@@ -57,11 +57,11 @@ final class HistoricalScenarioMapOrchestrator {
                 BufferedImage mask = new BufferedImage(tw, th, BufferedImage.TYPE_BYTE_GRAY);
 
                 float[][] etopo = EtopoGeoTiffReader.loadEtopoGrid(tw, th);
+                byte[] maskData = ((java.awt.image.DataBufferByte) mask.getRaster().getDataBuffer()).getData();
                 if (etopo != null) {
-                    for (int y = 0; y < th; y++) {
-                        for (int x = 0; x < tw; x++) {
-                            mask.getRaster().setSample(x, y, 0, (etopo[y][x] >= 0.0f) ? 255 : 0);
-                        }
+                    for (int y = 0, idx = 0; y < th; y++) {
+                        float[] row = etopo[y];
+                        for (int x = 0; x < tw; x++) maskData[idx++] = (row[x] >= 0.0f) ? (byte) 0xFF : 0;
                     }
                     cachedElevationMask = mask;
                     logger.info("Altimetry coastline mask loaded directly from official NOAA ETOPO 2022 GeoTIFF ({}x{}).", tw, th);
@@ -95,12 +95,18 @@ final class HistoricalScenarioMapOrchestrator {
                     logger.warn("earth_elevation.png not found - altimetry coastline mask disabled.");
                     return null;
                 }
+                var elevBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(elev);
+                int[] elevPx = elevBuf != null ? elevBuf.argb() : null;
+                int ew = elev.getWidth(), eh = elev.getHeight(), mIdx = 0;
                 for (int y = 0; y < th; y++) {
+                    int sy = Math.clamp((int) ((y / (double) th) * eh), 0, eh - 1);
+                    int sRow = sy * ew;
                     for (int x = 0; x < tw; x++) {
-                        int sx = Math.clamp((int) ((x / (double) tw) * elev.getWidth()), 0, elev.getWidth() - 1);
-                        int sy = Math.clamp((int) ((y / (double) th) * elev.getHeight()), 0, elev.getHeight() - 1);
-                        double lum = H3RasterBinningCoordinator.sampleBufferedGrayNormalized(elev, sx, sy);
-                        mask.getRaster().setSample(x, y, 0, (lum >= 0.478) ? 255 : 0);
+                        int sx = Math.clamp((int) ((x / (double) tw) * ew), 0, ew - 1);
+                        double lum = elevPx != null
+                                ? H3RasterBinningCoordinator.argbToRedOrGrayNorm(elevPx[sRow + sx])
+                                : H3RasterBinningCoordinator.sampleBufferedGrayNormalized(elev, sx, sy);
+                        maskData[mIdx++] = (lum >= 0.478) ? (byte) 0xFF : 0;
                     }
                 }
                 cachedElevationMask = mask;
@@ -247,21 +253,20 @@ final class HistoricalScenarioMapOrchestrator {
         double scale = Math.clamp(pFreq, 0.001, 0.20);
         float hueBase = (float) ((tensorIndex * 0.137 + (rnd.nextDouble() * 0.2)) % 1.0);
 
+        int[] dstRgb = (img.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferInt dbi) ? dbi.getData() : null;
         for (int y = 0; y < height; y++) {
             double lat = 90.0 - (y / (double) height) * 180.0;
+            int rowOff = y * width;
             for (int x = 0; x < width; x++) {
                 double lon = -180.0 + (x / (double) width) * 360.0;
                 if (!HistoricalLandGeometryRegistry.isLand(lon, lat)) {
-                    img.setRGB(x, y, 0x0F172A);
+                    if (dstRgb != null) dstRgb[rowOff + x] = 0xFF0F172A; else img.setRGB(x, y, 0x0F172A);
                     continue;
                 }
-
-                double val = (Math.sin(lon * scale + phaseLng) * Math.cos(lat * scale + phaseLat) * 0.5 + 0.5) * pAmp;
-                val = Math.clamp(val, 0.0, 1.0);
+                double val = Math.clamp((Math.sin(lon * scale + phaseLng) * Math.cos(lat * scale + phaseLat) * 0.5 + 0.5) * pAmp, 0.0, 1.0);
                 float sat = (float) Math.clamp(0.5f + val * 0.45f * (1.0 - pDiff * 0.5), 0.0, 1.0);
-                float bright = (float) Math.clamp(0.2f + val * 0.75f, 0.0, 1.0);
-                int rgb = Color.HSBtoRGB(hueBase, sat, bright);
-                img.setRGB(x, y, rgb);
+                int rgb = Color.HSBtoRGB(hueBase, sat, (float) Math.clamp(0.2f + val * 0.75f, 0.0, 1.0));
+                if (dstRgb != null) dstRgb[rowOff + x] = rgb; else img.setRGB(x, y, rgb);
             }
         }
         g.dispose();
@@ -319,16 +324,16 @@ final class HistoricalScenarioMapOrchestrator {
             BufferedImage imgTechnology = HistoricalReligiousAndSocietalRasterizer.rasterizeTechnologyMap(type, scenario);
             scenario.setCustomTensorMapBase64(4, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgTechnology));
 
-            BufferedImage imgTrade = HistoricalReligiousAndSocietalRasterizer.rasterizeTradeNetworkMap(type, scenario);
+            BufferedImage imgTrade = HistoricalTradeNetworkRasterizer.rasterizeTradeNetworkMap(type, scenario);
             scenario.setCustomTensorMapBase64(5, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgTrade));
 
-            BufferedImage imgInstitutional = HistoricalReligiousAndSocietalRasterizer.rasterizeInstitutionalComplexityMap(type, scenario);
+            BufferedImage imgInstitutional = HistoricalInstitutionalRasterizer.rasterizeInstitutionalComplexityMap(type, scenario);
             scenario.setCustomTensorMapBase64(6, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgInstitutional));
 
-            BufferedImage imgEcological = HistoricalReligiousAndSocietalRasterizer.rasterizeEcologicalFootprintMap(type, scenario);
+            BufferedImage imgEcological = HistoricalInstitutionalRasterizer.rasterizeEcologicalFootprintMap(type, scenario);
             scenario.setCustomTensorMapBase64(7, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgEcological));
 
-            BufferedImage imgPathogen = HistoricalReligiousAndSocietalRasterizer.rasterizePathogenImmunityMap(type, scenario);
+            BufferedImage imgPathogen = HistoricalInstitutionalRasterizer.rasterizePathogenImmunityMap(type, scenario);
             scenario.setCustomTensorMapBase64(8, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgPathogen));
 
             int dims = scenario.getCultureVectorDimensions();
@@ -428,10 +433,10 @@ final class HistoricalScenarioMapOrchestrator {
             BufferedImage imgRituals = HistoricalReligiousAndSocietalRasterizer.rasterizeRitualsMap(type, scenario);
             BufferedImage imgSovereignty = HistoricalPolityAndSovereigntyRasterizer.rasterizeSovereigntyMap(type, scenario);
             BufferedImage imgTechnology = HistoricalReligiousAndSocietalRasterizer.rasterizeTechnologyMap(type, scenario);
-            BufferedImage imgTrade = HistoricalReligiousAndSocietalRasterizer.rasterizeTradeNetworkMap(type, scenario);
-            BufferedImage imgInstitutional = HistoricalReligiousAndSocietalRasterizer.rasterizeInstitutionalComplexityMap(type, scenario);
-            BufferedImage imgEcological = HistoricalReligiousAndSocietalRasterizer.rasterizeEcologicalFootprintMap(type, scenario);
-            BufferedImage imgPathogen = HistoricalReligiousAndSocietalRasterizer.rasterizePathogenImmunityMap(type, scenario);
+            BufferedImage imgTrade = HistoricalTradeNetworkRasterizer.rasterizeTradeNetworkMap(type, scenario);
+            BufferedImage imgInstitutional = HistoricalInstitutionalRasterizer.rasterizeInstitutionalComplexityMap(type, scenario);
+            BufferedImage imgEcological = HistoricalInstitutionalRasterizer.rasterizeEcologicalFootprintMap(type, scenario);
+            BufferedImage imgPathogen = HistoricalInstitutionalRasterizer.rasterizePathogenImmunityMap(type, scenario);
             BufferedImage imgAquifer = GeologicalResourceMapRasterizer.rasterizeAquiferMap(type, scenario);
 
             HistoricalMapRasterRepository.saveImagesToYearDirectory(year, imgDensity, imgSovereignty, imgIsogloss, imgKinship, imgRituals, imgTechnology,

@@ -220,7 +220,7 @@ public class ScenarioEventsSectionBuilder {
 
         eventsTable.getColumns().setAll(colCategory, colType, colName, colYear, colMonth, colDay, colDuration, colLat, colLon, colDepth, colMag);
 
-        addEventBtn = new Button(I18n.getOrDefault("scenario.btn.add_event", "âž• Add Event"));
+        addEventBtn = new Button(I18n.getOrDefault("scenario.btn.add_event", "➕ Add Event"));
         addEventBtn.getStyleClass().add("button-secondary");
         addEventBtn.setOnAction(e -> {
             int currentStartYear = startYearSupplier != null ? startYearSupplier.get() : -8000;
@@ -228,7 +228,7 @@ public class ScenarioEventsSectionBuilder {
             notifyChange();
         });
 
-        removeEventBtn = new Button(I18n.getOrDefault("scenario.btn.remove_event", "âž– Delete Selection"));
+        removeEventBtn = new Button(I18n.getOrDefault("scenario.btn.remove_event", "➖ Delete Selection"));
         removeEventBtn.getStyleClass().add("button-secondary");
         removeEventBtn.setOnAction(e -> {
             ClimateEvent selected = eventsTable.getSelectionModel().getSelectedItem();
@@ -276,7 +276,7 @@ public class ScenarioEventsSectionBuilder {
         });
 
         Label randomEventsNote = new Label(I18n.getOrDefault("scenario.events.random_note",
-                "â„¹ï¸ Modèles Déterministes & Aléatoires : Activez les cases ci-dessus pour laisser le moteur générer dynamiquement des chocs climatiques, pandémiques et politiques au cours des siècles selon les lois de Poisson et la théorie de la criticalité auto-organisée."));
+                "ℹ️ Modèles Déterministes & Aléatoires : Activez les cases ci-dessus pour laisser le moteur générer dynamiquement des chocs climatiques, pandémiques et politiques au cours des siècles selon les lois de Poisson et la théorie de la criticalité auto-organisée."));
         randomEventsNote.setStyle("-fx-font-size: 10px; -fx-text-fill: #94a3b8;");
         randomEventsNote.setWrapText(true);
 
@@ -431,11 +431,11 @@ public class ScenarioEventsSectionBuilder {
                     case "DROUGHT", "disaster_drought", "drought" -> "â˜€ï¸ " + I18n.getOrDefault("godmode.type.drought", "Drought");
                     case "PANDEMIC", "disaster_pandemic", "pandemic" -> "  " + I18n.getOrDefault("godmode.type.pandemic", "Pandemic");
                     case "HEATWAVE", "disaster_heatwave", "heatwave" -> "¸ " + I18n.getOrDefault("godmode.type.heatwave", "Heatwave");
-                    case "ICE_AGE", "disaster_ice_age", "ice_age" -> "â„ï¸ " + I18n.getOrDefault("godmode.type.ice_age", "Ice Age");
+                    case "ICE_AGE", "disaster_ice_age", "ice_age" -> "❄️ " + I18n.getOrDefault("godmode.type.ice_age", "Ice Age");
                     case "METEOR", "disaster_meteor", "meteor" -> "â˜„ï¸ " + I18n.getOrDefault("godmode.type.meteor", "Meteor");
-                    case "SOLAR_EMP", "disaster_solar_emp", "solar_emp" -> "âš¡ " + I18n.getOrDefault("godmode.type.solar_emp", "Solar EMP");
+                    case "SOLAR_EMP", "disaster_solar_emp", "solar_emp" -> "⚡ " + I18n.getOrDefault("godmode.type.solar_emp", "Solar EMP");
                     case "NUCLEAR_STRIKE", "disaster_nuclear_strike", "nuclear_strike" -> "â˜¢ï¸ " + I18n.getOrDefault("godmode.type.nuclear_strike", "Nuclear Strike");
-                    case "NUCLEAR_WINTER", "disaster_nuclear_winter", "nuclear_winter" -> "â„ï¸ " + I18n.getOrDefault("godmode.type.nuclear_winter", "Nuclear Winter");
+                    case "NUCLEAR_WINTER", "disaster_nuclear_winter", "nuclear_winter" -> "❄️ " + I18n.getOrDefault("godmode.type.nuclear_winter", "Nuclear Winter");
                     case "CYBER_ATTACK", "disaster_cyber_attack", "cyber_attack" -> " " + I18n.getOrDefault("godmode.type.cyber_attack", "Cyber Attack");
                     case "ECONOMIC_CRASH", "disaster_economic_crash", "economic_crash" -> " " + I18n.getOrDefault("godmode.type.economic_crash", "Economic Crash");
                     case "BIODIVERSITY_COLLAPSE", "disaster_biodiversity_collapse", "biodiversity_collapse" -> " " + I18n.getOrDefault("godmode.type.biodiversity_collapse", "Biodiversity Collapse");
@@ -447,7 +447,7 @@ public class ScenarioEventsSectionBuilder {
                     case "ECLSS_FAILURE" -> " " + I18n.getOrDefault("godmode.type.eclss_failure", "ECLSS Failure");
                     case "AEROSTAT_PUNCTURE" -> " " + I18n.getOrDefault("godmode.type.aerostat_puncture", "Aerostat Puncture");
                     case "LAVA_TUBE_COLLAPSE" -> " " + I18n.getOrDefault("godmode.type.lava_tube_collapse", "Lava Tube Collapse");
-                    case "LEADER_MILITARY_CONQUEROR" -> "âš”ï¸ " + I18n.getOrDefault("leader.archetype.military_conqueror", "Military Conqueror");
+                    case "LEADER_MILITARY_CONQUEROR" -> "⚔️ " + I18n.getOrDefault("leader.archetype.military_conqueror", "Military Conqueror");
                     case "LEADER_INFRASTRUCTURE_BUILDER" -> "¸ " + I18n.getOrDefault("leader.archetype.infrastructure_builder", "Infrastructure Builder");
                     case "LEADER_INSTITUTIONAL_REFORMER" -> " " + I18n.getOrDefault("leader.archetype.institutional_reformer", "Institutional Reformer");
                     case "LEADER_HYDRAULIC_AGRARIAN_INNOVATOR" -> "🌾 " + I18n.getOrDefault("leader.archetype.hydraulic_agrarian_innovator", "Hydraulic/Agrarian Innovator");

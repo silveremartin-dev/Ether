@@ -138,7 +138,7 @@ public class ResourceBiomeSectionBuilder {
         );
 
         ToggleGroup biomeGroup = new ToggleGroup();
-        radioProcBiome = new RadioButton(I18n.getOrDefault("resource.mode.procedural_biome", "â–¶ Procedural Biomes"));
+        radioProcBiome = new RadioButton(I18n.getOrDefault("resource.mode.procedural_biome", "▶ Procedural Biomes"));
         radioImportBiome = new RadioButton(I18n.getOrDefault("resource.mode.import_biome", " Biome Map (PNG)"));
         radioProcBiome.setToggleGroup(biomeGroup);
         radioImportBiome.setToggleGroup(biomeGroup);
@@ -169,7 +169,7 @@ public class ResourceBiomeSectionBuilder {
         exportBiomeBtn.setTooltip(new Tooltip(I18n.getOrDefault("resource.tooltip.export_biome", "Export the active biome map as high-resolution raster (PNG / JPEG).")));
         exportBiomeBtn.setOnAction(e -> exportBiomeMap());
 
-        autoDeriveEcologyBtn = new Button(I18n.getOrDefault("resource.btn.auto_derive_eco", "âš¡ Auto-derive Ecology & Biomes from Physics"));
+        autoDeriveEcologyBtn = new Button(I18n.getOrDefault("resource.btn.auto_derive_eco", "⚡ Auto-derive Ecology & Biomes from Physics"));
         autoDeriveEcologyBtn.getStyleClass().add("button-secondary");
         autoDeriveEcologyBtn.setMaxWidth(Double.MAX_VALUE);
         autoDeriveEcologyBtn.setOnAction(e -> autoDeriveEcologyFromPlanet());
@@ -212,7 +212,7 @@ public class ResourceBiomeSectionBuilder {
         loadBiomeBtn.getStyleClass().add("button-secondary");
         loadBiomeBtn.setOnAction(e -> loadCustomBiomeMap());
 
-        clearBiomeBtn = new Button("âŒ");
+        clearBiomeBtn = new Button("❌");
         clearBiomeBtn.getStyleClass().add("button-secondary");
         clearBiomeBtn.setOnAction(e -> {
             Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
@@ -287,7 +287,7 @@ public class ResourceBiomeSectionBuilder {
         if (aquaticBiomassSlider != null) aquaticBiomassSlider.setValue(aBiomass);
         if (biomeStatusLabel != null) {
             biomeStatusLabel.setText(String.format(I18n.getOrDefault("resource.status.auto_derived_biome",
-                    "âš¡ Auto-derived from %s: Plant=%.0f GtC | Soils=%.0f GtC | Fauna=%.2f GtC | Aquatic=%.2f GtC"),
+                    "⚡ Auto-derived from %s: Plant=%.0f GtC | Soils=%.0f GtC | Fauna=%.2f GtC | Aquatic=%.2f GtC"),
                     p.name(), tBiomass, sCarbon, fBiomass, aBiomass));
         }
         if (!host.isUpdatingFromPreset()) host.notifyParamChange();
@@ -419,14 +419,14 @@ public class ResourceBiomeSectionBuilder {
 
     public void updateTexts() {
         if (biomeDomainSecHeader != null) biomeDomainSecHeader.setText(I18n.getOrDefault("resource.domain.biome", "1. BIOME & FLORA DOMAIN (VEGETATION)"));
-        if (radioProcBiome != null) radioProcBiome.setText(I18n.getOrDefault("resource.mode.procedural_biome", "â–¶ Procedural Biomes"));
+        if (radioProcBiome != null) radioProcBiome.setText(I18n.getOrDefault("resource.mode.procedural_biome", "▶ Procedural Biomes"));
         if (radioImportBiome != null) radioImportBiome.setText(I18n.getOrDefault("resource.mode.import_biome", " Biome Map (PNG)"));
         if (biomeMapRowLabel != null) biomeMapRowLabel.setText(I18n.getOrDefault("resource.param.biome_map", "Biome / Extraterrestrial Vegetation Map (PNG):"));
         if (loadBiomeBtn != null) loadBiomeBtn.setText(I18n.get("planet.map.btn_load"));
         if (customBiomeImage == null && biomeFileLabel != null) biomeFileLabel.setText(I18n.getOrDefault("planet.map.none_file", "— No file loaded —"));
         if (biomeFormatHintLabel != null) biomeFormatHintLabel.setText(I18n.getOrDefault("resource.format.biome_hint", "PNG / JPEG (2:1 equirectangular projection):\n  Biome image or vegetation cover (grayscale or RGB)."));
         if (exportBiomeBtn != null) exportBiomeBtn.setText(I18n.getOrDefault("resource.btn.export_biome", " Export Biome Map (PNG + WorldFile)"));
-        if (autoDeriveEcologyBtn != null) autoDeriveEcologyBtn.setText(I18n.getOrDefault("resource.btn.auto_derive_eco", "âš¡ Auto-derive Ecology & Biomes from Physics"));
+        if (autoDeriveEcologyBtn != null) autoDeriveEcologyBtn.setText(I18n.getOrDefault("resource.btn.auto_derive_eco", "⚡ Auto-derive Ecology & Biomes from Physics"));
         if (biomeSourcePromptLabel != null) biomeSourcePromptLabel.setText(I18n.getOrDefault("resource.param.map_source", "Celestial Body / Source:"));
         if (terrestrialBiomassRowLabel != null) terrestrialBiomassRowLabel.setText(I18n.getOrDefault("resource.param.terrestrial_biomass", "Terrestrial Plant Biomass (GtC):"));
         if (soilCarbonRowLabel != null) soilCarbonRowLabel.setText(I18n.getOrDefault("resource.param.soil_carbon", "Soil Organic Carbon (GtC):"));

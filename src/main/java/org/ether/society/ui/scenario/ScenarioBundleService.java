@@ -160,7 +160,7 @@ public class ScenarioBundleService {
                 if (bundle != null) {
                     boolean isValid = EtherBundleSigner.verifyBundle(bundle);
                     if (!isValid && host != null) {
-                        host.showIntegrityWarning("âš ï¸ Avertissement d'intégrité : Le bundle importé a été modifié ou sa signature ne concorde pas.");
+                        host.showIntegrityWarning("⚠️ Avertissement d'intégrité : Le bundle importé a été modifié ou sa signature ne concorde pas.");
                     }
 
                     if (host != null) {

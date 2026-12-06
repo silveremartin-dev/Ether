@@ -88,7 +88,7 @@ public class PlanetClimateSubBlock {
 
     private void initUI() {
         ToggleGroup toggle = new ToggleGroup();
-        radioProc = new RadioButton(I18n.getOrDefault("planet.radio.procedural", "â–¶ Procedural Generation (Perlin Noise)"));
+        radioProc = new RadioButton(I18n.getOrDefault("planet.radio.procedural", "▶ Procedural Generation (Perlin Noise)"));
         radioImport = new RadioButton(I18n.getOrDefault("planet.radio.import_wms", " External Source (PNG / WMS)"));
         radioProc.setToggleGroup(toggle);
         radioProc.setSelected(true);
@@ -144,7 +144,7 @@ public class PlanetClimateSubBlock {
         loadBtn = new Button(I18n.get("planet.map.btn_load"));
         loadBtn.getStyleClass().add("button-secondary");
         loadBtn.setOnAction(e -> chooseMapFile());
-        clearBtn = new Button("âŒ");
+        clearBtn = new Button("❌");
         clearBtn.getStyleClass().add("button-secondary");
         clearBtn.setOnAction(e -> {
             customImage = null;
@@ -286,7 +286,7 @@ public class PlanetClimateSubBlock {
     }
 
     public void updateTexts() {
-        if (radioProc != null) radioProc.setText(I18n.getOrDefault("planet.radio.procedural", "â–¶ Procedural Generation (Perlin Noise)"));
+        if (radioProc != null) radioProc.setText(I18n.getOrDefault("planet.radio.procedural", "▶ Procedural Generation (Perlin Noise)"));
         if (radioImport != null) radioImport.setText(I18n.getOrDefault("planet.radio.import_wms", " Source Externe (PNG / WMS)"));
         if (subHeader != null) subHeader.setText(I18n.getOrDefault("planet.climate." + mapType + ".header", ""));
         if (seedLabel != null) seedLabel.setText(I18n.getOrDefault("planet.climate.seed_label", "Generation seed:"));

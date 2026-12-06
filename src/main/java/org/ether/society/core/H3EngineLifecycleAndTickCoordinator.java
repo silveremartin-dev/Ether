@@ -412,7 +412,7 @@ final class H3EngineLifecycleAndTickCoordinator {
                 engine.currentLifeExpectancy = engine.statisticsKernel.calculateLifeExpectancy(
                         engine.worldBuffer, foodSatVal);
                 engine.currentFertility = engine.statisticsKernel.calculateFertilityRate(
-                        engine.agentBuffer.getBirths(), engine.agentBuffer.getMass());
+                        engine.agentBuffer.getBirths(), engine.agentBuffer.getMass(), engine.agentBuffer.getActiveSlotLimit());
             }
         }
     }

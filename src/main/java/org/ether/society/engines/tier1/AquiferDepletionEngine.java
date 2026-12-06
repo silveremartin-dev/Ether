@@ -59,20 +59,25 @@ public class AquiferDepletionEngine extends AbstractSimulationEngine {
         double humanDensity = buffer.getPopulationDensityPerKm2(i);
 
         double naturalRecharge = (rain * 0.15) * dtYears;
-        double groundwaterFraction = 0.05 + 0.75 / (1.0 + Math.exp((rain - 550.0) / 120.0));
-        double irrigationExtraction = (humanDensity * 0.80 * groundwaterFraction) * dtYears;
+        double irrigationExtraction = 0.0;
+        if (humanDensity > 0.0) {
+            double groundwaterFraction = 0.05 + 0.75 / (1.0 + Math.exp((rain - 550.0) / 120.0));
+            irrigationExtraction = (humanDensity * 0.80 * groundwaterFraction) * dtYears;
+        }
 
         double newAquifer = Math.clamp(rawAquifer + naturalRecharge - irrigationExtraction, 0.0, 2000.0);
         acc.dFreshwaterAquifer += (float) (newAquifer - rawAquifer);
 
-        double aquiferStress = 1.0 / (1.0 + Math.exp((newAquifer - 80.0) / 25.0));
-        double aridityStress = 1.0 / (1.0 + Math.exp((rain - 400.0) / 60.0));
-        double irrigationStress = aquiferStress * aridityStress;
-        if (irrigationStress > 1e-4 && pop > 0.0) {
+        if (pop > 0.0) {
             double currentAgri = buffer.getBiomassAgriculture()[i];
             if (currentAgri > 0.0) {
-                double newAgri = Math.max(0.0, currentAgri * Math.exp(-0.15 * irrigationStress * dtYears));
-                acc.dBiomassAgriculture += (float) (newAgri - currentAgri);
+                double aquiferStress = 1.0 / (1.0 + Math.exp((newAquifer - 80.0) / 25.0));
+                double aridityStress = 1.0 / (1.0 + Math.exp((rain - 400.0) / 60.0));
+                double irrigationStress = aquiferStress * aridityStress;
+                if (irrigationStress > 1e-4) {
+                    double newAgri = Math.max(0.0, currentAgri * Math.exp(-0.15 * irrigationStress * dtYears));
+                    acc.dBiomassAgriculture += (float) (newAgri - currentAgri);
+                }
             }
         }
     }

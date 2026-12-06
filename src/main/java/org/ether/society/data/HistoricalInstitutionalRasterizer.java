@@ -48,15 +48,25 @@ public final class HistoricalInstitutionalRasterizer {
             }
         }
 
+        int mw = mask != null ? mask.getWidth() : width, mh = mask != null ? mask.getHeight() : height;
+        var maskDb = mask != null ? mask.getRaster().getDataBuffer() : null;
+        byte[] maskU8 = (maskDb instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
+        short[] maskU16 = (maskDb instanceof java.awt.image.DataBufferUShort u16) ? u16.getData() : null;
         int idx = 0;
         for (int y = 0; y < height; y++) {
             double lat = 90.0 - (y + 0.5) / height * 180.0;
+            int my = Math.clamp((int) ((y + 0.5) * mh / height), 0, mh - 1);
+            int mRow = my * mw;
             for (int x = 0; x < width; x++) {
                 double lon = -180.0 + (x + 0.5) / width * 360.0;
 
-                int mx = Math.clamp((int) ((x + 0.5) * (mask != null ? mask.getWidth() : width) / width), 0, (mask != null ? mask.getWidth() : width) - 1);
-                int my = Math.clamp((int) ((y + 0.5) * (mask != null ? mask.getHeight() : height) / height), 0, (mask != null ? mask.getHeight() : height) - 1);
-                int land = (mask != null) ? mask.getRaster().getSample(mx, my, 0) : 255;
+                int land = 255;
+                if (mask != null) {
+                    int mx = Math.clamp((int) ((x + 0.5) * mw / width), 0, mw - 1);
+                    if (maskU8 != null) land = maskU8[mRow + mx] & 0xFF;
+                    else if (maskU16 != null) land = maskU16[mRow + mx] & 0xFFFF;
+                    else land = mask.getRaster().getSample(mx, my, 0);
+                }
                 double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
                 if (land == 0 || occWeight <= 0.001) {
                     data[idx++] = 0;
@@ -138,14 +148,27 @@ public final class HistoricalInstitutionalRasterizer {
             Hyde34LandUseReader.LandUseFields lu = Hyde34LandUseReader.loadForYear(Math.min(year, 2024L));
             if (lu != null) {
                 BufferedImage densityGrid = (year <= 2024L) ? Hyde34GridReader.loadForYear(year) : Hyde34GridReader.loadForYear(2024L);
+                var densBuf = densityGrid != null ? H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(densityGrid) : null;
+                int[] densPx = densBuf != null ? densBuf.argb() : null;
+                int densW = densBuf != null ? densBuf.width() : 0, densH = densBuf != null ? densBuf.height() : 0;
+                int mw = mask != null ? mask.getWidth() : width, mh = mask != null ? mask.getHeight() : height;
+                var maskDb = mask != null ? mask.getRaster().getDataBuffer() : null;
+                byte[] maskU8 = (maskDb instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
+                short[] maskU16 = (maskDb instanceof java.awt.image.DataBufferUShort u16) ? u16.getData() : null;
                 int idx = 0;
                 for (int y = 0; y < height; y++) {
                     double lat = 90.0 - (y + 0.5) / height * 180.0;
+                    int my = Math.clamp((int) ((y + 0.5) * mh / height), 0, mh - 1);
+                    int mRow = my * mw, dRow = y * densW;
                     for (int x = 0; x < width; x++) {
                         double lon = -180.0 + (x + 0.5) / width * 360.0;
-                        int mx = Math.clamp((int) ((x + 0.5) * (mask != null ? mask.getWidth() : width) / width), 0, (mask != null ? mask.getWidth() : width) - 1);
-                        int my = Math.clamp((int) ((y + 0.5) * (mask != null ? mask.getHeight() : height) / height), 0, (mask != null ? mask.getHeight() : height) - 1);
-                        int land = (mask != null) ? mask.getRaster().getSample(mx, my, 0) : 255;
+                        int land = 255;
+                        if (mask != null) {
+                            int mx = Math.clamp((int) ((x + 0.5) * mw / width), 0, mw - 1);
+                            if (maskU8 != null) land = maskU8[mRow + mx] & 0xFF;
+                            else if (maskU16 != null) land = maskU16[mRow + mx] & 0xFFFF;
+                            else land = mask.getRaster().getSample(mx, my, 0);
+                        }
                         if (land == 0) {
                             data[idx++] = 0;
                             continue;
@@ -159,9 +182,8 @@ public final class HistoricalInstitutionalRasterizer {
                                 lu.urbanFrac()[y][x]);
 
                         double popBoost = 0.0;
-                        if (densityGrid != null) {
-                            double dNorm = H3RasterBinningCoordinator.sampleBufferedGrayNormalized(densityGrid, x, y);
-                            popBoost = 0.18 * dNorm;
+                        if (densPx != null && x < densW && y < densH) {
+                            popBoost = 0.18 * H3RasterBinningCoordinator.argbToRedOrGrayNorm(densPx[dRow + x]);
                         }
 
                         // Concave power compression preserves early-Holocene extensive gradients alongside modern cities
@@ -183,15 +205,25 @@ public final class HistoricalInstitutionalRasterizer {
             }
         }
 
+        int mw = mask != null ? mask.getWidth() : width, mh = mask != null ? mask.getHeight() : height;
+        var maskDb = mask != null ? mask.getRaster().getDataBuffer() : null;
+        byte[] maskU8 = (maskDb instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
+        short[] maskU16 = (maskDb instanceof java.awt.image.DataBufferUShort u16) ? u16.getData() : null;
         int idx = 0;
         for (int y = 0; y < height; y++) {
             double lat = 90.0 - (y + 0.5) / height * 180.0;
+            int my = Math.clamp((int) ((y + 0.5) * mh / height), 0, mh - 1);
+            int mRow = my * mw;
             for (int x = 0; x < width; x++) {
                 double lon = -180.0 + (x + 0.5) / width * 360.0;
 
-                int mx = Math.clamp((int) ((x + 0.5) * (mask != null ? mask.getWidth() : width) / width), 0, (mask != null ? mask.getWidth() : width) - 1);
-                int my = Math.clamp((int) ((y + 0.5) * (mask != null ? mask.getHeight() : height) / height), 0, (mask != null ? mask.getHeight() : height) - 1);
-                int land = (mask != null) ? mask.getRaster().getSample(mx, my, 0) : 255;
+                int land = 255;
+                if (mask != null) {
+                    int mx = Math.clamp((int) ((x + 0.5) * mw / width), 0, mw - 1);
+                    if (maskU8 != null) land = maskU8[mRow + mx] & 0xFF;
+                    else if (maskU16 != null) land = maskU16[mRow + mx] & 0xFFFF;
+                    else land = mask.getRaster().getSample(mx, my, 0);
+                }
                 double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
                 if (land == 0 || occWeight <= 0.001) {
                     data[idx++] = 0;

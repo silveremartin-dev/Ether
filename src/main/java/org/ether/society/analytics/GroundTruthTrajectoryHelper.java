@@ -37,6 +37,11 @@ final class GroundTruthTrajectoryHelper {
         return sampled;
     }
 
+    private static final Set<String> CORE_EXCLUDED_KEYS = Set.of(
+            "population", "regionalPopulation", "gdp", "gdpTotal", "regionalGdp", "energyCaptured",
+            "regionalEnergy", "gini", "giniIndex", "asabiyyah", "psiStressIndex", "conflict",
+            "lifeExpectancy", "educationLevel", "carbonFootprint", "systemInterdependence");
+
     static void addExtraSimulatedVariables(
             Map<String, String> variableMap,
             SimulationRunRecord runA,
@@ -52,12 +57,7 @@ final class GroundTruthTrajectoryHelper {
             if (sB != null && sB.getMetricsMap() != null) candidateKeys.addAll(sB.getMetricsMap().keySet());
         }
         for (String key : candidateKeys) {
-            if (existingKeys.contains(key)) continue;
-            if (Set.of("population", "regionalPopulation", "gdp", "gdpTotal", "regionalGdp", "energyCaptured",
-                    "regionalEnergy", "gini", "giniIndex", "asabiyyah", "psiStressIndex", "conflict",
-                    "lifeExpectancy", "educationLevel", "carbonFootprint", "systemInterdependence").contains(key)) {
-                continue;
-            }
+            if (existingKeys.contains(key) || CORE_EXCLUDED_KEYS.contains(key)) continue;
             MetricDescriptor desc = MetricRegistry.getInstance().getDescriptor(key);
             String label = (desc != null && desc.getDisplayName() != null)
                     ? desc.getDisplayName() + " (" + key + ")"

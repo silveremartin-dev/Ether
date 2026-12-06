@@ -164,10 +164,12 @@ public class MiniMap extends Canvas {
         double y2 = HEIGHT - ((viewMinLat - minLat) / latRange) * (HEIGHT - 10) - 5;
 
         // Draw rectangle
-        gc.setStroke(Color.rgb(255, 255, 0, 0.8)); // Yellow
+        gc.setStroke(VIEWPORT_RECT_STROKE);
         gc.setLineWidth(2);
         gc.strokeRect(x1, y1, x2 - x1, y2 - y1);
     }
+
+    private static final Color VIEWPORT_RECT_STROKE = Color.rgb(255, 255, 0, 0.8);
 
     /**
      * Handle click to navigate.

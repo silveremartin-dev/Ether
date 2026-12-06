@@ -93,7 +93,7 @@ public class ResourceHydroSectionBuilder {
      */
     public VBox buildHydroSection() {
         ToggleGroup hydroGroup = new ToggleGroup();
-        radioProcHydro = new RadioButton(I18n.getOrDefault("resource.mode.procedural_hydro", "â–¶ Procedural Hydrography"));
+        radioProcHydro = new RadioButton(I18n.getOrDefault("resource.mode.procedural_hydro", "▶ Procedural Hydrography"));
         radioImportHydro = new RadioButton(I18n.getOrDefault("resource.mode.import_hydro", " Hydrographic Map (PNG)"));
         radioProcHydro.setToggleGroup(hydroGroup);
         radioImportHydro.setToggleGroup(hydroGroup);
@@ -145,7 +145,7 @@ public class ResourceHydroSectionBuilder {
                         I18n.getOrDefault("resource.tooltip.seed_hydro", "Random seed for procedural rivers and watercourses")),
                 autoDeriveHydroBtn,
                 hydroStatusLabel,
-                createControlRow(freshwaterAquiferRowLabel, freshwaterAquiferSlider, "%.0f x10Â³ kmÂ³",
+                createControlRow(freshwaterAquiferRowLabel, freshwaterAquiferSlider, "%.0f x10³ km³",
                         I18n.getOrDefault("resource.desc.freshwater_aquifer", "Total volume of groundwater and continental aquifers")),
                 exportHydroBtn
         );
@@ -285,8 +285,8 @@ public class ResourceHydroSectionBuilder {
         customHydroImage = null;
         if (radioProcHydro != null) radioProcHydro.setSelected(true);
         host.selectViewMode(2);
-        if (hydroFileLabel != null) hydroFileLabel.setText(I18n.getOrDefault("resource.mode.procedural_hydro", "âš¡ Procedural Hydrography (Rivers/Slope)"));
-        host.setMapStatus(I18n.getOrDefault("resource.map.procedural_generated", "âš¡ Procedural hydrographic map generated via slope and watershed calculation."));
+        if (hydroFileLabel != null) hydroFileLabel.setText(I18n.getOrDefault("resource.mode.procedural_hydro", "⚡ Procedural Hydrography (Rivers/Slope)"));
+        host.setMapStatus(I18n.getOrDefault("resource.map.procedural_generated", "⚡ Procedural hydrographic map generated via slope and watershed calculation."));
         if (!host.isUpdatingFromPreset()) host.notifyParamChange();
         host.updatePreviewCanvas();
     }
@@ -306,7 +306,7 @@ public class ResourceHydroSectionBuilder {
         }
         if (hydroStatusLabel != null) {
             hydroStatusLabel.setText(String.format(I18n.getOrDefault("resource.status.auto_derived_hydro",
-                    "âš¡ Auto-derived from %s: Groundwater / Aquifers=%.0f x10Â³ kmÂ³"), p.name(), aquifer));
+                    "⚡ Auto-derived from %s: Groundwater / Aquifers=%.0f x10³ km³"), p.name(), aquifer));
         }
         if (!host.isUpdatingFromPreset()) host.notifyParamChange();
         host.updatePreviewCanvas();
@@ -404,7 +404,7 @@ public class ResourceHydroSectionBuilder {
     public void updateTexts() {
         if (hydroDomainSecHeader != null) hydroDomainSecHeader.setText(I18n.getOrDefault("resource.domain.hydro", "2. DOMAINE HYDROGRAPHIE & EAU DOUCE"));
         if (hydroMapRowLabel != null) hydroMapRowLabel.setText(I18n.getOrDefault("resource.param.hydro_map", "Hydrographic & Rivers Map (PNG Watercourses):"));
-        if (radioProcHydro != null) radioProcHydro.setText(I18n.getOrDefault("resource.mode.procedural_hydro", "â–¶ Procedural Hydrography"));
+        if (radioProcHydro != null) radioProcHydro.setText(I18n.getOrDefault("resource.mode.procedural_hydro", "▶ Procedural Hydrography"));
         if (radioImportHydro != null) radioImportHydro.setText(I18n.getOrDefault("resource.mode.import_hydro", " Hydrographic Map (PNG)"));
         if (loadHydroBtn != null) loadHydroBtn.setText(I18n.get("planet.map.btn_load"));
         if (customHydroImage == null && hydroFileLabel != null) hydroFileLabel.setText(I18n.getOrDefault("planet.map.none_file", "- No file loaded -"));
@@ -415,51 +415,19 @@ public class ResourceHydroSectionBuilder {
     }
 
     private VBox createSection(Label header, VBox content) {
-        VBox card = new VBox(8, header, content);
-        card.getStyleClass().add("card-section");
-        card.setPadding(new Insets(10));
-        return card;
+        return org.ether.society.ui.util.UISectionBuilderHelper.createSection(header, content);
     }
 
     private Slider createSlider(double min, double max, double value) {
-        Slider slider = new Slider(min, max, value);
-        slider.setShowTickMarks(true);
-        slider.setShowTickLabels(false);
-        slider.getStyleClass().add("slider-modern");
-        return slider;
+        return org.ether.society.ui.util.UISectionBuilderHelper.createSlider(min, max, value);
     }
 
     private VBox createControlRow(Label label, Node control, String tooltipText) {
-        label.getStyleClass().add("label-control");
-        if (tooltipText != null && !tooltipText.isBlank()) {
-            label.setTooltip(new Tooltip(tooltipText));
-        }
-        VBox row = new VBox(2, label, control);
-        row.setAlignment(Pos.CENTER_LEFT);
-        return row;
+        return org.ether.society.ui.util.UISectionBuilderHelper.createControlRow(label, control, tooltipText);
     }
 
     private VBox createControlRow(Label label, Slider slider, String formatPattern, String tooltipText) {
-        label.getStyleClass().add("label-control");
-        Label valueLabel = new Label();
-        valueLabel.getStyleClass().add("value-label");
-        valueLabel.setText(String.format(formatPattern, slider.getValue()));
-        slider.valueProperty().addListener((obs, old, val) ->
-                valueLabel.setText(String.format(formatPattern, val.doubleValue())));
-
-        HBox header = new HBox(8, label, valueLabel);
-        header.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(label, Priority.ALWAYS);
-
-        if (tooltipText != null && !tooltipText.isBlank()) {
-            Tooltip tt = new Tooltip(tooltipText);
-            label.setTooltip(tt);
-            slider.setTooltip(tt);
-        }
-
-        VBox row = new VBox(2, header, slider);
-        row.setAlignment(Pos.CENTER_LEFT);
-        return row;
+        return org.ether.society.ui.util.UISectionBuilderHelper.createControlRow(label, slider, formatPattern, tooltipText);
     }
 
     // Getters & Setters

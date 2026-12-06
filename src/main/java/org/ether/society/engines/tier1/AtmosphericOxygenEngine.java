@@ -46,7 +46,7 @@ public class AtmosphericOxygenEngine extends AbstractSimulationEngine {
 
     @Override
     public boolean supportsCellularDerivatives() {
-        return true;
+        return false;
     }
 
     @Override

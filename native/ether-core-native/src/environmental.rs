@@ -193,16 +193,17 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
     let _ = &*FVCB_LUT;
     let _ = &*PET_LUT;
 
+    let ag_relax = (1.8 * dt).min(1.0);
     (0..n).into_par_iter().with_min_len(256).for_each(|i| {
+        let b = biomes[i];
+        if b <= 1 {
+            return;
+        }
         let area_scale = if i < cell_areas.len() && cell_areas[i].is_finite() && cell_areas[i] > 0.0 {
             ((cell_areas[i] as f64 / 1770.49).clamp(1.0e-5, 20.0)) as f32
         } else {
             fallback_area_scale
         };
-        let b = biomes[i];
-        if b <= 1 {
-            return;
-        }
 
         let temp_c = temp[i];
         let elevation_m = if !elev.is_empty() { elev[i] } else { 0.0 };
@@ -303,7 +304,6 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
                 per_capita_ag_target
             }
             .min(max_cell_agri_kg);
-            let ag_relax = (1.8 * dt).min(1.0);
             let updated_agri = if bio_agri_val <= 0.0 && annual_ag_flux_kg > 0.0 && dt >= 0.05 {
                 annual_ag_flux_kg * ag_relax
             } else {

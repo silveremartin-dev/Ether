@@ -193,11 +193,11 @@ public final class GodModeInterventionCoordinator {
         boolean isOcean = nearestCell.getBiome() == Biome.OCEAN || nearestCell.getBiome() == Biome.DEEP_OCEAN;
         if (GodModeDisasterExecutor.isTerrestrialEventType(type) && isOcean) {
             String warnMsg = String.format(Locale.ROOT,
-                    "âš ï¸ Incompatibilité Géographique :\nL'événement '%s' (%s) ne peut pas se produire en plein océan (Lat: %.2fÂ°, Lng: %.2fÂ°).",
+                    "⚠️ Incompatibilité Géographique :\nL'événement '%s' (%s) ne peut pas se produire en plein océan (Lat: %.2f°, Lng: %.2f°).",
                     name, type, lat, lng);
             Alert alert = new Alert(Alert.AlertType.WARNING);
             alert.setTitle(I18n.getOrDefault("godmode.incompatible.title", "Emplacement Incompatible"));
-            alert.setHeaderText(I18n.getOrDefault("godmode.incompatible.header", "âš ï¸ Événement incompatible avec le milieu océanique"));
+            alert.setHeaderText(I18n.getOrDefault("godmode.incompatible.header", "⚠️ Événement incompatible avec le milieu océanique"));
             alert.setContentText(warnMsg + "\n\n" + I18n.getOrDefault("godmode.incompatible.advice", "Veuillez sélectionner des coordonnées situées sur la terre ferme."));
             WindowHelper.applyWindowIcon(alert);
             alert.showAndWait();
@@ -206,11 +206,11 @@ public final class GodModeInterventionCoordinator {
         if (GodModeDisasterExecutor.isOceanicEventType(type) && !isOcean
                 && nearestCell.getElevation() != null && nearestCell.getElevation() > 300) {
             String warnMsg = String.format(Locale.ROOT,
-                    "âš ï¸ Incompatibilité Géographique :\nL'événement '%s' (%s) nécessite une zone maritime ou côtière (Lat: %.2fÂ°, Lng: %.2fÂ°).",
+                    "⚠️ Incompatibilité Géographique :\nL'événement '%s' (%s) nécessite une zone maritime ou côtière (Lat: %.2f°, Lng: %.2f°).",
                     name, type, lat, lng);
             Alert alert = new Alert(Alert.AlertType.WARNING);
             alert.setTitle(I18n.getOrDefault("godmode.incompatible.title", "Emplacement Incompatible"));
-            alert.setHeaderText(I18n.getOrDefault("godmode.incompatible.header", "âš ï¸ Événement incompatible avec les hautes terres"));
+            alert.setHeaderText(I18n.getOrDefault("godmode.incompatible.header", "⚠️ Événement incompatible avec les hautes terres"));
             alert.setContentText(warnMsg + "\n\n" + I18n.getOrDefault("godmode.incompatible.advice_ocean", "Veuillez sélectionner des coordonnées maritimes ou côtières."));
             WindowHelper.applyWindowIcon(alert);
             alert.showAndWait();
@@ -263,7 +263,7 @@ public final class GodModeInterventionCoordinator {
         if (engine != null && engine.getEventSystem() != null) {
             ActiveEvent ae = new ActiveEvent(
                     "GM_" + System.currentTimeMillis(),
-                    "âš¡ GOD MODE: " + title,
+                    "⚡ GOD MODE: " + title,
                     type, lat, lng, currentYear, currentMonth, currentDay,
                     Math.max(15.0, durationDays * 0.5), mag, durationDays
             );

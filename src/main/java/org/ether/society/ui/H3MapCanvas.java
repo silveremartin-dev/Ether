@@ -482,7 +482,7 @@ public class H3MapCanvas extends Canvas {
 
     // --- Public Color & Metric Delegation ---
 
-    public Color blendColors(Color base, Color overlay, double alpha) { return org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(base, overlay, alpha); }
+
     public boolean hasThematicOverlay(H3Cell cell) { return colorResolver.hasThematicOverlay(cell, getPrimaryDisplayMode()); }
     public double getCellDisplayValue(H3Cell cell, DisplayMode mode, int unusedIndex) { return colorResolver.getCellDisplayValue(cell, mode, getPrimaryDisplayMode()); }
 }

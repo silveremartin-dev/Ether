@@ -32,6 +32,11 @@ import java.util.List;
  */
 public class H3Globe3DRenderer {
 
+    private static final Color ATMO_GLOW_INNER = Color.rgb(56, 189, 248, 0.40);
+    private static final Color ATMO_GLOW_MID = Color.rgb(14, 165, 233, 0.22);
+    private static final Color ATMO_GLOW_OUTER = Color.rgb(56, 189, 248, 0.08);
+    private static final Color HEX_GRID_STROKE = Color.rgb(15, 23, 42, 0.35);
+
     private static final double[] HEX_COS = new double[6];
     private static final double[] HEX_SIN = new double[6];
     static {
@@ -128,15 +133,15 @@ public class H3Globe3DRenderer {
 
         // 2. Draw Atmosphere Glow Rings
         gc.setLineWidth(1.5);
-        gc.setStroke(Color.rgb(56, 189, 248, 0.40));
+        gc.setStroke(ATMO_GLOW_INNER);
         gc.strokeOval(cx - radius - 1, cy - radius - 1, (radius + 1) * 2, (radius + 1) * 2);
 
         gc.setLineWidth(4.0);
-        gc.setStroke(Color.rgb(14, 165, 233, 0.22));
+        gc.setStroke(ATMO_GLOW_MID);
         gc.strokeOval(cx - radius - 4, cy - radius - 4, (radius + 4) * 2, (radius + 4) * 2);
 
         gc.setLineWidth(9.0);
-        gc.setStroke(Color.rgb(56, 189, 248, 0.08));
+        gc.setStroke(ATMO_GLOW_OUTER);
         gc.strokeOval(cx - radius - 8, cy - radius - 8, (radius + 8) * 2, (radius + 8) * 2);
 
         int cellCount = cells.size();
@@ -160,7 +165,7 @@ public class H3Globe3DRenderer {
 
             if (showHexGrid && screenCellRadius >= 3.5) {
                 ensureUnitSphereGeometry(cells, cellCount);
-                gc.setStroke(Color.rgb(15, 23, 42, 0.35));
+                gc.setStroke(HEX_GRID_STROKE);
                 gc.setLineWidth(0.6);
                 for (int i = 0; i < cellCount; i++) {
                     double nx = cachedUnitNx[i];
@@ -270,7 +275,8 @@ public class H3Globe3DRenderer {
         gc.clip();
 
         double borderAlpha = Math.clamp((screenCellRadius - 3.0) / 3.0 * 0.20, 0.04, 0.20);
-        Color borderColor = Color.rgb(0, 0, 0, borderAlpha);
+        gc.setStroke(Color.rgb(0, 0, 0, borderAlpha));
+        gc.setLineWidth(0.4);
 
         for (int idx = 0; idx < count; idx++) {
             int i = (int) polySortKeys[idx];
@@ -278,8 +284,6 @@ public class H3Globe3DRenderer {
             gc.fillPolygon(polyPxBuf[i], polyPyBuf[i], 6);
 
             if (polyBorderBuf[i]) {
-                gc.setStroke(borderColor);
-                gc.setLineWidth(0.4);
                 gc.strokePolygon(polyPxBuf[i], polyPyBuf[i], 6);
             }
         }

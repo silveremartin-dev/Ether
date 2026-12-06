@@ -217,7 +217,7 @@ public final class ResourceGeologyProceduralRasterizer {
                 Color pxColor;
                 if (val > 0.02) {
                     Color resourceColor = getGeologyResourceColor(layerIdx, val);
-                    pxColor = blendColors(baseBackground, resourceColor, Math.min(1.0, val * 1.3));
+                    pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(baseBackground, resourceColor, Math.min(1.0, val * 1.3));
                 } else {
                     pxColor = baseBackground;
                 }
@@ -232,16 +232,6 @@ public final class ResourceGeologyProceduralRasterizer {
         double g = Math.clamp(c1.getGreen() + t * (c2.getGreen() - c1.getGreen()), 0.0, 1.0);
         double b = Math.clamp(c1.getBlue() + t * (c2.getBlue() - c1.getBlue()), 0.0, 1.0);
         return Color.color(r, g, b);
-    }
-
-    public static Color blendColors(Color c1, Color c2, double weightC2) {
-        double w2 = Math.clamp(weightC2, 0.0, 1.0);
-        double w1 = 1.0 - w2;
-        return Color.color(
-                Math.clamp(c1.getRed() * w1 + c2.getRed() * w2, 0.0, 1.0),
-                Math.clamp(c1.getGreen() * w1 + c2.getGreen() * w2, 0.0, 1.0),
-                Math.clamp(c1.getBlue() * w1 + c2.getBlue() * w2, 0.0, 1.0)
-        );
     }
 
     public static Image bufferedImageToFXImage(BufferedImage bImg) {

@@ -98,8 +98,11 @@ public class EcologicalDegradationEngine extends AbstractSimulationEngine {
         // Continuous C^infty Michaelis-Menten biospheric assimilation (Meadows et al. 1972; Rockström et al. 2009):
         // fast chemical washout (lambda_0 = 0.80/yr) saturating smoothly toward slow radiolytic/geological decay
         // (137Cs lambda_min = 0.023105/yr) at extreme persistent loading, with zero arbitrary step at 1000.
-        double lambdaWashout = 0.023105 + (0.80 - 0.023105) * (600.0 / (600.0 + currPollution));
-        double attenuatedPollution = currPollution * Math.exp(-lambdaWashout * safeDt);
+        double attenuatedPollution = 0.0;
+        if (currPollution > 0.0) {
+            double lambdaWashout = 0.023105 + (0.80 - 0.023105) * (600.0 / (600.0 + currPollution));
+            attenuatedPollution = currPollution * Math.exp(-lambdaWashout * safeDt);
+        }
         double newPollution = attenuatedPollution;
 
         if (pop > 0.0) {
@@ -117,8 +120,9 @@ public class EcologicalDegradationEngine extends AbstractSimulationEngine {
         if (newPollution > 0.0) {
             double pollutionToxicity = newPollution / (300.0 + newPollution);
             if (!buffer.isDemographicKernelManaged()) {
-                acc.dLifespan -= (float) (14.4 * pollutionToxicity * (1.0 - Math.exp(-safeDt)));
-                acc.dFertility -= (float) (0.5 * pollutionToxicity * (1.0 - Math.exp(-safeDt)));
+                double demoDecay = 1.0 - Math.exp(-safeDt);
+                acc.dLifespan -= (float) (14.4 * pollutionToxicity * demoDecay);
+                acc.dFertility -= (float) (0.5 * pollutionToxicity * demoDecay);
             }
             double natBio = buffer.getBiomassNatural()[i];
             if (natBio > 0.0) {

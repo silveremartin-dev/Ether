@@ -149,13 +149,13 @@ public class H3CellColorResolver {
 
         // If BIOME is one of the active layers, use it as the geographic base layer
         if (activeDisplayModes.contains(DisplayMode.BIOME)) {
-            Color baseColor = getBiomeColor(cellBiome);
+            Color baseColor = thematicShaderRenderer.getBiomeColor(cellBiome);
             if (isWater) {
                 // For water cells, if water-specific modes are active (like OCEAN_PH), blend them
                 for (DisplayMode mode : activeDisplayModes) {
                     if (mode == DisplayMode.OCEAN_PH || mode == DisplayMode.WATER) {
                         Color wCol = getSingleModeColor(mode, cell, idx, cellBiome, isWater);
-                        baseColor = blendColors(baseColor, wCol, 0.65);
+                        baseColor = CartographicOpticsHelper.blendColors(baseColor, wCol, 0.65);
                     }
                 }
                 return baseColor;
@@ -174,24 +174,24 @@ public class H3CellColorResolver {
                     }
                     if (pop > 0) {
                         double norm = Math.clamp(Math.log1p(pop) / Math.log1p(500), 0.0, 1.0);
-                        Color popColor = getPopulationColor(pop, false);
+                        Color popColor = thematicShaderRenderer.getPopulationColor(pop, false);
                         double alpha = 0.40 + 0.55 * norm;
-                        baseColor = blendColors(baseColor, popColor, alpha);
+                        baseColor = CartographicOpticsHelper.blendColors(baseColor, popColor, alpha);
                     }
                 } else if (mode == DisplayMode.EPIDEMIC) {
                     int infected = cell.getEpidemicInfected() != null ? cell.getEpidemicInfected() : 0;
                     if (infected > 0) {
-                        Color epiColor = getEpidemicColor(cell);
-                        baseColor = blendColors(baseColor, epiColor, 0.70);
+                        Color epiColor = thematicShaderRenderer.getEpidemicColor(cell);
+                        baseColor = CartographicOpticsHelper.blendColors(baseColor, epiColor, 0.70);
                     }
                 } else if (mode == DisplayMode.POLITICAL) {
                     if (cell.getOwner() != null) {
                         Color polColor = cell.getOwner().getColor();
-                        baseColor = blendColors(baseColor, polColor, 0.60);
+                        baseColor = CartographicOpticsHelper.blendColors(baseColor, polColor, 0.60);
                     }
                 } else {
                     Color overlayCol = getSingleModeColor(mode, cell, idx, cellBiome, isWater);
-                    baseColor = blendColors(baseColor, overlayCol, 0.55);
+                    baseColor = CartographicOpticsHelper.blendColors(baseColor, overlayCol, 0.55);
                 }
             }
             return baseColor;
@@ -210,7 +210,7 @@ public class H3CellColorResolver {
         while (it.hasNext()) {
             DisplayMode next = it.next();
             Color nextCol = getSingleModeColor(next, cell, idx, cellBiome, isWater);
-            composite = blendColors(composite, nextCol, 0.50);
+            composite = CartographicOpticsHelper.blendColors(composite, nextCol, 0.50);
         }
         return composite;
     }
@@ -224,16 +224,16 @@ public class H3CellColorResolver {
         if (bufferIndex != null && worldBuffer != null && bufferIndex >= 0 && bufferIndex < worldBuffer.getCapacity()) {
             int index = bufferIndex;
             return switch (mode) {
-                case BIOME -> getBiomeColor(cellBiome);
-                case POPULATION -> getPopulationColor((int) worldBuffer.getHumanPopulation()[index], isWater);
-                case FOOD -> isWater ? WATER_FALLBACK_COLOR : getFoodColor(worldBuffer.getFoodResource()[index]);
-                case TEMPERATURE -> getTemperatureColor(worldBuffer.getTemperature()[index]);
-                case PRECIPITATION -> getPrecipitationColor(worldBuffer.getRainfall()[index]);
-                case TECHNOLOGY -> isWater ? WATER_FALLBACK_COLOR : getTechColor((double) worldBuffer.computeEmergentTechnologyDiagnostic(index));
-                case WATER -> getWaterColor((double) worldBuffer.getWaterResource()[index]);
-                case WOOD -> isWater ? WATER_FALLBACK_COLOR : getWoodColor((double) worldBuffer.getWoodResource()[index]);
-                case INEQUALITY -> isWater ? WATER_FALLBACK_COLOR : getGiniColor((double) worldBuffer.getGiniIndex()[index]);
-                case FLUX -> isWater ? WATER_FALLBACK_COLOR : getPriceColor(worldBuffer.getLocalPrice()[index]);
+                case BIOME -> thematicShaderRenderer.getBiomeColor(cellBiome);
+                case POPULATION -> thematicShaderRenderer.getPopulationColor((int) worldBuffer.getHumanPopulation()[index], isWater);
+                case FOOD -> isWater ? WATER_FALLBACK_COLOR : thematicShaderRenderer.getFoodColor(worldBuffer.getFoodResource()[index]);
+                case TEMPERATURE -> thematicShaderRenderer.getTemperatureColor(worldBuffer.getTemperature()[index]);
+                case PRECIPITATION -> thematicShaderRenderer.getPrecipitationColor(worldBuffer.getRainfall()[index]);
+                case TECHNOLOGY -> isWater ? WATER_FALLBACK_COLOR : thematicShaderRenderer.getTechColor((double) worldBuffer.computeEmergentTechnologyDiagnostic(index));
+                case WATER -> thematicShaderRenderer.getWaterColor((double) worldBuffer.getWaterResource()[index]);
+                case WOOD -> isWater ? WATER_FALLBACK_COLOR : thematicShaderRenderer.getWoodColor((double) worldBuffer.getWoodResource()[index]);
+                case INEQUALITY -> isWater ? WATER_FALLBACK_COLOR : thematicShaderRenderer.getGiniColor((double) worldBuffer.getGiniIndex()[index]);
+                case FLUX -> isWater ? WATER_FALLBACK_COLOR : thematicShaderRenderer.getPriceColor(worldBuffer.getLocalPrice()[index]);
                 default -> getCellColorForMode(mode, cell, isWater);
             };
         }
@@ -246,45 +246,45 @@ public class H3CellColorResolver {
     public Color getCellColorForMode(DisplayMode mode, H3Cell cell, boolean isWater) {
         if (cell == null) return Color.BLACK;
         return switch (mode) {
-            case MALTHUSIAN_PRESSURE -> getMalthusianPressureColor(cell);
-            case MINERAL_RESOURCES -> getMineralResourcesColor(cell);
-            case MINING_EXPLOITATION -> getMiningExploitationColor(cell);
-            case BIOME -> getBiomeColor(cell.getBiome());
-            case POPULATION -> getPopulationColor(cell.getPopulation() != null ? cell.getPopulation() : 0, isWater);
-            case FOOD -> getFoodColor(cell.getFoodResource() != null ? cell.getFoodResource() : 0.0);
-            case TEMPERATURE -> getTemperatureColor(cell.getTemperature() != null ? cell.getTemperature() : 15.0);
-            case PRECIPITATION -> getPrecipitationColor(cell.getRainfall() != null ? cell.getRainfall() : 0.0);
-            case TECHNOLOGY -> getTechColor(org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(cell));
-            case WATER -> getWaterColor(cell.getWaterResource());
-            case WOOD -> getWoodColor(cell.getWoodResource());
-            case INEQUALITY -> getGiniColor(cell.getGiniIndex());
-            case CAPACITY -> getCapacityColor(cell);
-            case MIGRATION -> getMigrationColor(cell);
-            case FLUX -> getFluxPressureColor(cell);
-            case CULTURE -> getCultureColor(cell);
-            case POLITICAL -> getPoliticalColor(cell);
-            case ASABIYYAH -> getAsabiyyahColor(cell);
-            case AGE_PYRAMID -> getAgePyramidColor(cell);
-            case ALBEDO -> getAlbedoColor(cell);
-            case EPIDEMIC -> getEpidemicColor(cell);
-            case FRICTION -> getFrictionColor(cell);
-            case ENERGY_CAPACITY -> getEnergyCapacityColor(cell);
-            case ENTROPY_POLLUTION -> getEntropyPollutionColor(cell);
-            case SOIL_QUALITY -> getSoilQualityColor(cell);
-            case BIODIVERSITY -> getBiodiversityColor(cell);
-            case HEALTH_LIFE_EXPECTANCY -> getHealthLifeExpectancyColor(cell);
-            case EDUCATION_LEVEL -> getEducationLevelColor(cell);
-            case HAPPINESS -> getHappinessColor(cell);
-            case CONFLICT -> getConflictColor(cell);
-            case INSTITUTIONAL_MATURITY -> getInstitutionalMaturityColor(cell);
-            case GDP_WEALTH -> getGdpWealthColor(cell);
-            case ELITE_DENSITY -> getEliteDensityColor(cell);
-            case COLLECTIVE_MEMORY -> getCollectiveMemoryColor(cell);
-            case COLLAPSE_RISK -> getCollapseRiskColor(cell);
-            case OCEAN_PH -> getOceanPhColor(cell);
-            case PERMAFROST -> getPermafrostColor(cell);
-            case HABITAT_INFRASTRUCTURE -> getHabitatInfrastructureColor(cell);
-            default -> getBiomeColor(cell.getBiome());
+            case MALTHUSIAN_PRESSURE -> thematicShaderRenderer.getMalthusianPressureColor(cell);
+            case MINERAL_RESOURCES -> thematicShaderRenderer.getMineralResourcesColor(cell);
+            case MINING_EXPLOITATION -> thematicShaderRenderer.getMiningExploitationColor(cell);
+            case BIOME -> thematicShaderRenderer.getBiomeColor(cell.getBiome());
+            case POPULATION -> thematicShaderRenderer.getPopulationColor(cell.getPopulation() != null ? cell.getPopulation() : 0, isWater);
+            case FOOD -> thematicShaderRenderer.getFoodColor(cell.getFoodResource() != null ? cell.getFoodResource() : 0.0);
+            case TEMPERATURE -> thematicShaderRenderer.getTemperatureColor(cell.getTemperature() != null ? cell.getTemperature() : 15.0);
+            case PRECIPITATION -> thematicShaderRenderer.getPrecipitationColor(cell.getRainfall() != null ? cell.getRainfall() : 0.0);
+            case TECHNOLOGY -> thematicShaderRenderer.getTechColor(org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(cell));
+            case WATER -> thematicShaderRenderer.getWaterColor(cell.getWaterResource());
+            case WOOD -> thematicShaderRenderer.getWoodColor(cell.getWoodResource());
+            case INEQUALITY -> thematicShaderRenderer.getGiniColor(cell.getGiniIndex());
+            case CAPACITY -> thematicShaderRenderer.getCapacityColor(cell);
+            case MIGRATION -> thematicShaderRenderer.getMigrationColor(cell);
+            case FLUX -> thematicShaderRenderer.getFluxPressureColor(cell);
+            case CULTURE -> thematicShaderRenderer.getCultureColor(cell);
+            case POLITICAL -> thematicShaderRenderer.getPoliticalColor(cell);
+            case ASABIYYAH -> thematicShaderRenderer.getAsabiyyahColor(cell);
+            case AGE_PYRAMID -> thematicShaderRenderer.getAgePyramidColor(cell);
+            case ALBEDO -> thematicShaderRenderer.getAlbedoColor(cell);
+            case EPIDEMIC -> thematicShaderRenderer.getEpidemicColor(cell);
+            case FRICTION -> thematicShaderRenderer.getFrictionColor(cell);
+            case ENERGY_CAPACITY -> thematicShaderRenderer.getEnergyCapacityColor(cell);
+            case ENTROPY_POLLUTION -> thematicShaderRenderer.getEntropyPollutionColor(cell);
+            case SOIL_QUALITY -> thematicShaderRenderer.getSoilQualityColor(cell);
+            case BIODIVERSITY -> thematicShaderRenderer.getBiodiversityColor(cell);
+            case HEALTH_LIFE_EXPECTANCY -> thematicShaderRenderer.getHealthLifeExpectancyColor(cell);
+            case EDUCATION_LEVEL -> thematicShaderRenderer.getEducationLevelColor(cell);
+            case HAPPINESS -> thematicShaderRenderer.getHappinessColor(cell);
+            case CONFLICT -> thematicShaderRenderer.getConflictColor(cell);
+            case INSTITUTIONAL_MATURITY -> thematicShaderRenderer.getInstitutionalMaturityColor(cell);
+            case GDP_WEALTH -> thematicShaderRenderer.getGdpWealthColor(cell);
+            case ELITE_DENSITY -> thematicShaderRenderer.getEliteDensityColor(cell);
+            case COLLECTIVE_MEMORY -> thematicShaderRenderer.getCollectiveMemoryColor(cell);
+            case COLLAPSE_RISK -> thematicShaderRenderer.getCollapseRiskColor(cell);
+            case OCEAN_PH -> thematicShaderRenderer.getOceanPhColor(cell);
+            case PERMAFROST -> thematicShaderRenderer.getPermafrostColor(cell);
+            case HABITAT_INFRASTRUCTURE -> thematicShaderRenderer.getHabitatInfrastructureColor(cell);
+            default -> thematicShaderRenderer.getBiomeColor(cell.getBiome());
         };
     }
 
@@ -303,53 +303,7 @@ public class H3CellColorResolver {
         return CartographicOpticsHelper.computeSolarTerminatorFactor(cell, showSolarTerminator);
     }
 
-    public static Color blendColors(Color base, Color overlay, double alpha) {
-        return CartographicOpticsHelper.blendColors(base, overlay, alpha);
-    }
-
-    // --- Domain-specific thematic shaders (delegating to ThematicShaderRenderer) ---
-
-    public Color getHabitatInfrastructureColor(H3Cell cell) { return thematicShaderRenderer.getHabitatInfrastructureColor(cell); }
-    public Color getOceanPhColor(H3Cell cell) { return thematicShaderRenderer.getOceanPhColor(cell); }
-    public Color getPermafrostColor(H3Cell cell) { return thematicShaderRenderer.getPermafrostColor(cell); }
-    public Color getMalthusianPressureColor(H3Cell cell) { return thematicShaderRenderer.getMalthusianPressureColor(cell); }
-    public double computeCarryingCapacity(H3Cell c) { return thematicShaderRenderer.computeCarryingCapacity(c); }
-    public Color getMineralResourcesColor(H3Cell cell) { return thematicShaderRenderer.getMineralResourcesColor(cell); }
-    public Color getMiningExploitationColor(H3Cell cell) { return thematicShaderRenderer.getMiningExploitationColor(cell); }
-    public Color getAsabiyyahColor(H3Cell cell) { return thematicShaderRenderer.getAsabiyyahColor(cell); }
-    public Color getAgePyramidColor(H3Cell cell) { return thematicShaderRenderer.getAgePyramidColor(cell); }
-    public Color getAlbedoColor(H3Cell cell) { return thematicShaderRenderer.getAlbedoColor(cell); }
-    public Color getEpidemicColor(H3Cell cell) { return thematicShaderRenderer.getEpidemicColor(cell); }
-    public Color getFrictionColor(H3Cell cell) { return thematicShaderRenderer.getFrictionColor(cell); }
-    public Color getEnergyCapacityColor(H3Cell cell) { return thematicShaderRenderer.getEnergyCapacityColor(cell); }
-    public Color getEntropyPollutionColor(H3Cell cell) { return thematicShaderRenderer.getEntropyPollutionColor(cell); }
-    public Color getSoilQualityColor(H3Cell cell) { return thematicShaderRenderer.getSoilQualityColor(cell); }
-    public Color getBiodiversityColor(H3Cell cell) { return thematicShaderRenderer.getBiodiversityColor(cell); }
-    public Color getHealthLifeExpectancyColor(H3Cell cell) { return thematicShaderRenderer.getHealthLifeExpectancyColor(cell); }
-    public Color getEducationLevelColor(H3Cell cell) { return thematicShaderRenderer.getEducationLevelColor(cell); }
-    public Color getHappinessColor(H3Cell cell) { return thematicShaderRenderer.getHappinessColor(cell); }
-    public Color getConflictColor(H3Cell cell) { return thematicShaderRenderer.getConflictColor(cell); }
-    public Color getInstitutionalMaturityColor(H3Cell cell) { return thematicShaderRenderer.getInstitutionalMaturityColor(cell); }
-    public Color getGdpWealthColor(H3Cell cell) { return thematicShaderRenderer.getGdpWealthColor(cell); }
-    public Color getEliteDensityColor(H3Cell cell) { return thematicShaderRenderer.getEliteDensityColor(cell); }
-    public Color getCollectiveMemoryColor(H3Cell cell) { return thematicShaderRenderer.getCollectiveMemoryColor(cell); }
-    public Color getCollapseRiskColor(H3Cell cell) { return thematicShaderRenderer.getCollapseRiskColor(cell); }
-    public Color getPriceColor(float price) { return thematicShaderRenderer.getPriceColor(price); }
-    public Color getPoliticalColor(H3Cell cell) { return thematicShaderRenderer.getPoliticalColor(cell); }
     public Color getBiomeColor(Biome biome) { return thematicShaderRenderer.getBiomeColor(biome); }
-    public Color getPopulationColor(int population) { return thematicShaderRenderer.getPopulationColor(population); }
-    public Color getPopulationColor(int population, boolean isWater) { return thematicShaderRenderer.getPopulationColor(population, isWater); }
-    public Color getFoodColor(double food) { return thematicShaderRenderer.getFoodColor(food); }
-    public Color getTemperatureColor(double temp) { return thematicShaderRenderer.getTemperatureColor(temp); }
-    public Color getPrecipitationColor(double precipMm) { return thematicShaderRenderer.getPrecipitationColor(precipMm); }
-    public Color getTechColor(Double techLevel) { return thematicShaderRenderer.getTechColor(techLevel); }
-    public Color getWaterColor(Double water) { return thematicShaderRenderer.getWaterColor(water); }
-    public Color getWoodColor(Double wood) { return thematicShaderRenderer.getWoodColor(wood); }
-    public Color getGiniColor(Double gini) { return thematicShaderRenderer.getGiniColor(gini); }
-    public Color getCapacityColor(H3Cell cell) { return thematicShaderRenderer.getCapacityColor(cell); }
-    public Color getMigrationColor(H3Cell cell) { return thematicShaderRenderer.getMigrationColor(cell); }
-    public Color getFluxPressureColor(H3Cell cell) { return thematicShaderRenderer.getFluxPressureColor(cell); }
-    public Color getCultureColor(H3Cell cell) { return thematicShaderRenderer.getCultureColor(cell); }
 
     // --- Thematic and statistical queries ---
 
@@ -393,7 +347,7 @@ public class H3CellColorResolver {
             case TEMPERATURE -> cell.getTemperature() != null ? cell.getTemperature() : 15.0;
             case PRECIPITATION -> cell.getRainfall() != null ? cell.getRainfall() : 800.0;
             case TECHNOLOGY -> org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(cell);
-            case MALTHUSIAN_PRESSURE -> cell.getPopulation() != null && computeCarryingCapacity(cell) > 0 ? (double) cell.getPopulation() / computeCarryingCapacity(cell) : 0.0;
+            case MALTHUSIAN_PRESSURE -> cell.getPopulation() != null && thematicShaderRenderer.computeCarryingCapacity(cell) > 0 ? (double) cell.getPopulation() / thematicShaderRenderer.computeCarryingCapacity(cell) : 0.0;
             case MINERAL_RESOURCES -> (cell.getResourceMetal() != null ? cell.getResourceMetal() : 0.0) + (cell.getResourcePreciousMetal() != null ? cell.getResourcePreciousMetal() * 3.0 : 0.0);
             case MINING_EXPLOITATION -> Math.min(cell.getResourceCapital() != null ? cell.getResourceCapital() : 0.0, (cell.getResourceMetal() != null ? cell.getResourceMetal() : 0.0) + 10.0);
             case WATER -> cell.getWaterResource() != null ? cell.getWaterResource() : 0.0;

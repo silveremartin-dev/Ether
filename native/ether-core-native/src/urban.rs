@@ -49,8 +49,21 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         &[]
     };
 
+    let dt_clamped = dt_in_years.clamp(0.0001, 1.0);
     (0..n).into_par_iter().with_min_len(256).for_each(|i| {
         if !biomes.is_empty() && biomes[i] <= 1 {
+            return;
+        }
+        let p = pop[i];
+        let cap_val = *((cap_ptr as *mut f32).add(i));
+        let comp_val = *((comp_ptr as *mut f32).add(i));
+        if p <= 0.001 {
+            if cap_val > 0.0 {
+                *((cap_ptr as *mut f32).add(i)) = ((cap_val as f64) * decay_capital).max(0.0) as f32;
+            }
+            if comp_val > 0.0 {
+                *((comp_ptr as *mut f32).add(i)) = ((comp_val as f64) * decay_complexity).max(0.0) as f32;
+            }
             return;
         }
         let area_scale = if i < cell_areas.len() && cell_areas[i].is_finite() && cell_areas[i] > 0.0 {
@@ -58,13 +71,10 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         } else {
             fallback_area_scale
         };
-        let p = pop[i];
-        let cap_val = *((cap_ptr as *mut f32).add(i));
-        let comp_val = *((comp_ptr as *mut f32).add(i));
         let p_density_eq = (p as f64) / area_scale;
 
         let active_settlement = sigmoid(p_density_eq, 12.0, 0.5) * sigmoid(p as f64, 10.0, 0.35);
-        if p <= 0.001 || active_settlement < 1e-6 {
+        if active_settlement < 1e-6 {
             if cap_val > 0.0 {
                 *((cap_ptr as *mut f32).add(i)) = ((cap_val as f64) * decay_capital).max(0.0) as f32;
             }
@@ -146,7 +156,6 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         let net_added_kg = (next_cap - cap_val) as f64;
         if net_added_kg > 0.0 {
             let consumed_tonnes = net_added_kg * 1.0e-3;
-            let dt_clamped = dt_in_years.clamp(0.0001, 1.0);
             if metal_ptr != 0 {
                 let m_val = *((metal_ptr as *mut f32).add(i)) as f64;
                 if m_val > 0.0 {

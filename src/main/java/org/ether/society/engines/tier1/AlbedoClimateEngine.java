@@ -21,10 +21,10 @@ import java.util.List;
  * <ul>
  *   <li><b>Humid Periods / Green Sahara (Orbital Precession)</b>: Simulates Milankovitch precession cycles
  *       (21,000-year cycle). Peak orbital insolation intensifies sub-tropical monsoons, transforming continental
- *       deserts (12Â°N to 30Â°N) into fertile grassland/savanna and filling mega-lakes & aquifers.</li>
+ *       deserts (12°N to 30°N) into fertile grassland/savanna and filling mega-lakes & aquifers.</li>
  *   <li><b>Climate Disasters</b>:
  *       <ul>
- *         <li><b>Volcanic Winter</b>: Stratospheric SOâ‚‚ aerosol cooling lowering global temperatures.</li>
+ *         <li><b>Volcanic Winter</b>: Stratospheric SO₂ aerosol cooling lowering global temperatures.</li>
  *         <li><b>Floods & Megastorms</b>: Coastal surges damaging infrastructure and triggering water-borne diseases.</li>
  *       </ul>
  *   </li>

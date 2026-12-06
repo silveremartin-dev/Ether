@@ -382,11 +382,17 @@ public class StatisticsKernel {
     }
 
     /**
-     * Computes the synthetic Total Fertility Rate (TFR, average offspring per reproductive female).
+     * Computes the synthetic Total Fertility Rate (TFR, average offspring per reproductive female)
+     * across active cohort slots {@code [0, activeSlotLimit)}.
+     *
+     * @param births          annualized cohort birth counts
+     * @param mass            cohort population masses
+     * @param activeSlotLimit upper exclusive bound of active slots in {@link AgentBuffer}
+     * @return synthetic Total Fertility Rate in \([1.1, 7.5]\)
      */
-    public float calculateFertilityRate(float[] births, float[] mass) {
-        if (births == null || mass == null) return 4.5f;
-        int len = Math.min(births.length, mass.length);
+    public float calculateFertilityRate(float[] births, float[] mass, int activeSlotLimit) {
+        if (births == null || mass == null || activeSlotLimit <= 0) return 4.5f;
+        int len = Math.min(activeSlotLimit, Math.min(births.length, mass.length));
         double totalBirths = 0;
         double totalMass = 0;
         for (int i = 0; i < len; i++) {

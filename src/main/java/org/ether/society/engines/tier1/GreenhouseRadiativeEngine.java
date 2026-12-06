@@ -14,7 +14,7 @@ import java.util.List;
  * Radiative Greenhouse Effect, Stefan-Boltzmann Equilibrium &amp; Clausius-Clapeyron Dynamics Engine.
  * <p>
  * Strictly governed by physical atmospheric concentrations ($[\text{CO}_2]$, $[\text{CH}_4]$) and
- * surface radiative physics ({@code AGENTS.md} Â§7.2, Â§10.1, Â§10.2), with zero dependency on
+ * surface radiative physics ({@code AGENTS.md} §7.2, §10.1, §10.2), with zero dependency on
  * synthetic {@code avgTechLevel} mitigation cliffs.
  * </p>
  *
@@ -83,7 +83,7 @@ public class GreenhouseRadiativeEngine extends AbstractSimulationEngine {
     }
 
     /**
-     * Computes the global mean surface temperature anomaly (Â°C) relative to Holocene baseline.
+     * Computes the global mean surface temperature anomaly (°C) relative to Holocene baseline.
      */
     public double computeTemperatureAnomalyC() {
         return computeRadiativeForcingWpm2() * CLIMATE_SENSITIVITY_LAMBDA;

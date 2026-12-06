@@ -15,7 +15,7 @@ import org.ether.society.data.WorldClimEmpiricalRasterLoader;
  * <p>
  * Universally applicable to arbitrary procedural and extraterrestrial planetary bodies
  * (Earth, Mars, Venus, Moon, Exoplanets) with zero calendar-year or Earth coordinate hardcoding
- * ({@code AGENTS.md} Â§1, Â§10.2, Â§10.3).
+ * ({@code AGENTS.md} §1, §10.2, §10.3).
  * </p>
  *
  * @author Silvere Martin-Michiellot &amp; Gemini AI
@@ -26,9 +26,9 @@ public class PhysicalPlanetaryAtmosphereSolver {
     /**
      * Solved 2D climatological fields across an equirectangular planetary grid.
      *
-     * @param temperatureGrid   mean annual surface temperature (Â°C)
+     * @param temperatureGrid   mean annual surface temperature (°C)
      * @param precipitationGrid annual precipitation (mm/yr)
-     * @param seasonalityGrid   annual temperature range (Â°C)
+     * @param seasonalityGrid   annual temperature range (°C)
      * @param biomeGrid         24-bit RGB Whittaker biome classification
      */
     public record PlanetaryClimateResult(

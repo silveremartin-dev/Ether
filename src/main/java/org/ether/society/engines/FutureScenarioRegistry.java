@@ -21,7 +21,7 @@ import java.util.List;
  * Deterministic Future Physical Scenario Registry.
  * Formalizes initial physical forcing terms for future projections:
  * <ol>
- *   <li><b>Business As Usual (SSP5-8.5)</b>: High CO2 emissions (+4.5Â°C), zero fusion, continuous NPK depletion.</li>
+ *   <li><b>Business As Usual (SSP5-8.5)</b>: High CO2 emissions (+4.5°C), zero fusion, continuous NPK depletion.</li>
  *   <li><b>Technological Singularity &amp; Fusion</b>: Breakthrough D-T Fusion (EROEI &gt;= 40:1), ASI throughput (&gt;= 10^16 bits/s).</li>
  *   <li><b>Nuclear Winter Catastrophe</b>: Stratospheric soot injection (&tau; = 1.5), solar attenuation ($S_0 \cdot e^{-\tau}$).</li>
  *   <li><b>AMOC Collapse &amp; Tipping Point</b>: Freshwater ice melt drops ocean salinity (&lt; 30 PSU), triggering AMOC shutdown.</li>
@@ -39,7 +39,7 @@ public class FutureScenarioRegistry {
 
     public static final PhysicalScenarioPreset SCENARIO_BAU = new PhysicalScenarioPreset(
             "BAU_SSP585", "Business As Usual (SSP5-8.5)",
-            "Continued high CO2 emissions (+4.5Â°C), fossil fuel dependence, and gradual agricultural NPK soil depletion.", 2026.0);
+            "Continued high CO2 emissions (+4.5°C), fossil fuel dependence, and gradual agricultural NPK soil depletion.", 2026.0);
 
     public static final PhysicalScenarioPreset SCENARIO_SINGULARITY = new PhysicalScenarioPreset(
             "TECH_SINGULARITY", "Technological Singularity & D-T Fusion",
@@ -47,7 +47,7 @@ public class FutureScenarioRegistry {
 
     public static final PhysicalScenarioPreset SCENARIO_NUCLEAR_WINTER = new PhysicalScenarioPreset(
             "NUCLEAR_WINTER", "Nuclear Winter & Stratospheric Soot",
-            "Massive stratospheric soot injection (tau = 1.5) causing severe global freeze (-15Â°C) and crop failures.", 2035.0);
+            "Massive stratospheric soot injection (tau = 1.5) causing severe global freeze (-15°C) and crop failures.", 2035.0);
 
     public static final PhysicalScenarioPreset SCENARIO_AMOC_COLLAPSE = new PhysicalScenarioPreset(
             "AMOC_COLLAPSE", "Thermohaline AMOC Circulation Collapse",

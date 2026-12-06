@@ -41,7 +41,7 @@ import java.util.List;
  * </ol>
  * </p>
  *
- * <p>Strictly compliant with Ether Determinism Directives ({@code AGENTS.md} Â§3 &amp; Â§8):
+ * <p>Strictly compliant with Ether Determinism Directives ({@code AGENTS.md} §3 &amp; §8):
  * empirical data sources are preserved as authoritative invariants, and procedural derivations
  * employ closed-form physical equations with zero pseudo-random noise.</p>
  *

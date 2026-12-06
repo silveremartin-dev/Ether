@@ -11,7 +11,7 @@ import org.ether.society.model.PhysicalConstants;
  * reproductive mitosis, and cohort splitting across the global H3 hexagonal grid.
  * </p>
  * <p>
- * <b>Governing Principles &amp; Universal Biophysical Laws ({@code AGENTS.md} Â§10.1â€“Â§10.3):</b>
+ * <b>Governing Principles &amp; Universal Biophysical Laws ({@code AGENTS.md} §10.1–§10.3):</b>
  * <ul>
  *   <li><b>Kleiber Allometric Metabolism</b>: Metabolic demand, primiparity, gestation load, and
  *       reproductive cadence scale universally via {@link OrganismBiophysicalProfile} (supporting
@@ -275,8 +275,8 @@ public class DemographicKernel {
             float foodTaken = (float) (baseMetabolicNeed * trophicRatio * foodSatisfaction);
 
             // Smooth Total Anatomical Exploitation (Binford 1978, Speth 1983): portable tools/nests bounded by Pi_K <= 0.076923
-            double foragerWeight = 1.0 - Math.tanh(piK / 0.307692);
             if (foodTaken > 0.0f && piK < 0.076923) {
+                double foragerWeight = 1.0 - Math.tanh(piK / 0.307692);
                 double portableCapCeiling = totalCellPop * organism.extendedPhenotypeKgForRatio(0.076923);
                 double deltaToolKg = foodTaken * PhysicalConstants.CARCASS_MATERIAL_BYPRODUCT_FRACTION * 0.05 * foragerWeight;
                 capArr[hIdx] = (float) Math.min(portableCapCeiling, capArr[hIdx] + deltaToolKg);

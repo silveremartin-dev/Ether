@@ -31,6 +31,7 @@ import java.util.List;
  */
 public class CShapesVectorIngestor {
     private static final Logger logger = LoggerFactory.getLogger(CShapesVectorIngestor.class);
+    private static final JsonFactory JSON_FACTORY = new JsonFactory();
 
     /** Internal state: cshapes path (String). */
     public static final String CSHAPES_PATH = "data/maps/cshapes/cshapes_2.0.geojson";
@@ -84,10 +85,9 @@ public class CShapesVectorIngestor {
         }
 
         List<CShapesFeature> list = new ArrayList<>();
-        JsonFactory factory = new JsonFactory();
 
-        try (InputStream is = new FileInputStream(file);
-             JsonParser parser = factory.createParser(is)) {
+        try (InputStream is = new java.io.BufferedInputStream(new FileInputStream(file), 65536);
+             JsonParser parser = JSON_FACTORY.createParser(is)) {
 
             while (parser.nextToken() != null) {
                 if ("features".equals(parser.currentName()) && parser.currentToken() == JsonToken.START_ARRAY) {
@@ -148,7 +148,7 @@ public class CShapesVectorIngestor {
         }
         g.dispose();
 
-        return NaturalEarthVectorIngestor.applyElevationMask(img, elevationMask);
+        return NaturalEarthSubnationalLayerHelper.applyElevationMask(img, elevationMask);
     }
 
     private static CShapesFeature parseFeature(JsonParser parser, int imgW, int imgH) throws Exception {

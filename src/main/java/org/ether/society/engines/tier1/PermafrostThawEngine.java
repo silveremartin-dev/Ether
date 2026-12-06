@@ -15,10 +15,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Permafrost Thaw & Methane (CHâ‚„) Outgassing Engine.
+ * Permafrost Thaw & Methane (CH₄) Outgassing Engine.
  * Models:
- * 1. Polar & tundra permafrost thaw when temperature exceeds 0Â°C.
- * 2. Methane gas (CHâ‚„) release into atmosphere, accelerating global greenhouse warming.
+ * 1. Polar & tundra permafrost thaw when temperature exceeds 0°C.
+ * 2. Methane gas (CH₄) release into atmosphere, accelerating global greenhouse warming.
  *
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3

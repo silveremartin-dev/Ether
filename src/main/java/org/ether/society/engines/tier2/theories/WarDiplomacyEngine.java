@@ -34,7 +34,7 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
      * @param avgFriction   average boundary friction across contested border cells
      * @param contestedCell a candidate border cell belonging to defender located along the frontline
      */
-    public record BorderContact(double avgFriction, H3Cell contestedCell) {}
+    public record BorderContact(double avgFriction, H3Cell contestedCell, int contestedSlot) {}
 
     /**
      * Bounding box representation for fast O(1) territorial overlap culling.
@@ -114,29 +114,27 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
         if (nations == null || nations.size() < 2 || dtYears <= 0.0) return;
         double dtClamped = Math.min(1.0, Math.max(1.0e-4, dtYears));
 
-        // Precompute bounding boxes once per tick for all nations (O(N) total)
-        Map<Polity, BoundingBox> bboxes = new HashMap<>();
-        for (Polity n : nations) {
-            if (n != null && !n.getTerritory().isEmpty()) {
-                bboxes.put(n, BoundingBox.fromTerritory(n.getTerritory()));
-            }
-        }
-
+        // Precompute bounding boxes once per tick for all nations (O(N) total, zero HashMap)
         int polityCount = nations.size();
+        BoundingBox[] bboxes = new BoundingBox[polityCount];
         double[] polityDeterrence = new double[polityCount];
         for (int k = 0; k < polityCount; k++) {
             Polity p = nations.get(k);
-            if (p != null && !p.getTerritory().isEmpty()) polityDeterrence[k] = WarDiplomacyDeterrenceHelper.computePolityDeterrence(p, wb, h3ToSlot);
+            if (p != null) {
+                bboxes[k] = WarDiplomacyDeterrenceHelper.computeBoundingBox(p, wb);
+                if (bboxes[k] != null) polityDeterrence[k] = WarDiplomacyDeterrenceHelper.computePolityDeterrence(p, wb, h3ToSlot);
+            }
         }
+        double relaxAlpha = 1.0 - Math.exp(-0.12 * dtClamped);
 
         for (int i = 0; i < polityCount - 1; i++) {
             Polity pA = nations.get(i);
-            BoundingBox boxA = pA.getTerritory().isEmpty() ? null : bboxes.get(pA);
+            BoundingBox boxA = bboxes[i];
             if (boxA == null) continue;
 
             for (int j = i + 1; j < polityCount; j++) {
                 Polity pB = nations.get(j);
-                BoundingBox boxB = pB.getTerritory().isEmpty() ? null : bboxes.get(pB);
+                BoundingBox boxB = bboxes[j];
                 if (boxB == null || !boxA.overlapsWithMargin(boxB, 160.0)) continue;
 
                 // Symmetric aggressor selection: higher-Asabiyyah polity (>= 0.40) initiates regardless of list order
@@ -148,7 +146,7 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                 int aggIdx = bAttacks ? j : i, defIdx = bAttacks ? i : j;
 
                 // Check territorial adjacency & compute average boundary friction
-                BorderContact contact = getBorderContact(aggressor, defender, aggBox, defBox);
+                BorderContact contact = WarDiplomacyDeterrenceHelper.findBorderContact(aggressor, defender, aggBox, defBox, wb);
                 if (contact != null && contact.avgFriction() > 0) {
                     double avgBorderFriction = contact.avgFriction();
                     // War trigger condition: High aggressor Asabiyyah + Imperial State Capacity force projection + Weak defender State Capacity / High Instability
@@ -172,7 +170,7 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                     double logisticalEngineeringFactor = 1.0 + (aggressor.getStateCapacity() * 0.75) + Math.min(1.0, aggressor.getTreasuryBullion() / 2000.0);
                     double frictionDamping = 1.0 + (0.25 * Math.max(0.0, avgBorderFriction - 1.0)) / logisticalEngineeringFactor;
                     double lsgPenalty = WarDiplomacyDeterrenceHelper.computeLossOfStrengthPenalty(
-                            aggressor, contact.contestedCell(), logisticalEngineeringFactor);
+                            aggressor, contact, wb, logisticalEngineeringFactor);
 
                     // Exosomatic & Nuclear Deterrence (Boulding 1962; Waltz 1981): U > 0 & Pi_P > 5.2 deters direct territorial conquest
                     double nuclearAndExosomaticDeterrence = polityDeterrence[defIdx] + 0.35 * polityDeterrence[aggIdx];
@@ -195,7 +193,6 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                         }
                     } else if (scenario != null) {
                         double curAff = scenario.getPairwiseAffinity(aggressor.getName(), defender.getName());
-                        double relaxAlpha = 1.0 - Math.exp(-0.12 * dtClamped);
                         double affinityDelta = (45.0 - curAff) * relaxAlpha;
                         if (affinityDelta > 0.0) {
                             scenario.adjustPairwiseAffinity(aggressor.getName(), defender.getName(), affinityDelta);
@@ -221,7 +218,7 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
      * Computes boundary contact and average friction across common border cells of two nations.
      */
     public static BorderContact getBorderContact(Polity n1, Polity n2, BoundingBox b1, BoundingBox b2) {
-        return WarDiplomacyDeterrenceHelper.findBorderContact(n1, n2, b1, b2);
+        return WarDiplomacyDeterrenceHelper.findBorderContact(n1, n2, b1, b2, null);
     }
 
     /**
@@ -321,8 +318,11 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
         // Battlefield capital attrition applies strictly to the contested frontline cell (line 500+),
         // while interior cities pay war costs via sovereign treasury bullion rather than physical demolition.
         H3Cell frontline = contact.contestedCell();
-        if (frontline != null) {
-            double skirmishWear = 0.04 * dtYears;
+        int frontSlot = contact.contestedSlot();
+        double skirmishWear = 0.04 * dtYears;
+        if (wb != null && frontSlot >= 0 && frontSlot < wb.getCapacity()) {
+            wb.getResourceCapital()[frontSlot] = (float) Math.max(0.0, wb.getResourceCapital()[frontSlot] * (1.0 - skirmishWear));
+        } else if (frontline != null) {
             if (frontline.getResourceCapital() != null) {
                 frontline.setResourceCapital(Math.max(0.0, frontline.getResourceCapital() * (1.0 - skirmishWear)));
             }
@@ -340,7 +340,7 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
 
         if (conquestProb > 0.50) {
             // Aggressor conquers the contested border frontline cell
-            H3Cell conqueredCell = contact.contestedCell();
+            H3Cell conqueredCell = frontline != null ? frontline : WarDiplomacyDeterrenceHelper.resolveCellForSlot(defender, wb, frontSlot);
             if (conqueredCell == null || conqueredCell == defender.getCapital()) {
                 H3Cell cap = defender.getCapital();
                 for (H3Cell c : defender.getTerritory()) {
@@ -420,8 +420,7 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                 int cas0 = (int) Math.round(conqueredCell.getPop0to4Or(0) * vulnerableAttrition);
                 int cas5 = (int) Math.round(conqueredCell.getPop5to14Or(0) * civilianAttrition);
                 int cas50 = (int) Math.round(conqueredCell.getPop50to64Or(0) * civilianAttrition);
-                int cas65 = (int) Math.round(conqueredCell.getPop65to79Or(0) - 0 + 0) > 0
-                        ? (int) Math.round(conqueredCell.getPop65to79Or(0) * vulnerableAttrition) : 0;
+                int cas65 = (int) Math.round(conqueredCell.getPop65to79Or(0) * vulnerableAttrition);
                 int cas80 = (int) Math.round(conqueredCell.getPop80PlusOr(0) * vulnerableAttrition);
 
                 conqueredCell.setPop0to4(Math.max(0, conqueredCell.getPop0to4Or(0) - cas0));

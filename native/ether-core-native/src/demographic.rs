@@ -439,8 +439,8 @@ pub unsafe fn process_demographics_full(
                 let food_taken = (base_metabolic_need * trophic_ratio * (food_satisfaction as f64)) as f32;
 
                 // Smooth Total Anatomical Exploitation (Binford 1978, Speth 1983): portable tools/nests bounded by Pi_K <= 0.076923
-                let forager_weight = 1.0 - (pi_k / 0.307692).tanh();
                 if food_taken > 0.0 && pi_k < 0.076923 {
+                    let forager_weight = 1.0 - (pi_k / 0.307692).tanh();
                     let portable_cap_ceiling = (total_cell_pop as f64) * (0.076923 * body_mass_kg);
                     let delta_tool_kg = (food_taken as f64) * (CARCASS_MATERIAL_BYPRODUCT_FRACTION as f64) * 0.05 * forager_weight;
                     *cap_h = ((*cap_h as f64) + delta_tool_kg).min(portable_cap_ceiling) as f32;

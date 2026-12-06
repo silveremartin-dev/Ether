@@ -85,7 +85,7 @@ public final class MetricCatalogHelper {
         ));
 
         register.accept(new MetricDescriptor(
-            "potableWater", "Available Water Resources", MetricDescriptor.Category.ENERGY_MATTER, "10Â³ mÂ³",
+            "potableWater", "Available Water Resources", MetricDescriptor.Category.ENERGY_MATTER, "10³ m³",
             "Level of accessible fresh water reserves (aquifers, rivers, and lakes).",
             cell -> cell != null && cell.getWaterResource() != null ? cell.getWaterResource() : 0.0,
             cells -> cells.stream().mapToDouble(c -> c != null && c.getWaterResource() != null ? c.getWaterResource() : 0.0).sum()
@@ -99,15 +99,15 @@ public final class MetricCatalogHelper {
         ));
 
         register.accept(new MetricDescriptor(
-            "temperature", "Mean Surface Temperature", MetricDescriptor.Category.ENERGY_MATTER, "Â°C",
-            "Surface temperature (Â°C) computed from top-of-atmosphere solar insolation and surface albedo.",
+            "temperature", "Mean Surface Temperature", MetricDescriptor.Category.ENERGY_MATTER, "°C",
+            "Surface temperature (°C) computed from top-of-atmosphere solar insolation and surface albedo.",
             cell -> cell != null && cell.getTemperature() != null ? cell.getTemperature() : 0.0,
             cells -> cells.stream().mapToDouble(c -> c != null && c.getTemperature() != null ? c.getTemperature() : 0.0).average().orElse(0.0)
         ));
 
         register.accept(new MetricDescriptor(
-            "temperatureAnomaly", "Temperature Anomaly", MetricDescriptor.Category.ENERGY_MATTER, "Â°C",
-            "Global mean surface temperature anomaly (Â°C) relative to pre-industrial 1850-1900 baseline.",
+            "temperatureAnomaly", "Temperature Anomaly", MetricDescriptor.Category.ENERGY_MATTER, "°C",
+            "Global mean surface temperature anomaly (°C) relative to pre-industrial 1850-1900 baseline.",
             cell -> cell != null && cell.getTemperature() != null ? cell.getTemperature() - 14.0 : 0.0,
             cells -> cells.stream().mapToDouble(c -> c != null && c.getTemperature() != null ? c.getTemperature() - 14.0 : 0.0).average().orElse(0.0)
         ));
@@ -277,7 +277,7 @@ public final class MetricCatalogHelper {
         ));
 
         register.accept(new MetricDescriptor(
-            "milankovitchInsolation", "Milankovitch Summer Insolation 65Â°N", MetricDescriptor.Category.CLIODYNAMICS, "W/mÂ²",
+            "milankovitchInsolation", "Milankovitch Summer Insolation 65°N", MetricDescriptor.Category.CLIODYNAMICS, "W/m²",
             "Summer top-of-atmosphere solar insolation forcing governing glacial-interglacial cycles and African Humid Periods.",
             cell -> 480.0,
             cells -> 480.0
@@ -326,7 +326,7 @@ public final class MetricCatalogHelper {
         ));
 
         register.accept(new MetricDescriptor(
-            "carbonFootprint", "Atmospheric Carbon Emissions", MetricDescriptor.Category.ENERGY_MATTER, "GtCOâ‚‚",
+            "carbonFootprint", "Atmospheric Carbon Emissions", MetricDescriptor.Category.ENERGY_MATTER, "GtCO₂",
             "Annual global fossil and land-use greenhouse carbon emissions.",
             cell -> cell != null && cell.getPollutionLevel() != null ? cell.getPollutionLevel() * 0.05 : 0.0,
             cells -> cells.stream().mapToDouble(c -> c != null && c.getPollutionLevel() != null ? c.getPollutionLevel() * 0.05 : 0.0).sum()
@@ -403,8 +403,8 @@ public final class MetricCatalogHelper {
         ));
 
         register.accept(new MetricDescriptor(
-            "wetBulbSafety", "Wet-Bulb Safety Margin", MetricDescriptor.Category.DEMOGRAPHICS, "Â°C",
-            "Residual thermal margin before physiological human hyperthermia lethality (T_w = 35Â°C).",
+            "wetBulbSafety", "Wet-Bulb Safety Margin", MetricDescriptor.Category.DEMOGRAPHICS, "°C",
+            "Residual thermal margin before physiological human hyperthermia lethality (T_w = 35°C).",
             cell -> 12.5,
             cells -> 12.5
         ));

@@ -452,8 +452,16 @@ public class MainView extends StackPane {
         if (mapCanvas != null) {
             mapCanvas.dispose();
         }
-        if (comparativeAnalyticsPanel != null && comparativeAnalyticsPanel.isBatchRunning()) {
-            comparativeAnalyticsPanel.pauseOrCancelBatchForInteractiveSimulation();
+        if (statsPanel != null) {
+            statsPanel.dispose();
+        }
+        if (comparativeAnalyticsPanel != null) {
+            if (comparativeAnalyticsPanel.isBatchRunning()) {
+                comparativeAnalyticsPanel.pauseOrCancelBatchForInteractiveSimulation();
+            }
+            if (comparativeAnalyticsPanel.getSpatialTensorComparisonPane() != null) {
+                comparativeAnalyticsPanel.getSpatialTensorComparisonPane().stopAnimation();
+            }
         }
         if (executionContextPanel != null) {
             executionContextPanel.dispose();

@@ -422,6 +422,7 @@ public class NativeWorldArena implements AutoCloseable {
 
         /** Executes all enabled Stratum 2 Universal Collective Law Operators on this unified off-heap arena. */
         public void tickStratum2(WorldBuffer wb, int enableMask, float dtYears) throws Throwable {
+            if (enableMask == 0 || dtYears <= 0.0f) return;
             int count = Math.min(capacity, wb.getCapacity());
             if (lastTopologyWorldRef == null || lastTopologyWorldRef.get() != wb) {
                 if (wb.getH3Indexes() != null) MemorySegment.copy(wb.getH3Indexes(), 0, h3IndexesSeg, ValueLayout.JAVA_LONG, 0, count);
@@ -433,15 +434,26 @@ public class NativeWorldArena implements AutoCloseable {
                 lastSyncedAgentLimit = 0;
                 lastTopologyWorldRef = new java.lang.ref.WeakReference<>(wb);
             }
-            copyIn(wb.getElevation(), elevationSeg, count); copyIn(wb.getTemperature(), temperatureSeg, count); copyIn(wb.getRainfall(), rainfallSeg, count);
-            copyIn(wb.getWaterResource(), waterResourceSeg, count); copyIn(wb.getWoodResource(), woodResourceSeg, count); copyIn(wb.getMetalResource(), metalResourceSeg, count);
-            copyIn(wb.getClayResource(), clayResourceSeg, count); copyIn(wb.getHumanPopulation(), humanPopulationSeg, count); copyIn(wb.getBiomassLivestock(), biomassLivestockSeg, count);
-            copyIn(wb.getBiomassAgriculture(), biomassAgricultureSeg, count); copyIn(wb.getBiomassNatural(), biomassNaturalSeg, count); copyIn(wb.getEnergyWind(), energyWindSeg, count);
-            copyIn(wb.getEnergySolar(), energySolarSeg, count); copyIn(wb.getEnergyFire(), energyFireSeg, count); copyIn(wb.getEnergyFoodConsumed(), energyFoodConsumedSeg, count);
-            copyIn(wb.getGiniIndex(), giniIndexSeg, count); copyIn(wb.getResourceCapital(), resourceCapitalSeg, count); copyIn(wb.getInstitutionalComplexity(), institutionalComplexitySeg, count);
-            copyIn(wb.getResourceCoal(), resourceCoalSeg, count); copyIn(wb.getResourceOil(), resourceOilSeg, count); copyIn(wb.getResourceGas(), resourceGasSeg, count);
-            copyIn(wb.getCommercialFluxVolume(), commercialFluxVolumeSeg, count); copyIn(wb.getInformationBits(), informationBitsSeg, count);
-            copyIn(wb.getPollutionLevel(), pollutionLevelSeg, count); copyIn(wb.getMetalExtractionFlux(), metalExtractionFluxSeg, count);
+            boolean bit0 = (enableMask & 1) != 0, bit1 = (enableMask & 2) != 0, bit2 = (enableMask & 4) != 0;
+            boolean bit3 = (enableMask & 8) != 0, bit4 = (enableMask & 16) != 0;
+            copyIn(wb.getHumanPopulation(), humanPopulationSeg, count); copyIn(wb.getResourceCapital(), resourceCapitalSeg, count);
+            copyIn(wb.getInformationBits(), informationBitsSeg, count);
+            if (bit1 || bit3 || bit4) copyIn(wb.getElevation(), elevationSeg, count);
+            if (bit4) { copyIn(wb.getTemperature(), temperatureSeg, count); copyIn(wb.getRainfall(), rainfallSeg, count); copyIn(wb.getPollutionLevel(), pollutionLevelSeg, count); }
+            if (bit3 || bit4) copyIn(wb.getWaterResource(), waterResourceSeg, count);
+            if (bit1 || bit2 || bit4) { copyIn(wb.getBiomassNatural(), biomassNaturalSeg, count); copyIn(wb.getEnergyFire(), energyFireSeg, count); }
+            if (bit1 || bit2) {
+                copyIn(wb.getWoodResource(), woodResourceSeg, count); copyIn(wb.getBiomassLivestock(), biomassLivestockSeg, count);
+                copyIn(wb.getEnergyWind(), energyWindSeg, count); copyIn(wb.getEnergySolar(), energySolarSeg, count); copyIn(wb.getEnergyFoodConsumed(), energyFoodConsumedSeg, count);
+            }
+            if (bit1) {
+                copyIn(wb.getMetalResource(), metalResourceSeg, count); copyIn(wb.getClayResource(), clayResourceSeg, count);
+                copyIn(wb.getResourceCoal(), resourceCoalSeg, count); copyIn(wb.getResourceOil(), resourceOilSeg, count);
+                copyIn(wb.getResourceGas(), resourceGasSeg, count); copyIn(wb.getMetalExtractionFlux(), metalExtractionFluxSeg, count);
+            }
+            if (bit1 || bit4) copyIn(wb.getBiomassAgriculture(), biomassAgricultureSeg, count);
+            if (bit2) { copyIn(wb.getGiniIndex(), giniIndexSeg, count); copyIn(wb.getInstitutionalComplexity(), institutionalComplexitySeg, count); }
+            if (bit3) copyIn(wb.getCommercialFluxVolume(), commercialFluxVolumeSeg, count);
             var orgProfile = wb.getOrganismProfile() != null
                     ? wb.getOrganismProfile()
                     : org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS;
@@ -453,13 +465,19 @@ public class NativeWorldArena implements AutoCloseable {
             s2StructSeg.set(ValueLayout.JAVA_DOUBLE, 56, orgProfile.basalLocomotionSpeedKmPerDay());
             s2StructSeg.set(ValueLayout.JAVA_INT, 64, enableMask);
             NativeRustBridge.stratum2TickHandle.invokeExact(worldStructSeg, s2StructSeg, dtYears);
-            copyOut(informationBitsSeg, wb.getInformationBits(), count); copyOut(resourceCapitalSeg, wb.getResourceCapital(), count);
-            copyOut(metalResourceSeg, wb.getMetalResource(), count); copyOut(woodResourceSeg, wb.getWoodResource(), count);
-            copyOut(clayResourceSeg, wb.getClayResource(), count); copyOut(metalExtractionFluxSeg, wb.getMetalExtractionFlux(), count);
-            copyOut(giniIndexSeg, wb.getGiniIndex(), count); copyOut(commercialFluxVolumeSeg, wb.getCommercialFluxVolume(), count);
-            copyOut(biomassNaturalSeg, wb.getBiomassNatural(), count); copyOut(biomassAgricultureSeg, wb.getBiomassAgriculture(), count);
-            copyOut(pollutionLevelSeg, wb.getPollutionLevel(), count); copyOut(waterResourceSeg, wb.getWaterResource(), count);
-            copyOut(humanPopulationSeg, wb.getHumanPopulation(), count);
+            if (bit0) copyOut(informationBitsSeg, wb.getInformationBits(), count);
+            if (bit1) {
+                copyOut(resourceCapitalSeg, wb.getResourceCapital(), count); copyOut(metalResourceSeg, wb.getMetalResource(), count);
+                copyOut(woodResourceSeg, wb.getWoodResource(), count); copyOut(clayResourceSeg, wb.getClayResource(), count);
+                copyOut(metalExtractionFluxSeg, wb.getMetalExtractionFlux(), count);
+            }
+            if (bit2) copyOut(giniIndexSeg, wb.getGiniIndex(), count);
+            if (bit3) copyOut(commercialFluxVolumeSeg, wb.getCommercialFluxVolume(), count);
+            if (bit1 || bit4) copyOut(biomassNaturalSeg, wb.getBiomassNatural(), count);
+            if (bit4) {
+                copyOut(biomassAgricultureSeg, wb.getBiomassAgriculture(), count); copyOut(pollutionLevelSeg, wb.getPollutionLevel(), count);
+                copyOut(waterResourceSeg, wb.getWaterResource(), count); copyOut(humanPopulationSeg, wb.getHumanPopulation(), count);
+            }
         }
 
         @Override

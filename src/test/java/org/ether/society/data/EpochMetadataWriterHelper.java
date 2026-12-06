@@ -64,7 +64,7 @@ public final class EpochMetadataWriterHelper {
         if (!modernCountries.isEmpty()) {
             for (int i = 0; i < modernCountries.size(); i++) {
                 NaturalEarthVectorIngestor.CountryFeature c = modernCountries.get(i);
-                java.awt.Color col = NaturalEarthVectorIngestor.computeSovereignColorForYear(c, yr);
+                java.awt.Color col = NaturalEarthAttributeClassifier.computeSovereignColorForYear(c, yr);
                 int rgb = col.getRGB() & 0xFFFFFF;
                 String hex = String.format("#%06X", rgb);
                 String safeId = (c.isoA3 != null && !"-99".equals(c.isoA3) ? c.isoA3 : c.name)

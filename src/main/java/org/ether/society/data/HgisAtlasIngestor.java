@@ -39,7 +39,7 @@ public class HgisAtlasIngestor {
 
         for (File f : searchPaths) {
             if (f.exists() && f.isFile()) {
-                try (InputStream is = new FileInputStream(f)) {
+                try (InputStream is = new java.io.BufferedInputStream(new FileInputStream(f), 65536)) {
                     logger.info("Ingesting HGIS Historical Atlas cartography for '{}' in year {}: {}", region, year, f.getAbsolutePath());
                     return SvgMapIngestor.ingestSvg(is);
                 } catch (Exception e) {

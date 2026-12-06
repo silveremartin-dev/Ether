@@ -398,7 +398,7 @@ public class Hyde34GridReader {
             zipFile = resolveHydeZip(effectiveYear, yearTag);
         }
         if (zipFile.exists() && zipFile.isFile() && zipFile.length() > 100000) {
-            try (ZipInputStream zis = new ZipInputStream(new FileInputStream(zipFile))) {
+            try (ZipInputStream zis = new ZipInputStream(new java.io.BufferedInputStream(new FileInputStream(zipFile), 65536))) {
                 ZipEntry entry;
                 while ((entry = zis.getNextEntry()) != null) {
                     String name = entry.getName().toLowerCase(Locale.ROOT);
@@ -410,7 +410,7 @@ public class Hyde34GridReader {
         }
         File ascFile = org.ether.society.config.EtherPaths.resolveSourceFile("hyde34/popc_" + yearTag + ".asc");
         if (ascFile.exists() && ascFile.isFile()) {
-            try (InputStream is = new FileInputStream(ascFile)) {
+            try (InputStream is = new java.io.BufferedInputStream(new FileInputStream(ascFile), 65536)) {
                 return reader.apply(is);
             } catch (Exception e) {
                 logger.warn("Error reading HYDE 3.4 ASC '{}': {}", ascFile.getName(), e.getMessage());

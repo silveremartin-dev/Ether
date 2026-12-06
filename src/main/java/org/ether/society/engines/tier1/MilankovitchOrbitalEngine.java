@@ -34,7 +34,7 @@ public class MilankovitchOrbitalEngine extends AbstractSimulationEngine {
     }
 
 
-    /** Solar Constant TOA in W/mÂ² */
+    /** Solar Constant TOA in W/m² */
     public static final double SOLAR_CONSTANT_TOA_W_M2 = 1361.0;
 
     /** Mean orbital eccentricity baseline */
@@ -86,12 +86,12 @@ public class MilankovitchOrbitalEngine extends AbstractSimulationEngine {
     }
 
     /**
-     * Computes daily average TOA insolation (W/mÂ²) for a given latitude and day of year.
+     * Computes daily average TOA insolation (W/m²) for a given latitude and day of year.
      *
      * @param latDeg Latitude in degrees [-90, +90]
      * @param dayOfYear Day of year [1, 365]
      * @param params MilankovitchParameters
-     * @return Daily average insolation in W/mÂ²
+     * @return Daily average insolation in W/m²
      */
     public static double calculateDailyInsolation(double latDeg, int dayOfYear, MilankovitchParameters params) {
         double phi = Math.toRadians(latDeg);

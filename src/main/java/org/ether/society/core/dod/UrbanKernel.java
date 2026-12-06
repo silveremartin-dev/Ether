@@ -9,7 +9,7 @@ import org.ether.society.model.PhysicalConstants;
  * Models urban emergence, Solow-Swan / Ayres-K-mmel physical capital accumulation ($K$),
  * and Tainter's thermodynamic maintenance constraints ($C$) across all active cells using
  * strictly smooth ($C^\infty$) differential equations of conserved physical observables
- * ({@code AGENTS.md} Â§10.1, Â§10.2). Zero state-level {@code technologyLevel} reads or mutations.
+ * ({@code AGENTS.md} §10.1, §10.2). Zero state-level {@code technologyLevel} reads or mutations.
  * </p>
  * <p>
  * Mathematically synchronized with {@code native/ether-core-native/src/urban.rs}.
@@ -55,6 +55,7 @@ public class UrbanKernel {
         float[] clayArr = world.getClayResource();
 
         float dtInYears = dtYears;
+        double dtClamped = Math.min(1.0, Math.max(0.0001, dtInYears));
         float decayCapital = (float) Math.pow(0.95, dtInYears);
         float decayComplexity = (float) Math.pow(0.90, dtInYears);
 
@@ -94,7 +95,6 @@ public class UrbanKernel {
             // Scales smoothly with dimensionless extended-phenotype ratio Pi_K and areal population density
             double targetComplexity = Math.log1p(piK * 16.25 + Math.log1p(pDensityEq * 0.005));
             float newComp = (float) (activeSettlement * targetComplexity + (1.0 - activeSettlement) * complexity[i] * decayComplexity);
-            complexity[i] = newComp;
 
             // 2. Institutional Maintenance Overhead (Tainter Law of Diminishing Marginal Returns):
             double cappedComp = SmoothMath.softmin(5.0, newComp, 4.0);
@@ -143,7 +143,6 @@ public class UrbanKernel {
             double netAddedKg = nextCap - capital[i];
             if (netAddedKg > 0.0) {
                 double consumedTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(netAddedKg);
-                double dtClamped = Math.min(1.0, Math.max(0.0001, dtInYears));
                 if (metalArr != null && i < metalArr.length && metalArr[i] > 0.0f) {
                     metalArr[i] = (float) Math.max(0.0, metalArr[i] - Math.min(metalArr[i] * 0.05 * dtClamped, consumedTonnes * 0.05));
                 }

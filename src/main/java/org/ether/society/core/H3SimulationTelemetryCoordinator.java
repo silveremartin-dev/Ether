@@ -146,7 +146,7 @@ final class H3SimulationTelemetryCoordinator {
         engine.currentLifeExpectancy = engine.statisticsKernel.calculateLifeExpectancy(engine.worldBuffer, foodSatVal);
         if (engine.agentBuffer != null) {
             engine.currentFertility = engine.statisticsKernel.calculateFertilityRate(
-                    engine.agentBuffer.getBirths(), engine.agentBuffer.getMass());
+                    engine.agentBuffer.getBirths(), engine.agentBuffer.getMass(), engine.agentBuffer.getActiveSlotLimit());
         }
         this.lastStatsSyncTick = engine.tickCounter;
     }

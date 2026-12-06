@@ -24,9 +24,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Models non-linear fractal power laws governing human urban agglomerations:</p>
  * <ul>
- *   <li><b>Super-linear scaling (Î² â‰ˆ 1.15)</b>: Socio-economic output (GDP, patents, innovation, crime)
+ *   <li><b>Super-linear scaling (Î² ≈ 1.15)</b>: Socio-economic output (GDP, patents, innovation, crime)
  *       scales super-linearly with urban population: $Y \propto N^{1.15}$.</li>
- *   <li><b>Sub-linear scaling (Î³ â‰ˆ 0.85)</b>: Material infrastructure networks (road surface, power grid length, pipes)
+ *   <li><b>Sub-linear scaling (Î³ ≈ 0.85)</b>: Material infrastructure networks (road surface, power grid length, pipes)
  *       scale sub-linearly with urban population: $I \propto N^{0.85}$ (geometry of fractal supply networks).</li>
  * </ul>
  *
@@ -55,8 +55,8 @@ public class WestBettencourtAllometryEngine extends AbstractSimulationEngine {
     public String getEquationsTooltip() {
         return """
                [West-Bettencourt Urban Scaling Laws (PNAS 2007)]
-               • Super-Linear Output:  Y_i = Y_0 Â· (N_i / N_ref)^1.15  (GDP, Patents, Wages)
-               • Sub-Linear Network:  I_i = I_0 Â· (N_i / N_ref)^0.85  (Roads, Cables, Energy Grid)
+               • Super-Linear Output:  Y_i = Y_0 · (N_i / N_ref)^1.15  (GDP, Patents, Wages)
+               • Sub-Linear Network:  I_i = I_0 · (N_i / N_ref)^0.85  (Roads, Cables, Energy Grid)
                • Metabolic Pace:      v_pace âˆ N_i^0.15 (Pace of urban life & interactions)
                Units: N [hab], Y [$/an, brevets], I [km réseau, J/hab]
                """;

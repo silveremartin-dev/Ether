@@ -17,11 +17,11 @@ import org.slf4j.LoggerFactory;
 import java.util.List;
 
 /**
- * Ocean Acidification, Henry's Law CO-â€šâ€š Solubility & Marine Carbon Pump Engine.
+ * Ocean Acidification, Henry's Law CO-‚‚ Solubility & Marine Carbon Pump Engine.
  * 
  * <h2>Fundamental Model Physics Equations</h2>
  * <ul>
- *   <li><b>Henry's Law for CO-â€šâ€š Gas Dissolution</b>:
+ *   <li><b>Henry's Law for CO-‚‚ Gas Dissolution</b>:
  *       $$[\text{CO}_{2,\text{aq}}] = K_H(T) \cdot p_{\text{CO}_2}$$
  *       $$K_H(T) = K_0 \cdot \exp\left( \frac{-\Delta H_{\text{sol}}}{R} \left( \frac{1}{T_K} - \frac{1}{T_0} \right) \right)$$
  *   </li>
@@ -39,14 +39,14 @@ public class OceanAcidificationEngine extends AbstractSimulationEngine {
     }
 
 
-    /** Reference Henry's constant for CO2 in seawater at 298.15 K (mol/(LÃ‚Â·atm)) */
+    /** Reference Henry's constant for CO2 in seawater at 298.15 K (mol/(LÂ·atm)) */
     public static final double HENRY_K0_CO2 = 0.034;
 
     /** Enthalpy of dissolution / R for CO2 in Kelvin */
     public static final double ENTHALPY_DISSOLUTION_OVER_R = 2400.0;
 
     /**
-     * Calculates Henry's solubility constant K_H(T) for CO2 in mol/(LÃ‚Â·atm).
+     * Calculates Henry's solubility constant K_H(T) for CO2 in mol/(LÂ·atm).
      * Cold waters absorb significantly more CO2 than warm tropical waters.
      */
     public static double calculateHenrySolubility(double tempCelsius) {

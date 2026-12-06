@@ -276,7 +276,7 @@ public class ResourceDistributionPanel extends BorderPane {
     public void updatePreviewCanvas() { if (previewCanvasBuilder != null) previewCanvasBuilder.updatePreviewCanvas(); }
     public void updateLegend() { if (previewCanvasBuilder != null) previewCanvasBuilder.updateLegend(); }
     public void selectViewMode(int viewModeIndex) { if (previewCanvasBuilder != null) previewCanvasBuilder.selectViewMode(viewModeIndex); }
-    public Color blendColors(Color base, Color overlay, double opacity) { return previewCanvasBuilder != null ? previewCanvasBuilder.blendColors(base, overlay, opacity) : overlay; }
+
     public Color getReliefShadeColor(double elevation, double waterLevel, double declivity) { return previewCanvasBuilder != null ? previewCanvasBuilder.getReliefShadeColor(elevation, waterLevel, declivity) : Color.GRAY; }
     public int getGeologyViewComboIndex(int layerIdx) { return previewCanvasBuilder != null ? previewCanvasBuilder.getGeologyViewComboIndex(layerIdx) : 3; }
     public int getViewModeIndex() { return previewCanvasBuilder != null ? previewCanvasBuilder.getViewModeIndex() : 0; }

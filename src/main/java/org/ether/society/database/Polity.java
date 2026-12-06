@@ -206,6 +206,33 @@ public class Polity {
         return territory.stream().mapToLong(c -> c.getPopulation() != null ? c.getPopulation() : 0).sum();
     }
 
+    /**
+     * Returns total population read directly from the live {@link org.ether.society.core.dod.WorldBuffer}
+     * via synchronized {@code territoryBufferIndices}, falling back to {@link #getTotalPopulation()}
+     * when buffer indices are unavailable.
+     *
+     * @param buffer live world buffer (nullable)
+     * @return total polity population [persons]
+     */
+    @JsonIgnore
+    public long getTotalPopulation(org.ether.society.core.dod.WorldBuffer buffer) {
+        if (buffer != null && territoryBufferIndices.length > 0) {
+            float[] popArr = buffer.getHumanPopulation();
+            if (popArr != null) {
+                int cap = buffer.getCapacity();
+                double sum = 0.0;
+                for (int slot : territoryBufferIndices) {
+                    if (slot >= 0 && slot < cap) {
+                        float p = popArr[slot];
+                        if (p > 0.0f) sum += p;
+                    }
+                }
+                return Math.round(sum);
+            }
+        }
+        return getTotalPopulation();
+    }
+
     // Cliodynamics Getters & Setters
 
     public double getAsabiyyah() {

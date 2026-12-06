@@ -45,7 +45,7 @@ public final class ThermodynamicMetricsHelper {
      * $$P_{\text{cap}} = \sum_i P_{i, \text{watts}} \times N_i / 10^6$$
      * <p>
      * Evaluates directly from first-order physical cellular buffers (power dissipation in Watts/capita
-     * and population per cell) in strict compliance with AGENTS.md Â§10.4, eliminating circular
+     * and population per cell) in strict compliance with AGENTS.md §10.4, eliminating circular
      * dependencies with emergent technological diagnostics.
      * </p>
      *
@@ -304,7 +304,7 @@ public final class ThermodynamicMetricsHelper {
 
     /**
      * Evaluates total built physical capital stock across the planet directly from first-order
-     * physical cellular buffers in strict compliance with AGENTS.md Â§10.4.
+     * physical cellular buffers in strict compliance with AGENTS.md §10.4.
      *
      * @return total built capital stock in physical units
      */

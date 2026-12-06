@@ -15,7 +15,7 @@ import java.util.Map;
  * <p>Fully parameterised for non-Earth worlds (Mars, Venus, Moon, Titan, Super-Earths, Eyeball worlds):</p>
  * <ul>
  *   <li><b>Gravity &amp; Altitude Lapse Rate</b>: Surface gravity $g_{rel}$ scales dynamically with planetary radius
- *       and body type. The environmental lapse rate $\Gamma = 6.5 \times g_{rel}$ (Â°C/km) scales with gravity.</li>
+ *       and body type. The environmental lapse rate $\Gamma = 6.5 \times g_{rel}$ (°C/km) scales with gravity.</li>
  *   <li><b>Atmospheric Pressure &amp; CO2 Partial Pressure</b>: Greenhouse forcing is computed from absolute
  *       CO2 partial pressure $P_{CO2} = P_{atmo} \times [CO2]/10^6$ rather than Earth-bound ppm. Airless worlds ($P_{atmo} &lt; 0.01$ atm)
  *       have zero greenhouse forcing and zero precipitation.</li>
@@ -41,7 +41,7 @@ public class ProceduralGenerator {
 
     /** Pre-industrial Earth reference CO2 partial pressure (1.0 atm * 280 ppm = 0.00028 atm). */
     private static final double CO2_REF_PARTIAL_PRESSURE_ATM = 0.00028;
-    /** Radiative sensitivity: +3.0 Â°C per doubling of CO2 partial pressure. */
+    /** Radiative sensitivity: +3.0 °C per doubling of CO2 partial pressure. */
     private static final double CLIMATE_SENSITIVITY_K = 3.0;
 
     // -------------------------------------------------------------------------

@@ -256,7 +256,7 @@ public final class ComparativeAnalyticsExporter {
                 if (export2DZipBtn != null) {
                     Platform.runLater(() -> {
                         export2DZipBtn.setDisable(false);
-                        export2DZipBtn.setText("âœ… Exporté : " + savedFileName);
+                        export2DZipBtn.setText("✅ Exporté : " + savedFileName);
                         export2DZipBtn.setStyle("-fx-font-weight: bold; -fx-background-color: #059669; -fx-text-fill: white; -fx-padding: 6 14;");
                         Timeline t = new Timeline(new KeyFrame(Duration.seconds(4), evt -> {
                             export2DZipBtn.setText(I18n.getOrDefault("analytics.btn.export_2d_zip", "💦 Export 2D Tensors (.zip)"));

@@ -197,13 +197,13 @@ public final class PresetDialogAndToastHelper {
             T selected,
             Consumer<String> onConfirmDelete) {
         if (selected == null) {
-            showToast(toastLabel, I18n.getOrDefault("preset.toast.no_selection", "âš ï¸ Select a preset to delete."),
+            showToast(toastLabel, I18n.getOrDefault("preset.toast.no_selection", "⚠️ Select a preset to delete."),
                     "-fx-background-color: rgba(234,179,8,0.9);");
             return;
         }
 
         String name = PresetItemFormatter.formatPresetItem(selected);
-        toastLabel.setText(I18n.getOrDefault("preset.toast.confirm_delete", "âš ï¸ Supprimer Â« ") + name + " Â» ?");
+        toastLabel.setText(I18n.getOrDefault("preset.toast.confirm_delete", "⚠️ Supprimer « ") + name + " » ?");
         toastLabel.setStyle("-fx-background-color: rgba(239,68,68,0.92); -fx-text-fill: white; -fx-padding: 6 12; -fx-background-radius: 6; -fx-font-size: 12px;");
         toastLabel.setVisible(true);
         toastLabel.setManaged(true);
@@ -253,7 +253,7 @@ public final class PresetDialogAndToastHelper {
             Label toastLabel,
             BiConsumer<File, T> onExport) {
         if (selected == null) {
-            showToast(toastLabel, I18n.getOrDefault("preset.toast.no_selection", "âš ï¸ Select a preset to export."),
+            showToast(toastLabel, I18n.getOrDefault("preset.toast.no_selection", "⚠️ Select a preset to export."),
                     "-fx-background-color: rgba(234,179,8,0.9);");
             return;
         }

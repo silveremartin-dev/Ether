@@ -109,7 +109,7 @@ public class ResourcePreviewCanvasBuilder {
                 if (empty || item == null) {
                     setText(null);
                     setDisable(false);
-                } else if (item.startsWith("â”€â”€â”€â”€â”€â”€")) {
+                } else if (item.startsWith("──────")) {
                     setText(item);
                     setDisable(true);
                     setStyle("-fx-font-weight: bold; -fx-opacity: 0.6; -fx-padding: 4 8;");
@@ -122,7 +122,7 @@ public class ResourcePreviewCanvasBuilder {
         });
         viewModeCombo.setOnAction(e -> {
             String val = viewModeCombo.getValue();
-            if (val != null && val.startsWith("â”€â”€â”€â”€â”€â”€")) {
+            if (val != null && val.startsWith("──────")) {
                 viewModeCombo.setValue(viewModeCombo.getItems().get(1));
                 return;
             }
@@ -136,7 +136,7 @@ public class ResourcePreviewCanvasBuilder {
             }
         });
 
-        btnReliefOverlay = new ToggleButton(I18n.getOrDefault("resource.btn.relief_overlay", "â›ï¸ Relief"));
+        btnReliefOverlay = new ToggleButton(I18n.getOrDefault("resource.btn.relief_overlay", "⛏️ Relief"));
         btnReliefOverlay.setSelected(false);
         btnReliefOverlay.getStyleClass().add("button-secondary");
         btnReliefOverlay.setTooltip(new Tooltip(I18n.getOrDefault("resource.tooltip.relief_overlay", "Superposer l'ombrage du relief topographique et des pentes avec délimitation du trait de côte.")));
@@ -246,20 +246,20 @@ public class ResourcePreviewCanvasBuilder {
     private void populateViewModeCombo() {
         if (viewModeCombo == null) return;
         viewModeCombo.getItems().setAll(
-                I18n.getOrDefault("resource.view.section_base", "â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ 12 CARTES CANONIQUES DE BASE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€"),
+                I18n.getOrDefault("resource.view.section_base", "────────── 12 CARTES CANONIQUES DE BASE ──────────"),
                 I18n.getOrDefault("resource.view.biomes", "🌿 1. Biomes & Couverture Végétale"),
                 I18n.getOrDefault("resource.view.hydro", " 2. Hydrographie & Réseau Fluvial"),
-                I18n.getOrDefault("resource.view.coal", "â›ï¸ 3. Gisements de Charbon"),
+                I18n.getOrDefault("resource.view.coal", "⛏️ 3. Gisements de Charbon"),
                 I18n.getOrDefault("resource.view.oil", "¸ 4. Réserves de Pétrole Brut"),
                 I18n.getOrDefault("resource.view.gas", "🔥 5. Champs de Gaz Naturel"),
                 I18n.getOrDefault("resource.view.uranium", "â˜¢ï¸ 6. Minerais d'Uranium & Fission"),
                 I18n.getOrDefault("resource.view.helium3", " 7. Hélium-3 & Fusion Lunaires"),
-                I18n.getOrDefault("resource.view.iron_copper", "â›“ï¸ 8. Métaux Fer BIF & Cuivre"),
+                I18n.getOrDefault("resource.view.iron_copper", "⛓️ 8. Métaux Fer BIF & Cuivre"),
                 I18n.getOrDefault("resource.view.precious_metals", " 9. Métaux Précieux (Or, Argent, PGM)"),
                 I18n.getOrDefault("resource.view.rare_earths", " 10. Terres Rares & Minéraux Critiques / Lithium"),
                 I18n.getOrDefault("resource.view.heat", " 11. Flux Thermique du Manteau"),
                 I18n.getOrDefault("resource.view.aquifer", " 12. Aquifères & Eau Douce"),
-                I18n.getOrDefault("resource.view.section_derived", "â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ CARTES DÉDUITES / ANOMALIES â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€"),
+                I18n.getOrDefault("resource.view.section_derived", "────────── CARTES DÉDUITES / ANOMALIES ──────────"),
                 I18n.getOrDefault("resource.view.temp", "¸ 13. Températures Surface & Microclimats"),
                 I18n.getOrDefault("resource.view.seismic", " 14. Tectonique & Aléa Sismique/Volcanique"),
                 I18n.getOrDefault("resource.view.aridity", "¸ 15. Aridité & Salinisation des Sols")
@@ -290,9 +290,7 @@ public class ResourcePreviewCanvasBuilder {
         ResourcePreviewLegendBuilder.updateLegend(legendBar, getViewModeIndex());
     }
 
-    public Color blendColors(Color base, Color overlay, double opacity) {
-        return ResourcePreviewPixelRenderer.blendColors(base, overlay, opacity);
-    }
+
 
     public Color getReliefShadeColor(double elevation, double waterLevel, double declivity) {
         return ResourcePreviewPixelRenderer.getReliefShadeColor(elevation, waterLevel, declivity);
@@ -367,7 +365,7 @@ public class ResourcePreviewCanvasBuilder {
             rightViewTitle.setText(I18n.getOrDefault("resource.title.right_view", "Dynamic 2D Equirectangular Planetary Preview"));
         }
         if (btnReliefOverlay != null) {
-            btnReliefOverlay.setText(I18n.getOrDefault("resource.btn.relief_overlay", "â›ï¸ Relief"));
+            btnReliefOverlay.setText(I18n.getOrDefault("resource.btn.relief_overlay", "⛏️ Relief"));
             btnReliefOverlay.setTooltip(new Tooltip(I18n.getOrDefault("resource.tooltip.relief_overlay", "Superposer l'ombrage du relief topographique et des pentes avec délimitation du trait de côte.")));
         }
         if (viewModeCombo != null) {

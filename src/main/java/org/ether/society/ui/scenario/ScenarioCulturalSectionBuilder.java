@@ -186,7 +186,7 @@ public class ScenarioCulturalSectionBuilder {
     }
 
     private VBox buildSeedAndActionBox() {
-        btnGenerateProceduralTensorsSection = new Button(I18n.getOrDefault("scenario.btn.regen_tensors", "âš¡ Régénérer les Tenseurs"));
+        btnGenerateProceduralTensorsSection = new Button(I18n.getOrDefault("scenario.btn.regen_tensors", "⚡ Régénérer les Tenseurs"));
         btnGenerateProceduralTensorsSection.getStyleClass().add("button");
         btnGenerateProceduralTensorsSection.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
         btnGenerateProceduralTensorsSection.setMinWidth(Region.USE_PREF_SIZE);
@@ -210,7 +210,7 @@ public class ScenarioCulturalSectionBuilder {
             generateProceduralCulturalTensors();
         });
 
-        culturalHelpBtn = new Button(I18n.getOrDefault("scenario.btn.cultural_format_help", "â„¹ Format Calques"));
+        culturalHelpBtn = new Button(I18n.getOrDefault("scenario.btn.cultural_format_help", "ℹ Format Calques"));
         culturalHelpBtn.getStyleClass().add("button-secondary");
         culturalHelpBtn.setStyle("-fx-font-size: 11px;");
         culturalHelpBtn.setMinWidth(Region.USE_PREF_SIZE);

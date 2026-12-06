@@ -19,7 +19,7 @@ import java.util.List;
  * <p>
  * Models actuarial cellular senescence ($\alpha e^{\beta x}$) and smooth ($C^\infty$) environmental
  * physiological hazards (high-altitude hypobaric hypoxia and extreme thermal cold stress), updating
- * Lotka age pyramids directly from conserved demographic observables ({@code AGENTS.md} Â§10.1, Â§10.2).
+ * Lotka age pyramids directly from conserved demographic observables ({@code AGENTS.md} §10.1, §10.2).
  * </p>
  *
  * @author Silvere Martin-Michiellot

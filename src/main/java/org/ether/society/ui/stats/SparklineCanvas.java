@@ -46,10 +46,12 @@ public class SparklineCanvas extends Canvas {
         redraw();
     }
 
+    private static final Color EMPTY_LINE_COLOR = Color.rgb(100, 116, 139, 0.4);
+
     private void drawEmpty() {
         var gc = getGraphicsContext2D();
         gc.clearRect(0, 0, getWidth(), getHeight());
-        gc.setStroke(Color.rgb(100, 116, 139, 0.4));
+        gc.setStroke(EMPTY_LINE_COLOR);
         gc.setLineWidth(1.0);
         gc.strokeLine(2, getHeight() / 2, getWidth() - 2, getHeight() / 2);
     }

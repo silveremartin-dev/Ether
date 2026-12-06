@@ -145,7 +145,7 @@ public class MultiLayerRenderingTest {
                 // 1. In default mode (BIOME + POPULATION):
                 canvas.setActiveDisplayModes(List.of(DisplayMode.BIOME, DisplayMode.POPULATION));
 
-                Color blendHelper = canvas.blendColors(Color.WHITE, Color.BLACK, 0.5);
+                Color blendHelper = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(Color.WHITE, Color.BLACK, 0.5);
                 assertNotNull(blendHelper);
                 assertEquals(0.5, blendHelper.getRed(), 0.01);
 

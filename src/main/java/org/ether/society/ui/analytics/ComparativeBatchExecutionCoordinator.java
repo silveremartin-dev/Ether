@@ -64,7 +64,7 @@ public final class ComparativeBatchExecutionCoordinator {
         long unexecutedCount = selected.stream().filter(i -> !i.isExecuted() && !i.isExternalBaseline()).count();
 
         if (selected.isEmpty()) {
-            warningLabel.setText(I18n.getOrDefault("analytics.warning.none_selected", "â„¹ï¸ Aucun scénario sélectionné pour la comparaison."));
+            warningLabel.setText(I18n.getOrDefault("analytics.warning.none_selected", "ℹ️ Aucun scénario sélectionné pour la comparaison."));
             warningLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #94a3b8; -fx-padding: 0; -fx-background-color: transparent; -fx-border-color: transparent; -fx-cursor: default;");
             executeMissingBtn.setText(I18n.getOrDefault("analytics.btn.execute_scenarios", "🚀 Exécuter les scénarios"));
             executeMissingBtn.setDisable(true);

@@ -114,18 +114,6 @@ public class XylemHydraulicCavitationEngine extends AbstractSimulationEngine {
     }
 
     /**
-     * Alias for {@link #calculatePLC(double, double, double)}.
-     *
-     * @param psiSoilMPa soil matric water potential in \(\text{MPa}\)
-     * @param psi50MPa   critical water potential causing 50% loss of conductivity
-     * @param slope      curve steepness exponent
-     * @return percentage loss of conductivity in \([0, 100]\%\)
-     */
-    public static double calculatePercentageLossOfConductivity(double psiSoilMPa, double psi50MPa, double slope) {
-        return calculatePLC(psiSoilMPa, psi50MPa, slope);
-    }
-
-    /**
      * Calculates relative hydraulic conductivity retention fraction \(k_{\text{xylem}} \in [0, 1]\).
      *
      * @param plcPercent percentage loss of conductivity in \([0, 100]\)
@@ -152,16 +140,6 @@ public class XylemHydraulicCavitationEngine extends AbstractSimulationEngine {
         };
     }
 
-    /**
-     * Alias for {@link #getBiomePsi50MPa(Biome)}.
-     *
-     * @param biome terrestrial biome classification
-     * @return critical water potential in \(\text{MPa}\)
-     */
-    public static double getCriticalWaterPotentialMPa(Biome biome) {
-        return getBiomePsi50MPa(biome);
-    }
-
     @Override
     public boolean supportsCellularDerivatives() {
         return true;
@@ -171,6 +149,11 @@ public class XylemHydraulicCavitationEngine extends AbstractSimulationEngine {
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || acc == null || dtYears <= 0.0) return;
 
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double agriBiomass = buffer.getBiomassAgriculture()[i];
+        double naturalBiomass = buffer.getBiomassNatural()[i];
+        if (agriBiomass <= 0.0 && naturalBiomass <= 1.0 * areaScale) return;
+
         double dtSafe = Math.max(1e-4, dtYears);
         double rainfall = buffer.getRainfall()[i];
         double tempC = buffer.getTemperature()[i];
@@ -178,8 +161,6 @@ public class XylemHydraulicCavitationEngine extends AbstractSimulationEngine {
         double moistureSaturation = Math.clamp((rainfall / petDemand) * 0.75, 0.02, 1.0);
         double psiSoil = estimateSoilWaterPotentialMPa(moistureSaturation);
 
-        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-        double agriBiomass = buffer.getBiomassAgriculture()[i];
         if (agriBiomass > 0.0) {
             double plcCrop = calculatePLC(psiSoil, PSI_50_CROPS_MPA, VULNERABILITY_SHAPE_EXPONENT);
             double cropExcess = org.ether.society.core.math.SmoothMath.softplus(plcCrop - 60.0, 5.0);
@@ -190,7 +171,6 @@ public class XylemHydraulicCavitationEngine extends AbstractSimulationEngine {
             }
         }
 
-        double naturalBiomass = buffer.getBiomassNatural()[i];
         if (naturalBiomass > 1.0 * areaScale) {
             // Smooth C^infty climatic xylem vulnerability Psi_50(T, P) (Choat et al. 2012; zero discrete biome switch)
             double aridWeight = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(rainfall, 300.0, 100.0);

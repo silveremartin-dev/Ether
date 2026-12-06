@@ -164,42 +164,38 @@ public final class SpatialHeatmapColorPalette {
      * @param rawVal raw unscaled value
      * @return rendered JavaFX {@link Color}
      */
-    public static Color getColorForDisplayMode(double ratio, DisplayMode mode, double rawVal) {
-        if (mode.getEncodingType() == DisplayMode.EncodingType.ID_24BIT_CATEGORICAL) {
-            return Color.hsb(ratio * 360, 0.85, 0.95, 0.80);
+    private static final Color[] LUT_CAT_HSB = new Color[256], LUT_TEMP = new Color[256], LUT_WATER = new Color[256];
+    private static final Color[] LUT_PHYS = new Color[256], LUT_DEMO = new Color[256], LUT_ECO = new Color[256];
+    private static final Color[] LUT_MINING = new Color[256], LUT_CONFLICT = new Color[256], LUT_GDP = new Color[256], LUT_SOC = new Color[256];
+    static {
+        for (int i = 0; i < 256; i++) {
+            double r = i / 255.0;
+            LUT_CAT_HSB[i] = Color.hsb(r * 360.0, 0.85, 0.95, 0.80);
+            LUT_TEMP[i] = Color.color(r, 0.2, 1.0 - r, 0.80);
+            LUT_WATER[i] = Color.color(0.1, 0.4 + r * 0.4, Math.min(1.0, 0.6 + r * 0.4), 0.80);
+            LUT_PHYS[i] = Color.color(Math.min(1.0, r * 1.2), Math.min(1.0, 0.8 - r * 0.4), 0.2, 0.80);
+            if (r < 0.3) LUT_DEMO[i] = Color.rgb((int) (255 * (r / 0.3)), (int) (220 * (r / 0.3)), 0, 0.80);
+            else if (r < 0.7) { double t = (r - 0.3) / 0.4; LUT_DEMO[i] = Color.rgb(255, (int) (220 - t * 140), 0, 0.85); }
+            else { double t = (r - 0.7) / 0.3; LUT_DEMO[i] = Color.rgb(255, (int) (80 - t * 60), (int) (t * 40), 0.90); }
+            LUT_ECO[i] = Color.color(0.2, Math.min(1.0, 0.3 + r * 0.7), 0.3, 0.80);
+            LUT_MINING[i] = Color.color(Math.min(1.0, 0.4 + r * 0.6), 0.3, Math.min(1.0, 0.6 + r * 0.4), 0.80);
+            LUT_CONFLICT[i] = Color.color(Math.min(1.0, 0.5 + r * 0.5), 0.1, 0.1, 0.85);
+            LUT_GDP[i] = Color.color(0.2, Math.min(1.0, 0.4 + r * 0.6), Math.min(1.0, r * 1.2), 0.85);
+            LUT_SOC[i] = Color.color(Math.min(1.0, 0.3 + r * 0.7), 0.4, Math.min(1.0, 0.8 - r * 0.4), 0.80);
         }
+    }
+
+    public static Color getColorForDisplayMode(double ratio, DisplayMode mode, double rawVal) {
+        int idx = (int) (Math.clamp(ratio, 0.0, 1.0) * 255.0 + 0.5);
+        if (mode.getEncodingType() == DisplayMode.EncodingType.ID_24BIT_CATEGORICAL) return LUT_CAT_HSB[idx];
         return switch (mode.getCategory()) {
-            case PHYSICAL -> {
-                if (mode == DisplayMode.TEMPERATURE) {
-                    yield Color.color(ratio, 0.2, 1.0 - ratio, 0.80);
-                } else if (mode == DisplayMode.PRECIPITATION || mode == DisplayMode.WATER) {
-                    yield Color.color(0.1, 0.4 + ratio * 0.4, Math.min(1.0, 0.6 + ratio * 0.4), 0.80);
-                } else {
-                    yield Color.color(Math.min(1.0, ratio * 1.2), Math.min(1.0, 0.8 - ratio * 0.4), 0.2, 0.80);
-                }
-            }
-            case DEMOGRAPHICS -> {
-                if (ratio < 0.3) {
-                    yield Color.rgb((int)(255 * (ratio / 0.3)), (int)(220 * (ratio / 0.3)), 0, 0.80);
-                } else if (ratio < 0.7) {
-                    double t = (ratio - 0.3) / 0.4;
-                    yield Color.rgb(255, (int)(220 - t * 140), 0, 0.85);
-                } else {
-                    double t = (ratio - 0.7) / 0.3;
-                    yield Color.rgb(255, (int)(80 - t * 60), (int)(t * 40), 0.90);
-                }
-            }
-            case ECOLOGY -> Color.color(0.2, Math.min(1.0, 0.3 + ratio * 0.7), 0.3, 0.80);
-            case MINING -> Color.color(Math.min(1.0, 0.4 + ratio * 0.6), 0.3, Math.min(1.0, 0.6 + ratio * 0.4), 0.80);
-            case SOCIETY_POLITICS -> {
-                if (mode == DisplayMode.COLLAPSE_RISK || mode == DisplayMode.CONFLICT) {
-                    yield Color.color(Math.min(1.0, 0.5 + ratio * 0.5), 0.1, 0.1, 0.85);
-                } else if (mode == DisplayMode.GDP_WEALTH) {
-                    yield Color.color(0.2, Math.min(1.0, 0.4 + ratio * 0.6), Math.min(1.0, ratio * 1.2), 0.85);
-                } else {
-                    yield Color.color(Math.min(1.0, 0.3 + ratio * 0.7), 0.4, Math.min(1.0, 0.8 - ratio * 0.4), 0.80);
-                }
-            }
+            case PHYSICAL -> (mode == DisplayMode.TEMPERATURE) ? LUT_TEMP[idx]
+                    : ((mode == DisplayMode.PRECIPITATION || mode == DisplayMode.WATER) ? LUT_WATER[idx] : LUT_PHYS[idx]);
+            case DEMOGRAPHICS -> LUT_DEMO[idx];
+            case ECOLOGY -> LUT_ECO[idx];
+            case MINING -> LUT_MINING[idx];
+            case SOCIETY_POLITICS -> (mode == DisplayMode.COLLAPSE_RISK || mode == DisplayMode.CONFLICT) ? LUT_CONFLICT[idx]
+                    : (mode == DisplayMode.GDP_WEALTH ? LUT_GDP[idx] : LUT_SOC[idx]);
         };
     }
 

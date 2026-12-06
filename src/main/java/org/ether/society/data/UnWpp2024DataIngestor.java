@@ -66,9 +66,9 @@ public final class UnWpp2024DataIngestor {
         variants.put("High", new TreeMap<>());
         variants.put("Low", new TreeMap<>());
 
-        try (InputStream fileStream = new FileInputStream(gzFile);
-             InputStream gzipStream = new GZIPInputStream(fileStream);
-             BufferedReader reader = new BufferedReader(new InputStreamReader(gzipStream, StandardCharsets.UTF_8))) {
+        try (InputStream fileStream = new BufferedInputStream(new FileInputStream(gzFile), 65536);
+             InputStream gzipStream = new GZIPInputStream(fileStream, 65536);
+             BufferedReader reader = new BufferedReader(new InputStreamReader(gzipStream, StandardCharsets.UTF_8), 65536)) {
 
             String headerLine = reader.readLine();
             if (headerLine == null) {

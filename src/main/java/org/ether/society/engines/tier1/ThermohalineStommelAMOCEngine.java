@@ -27,12 +27,12 @@ import org.slf4j.LoggerFactory;
  *
  * <p>where:
  * <ul>
- *   <li>$T_p, S_p$: Subpolar North Atlantic polar box temperature (Â°C) and salinity (PSU).</li>
+ *   <li>$T_p, S_p$: Subpolar North Atlantic polar box temperature (°C) and salinity (PSU).</li>
  *   <li>$T_e, S_e$: Equatorial / Tropical Atlantic box temperature ($28.0^\circ\text{C}$) and salinity ($36.5\text{ PSU}$).</li>
  *   <li>$\tau_T \approx 20\text{ years}$: Fast atmospheric thermal relaxation timescale.</li>
  *   <li>$\tau_S \approx 300\text{ years}$: Slow haline diffusion timescale providing multi-centennial memory.</li>
  *   <li>$q$: Volume overturning flux in Sverdrups ($10^6\,\text{m}^3/\text{s}$), $q = C (\alpha \Delta T - \beta \Delta S)$.</li>
- *   <li>$F_{\text{melt}}$: Freshwater meltwater discharge flux (Sv), driven by Milankovitch orbital insolation at 65Â°N and greenhouse anomalies.</li>
+ *   <li>$F_{\text{melt}}$: Freshwater meltwater discharge flux (Sv), driven by Milankovitch orbital insolation at 65°N and greenhouse anomalies.</li>
  * </ul>
  * </p>
  *
@@ -90,14 +90,14 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
      * Thermohaline overturning state record.
      *
      * @param amocFlowSv                 overturning volume flux in Sverdrups ($10^6\,\text{m}^3/\text{s}$)
-     * @param northAtlanticCoolingShiftC smooth high-latitude thermal anomaly (Â°C)
-     * @param southernOceanWarmingShiftC bipolar seesaw southern anomaly (Â°C)
+     * @param northAtlanticCoolingShiftC smooth high-latitude thermal anomaly (°C)
+     * @param southernOceanWarmingShiftC bipolar seesaw southern anomaly (°C)
      * @param isCollapsed                diagnostic flag indicating $q_{\text{AMOC}} < 8.0\,\text{Sv}$
      */
     public record StommelState(double amocFlowSv, double northAtlanticCoolingShiftC, double southernOceanWarmingShiftC, boolean isCollapsed) {}
 
     /**
-     * Calculates seawater density ($\text{kg/m}^3$) from temperature (Â°C) and practical salinity (PSU).
+     * Calculates seawater density ($\text{kg/m}^3$) from temperature (°C) and practical salinity (PSU).
      */
     public static double calculateSeawaterDensity(double tempC, double salinityPsu) {
         double deltaT = tempC - 15.0;
@@ -108,8 +108,8 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
     /**
      * Evaluates the instantaneous Stommel overturning flow rate $q$ (Sv).
      *
-     * @param tEquatorC    Equatorial temperature (Â°C)
-     * @param tPoleC       Polar temperature (Â°C)
+     * @param tEquatorC    Equatorial temperature (°C)
+     * @param tPoleC       Polar temperature (°C)
      * @param sEquatorPsu  Equatorial salinity (PSU)
      * @param sPolePsu     Polar salinity (PSU)
      * @return overturning flux in Sv
@@ -124,8 +124,8 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
     /**
      * Evaluates the instantaneous Stommel overturning state from prescribed box states.
      *
-     * @param tempEquatorC    Equatorial temperature (Â°C)
-     * @param tempPoleC       Polar temperature (Â°C)
+     * @param tempEquatorC    Equatorial temperature (°C)
+     * @param tempPoleC       Polar temperature (°C)
      * @param salinityEquatorPsu Equatorial salinity (PSU)
      * @param salinityPolePsu    Polar salinity (PSU)
      * @return StommelState instance
@@ -202,7 +202,7 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
      * Calculates the orbital and climatological freshwater meltwater flux $F_{\text{melt}}$ (Sv).
      *
      * @param currentYear Current simulation calendar year (negative for BCE/BP)
-     * @param globalTempAnomalyC Global surface temperature anomaly relative to pre-industrial (Â°C)
+     * @param globalTempAnomalyC Global surface temperature anomaly relative to pre-industrial (°C)
      * @return estimated freshwater discharge in Sverdrups
      */
     public static double calculateMeltwaterAnomalySv(double currentYear, double globalTempAnomalyC) {

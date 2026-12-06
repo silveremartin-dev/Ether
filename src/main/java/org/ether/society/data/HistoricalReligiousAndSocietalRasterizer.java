@@ -280,22 +280,35 @@ public final class HistoricalReligiousAndSocietalRasterizer {
             pockets.add(new ConfessionalPocket(113.26, 23.12, 2.8, new int[]{0xEF4444, 0x10B981, 0xEAB308}, new double[]{0.75, 0.15, 0.10}));
         }
 
+        int imgW = HistoricalMapGenerator.WIDTH, imgH = HistoricalMapGenerator.HEIGHT;
+        int[] dstRgb = (img.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferInt dbi) ? dbi.getData() : null;
+        int mw = mask != null ? mask.getWidth() : imgW, mh = mask != null ? mask.getHeight() : imgH;
+        var maskDb = mask != null ? mask.getRaster().getDataBuffer() : null;
+        short[] maskU16 = (maskDb instanceof java.awt.image.DataBufferUShort u16) ? u16.getData() : null;
+        byte[] maskU8 = (maskDb instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
         for (ConfessionalPocket cp : pockets) {
             double r2 = cp.radiusDeg() * cp.radiusDeg();
-            int minX = (int) Math.clamp(((cp.lon() - cp.radiusDeg() + 180.0) / 360.0) * HistoricalMapGenerator.WIDTH, 0, HistoricalMapGenerator.WIDTH - 1);
-            int maxX = (int) Math.clamp(((cp.lon() + cp.radiusDeg() + 180.0) / 360.0) * HistoricalMapGenerator.WIDTH, 0, HistoricalMapGenerator.WIDTH - 1);
-            int minY = (int) Math.clamp(((90.0 - (cp.lat() + cp.radiusDeg())) / 180.0) * HistoricalMapGenerator.HEIGHT, 0, HistoricalMapGenerator.HEIGHT - 1);
-            int maxY = (int) Math.clamp(((90.0 - (cp.lat() - cp.radiusDeg())) / 180.0) * HistoricalMapGenerator.HEIGHT, 0, HistoricalMapGenerator.HEIGHT - 1);
+            int minX = (int) Math.clamp(((cp.lon() - cp.radiusDeg() + 180.0) / 360.0) * imgW, 0, imgW - 1);
+            int maxX = (int) Math.clamp(((cp.lon() + cp.radiusDeg() + 180.0) / 360.0) * imgW, 0, imgW - 1);
+            int minY = (int) Math.clamp(((90.0 - (cp.lat() + cp.radiusDeg())) / 180.0) * imgH, 0, imgH - 1);
+            int maxY = (int) Math.clamp(((90.0 - (cp.lat() - cp.radiusDeg())) / 180.0) * imgH, 0, imgH - 1);
 
             for (int py = minY; py <= maxY; py++) {
-                double lat = 90.0 - (py + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
+                double lat = 90.0 - (py + 0.5) / imgH * 180.0;
+                int my = Math.clamp((int) ((py + 0.5) * mh / imgH), 0, mh - 1);
+                int mRow = my * mw;
+                int dRow = py * imgW;
                 for (int px = minX; px <= maxX; px++) {
-                    double lon = -180.0 + (px + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
+                    double lon = -180.0 + (px + 0.5) / imgW * 360.0;
                     double d2 = HistoricalScenarioFeaturesRegistry.distSq(lon, lat, cp.lon(), cp.lat());
                     if (d2 <= r2) {
-                        int mx = Math.clamp((int) ((px + 0.5) * (mask != null ? mask.getWidth() : HistoricalMapGenerator.WIDTH) / HistoricalMapGenerator.WIDTH), 0, (mask != null ? mask.getWidth() : HistoricalMapGenerator.WIDTH) - 1);
-                        int my = Math.clamp((int) ((py + 0.5) * (mask != null ? mask.getHeight() : HistoricalMapGenerator.HEIGHT) / HistoricalMapGenerator.HEIGHT), 0, (mask != null ? mask.getHeight() : HistoricalMapGenerator.HEIGHT) - 1);
-                        int land = (mask != null) ? mask.getRaster().getSample(mx, my, 0) : 255;
+                        int land = 255;
+                        if (mask != null) {
+                            int mx = Math.clamp((int) ((px + 0.5) * mw / imgW), 0, mw - 1);
+                            if (maskU16 != null) land = maskU16[mRow + mx] & 0xFFFF;
+                            else if (maskU8 != null) land = maskU8[mRow + mx] & 0xFF;
+                            else land = mask.getRaster().getSample(mx, my, 0);
+                        }
                         if (land == 0) continue;
 
                         // Deterministic high-entropy spatial dithering
@@ -310,7 +323,8 @@ public final class HistoricalReligiousAndSocietalRasterizer {
                                 break;
                             }
                         }
-                        img.setRGB(px, py, chosenCol);
+                        if (dstRgb != null) dstRgb[dRow + px] = 0xFF000000 | (chosenCol & 0xFFFFFF);
+                        else img.setRGB(px, py, chosenCol);
                     }
                 }
             }
@@ -347,15 +361,30 @@ public final class HistoricalReligiousAndSocietalRasterizer {
         else if (year <= 1950L) baseTech = 215.0;
         else baseTech = 240.0;
 
+        int mw = mask != null ? mask.getWidth() : width, mh = mask != null ? mask.getHeight() : height;
+        var maskDb = mask != null ? mask.getRaster().getDataBuffer() : null;
+        short[] maskU16 = (maskDb instanceof java.awt.image.DataBufferUShort u16) ? u16.getData() : null;
+        byte[] maskU8 = (maskDb instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
+        var densBuf = densityGrid != null ? H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(densityGrid) : null;
+        int[] densPx = densBuf != null ? densBuf.argb() : null;
+        int densW = densBuf != null ? densBuf.width() : 0, densH = densBuf != null ? densBuf.height() : 0;
+        double invLog512 = 1.0 / Math.log(512.0);
         int idx = 0;
         for (int y = 0; y < height; y++) {
             double lat = 90.0 - (y + 0.5) / height * 180.0;
+            int my = Math.clamp((int) ((y + 0.5) * mh / height), 0, mh - 1);
+            int mRow = my * mw;
+            int dRow = y * densW;
             for (int x = 0; x < width; x++) {
                 double lon = -180.0 + (x + 0.5) / width * 360.0;
 
-                int mx = Math.clamp((int) ((x + 0.5) * (mask != null ? mask.getWidth() : width) / width), 0, (mask != null ? mask.getWidth() : width) - 1);
-                int my = Math.clamp((int) ((y + 0.5) * (mask != null ? mask.getHeight() : height) / height), 0, (mask != null ? mask.getHeight() : height) - 1);
-                int land = (mask != null) ? mask.getRaster().getSample(mx, my, 0) : 255;
+                int land = 255;
+                if (mask != null) {
+                    int mx = Math.clamp((int) ((x + 0.5) * mw / width), 0, mw - 1);
+                    if (maskU16 != null) land = maskU16[mRow + mx] & 0xFFFF;
+                    else if (maskU8 != null) land = maskU8[mRow + mx] & 0xFF;
+                    else land = mask.getRaster().getSample(mx, my, 0);
+                }
                 double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
                 if (land == 0 || occWeight <= 0.001) {
                     data[idx++] = 0;
@@ -372,10 +401,10 @@ public final class HistoricalReligiousAndSocietalRasterizer {
                 double tech = baseTech;
 
                 // Boserup-Kremer urban agglomeration scaling derived from empirical HYDE 3.4 density
-                if (densityGrid != null) {
-                    double dNorm = H3RasterBinningCoordinator.sampleBufferedGrayNormalized(densityGrid, x, y);
+                if (densPx != null && x < densW && y < densH) {
+                    double dNorm = H3RasterBinningCoordinator.argbToRedOrGrayNorm(densPx[dRow + x]);
                     if (dNorm > 0.0) {
-                        double urbanBonus = 42.0 * Math.log(1.0 + dNorm * 510.0) / Math.log(512.0);
+                        double urbanBonus = 42.0 * Math.log(1.0 + dNorm * 510.0) * invLog512;
                         tech += urbanBonus;
                     }
                 }
@@ -389,7 +418,7 @@ public final class HistoricalReligiousAndSocietalRasterizer {
                 double andesCore = Math.exp(-(Math.pow(lat - (-11.0), 2) + Math.pow(lon - (-76.0), 2)) / 70.0); // Central Andean Civilizations
 
                 if (year <= -4500L) {
-                    // Early agricultural / metallurgy emergence (Fertile Crescent, VinÄa, Mehrgarh, Yangshao, Caral)
+                    // Early agricultural / metallurgy emergence (Fertile Crescent, Vinča, Mehrgarh, Yangshao, Caral)
                     tech += (fertCrescent * 55.0 + chinaCore * 45.0 + indiaCore * 40.0 + mesoCore * 25.0 + andesCore * 25.0);
                 } else if (year <= 500L) {
                     // Classical Antiquity & Axial Age (Rome, Alexandria, Chang'an, Pataliputra, Ctesiphon)
@@ -413,33 +442,5 @@ public final class HistoricalReligiousAndSocietalRasterizer {
             }
         }
         return HistoricalMapGenerator.applyAltimetryCoastlineMask(img);
-    }
-
-    // --- 7. TRADE NETWORK TENSOR MAP (DELEGATED TO HistoricalTradeNetworkRasterizer) ---
-    public static BufferedImage rasterizeTradeNetworkMap(String type, Scenario scenario) {
-        return HistoricalTradeNetworkRasterizer.rasterizeTradeNetworkMap(type, scenario);
-    }
-
-    public static void drawNavigableRiverCorridors(Graphics2D g, long year) {
-        HistoricalTradeNetworkRasterizer.drawNavigableRiverCorridors(g, year);
-    }
-
-    public static void drawTradeRoute(Graphics2D g, double[][] coords, Color col, double strokeWidth) {
-        HistoricalTradeNetworkRasterizer.drawTradeRoute(g, coords, col, strokeWidth);
-    }
-
-    // --- 8. INSTITUTIONAL COMPLEXITY TENSOR MAP (DELEGATED TO HistoricalInstitutionalRasterizer) ---
-    public static BufferedImage rasterizeInstitutionalComplexityMap(String type, Scenario scenario) {
-        return HistoricalInstitutionalRasterizer.rasterizeInstitutionalComplexityMap(type, scenario);
-    }
-
-    // --- 9. ECOLOGICAL FOOTPRINT TENSOR MAP (DELEGATED TO HistoricalInstitutionalRasterizer) ---
-    public static BufferedImage rasterizeEcologicalFootprintMap(String type, Scenario scenario) {
-        return HistoricalInstitutionalRasterizer.rasterizeEcologicalFootprintMap(type, scenario);
-    }
-
-    // --- 10. PATHOGEN IMMUNITY TENSOR MAP (DELEGATED TO HistoricalInstitutionalRasterizer) ---
-    public static BufferedImage rasterizePathogenImmunityMap(String type, Scenario scenario) {
-        return HistoricalInstitutionalRasterizer.rasterizePathogenImmunityMap(type, scenario);
     }
 }

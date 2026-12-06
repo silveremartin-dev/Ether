@@ -90,7 +90,7 @@ public class ScenarioCulturalSubBlockBuilder {
 
     public void rebuildSubBlocks(VBox container, int dimCount, Button btnRegen) {
         if (btnRegen != null) {
-            btnRegen.setText(I18n.getOrDefault("scenario.btn.regen_tensors", "âš¡ Régénérer les Tenseurs"));
+            btnRegen.setText(I18n.getOrDefault("scenario.btn.regen_tensors", "⚡ Régénérer les Tenseurs"));
             btnRegen.setTooltip(new Tooltip(I18n.getOrDefault("scenario.tooltip.regen_tensors",
                     "Bascule tous les tenseurs en mode procédural et régénère les cartes selon les paramètres et la graine stochastique.")));
         }
@@ -114,7 +114,7 @@ public class ScenarioCulturalSubBlockBuilder {
             Tooltip.install(subTitle, new Tooltip(parentBuilder.getCulturalTensorTooltip(i)));
             tensorSubTitles.put(tensorIdx, subTitle);
 
-            Button renameBtn = new Button(I18n.getOrDefault("scenario.tensor.btn.rename", "âœ Renommer"));
+            Button renameBtn = new Button(I18n.getOrDefault("scenario.tensor.btn.rename", "✏ Renommer"));
             renameBtn.getStyleClass().add("button-secondary");
             renameBtn.setStyle("-fx-font-size: 10px; -fx-padding: 2 6;");
             renameBtn.setTooltip(new Tooltip(I18n.getOrDefault("scenario.tensor.btn.rename_tooltip",
@@ -123,7 +123,7 @@ public class ScenarioCulturalSubBlockBuilder {
                 String cur = customTensorNames.getOrDefault(tensorIdx, "");
                 TextInputDialog dlg = new TextInputDialog(cur);
                 dlg.setTitle(I18n.getOrDefault("scenario.tensor.rename.title", "Personnaliser le Nom du Tenseur"));
-                dlg.setHeaderText(I18n.getOrDefault("scenario.tensor.rename.prompt", "Nom personnalisé du Tenseur NÂ°{0} :", (tensorIdx + 1)));
+                dlg.setHeaderText(I18n.getOrDefault("scenario.tensor.rename.prompt", "Nom personnalisé du Tenseur N°{0} :", (tensorIdx + 1)));
                 WindowHelper.applyWindowIcon(dlg);
                 dlg.showAndWait().ifPresent(strVal -> {
                     if (strVal.isBlank()) {
@@ -137,7 +137,7 @@ public class ScenarioCulturalSubBlockBuilder {
                 });
             });
 
-            Button deleteBtn = new Button(I18n.getOrDefault("scenario.tensor.btn.delete", "âœ•"));
+            Button deleteBtn = new Button(I18n.getOrDefault("scenario.tensor.btn.delete", "✕"));
             deleteBtn.getStyleClass().add("button-secondary");
             deleteBtn.setStyle("-fx-text-fill: #ef4444; -fx-font-size: 11px; -fx-padding: 2 6; -fx-font-weight: bold; -fx-cursor: hand;");
             deleteBtn.setTooltip(new Tooltip(I18n.getOrDefault("scenario.tensor.btn.delete_tooltip",
@@ -148,7 +148,7 @@ public class ScenarioCulturalSubBlockBuilder {
             subBlock.getChildren().add(titleRow);
 
             ToggleGroup tg = new ToggleGroup();
-            RadioButton radioProc = new RadioButton(I18n.getOrDefault("scenario.mode.procedural_sde", "âš¡ Mode Procédural (Paramètres adaptatifs & Graine)"));
+            RadioButton radioProc = new RadioButton(I18n.getOrDefault("scenario.mode.procedural_sde", "⚡ Mode Procédural (Paramètres adaptatifs & Graine)"));
             RadioButton radioImport = new RadioButton(I18n.getOrDefault("scenario.mode.spatial_import", "📁 Importation Carte Spatiale (PNG / GeoJSON)"));
             radioProc.setToggleGroup(tg);
             radioImport.setToggleGroup(tg);
@@ -209,7 +209,7 @@ public class ScenarioCulturalSubBlockBuilder {
             Label p3Val = tensorParam3ValueLabels.computeIfAbsent(tensorIdx, k -> new Label());
             HBox p3Row = createTensorParamRow(parentBuilder.getTensorParam3Descriptor(tensorIdx), p3Slider, p3Val, () -> { context.notifyParamChange(); context.drawPreview(); });
 
-            Label procStatusLbl = new Label(I18n.getOrDefault("scenario.status.proc_gen_tensor_prefix", "âœ” Modélisation procédurale dynamique active (Tenseur ") + (tensorIdx + 1) + ")");
+            Label procStatusLbl = new Label(I18n.getOrDefault("scenario.status.proc_gen_tensor_prefix", "✔ Modélisation procédurale dynamique active (Tenseur ") + (tensorIdx + 1) + ")");
             procStatusLbl.setStyle("-fx-font-size: 10px; -fx-text-fill: #10b981;");
 
             VBox procBox = new VBox(5, seedRow, p1Row, p2Row, p3Row, procStatusLbl);

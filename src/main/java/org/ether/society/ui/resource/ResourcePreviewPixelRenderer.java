@@ -246,7 +246,7 @@ public final class ResourcePreviewPixelRenderer {
                     double alpha = c.getOpacity();
                     double brightness = (c.getRed() + c.getGreen() + c.getBlue()) / 3.0;
                     if (alpha > 0.05 && brightness > 0.02) {
-                        return blendColors(baseBackground, Color.color(c.getRed(), c.getGreen(), c.getBlue()), alpha);
+                        return org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(baseBackground, Color.color(c.getRed(), c.getGreen(), c.getBlue()), alpha);
                     }
                     return baseBackground;
                 }
@@ -257,7 +257,7 @@ public final class ResourcePreviewPixelRenderer {
                     : 0.0;
             if (val > 0.02) {
                 Color resourceColor = geologyBuilder != null ? geologyBuilder.getGeologyResourceColor(layerIdx, val) : Color.WHITE;
-                return blendColors(baseBackground, resourceColor, Math.min(1.0, val * 1.3));
+                return org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(baseBackground, resourceColor, Math.min(1.0, val * 1.3));
             }
             return baseBackground;
         }
@@ -279,7 +279,7 @@ public final class ResourcePreviewPixelRenderer {
                 r = (int) (245 + n * 10); g = (int) (150 - n * 130); b = (int) (15 + n * 20);
             }
             Color tColor = Color.rgb(r, g, b);
-            return !isLandHere ? blendColors(tColor, Color.rgb(15, 23, 42), 0.35) : tColor;
+            return !isLandHere ? org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(tColor, Color.rgb(15, 23, 42), 0.35) : tColor;
         }
         if (mode == 13) {
             double heatVal = geologyBuilder != null ? geologyBuilder.sampleProceduralGeologyTensor(8, lon, lat, planet) : 0.0;
@@ -306,22 +306,6 @@ public final class ResourcePreviewPixelRenderer {
                 (int) Math.min(255, 45 + declivityVal * 100),
                 (int) Math.min(255, 60 + declivityVal * 80),
                 (int) Math.min(255, 55 + declivityVal * 50));
-    }
-
-    /**
-     * Linearly blends an overlay color onto a base color using {@code opacity}.
-     *
-     * @param base    base background color
-     * @param overlay foreground color
-     * @param opacity blend factor in [0.0, 1.0]
-     * @return blended color
-     */
-    public static Color blendColors(Color base, Color overlay, double opacity) {
-        if (base == null) return overlay;
-        double r = base.getRed() * (1.0 - opacity) + overlay.getRed() * opacity;
-        double g = base.getGreen() * (1.0 - opacity) + overlay.getGreen() * opacity;
-        double b = base.getBlue() * (1.0 - opacity) + overlay.getBlue() * opacity;
-        return Color.color(Math.clamp(r, 0.0, 1.0), Math.clamp(g, 0.0, 1.0), Math.clamp(b, 0.0, 1.0));
     }
 
     /**

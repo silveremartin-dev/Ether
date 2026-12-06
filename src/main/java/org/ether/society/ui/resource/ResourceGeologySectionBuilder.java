@@ -87,7 +87,7 @@ public class ResourceGeologySectionBuilder {
         geologyDomainSecHeader = new Label(I18n.getOrDefault("resource.domain.geology", "4. DOMAINE GÉOLOGIE, TECTONIQUE & MINERAIS"));
         geologyDomainSecHeader.getStyleClass().add("label-section-header");
 
-        sec41Header = new Label(I18n.getOrDefault("resource.section.geology_4_1.title", "âš™ï¸ 4.1 Contrôle Global, Graine & Formats"));
+        sec41Header = new Label(I18n.getOrDefault("resource.section.geology_4_1.title", "⚙️ 4.1 Contrôle Global, Graine & Formats"));
         sec41Header.setStyle("-fx-font-weight: bold; -fx-font-size: 11px;");
 
         btnGenerateProceduralGeologyTensors = new Button(I18n.getOrDefault("resource.btn.regen_tensors", " Régénérer tous les tenseurs géologiques"));
@@ -122,7 +122,7 @@ public class ResourceGeologySectionBuilder {
         seedRow.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(btnGenerateProceduralGeologyTensors, Priority.ALWAYS);
 
-        geologyHelpBtn = new Button(I18n.getOrDefault("resource.btn.geology_format_help", "â“ Format Calques"));
+        geologyHelpBtn = new Button(I18n.getOrDefault("resource.btn.geology_format_help", "❓ Format Calques"));
         geologyHelpBtn.getStyleClass().add("button-secondary");
         geologyHelpBtn.setStyle("-fx-font-size: 11px;");
         geologyHelpBtn.setMinWidth(Region.USE_PREF_SIZE);
@@ -179,7 +179,7 @@ public class ResourceGeologySectionBuilder {
             geologySubTitles.put(layerIdx, subTitle);
 
             ToggleGroup tg = new ToggleGroup();
-            RadioButton radioProc = new RadioButton(I18n.getOrDefault("resource.mode.procedural", "â–¶ Procedural Generation (Hotspots & Physics)"));
+            RadioButton radioProc = new RadioButton(I18n.getOrDefault("resource.mode.procedural", "▶ Procedural Generation (Hotspots & Physics)"));
             RadioButton radioImport = new RadioButton(I18n.getOrDefault("resource.mode.import_file", " External Source (PNG / GeoTIFF)"));
             radioProc.setToggleGroup(tg);
             radioImport.setToggleGroup(tg);

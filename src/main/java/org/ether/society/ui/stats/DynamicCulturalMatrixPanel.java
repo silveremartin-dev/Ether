@@ -258,8 +258,8 @@ public class DynamicCulturalMatrixPanel extends VBox {
             CulturalEntity e = entities.get(j);
             VBox colBox = new VBox(2);
             colBox.setAlignment(Pos.CENTER);
-            Rectangle badge = createBadge(e.colorHex(), 7);
-            Label lbl = new Label(truncate(e.getLocalizedName(), 7));
+            Rectangle badge = org.ether.society.ui.analytics.CulturalMatrixComparisonHelper.createBadge(e.colorHex(), 7);
+            Label lbl = new Label(org.ether.society.ui.analytics.CulturalMatrixComparisonHelper.truncateName(e.getLocalizedName(), 7));
             lbl.setStyle("-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #cbd5e1;");
             Tooltip.install(lbl, new Tooltip(e.getLocalizedName()));
             colBox.getChildren().addAll(badge, lbl);
@@ -270,8 +270,8 @@ public class DynamicCulturalMatrixPanel extends VBox {
             CulturalEntity e = entities.get(i);
             HBox rowBox = new HBox(4);
             rowBox.setAlignment(Pos.CENTER_LEFT);
-            Rectangle badge = createBadge(e.colorHex(), 7);
-            Label lbl = new Label(truncate(e.getLocalizedName(), 7));
+            Rectangle badge = org.ether.society.ui.analytics.CulturalMatrixComparisonHelper.createBadge(e.colorHex(), 7);
+            Label lbl = new Label(org.ether.society.ui.analytics.CulturalMatrixComparisonHelper.truncateName(e.getLocalizedName(), 7));
             lbl.setStyle("-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #cbd5e1;");
             Tooltip.install(lbl, new Tooltip(e.getLocalizedName()));
             rowBox.getChildren().addAll(badge, lbl);
@@ -299,15 +299,15 @@ public class DynamicCulturalMatrixPanel extends VBox {
                 if (precomputed != null && precomputed.affinities() != null
                         && precomputed.affinities().length == n && i < n && j < n) {
                     affCurrent = precomputed.affinities()[i][j];
-                    affT0 = getAffinity(scenario, findOrFallback(entitiesT0, eOrig.id()), findOrFallback(entitiesT0, eTarg.id()));
+                    affT0 = org.ether.society.ui.analytics.CulturalMatrixComparisonHelper.getAffinity(scenario, findOrFallback(entitiesT0, eOrig.id()), findOrFallback(entitiesT0, eTarg.id()));
                     if (precomputed.deltas() != null && precomputed.deltas().length == n) {
                         delta = precomputed.deltas()[i][j];
                     } else {
                         delta = affCurrent - affT0;
                     }
                 } else {
-                    affCurrent = getAffinity(scenario, eOrig, eTarg);
-                    affT0 = getAffinity(scenario, findOrFallback(entitiesT0, eOrig.id()), findOrFallback(entitiesT0, eTarg.id()));
+                    affCurrent = org.ether.society.ui.analytics.CulturalMatrixComparisonHelper.getAffinity(scenario, eOrig, eTarg);
+                    affT0 = org.ether.society.ui.analytics.CulturalMatrixComparisonHelper.getAffinity(scenario, findOrFallback(entitiesT0, eOrig.id()), findOrFallback(entitiesT0, eTarg.id()));
                     delta = affCurrent - affT0;
                 }
 
@@ -324,10 +324,10 @@ public class DynamicCulturalMatrixPanel extends VBox {
 
                 if (isDeltaMode) {
                     valLbl.setText(String.format(Locale.ROOT, "%+.0f%%", delta * 100.0));
-                    cell.setStyle(computeDeltaStyle(delta));
+                    cell.setStyle(org.ether.society.ui.analytics.CulturalMatrixComparisonHelper.computeDeltaCellStyle(delta));
                 } else {
                     valLbl.setText(String.format(Locale.ROOT, "%.0f%%", affCurrent * 100.0));
-                    Color bg = computeAffinityColor(affCurrent);
+                    Color bg = org.ether.society.ui.analytics.CulturalMatrixComparisonHelper.computeAffinityColor(affCurrent);
                     cell.setStyle(String.format(Locale.ROOT, "-fx-background-color: rgba(%d, %d, %d, 0.85); -fx-background-radius: 3;",
                             (int) (bg.getRed() * 255), (int) (bg.getGreen() * 255), (int) (bg.getBlue() * 255)));
                 }
@@ -364,60 +364,6 @@ public class DynamicCulturalMatrixPanel extends VBox {
             if (id.equals(e.id())) return e;
         }
         return null;
-    }
-
-    private static double getAffinity(Scenario s, CulturalEntity e1, CulturalEntity e2) {
-        if (e1 == null || e2 == null) return 0.5;
-        if (e1.id().equals(e2.id())) return 1.0;
-        if (s != null && s.getCulturalAffinityMatrix() != null) {
-            String k1 = e1.id() + ":" + e2.id();
-            String k2 = e2.id() + ":" + e1.id();
-            Double v = s.getCulturalAffinityMatrix().get(k1);
-            if (v != null) return v;
-            v = s.getCulturalAffinityMatrix().get(k2);
-            if (v != null) return v;
-        }
-        return e1.affinityTowards(e2);
-    }
-
-    private static Color computeAffinityColor(double val) {
-        val = Math.clamp(val, 0.0, 1.0);
-        if (val < 0.5) {
-            double t = val / 0.5;
-            return Color.rgb((int) (239 * (1.0 - t) + 30 * t), (int) (68 * (1.0 - t) + 41 * t), (int) (68 * (1.0 - t) + 59 * t));
-        } else {
-            double t = (val - 0.5) / 0.5;
-            return Color.rgb((int) (30 * (1.0 - t) + 16 * t), (int) (41 * (1.0 - t) + 185 * t), (int) (59 * (1.0 - t) + 129 * t));
-        }
-    }
-
-    private static String computeDeltaStyle(double delta) {
-        if (Math.abs(delta) < 0.005) {
-            return "-fx-background-color: rgba(30, 41, 59, 0.7); -fx-background-radius: 3;";
-        } else if (delta > 0) {
-            double alpha = Math.min(0.9, 0.25 + delta * 0.65);
-            return String.format(Locale.ROOT, "-fx-background-color: rgba(16, 185, 129, %.2f); -fx-background-radius: 3;", alpha);
-        } else {
-            double alpha = Math.min(0.9, 0.25 + Math.abs(delta) * 0.65);
-            return String.format(Locale.ROOT, "-fx-background-color: rgba(239, 68, 68, %.2f); -fx-background-radius: 3;", alpha);
-        }
-    }
-
-    private static Rectangle createBadge(String colorHex, double size) {
-        Rectangle r = new Rectangle(size, size);
-        r.setArcWidth(2);
-        r.setArcHeight(2);
-        try {
-            r.setFill(Color.web(colorHex != null ? colorHex : "#94a3b8"));
-        } catch (Exception ex) {
-            r.setFill(Color.GRAY);
-        }
-        return r;
-    }
-
-    private static String truncate(String text, int max) {
-        if (text == null) return "";
-        return text.length() > max ? text.substring(0, max - 1) + "…" : text;
     }
 
     private void openDetailedInspector() {

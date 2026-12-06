@@ -83,7 +83,7 @@ public class SnapshotExplanationDialog extends Stage {
         // Card 2: Captured Variables & Conservation
         contentBox.getChildren().add(createCard(
                 I18n.getOrDefault("snapshot.modal.card2.title", " 2. VARIABLES & REGISTRES CAPTURÉS"),
-                I18n.getOrDefault("snapshot.modal.card2.body", "• États Cellulaires H3 : Biomasse humaine, stocks alimentaires, eau disponible, nutriments du sol (NPK), capital physique (Kâ‚€), énergie (Eâ‚€), savoirs (Iâ‚€) et niveau technologique.\n"
+                I18n.getOrDefault("snapshot.modal.card2.body", "• États Cellulaires H3 : Biomasse humaine, stocks alimentaires, eau disponible, nutriments du sol (NPK), capital physique (K₀), énergie (E₀), savoirs (I₀) et niveau technologique.\n"
                         + "• Registres DOD & Tenseurs : Buffers vectorisés des cohortes d'agents, tranches d'-ges, pyramides démographiques et flux migratoires.\n"
                         + "• Climat & Temps : Année calendaire, mois, saison, forçage radiatif et bilan carbone.\n"
                         + "• Entités Sociopolitiques : Frontières territoriales, matrice d'affinité culturelle et journal des événements."),
@@ -92,7 +92,7 @@ public class SnapshotExplanationDialog extends Stage {
 
         // Card 3: Rolling Checkpoints & Async Persistence
         contentBox.getChildren().add(createCard(
-                I18n.getOrDefault("snapshot.modal.card3.title", "âš¡ 3. CHECKPOINTS EN TÃ‚CHE DE FOND & RESTAURATION INSTANTANÉE"),
+                I18n.getOrDefault("snapshot.modal.card3.title", "⚡ 3. CHECKPOINTS EN TÃ‚CHE DE FOND & RESTAURATION INSTANTANÉE"),
                 I18n.getOrDefault("snapshot.modal.card3.body", "• Rolling Checkpoint Asynchrone : Le moteur persiste automatiquement un checkpoint léger sur disque tous les 60 ticks sans jamais figer l'interface utilisateur.\n"
                         + "• Restauration Instantanée (Warm-Start) : Charger un snapshot réinjecte directement les structures de données en mémoire vive, évitant d'avoir à recalculer des millénaires ou des siècles écoulés."),
                 "-fx-text-fill: #f59e0b;"

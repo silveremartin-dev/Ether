@@ -61,6 +61,9 @@ public final class SpatialHeatmapCanvasRenderer {
      * @param lblMoranI label displaying Moran's \(I\) index (updated when {@code computeMoran} is true)
      * @param computeMoran whether to evaluate and display Moran's \(I\) on the primary scalar layer
      */
+    private static final Color CANVAS_BG = Color.rgb(15, 23, 42, 0.95);
+    private static final Color NO_DATA_TEXT = Color.web("#64748b");
+
     public static void renderMapOnCanvas(
             Canvas canvas,
             List<H3Cell> currentCells,
@@ -72,11 +75,11 @@ public final class SpatialHeatmapCanvasRenderer {
         double h = canvas.getHeight();
 
         gc.clearRect(0, 0, w, h);
-        gc.setFill(Color.rgb(15, 23, 42, 0.95));
+        gc.setFill(CANVAS_BG);
         gc.fillRoundRect(0, 0, w, h, 8, 8);
 
         if (currentCells == null || currentCells.isEmpty()) {
-            gc.setFill(Color.web("#64748b"));
+            gc.setFill(NO_DATA_TEXT);
             gc.fillText(I18n.getOrDefault("heatmap.no_data", "Aucune donnée cartographique"), w / 4, h / 2);
             if (lblMoranI != null) {
                 lblMoranI.setText(I18n.getOrDefault("heatmap.moran_none", "Indice de Moran (Autocorrélation spatiale) : --"));

@@ -304,6 +304,16 @@ public final class RegionalRasterBenchmarkExtractor {
             BufferedImage techImg = readOptionalPng(epDir.resolve("earth_" + epochYear + "_technology.png"));
             BufferedImage instImg = readOptionalPng(epDir.resolve("earth_" + epochYear + "_institutional.png"));
             BufferedImage elevImg = readOptionalPng(epDir.resolve("earth_" + epochYear + "_elevation.png"));
+            var ecoBuf = ecoImg != null ? H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(ecoImg) : null;
+            var techBuf = techImg != null ? H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(techImg) : null;
+            var instBuf = instImg != null ? H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(instImg) : null;
+            var elevBuf = elevImg != null ? H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(elevImg) : null;
+            int[] ecoPx = ecoBuf != null ? ecoBuf.argb() : null, techPx = techBuf != null ? techBuf.argb() : null;
+            int[] instPx = instBuf != null ? instBuf.argb() : null, elevPx = elevBuf != null ? elevBuf.argb() : null;
+            int ecoW = ecoBuf != null ? ecoBuf.width() : 0, ecoH = ecoBuf != null ? ecoBuf.height() : 0;
+            int techW = techBuf != null ? techBuf.width() : 0, techH = techBuf != null ? techBuf.height() : 0;
+            int instW = instBuf != null ? instBuf.width() : 0, instH = instBuf != null ? instBuf.height() : 0;
+            int elevW = elevBuf != null ? elevBuf.width() : 0, elevH = elevBuf != null ? elevBuf.height() : 0;
 
             int w = densBuf.width(), h = densBuf.height();
             int[] densPx = densBuf.argb();
@@ -320,13 +330,19 @@ public final class RegionalRasterBenchmarkExtractor {
                 double pxArea = ConservativeRasterResampler.sphericalPixelAreaKm2(y, w, h);
                 boolean inY = (y >= yMin && y <= yMax);
                 int rowOff = y * w;
+                int elevRow = y * elevW, ecoRow = y * ecoW, techRow = y * techW, instRow = y * instW;
                 for (int x = 0; x < w; x++) {
                     boolean inWin = inY && (x >= xMin && x <= xMax);
                     double rho = H3RasterBinningCoordinator.argbToDensityKm2(densPx[rowOff + x]);
-                    boolean isLand = (rho > 0.0) || (elevImg != null && x < elevImg.getWidth()
-                            && y < elevImg.getHeight() && (elevImg.getRaster().getSample(x, y, 0) & 0xFFFF) >= SEA_LEVEL_U16);
-                    if (isLand && ecoImg != null && x < ecoImg.getWidth() && y < ecoImg.getHeight()) {
-                        double sEco = H3RasterBinningCoordinator.sampleBufferedGrayNormalized(ecoImg, x, y);
+                    boolean isLand = rho > 0.0;
+                    if (!isLand && elevPx != null && x < elevW && y < elevH) {
+                        int ev = elevPx[elevRow + x];
+                        int u16 = ((ev & H3RasterBinningCoordinator.SENTINEL_MASK) == H3RasterBinningCoordinator.USHORT_GRAY_SENTINEL)
+                                ? (ev & 0xFFFF) : (((ev >> 16) & 0xFF) * 257);
+                        isLand = u16 >= SEA_LEVEL_U16;
+                    }
+                    if (isLand && ecoPx != null && x < ecoW && y < ecoH) {
+                        double sEco = H3RasterBinningCoordinator.argbToRedOrGrayNorm(ecoPx[ecoRow + x]);
                         gLandA += pxArea;
                         gEcoW += sEco * pxArea;
                         if (inWin) {
@@ -337,10 +353,10 @@ public final class RegionalRasterBenchmarkExtractor {
                     if (rho <= 0.0) continue;
                     double pw = rho * pxArea;
                     double urbFrac = SmoothMath.sigmoid(rho, 150.0, 45.0);
-                    double sTech = (techImg != null && x < techImg.getWidth() && y < techImg.getHeight())
-                            ? H3RasterBinningCoordinator.sampleBufferedGrayNormalized(techImg, x, y) : 0.5;
-                    double sInst = (instImg != null && x < instImg.getWidth() && y < instImg.getHeight())
-                            ? H3RasterBinningCoordinator.sampleBufferedGrayNormalized(instImg, x, y) : 0.5;
+                    double sTech = (techPx != null && x < techW && y < techH)
+                            ? H3RasterBinningCoordinator.argbToRedOrGrayNorm(techPx[techRow + x]) : 0.5;
+                    double sInst = (instPx != null && x < instW && y < instH)
+                            ? H3RasterBinningCoordinator.argbToRedOrGrayNorm(instPx[instRow + x]) : 0.5;
                     gPopW += pw;
                     gUrbW += pw * urbFrac;
                     gTechW += pw * sTech;

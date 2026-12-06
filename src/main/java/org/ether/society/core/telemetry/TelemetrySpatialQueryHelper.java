@@ -46,7 +46,26 @@ final class TelemetrySpatialQueryHelper {
         double max = Double.NEGATIVE_INFINITY;
         int matched = 0;
 
-        if (cells != null && !cells.isEmpty()) {
+        if (world != null) {
+            int n = world.getCapacity();
+            boolean windowed = q.isWindowed();
+            double minLat = q.minLat(), maxLat = q.maxLat(), minLng = q.minLng(), maxLng = q.maxLng();
+            for (int i = 0; i < n; i++) {
+                if (windowed) {
+                    double lat = world.getLatitude(i);
+                    double lon = world.getLongitude(i);
+                    if (lat < minLat || lat > maxLat || lon < minLng || lon > maxLng) {
+                        continue;
+                    }
+                }
+                double val = extractSpatialBufferValue(q.channel(), world, i);
+                if (Double.isNaN(val)) continue;
+                sum += val;
+                if (val < min) min = val;
+                if (val > max) max = val;
+                matched++;
+            }
+        } else if (cells != null && !cells.isEmpty()) {
             boolean windowed = q.isWindowed();
             for (int i = 0; i < cells.size(); i++) {
                 H3Cell cell = cells.get(i);
@@ -57,17 +76,7 @@ final class TelemetrySpatialQueryHelper {
                         continue;
                     }
                 }
-                double val = extractSpatialCellValue(q.channel(), cell, world, i);
-                if (Double.isNaN(val)) continue;
-                sum += val;
-                if (val < min) min = val;
-                if (val > max) max = val;
-                matched++;
-            }
-        } else if (world != null) {
-            int n = world.getCapacity();
-            for (int i = 0; i < n; i++) {
-                double val = extractSpatialBufferValue(q.channel(), world, i);
+                double val = extractSpatialCellValue(q.channel(), cell, null, i);
                 if (Double.isNaN(val)) continue;
                 sum += val;
                 if (val < min) min = val;

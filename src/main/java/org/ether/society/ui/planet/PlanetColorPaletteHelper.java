@@ -18,14 +18,6 @@ public final class PlanetColorPaletteHelper {
     private PlanetColorPaletteHelper() {
     }
 
-    public static Color blendColors(Color base, Color overlay, double opacity) {
-        if (base == null) return overlay;
-        double r = base.getRed() * (1.0 - opacity) + overlay.getRed() * opacity;
-        double g = base.getGreen() * (1.0 - opacity) + overlay.getGreen() * opacity;
-        double b = base.getBlue() * (1.0 - opacity) + overlay.getBlue() * opacity;
-        return Color.color(Math.max(0.0, Math.min(1.0, r)), Math.max(0.0, Math.min(1.0, g)), Math.max(0.0, Math.min(1.0, b)));
-    }
-
     public static Color getTemperatureColor(double tempC, double minT, double maxT) {
         double norm = Math.max(0.0, Math.min(1.0, (tempC - minT) / (maxT - minT + 0.001)));
         if (norm < 0.25) {

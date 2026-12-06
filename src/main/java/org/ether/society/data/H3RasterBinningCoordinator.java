@@ -11,9 +11,7 @@ import org.ether.society.generation.PlanetPreset;
 import org.ether.society.h3.H3Service;
 import org.ether.society.model.Biome;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.IntStream;
 
 /**
@@ -42,6 +40,65 @@ public final class H3RasterBinningCoordinator {
     }
 
     /**
+     * Primitive open-addressed {@code long -> int} hash table eliminating boxed {@link Long}/{@link Integer}
+     * allocations across multi-million pixel binning loops.
+     */
+    public static final class LongIntLookup {
+        private static final long EMPTY = 0L;
+        private final long[] keys;
+        private final int[] values;
+        private final int mask;
+        private final int size;
+
+        private LongIntLookup(long[] keys, int[] values, int size) {
+            this.keys = keys;
+            this.values = values;
+            this.mask = keys.length - 1;
+            this.size = size;
+        }
+
+        public static final LongIntLookup EMPTY_LOOKUP = new LongIntLookup(new long[2], new int[2], 0);
+
+        public static LongIntLookup build(long[] rawKeys) {
+            int n = rawKeys.length;
+            if (n == 0) return EMPTY_LOOKUP;
+            int cap = Integer.highestOneBit(Math.max(16, n * 2 - 1)) << 1;
+            int mask = cap - 1;
+            long[] ks = new long[cap];
+            int[] vs = new int[cap];
+            int count = 0;
+            for (int i = 0; i < n; i++) {
+                long k = rawKeys[i];
+                if (k == EMPTY) continue;
+                int slot = mix(k) & mask;
+                while (ks[slot] != EMPTY && ks[slot] != k) slot = (slot + 1) & mask;
+                if (ks[slot] == EMPTY) { ks[slot] = k; count++; }
+                vs[slot] = i;
+            }
+            return new LongIntLookup(ks, vs, count);
+        }
+
+        public int getOrNegativeOne(long key) {
+            if (key == EMPTY || size == 0) return -1;
+            int slot = mix(key) & mask;
+            while (true) {
+                long k = keys[slot];
+                if (k == key) return values[slot];
+                if (k == EMPTY) return -1;
+                slot = (slot + 1) & mask;
+            }
+        }
+
+        public int size() { return size; }
+
+        private static int mix(long z) {
+            z = (z ^ (z >>> 33)) * 0xff51afd7ed558ccdL;
+            z = (z ^ (z >>> 33)) * 0xc4ceb9fe1a85ec53L;
+            return (int) (z ^ (z >>> 33));
+        }
+    }
+
+    /**
      * Spatial grid topology metadata describing raster-to-H3 mesh correspondence.
      */
     public record GridTopology(
@@ -49,7 +106,7 @@ public final class H3RasterBinningCoordinator {
             int h3Res,
             int subDiv,
             H3Core h3Core,
-            Map<Long, Integer> cellIndexMap,
+            LongIntLookup cellIndexLookup,
             double minLat,
             double maxLat,
             double minLng,
@@ -62,7 +119,7 @@ public final class H3RasterBinningCoordinator {
     public static GridTopology analyzeTopology(List<H3Cell> cells, int rasterW, int rasterH) {
         H3Core h3Core = null;
         int detectedRes = -1;
-        Map<Long, Integer> indexMap = HashMap.newHashMap(cells.size());
+        long[] rawKeys = new long[cells.size()];
 
         double minLat = 90.0, maxLat = -90.0;
         double minLng = 180.0, maxLng = -180.0;
@@ -77,9 +134,10 @@ public final class H3RasterBinningCoordinator {
                     allValidH3 = false;
                     break;
                 }
-                int r = h3Core.getResolution(c.getH3Index());
+                long h3Idx = c.getH3Index();
+                int r = h3Core.getResolution(h3Idx);
                 if (detectedRes < 0) detectedRes = r;
-                indexMap.put(c.getH3Index(), i);
+                rawKeys[i] = h3Idx;
 
                 double lat = c.getLatitude();
                 double lng = c.getLongitude();
@@ -92,15 +150,16 @@ public final class H3RasterBinningCoordinator {
             allValidH3 = false;
         }
 
-        if (!allValidH3 || detectedRes < 0 || detectedRes > 10 || indexMap.size() != cells.size()) {
-            return new GridTopology(false, Math.max(0, detectedRes), 1, h3Core, Map.of(), -90, 90, -180, 180, true);
+        LongIntLookup lookup = allValidH3 ? LongIntLookup.build(rawKeys) : LongIntLookup.EMPTY_LOOKUP;
+        if (!allValidH3 || detectedRes < 0 || detectedRes > 10 || lookup.size() != cells.size()) {
+            return new GridTopology(false, Math.max(0, detectedRes), 1, h3Core, LongIntLookup.EMPTY_LOOKUP, -90, 90, -180, 180, true);
         }
 
         double expectedGlobalCells = 122.0 * Math.pow(7.0, detectedRes);
         double pxPerHex = ((double) rasterW * rasterH) / expectedGlobalCells;
 
         if (rasterW < 64 || rasterH < 32 || pxPerHex < 1.5) {
-            return new GridTopology(false, detectedRes, 1, h3Core, Map.of(), minLat, maxLat, minLng, maxLng, true);
+            return new GridTopology(false, detectedRes, 1, h3Core, LongIntLookup.EMPTY_LOOKUP, minLat, maxLat, minLng, maxLng, true);
         }
 
         int subDiv = (pxPerHex < 20.0) ? 2 : 1;
@@ -113,7 +172,7 @@ public final class H3RasterBinningCoordinator {
         double padLngMin = fullLon ? -180.0 : Math.max(-180.0, minLng - marginLng);
         double padLngMax = fullLon ? 180.0 : Math.min(180.0, maxLng + marginLng);
 
-        return new GridTopology(true, detectedRes, subDiv, h3Core, indexMap, padLatMin, padLatMax, padLngMin, padLngMax, fullLon);
+        return new GridTopology(true, detectedRes, subDiv, h3Core, lookup, padLatMin, padLatMax, padLngMin, padLngMax, fullLon);
     }
 
     /**
@@ -136,7 +195,7 @@ public final class H3RasterBinningCoordinator {
         double[][] wAreaWorker = new double[workers][nCells];
         int res = topo.h3Res();
         H3Core h3 = topo.h3Core();
-        Map<Long, Integer> idxMap = topo.cellIndexMap();
+        LongIntLookup idxLookup = topo.cellIndexLookup();
         int[] pxArr = buf.argb();
 
         final int totalRows = yEnd - yStart;
@@ -155,10 +214,9 @@ public final class H3RasterBinningCoordinator {
                 for (int sx = xStart; sx < xEnd; sx++) {
                     double lon = -180.0 + ((sx + 0.5) / effW) * 360.0;
                     long h3Idx = h3.latLngToCell(lat, lon, res);
-                    Integer cellPos = idxMap.get(h3Idx);
-                    if (cellPos == null) continue;
+                    int pos = idxLookup.getOrNegativeOne(h3Idx);
+                    if (pos < 0) continue;
 
-                    int pos = cellPos;
                     double rho = argbToDensityKm2(pxArr[srcRowOff + (sx / sub)]);
                     localW[pos] += rho * areaSub;
                     localA[pos] += areaSub;
@@ -189,7 +247,7 @@ public final class H3RasterBinningCoordinator {
 
         int sub = topo.subDiv();
         int effW = refW * sub, effH = refH * sub;
-        int nCells = topo.cellIndexMap().size();
+        int nCells = topo.cellIndexLookup().size();
 
         int yStart = Math.max(0, (int) Math.floor(((90.0 - topo.maxLat()) / 180.0) * effH));
         int yEnd = Math.min(effH, (int) Math.ceil(((90.0 - topo.minLat()) / 180.0) * effH) + 1);
@@ -216,7 +274,7 @@ public final class H3RasterBinningCoordinator {
 
         int res = topo.h3Res();
         H3Core h3 = topo.h3Core();
-        Map<Long, Integer> idxMap = topo.cellIndexMap();
+        LongIntLookup idxLookup = topo.cellIndexLookup();
         int totalRows = yEnd - yStart;
         int numWorkers = workers;
 
@@ -226,16 +284,15 @@ public final class H3RasterBinningCoordinator {
 
             for (int sy = rowStart; sy < rowEnd; sy++) {
                 double vNorm = (sy + 0.5) / effH;
+                double lat = 90.0 - vNorm * 180.0;
                 double areaSub = ConservativeRasterResampler.sphericalPixelAreaKm2(sy, effW, effH);
 
                 for (int sx = xStart; sx < xEnd; sx++) {
                     double uNorm = (sx + 0.5) / effW;
                     double lon = -180.0 + uNorm * 360.0;
-                    double lat = 90.0 - vNorm * 180.0;
                     long h3Idx = h3.latLngToCell(lat, lon, res);
-                    Integer cellPos = idxMap.get(h3Idx);
-                    if (cellPos == null) continue;
-                    int pos = cellPos;
+                    int pos = idxLookup.getOrNegativeOne(h3Idx);
+                    if (pos < 0) continue;
 
                     if (elevBuf != null) {
                         int argb = sampleNormalized(elevBuf, uNorm, vNorm);

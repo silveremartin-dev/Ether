@@ -27,13 +27,13 @@ public final class ResourceClimateSourceHelper {
                 I18n.getOrDefault("planet.dialog.climate_help_header", "Supported Image Formats for Climate Data"),
                 "Images PNG/JPEG in 2:1 ratio (e.g. 2048x1024 px, Equirectangular Plate Carree projection).\n\n" +
                 "1. SEPARATE MAPS IN GRAYSCALE OR THERMAL GRADIENTS:\n" +
-                "   • Temperature: Black / Blue = -50Â°C, White / Red = +50Â°C\n" +
+                "   • Temperature: Black / Blue = -50°C, White / Red = +50°C\n" +
                 "   • Precipitation: Black = 0 mm/yr, White / Dark Blue = 3000 mm/yr\n" +
-                "   • Seasonality: Black = 0Â°C, White / Magenta = 50Â°C annual amplitude\n\n" +
+                "   • Seasonality: Black = 0°C, White / Magenta = 50°C annual amplitude\n\n" +
                 "2. COMBINED MULTI-CHANNEL RGB MAP:\n" +
-                "   • R (Red) = Temperature (-50Â°C to +50Â°C)\n" +
+                "   • R (Red) = Temperature (-50°C to +50°C)\n" +
                 "   • G (Green) = Precipitation (0 to 3000 mm/yr)\n" +
-                "   • B (Blue) = Seasonality / Thermal amplitude (0 to 50Â°C)\n\n" +
+                "   • B (Blue) = Seasonality / Thermal amplitude (0 to 50°C)\n\n" +
                 "3. WMS SATELLITE DOWNLOAD:\n" +
                 "   • NASA MODIS (thermal) and NASA/JAXA GPM (precipitation) live layers."
         );
@@ -64,7 +64,7 @@ public final class ResourceClimateSourceHelper {
     public static String getSeasonalitySourceDisplayName(String planetKey) {
         if (planetKey == null) planetKey = "earth";
         return switch (planetKey.toLowerCase(Locale.ROOT)) {
-            case "mars" -> "â˜€ï¸ Mars Obliquity (25.2Â°) Thermal Seasonality";
+            case "mars" -> "â˜€ï¸ Mars Obliquity (25.2°) Thermal Seasonality";
             case "moon" -> "â˜€ï¸ Moon Diurnal Day/Night Extreme Seasonality";
             case "venus" -> "â˜€ï¸ Venus Slow Retrograde Thermal Inertia";
             case "mercury" -> "â˜€ï¸ Mercury 3:2 Spin-Orbit Thermal Resonance";

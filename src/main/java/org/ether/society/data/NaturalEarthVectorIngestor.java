@@ -33,6 +33,7 @@ import java.util.*;
  */
 public class NaturalEarthVectorIngestor {
     private static final Logger logger = LoggerFactory.getLogger(NaturalEarthVectorIngestor.class);
+    private static final JsonFactory JSON_FACTORY = new JsonFactory();
 
     public static final String NATURAL_EARTH_50M_PATH = "data/maps/naturalearth/ne_50m_admin_0_countries.geojson";
     public static final int DEFAULT_WIDTH = 2048;
@@ -125,10 +126,9 @@ public class NaturalEarthVectorIngestor {
         }
 
         List<CountryFeature> list = new ArrayList<>();
-        JsonFactory factory = new JsonFactory();
 
-        try (InputStream is = new FileInputStream(file);
-             JsonParser parser = factory.createParser(is)) {
+        try (InputStream is = new java.io.BufferedInputStream(new FileInputStream(file), 65536);
+             JsonParser parser = JSON_FACTORY.createParser(is)) {
 
             while (parser.nextToken() != null) {
                 if ("features".equals(parser.currentName()) && parser.currentToken() == JsonToken.START_ARRAY) {
@@ -230,7 +230,7 @@ public class NaturalEarthVectorIngestor {
         if (subnationalCenters != null) {
             NaturalEarthSubnationalLayerHelper.applySubnationalCenters(img, subnationalCenters, width, height, elevationMask);
         }
-        return applyElevationMask(img, elevationMask);
+        return NaturalEarthSubnationalLayerHelper.applyElevationMask(img, elevationMask);
     }
 
     public static BufferedImage rasterizeModernSovereigntyMap(long year, int width, int height, BufferedImage elevationMask) {
@@ -252,7 +252,7 @@ public class NaturalEarthVectorIngestor {
             }
         }
         g.dispose();
-        return applyElevationMask(img, elevationMask);
+        return NaturalEarthSubnationalLayerHelper.applyElevationMask(img, elevationMask);
     }
 
     public static BufferedImage rasterizeModernIsoglossMap(long year, int width, int height, BufferedImage elevationMask) {
@@ -307,19 +307,31 @@ public class NaturalEarthVectorIngestor {
 
         BufferedImage img16 = new BufferedImage(width, height, BufferedImage.TYPE_USHORT_GRAY);
         short[] data = ((java.awt.image.DataBufferUShort) img16.getRaster().getDataBuffer()).getData();
+        int[] srcRgb = ((java.awt.image.DataBufferInt) img8.getRaster().getDataBuffer()).getData();
         int ew = elevationMask != null ? elevationMask.getWidth() : width;
         int eh = elevationMask != null ? elevationMask.getHeight() : height;
+        var maskBuf = elevationMask != null ? elevationMask.getRaster().getDataBuffer() : null;
+        short[] maskU16 = (maskBuf instanceof java.awt.image.DataBufferUShort u16) ? u16.getData() : null;
+        byte[] maskU8 = (maskBuf instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
+        int[] maskI32 = (maskBuf instanceof java.awt.image.DataBufferInt i32) ? i32.getData() : null;
         int idx = 0;
         for (int y = 0; y < height; y++) {
             double lat = 90.0 - (y + 0.5) / height * 180.0;
             int my = Math.clamp(y * eh / height, 0, eh - 1);
+            int mRow = my * ew;
             for (int x = 0; x < width; x++) {
-                int mx = Math.clamp(x * ew / width, 0, ew - 1);
-                int land = elevationMask != null ? elevationMask.getRaster().getSample(mx, my, 0) : 255;
+                int land = 255;
+                if (elevationMask != null) {
+                    int mx = Math.clamp(x * ew / width, 0, ew - 1);
+                    if (maskU16 != null) land = maskU16[mRow + mx] & 0xFFFF;
+                    else if (maskU8 != null) land = maskU8[mRow + mx] & 0xFF;
+                    else if (maskI32 != null) land = maskI32[mRow + mx] & 0xFFFFFF;
+                    else land = elevationMask.getRaster().getSample(mx, my, 0);
+                }
                 if (land == 0 || lat < -60.0) {
                     data[idx++] = 0;
                 } else {
-                    int v8 = (img8.getRGB(x, y) >> 16) & 0xFF;
+                    int v8 = (srcRgb[idx] >> 16) & 0xFF;
                     int u16 = (v8 * 65535 + 127) / 255;
                     data[idx++] = (short) (u16 & 0xFFFF);
                 }
@@ -336,24 +348,8 @@ public class NaturalEarthVectorIngestor {
         return rasterizeScalarMap(c -> c.technologyLevel, width, height, elevationMask);
     }
 
-    public static BufferedImage rasterizeModernTradeNetworkMap(long year, int width, int height, BufferedImage elevationMask) {
-        return NaturalEarthSubnationalLayerHelper.rasterizeModernTradeNetworkMap(year, width, height, elevationMask);
-    }
-
     public static BufferedImage rasterizeModernEcologicalMap(long year, int width, int height, BufferedImage elevationMask) {
         return rasterizeScalarMap(c -> c.ecologicalFootprint, width, height, elevationMask);
-    }
-
-    public static BufferedImage rasterizeModernPathogenMap(long year, int width, int height, BufferedImage elevationMask) {
-        return AnalyticalEpidemiologyModel.generatePathogenMap(year, width, height, elevationMask);
-    }
-
-    public static Color computeSovereignColorForYear(CountryFeature c, long year) {
-        return NaturalEarthAttributeClassifier.computeSovereignColorForYear(c, year);
-    }
-
-    public static BufferedImage applyElevationMask(BufferedImage img, BufferedImage elevationMask) {
-        return NaturalEarthSubnationalLayerHelper.applyElevationMask(img, elevationMask);
     }
 
     public static SvgMapIngestor.SvgIngestionResult loadNaturalEarthMap(String scenarioType) {
@@ -361,7 +357,7 @@ public class NaturalEarthVectorIngestor {
         File file = new File("data/maps/vector/" + fileName);
 
         if (file.exists() && file.isFile()) {
-            try (InputStream is = new FileInputStream(file)) {
+            try (InputStream is = new java.io.BufferedInputStream(new FileInputStream(file), 65536)) {
                 logger.info("Ingesting Natural Earth 1:10m vector cartography: {}", file.getAbsolutePath());
                 return SvgMapIngestor.ingestSvg(is);
             } catch (Exception e) {

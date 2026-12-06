@@ -293,6 +293,11 @@ public class H3Globe3DSubScene {
     /**
      * Builds or updates the hardware 3D mesh representation of the H3 cell terrain.
      */
+    private int[] cachedRawArgb;
+    private int[] cachedSmoothArgb;
+    private WritableImage cachedTextureMap;
+    private PhongMaterial cachedTerrainMaterial;
+
     public void updateTerrainMesh(List<H3Cell> cells) {
         if (cells == null || cells.isEmpty()) return;
 
@@ -300,7 +305,11 @@ public class H3Globe3DSubScene {
         int texWidth = 512;
         int texHeight = 256;
         int pixelCount = texWidth * texHeight;
-        int[] rawArgb = new int[pixelCount];
+        if (cachedRawArgb == null || cachedRawArgb.length != pixelCount) {
+            cachedRawArgb = new int[pixelCount];
+            cachedSmoothArgb = new int[pixelCount];
+        }
+        int[] rawArgb = cachedRawArgb;
         java.util.Arrays.fill(rawArgb, 0xFF0A2350); // rgb(10, 35, 80)
 
         int radius = 4;
@@ -314,11 +323,7 @@ public class H3Globe3DSubScene {
             int px = Math.clamp((int) (u * texWidth), 0, texWidth - 1);
             int py = Math.clamp((int) (v * texHeight), 0, texHeight - 1);
 
-            Color cellColor = getBiomeColor(cell);
-            int cr = Math.clamp((int) (cellColor.getRed() * 255.0 + 0.5), 0, 255);
-            int cg = Math.clamp((int) (cellColor.getGreen() * 255.0 + 0.5), 0, 255);
-            int cb = Math.clamp((int) (cellColor.getBlue() * 255.0 + 0.5), 0, 255);
-            int argb = 0xFF000000 | (cr << 16) | (cg << 8) | cb;
+            int argb = getBiomeArgb(cell);
 
             for (int dy = -radius; dy <= radius; dy++) {
                 int ny = py + dy;
@@ -335,7 +340,7 @@ public class H3Globe3DSubScene {
         }
 
         // Fast primitive 3x3 box-blur pass (0 Color allocations)
-        int[] smoothArgb = new int[pixelCount];
+        int[] smoothArgb = cachedSmoothArgb;
         for (int y = 0; y < texHeight; y++) {
             int rowOff = y * texWidth;
             for (int x = 0; x < texWidth; x++) {
@@ -356,37 +361,35 @@ public class H3Globe3DSubScene {
             }
         }
 
-        WritableImage textureMap = new WritableImage(texWidth, texHeight);
-        textureMap.getPixelWriter().setPixels(
+        if (cachedTextureMap == null) {
+            cachedTextureMap = new WritableImage(texWidth, texHeight);
+            cachedTerrainMaterial = new PhongMaterial();
+            cachedTerrainMaterial.setDiffuseMap(cachedTextureMap);
+            cachedTerrainMaterial.setSpecularColor(Color.rgb(120, 140, 160));
+            cachedTerrainMaterial.setSpecularPower(32.0);
+        }
+        cachedTextureMap.getPixelWriter().setPixels(
                 0, 0, texWidth, texHeight, javafx.scene.image.PixelFormat.getIntArgbInstance(), smoothArgb, 0, texWidth);
-
-        PhongMaterial terrainMaterial = new PhongMaterial();
-        terrainMaterial.setDiffuseMap(textureMap);
-        terrainMaterial.setSpecularColor(Color.rgb(120, 140, 160));
-        terrainMaterial.setSpecularPower(32.0);
-
-        oceanSphere.setMaterial(terrainMaterial);
+        if (oceanSphere.getMaterial() != cachedTerrainMaterial) {
+            oceanSphere.setMaterial(cachedTerrainMaterial);
+        }
         logger.info("Updated JavaFX 3D Hardware Globe texture map ({}x{}) from {} cells", texWidth, texHeight, cellCount);
     }
 
-    private Color getBiomeColor(H3Cell cell) {
-        if (cell.getElevation() != null && cell.getElevation() < 0) {
-            return Color.rgb(14, 55, 115);
-        }
-
+    private static int getBiomeArgb(H3Cell cell) {
+        if (cell.getElevation() != null && cell.getElevation() < 0) return 0xFF0E3773;
         Biome biome = cell.getBiome();
-        if (biome == null) return Color.rgb(34, 197, 94);
-
+        if (biome == null) return 0xFF22C55E;
         return switch (biome) {
-            case TUNDRA -> Color.rgb(148, 163, 184);
-            case SNOW, GLACIER -> Color.rgb(241, 245, 249);
-            case DESERT -> Color.rgb(234, 179, 8);
-            case SAVANNAH -> Color.rgb(163, 230, 53);
-            case FOREST -> Color.rgb(22, 101, 52);
-            case JUNGLE -> Color.rgb(6, 78, 59);
-            case MOUNTAINS -> Color.rgb(100, 116, 139);
-            case HILLS -> Color.rgb(134, 239, 172);
-            default -> Color.rgb(34, 197, 94);
+            case TUNDRA -> 0xFF94A3B8;
+            case SNOW, GLACIER -> 0xFFF1F5F9;
+            case DESERT -> 0xFFEAB308;
+            case SAVANNAH -> 0xFFA3E635;
+            case FOREST -> 0xFF166534;
+            case JUNGLE -> 0xFF064E3B;
+            case MOUNTAINS -> 0xFF64748B;
+            case HILLS -> 0xFF86EFAC;
+            default -> 0xFF22C55E;
         };
     }
 

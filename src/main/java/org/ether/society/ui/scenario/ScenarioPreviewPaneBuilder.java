@@ -138,7 +138,7 @@ public class ScenarioPreviewPaneBuilder {
                 if (empty || item == null) {
                     setText(null);
                     setDisable(false);
-                } else if (item.startsWith("â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€")) {
+                } else if (item.startsWith("──────────")) {
                     setText(item);
                     setDisable(true);
                     setStyle("-fx-font-weight: bold; -fx-opacity: 0.6; -fx-padding: 4 8;");
@@ -151,7 +151,7 @@ public class ScenarioPreviewPaneBuilder {
         });
         previewModeCombo.setOnAction(e -> {
             String val = previewModeCombo.getValue();
-            if (val != null && (val.startsWith("â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€") || val.startsWith("â”€") || val.contains("â”€â”€â”€â”€â”€"))) {
+            if (val != null && (val.startsWith("──────────") || val.startsWith("─") || val.contains("─────"))) {
                 previewModeCombo.getSelectionModel().select(0);
                 return;
             }
@@ -254,21 +254,21 @@ public class ScenarioPreviewPaneBuilder {
 
         int dims = context.getCultureVectorDimensions();
         if (dims > 0) {
-            previewModeCombo.getItems().add("â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ " + I18n.getOrDefault("scenario.preview_group.tensors", "VECTEURS CULTURELS") + " â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€");
+            previewModeCombo.getItems().add("────────── " + I18n.getOrDefault("scenario.preview_group.tensors", "VECTEURS CULTURELS") + " ──────────");
             for (int i = 0; i < dims; i++) {
                 previewModeCombo.getItems().add(context.getCulturalTensorPreviewName(i));
             }
         }
 
-        previewModeCombo.getItems().add("â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ " + I18n.getOrDefault("scenario.preview_group.derived", "CALQUES DÉDUITS & PHYSIQUE") + " â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€");
+        previewModeCombo.getItems().add("────────── " + I18n.getOrDefault("scenario.preview_group.derived", "CALQUES DÉDUITS & PHYSIQUE") + " ──────────");
         previewModeCombo.getItems().add(I18n.getOrDefault("scenario.preview_mode.capital", "¸ Capital Productif K(x) [kg/hab]"));
-        previewModeCombo.getItems().add(I18n.getOrDefault("scenario.preview_mode.energy", "âš¡ Régime Énergétique E(x) [MJ/hab]"));
+        previewModeCombo.getItems().add(I18n.getOrDefault("scenario.preview_mode.energy", "⚡ Régime Énergétique E(x) [MJ/hab]"));
         previewModeCombo.getItems().add(I18n.getOrDefault("scenario.preview_mode.food", "🌾 Stocks Alimentaires F(x) [mois]"));
         previewModeCombo.getItems().add(I18n.getOrDefault("scenario.preview_mode.info", "🧠 Stock Informationnel I(x) [bits/hab]"));
         previewModeCombo.getItems().add(I18n.getOrDefault("scenario.preview_mode.footprint", " Empreinte Écologique & Pression Malthusienne"));
         previewModeCombo.getItems().add(I18n.getOrDefault("scenario.preview_mode.friction", "¸ Friction aux Frontières & Obstacles"));
 
-        if (prevIdx >= 0 && prevIdx < previewModeCombo.getItems().size() && !previewModeCombo.getItems().get(prevIdx).startsWith("â”€â”€")) {
+        if (prevIdx >= 0 && prevIdx < previewModeCombo.getItems().size() && !previewModeCombo.getItems().get(prevIdx).startsWith("──")) {
             previewModeCombo.getSelectionModel().select(prevIdx);
         } else if (prevSel != null && previewModeCombo.getItems().contains(prevSel)) {
             previewModeCombo.getSelectionModel().select(prevSel);
@@ -280,7 +280,7 @@ public class ScenarioPreviewPaneBuilder {
     public void updatePreviewTitleText() {
         if (previewTitleLabel == null || previewModeCombo == null) return;
         String sel = previewModeCombo.getValue();
-        if (sel == null || sel.isBlank() || sel.startsWith("â”€â”€")) {
+        if (sel == null || sel.isBlank() || sel.startsWith("──")) {
             previewTitleLabel.setText(I18n.getOrDefault("scenario.title.right_view", "¸ Resource Cartography & Display"));
             return;
         }
@@ -300,7 +300,7 @@ public class ScenarioPreviewPaneBuilder {
 
     public void generatePreview() {
         if (previewStatusLabel != null) {
-            previewStatusLabel.setText(I18n.getOrDefault("scenario.status.calc_preview", "âš¡ Calculating demographic preview in background..."));
+            previewStatusLabel.setText(I18n.getOrDefault("scenario.status.calc_preview", "⚡ Calculating demographic preview in background..."));
         }
         isPreviewGenerating.set(true);
         final long mySeq = previewSeq.incrementAndGet();
@@ -394,9 +394,7 @@ public class ScenarioPreviewPaneBuilder {
         return ScenarioPreviewRasterRenderer.sampleImageColorAtLatLon(img, lat, lon);
     }
 
-    public Color blendColors(Color base, Color overlay, double opacity) {
-        return ScenarioPreviewRasterRenderer.blendColors(base, overlay, opacity);
-    }
+
 
     public void drawPreview() {
         if (context.isUpdatingFromPreset() || previewCanvas == null) return;

@@ -32,7 +32,7 @@ import java.util.zip.ZipFile;
  *   <li><b>Base Metals (Iron &amp; Copper)</b>: Banded Iron Formations (Pilbara, Caraj-s, Krivoy Rog) and ancient smelting centers (Rio Tinto, Cyprus, Elba, Noricum).</li>
  *   <li><b>Precious Metals (Gold, Silver, PGEs)</b>: Hydraulic roman placer mines (Las Médulas), Witwatersrand, Potos-, Carlin Trend.</li>
  *   <li><b>Rare Earth Elements (REE &amp; Lithium)</b>: Carbonatites (Bayan Obo, Mountain Pass) and salt flat brines (Atacama, Uyuni).</li>
- *   <li><b>Mantle Heat Flow</b>: Ingestion of Davies 2013 spherical grid (2Â° resolution) via bilinear interpolation.</li>
+ *   <li><b>Mantle Heat Flow</b>: Ingestion of Davies 2013 spherical grid (2° resolution) via bilinear interpolation.</li>
  *   <li><b>Aquifers &amp; Groundwater Tables</b>: UNESCO WHYMAP shapefile polygon ingestion and paleo-recharge pluvial factors (\(\Delta t\)).</li>
  * </ul>
  * </p>
@@ -223,12 +223,6 @@ public final class GeologicalResourceMapRasterizer {
                         data[base + px] = 0xFF000000 | (g << 16) | (g << 8) | g;
                     } else data[base + px] = 0xFF000000;
                 }
-            }
-        } else if (img.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferUShort u16) {
-            short[] data = u16.getData();
-            for (int py = 0; py < height; py++) {
-                float[] row = grid[py]; int base = py * width;
-                for (int px = 0; px < width; px++) { float v = row[px]; data[base + px] = (v > threshold) ? (short) Math.clamp(Math.round(Math.clamp(1.0 - Math.exp(-v * decay), 0.0, 1.0) * 65535.0), 0L, 65535L) : 0; }
             }
         } else {
             boolean is16Bit = img.getType() == BufferedImage.TYPE_USHORT_GRAY

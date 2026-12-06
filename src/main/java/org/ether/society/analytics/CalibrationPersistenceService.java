@@ -112,8 +112,8 @@ public final class CalibrationPersistenceService {
             if (world != null) {
                 byte[] stateBytes = WorldBufferWireCodec.encodeChunk(world, 0, world.getCapacity(), endTick);
                 Path statePath = saveDir.resolve("state.bin.gz");
-                try (OutputStream fos = Files.newOutputStream(statePath);
-                     GZIPOutputStream gzos = new GZIPOutputStream(fos)) {
+                try (OutputStream fos = new java.io.BufferedOutputStream(Files.newOutputStream(statePath), 65536);
+                     GZIPOutputStream gzos = new GZIPOutputStream(fos, 65536)) {
                     gzos.write(stateBytes);
                     gzos.finish();
                 }
@@ -127,8 +127,8 @@ public final class CalibrationPersistenceService {
                     Path snapPath = snapshotsDir.resolve(snapFileName);
                     Path tmpSnapPath = snapshotsDir.resolve(snapFileName + ".tmp." + UUID.randomUUID());
                     try {
-                        try (OutputStream fos = Files.newOutputStream(tmpSnapPath);
-                             GZIPOutputStream gzos = new GZIPOutputStream(fos)) {
+                        try (OutputStream fos = new java.io.BufferedOutputStream(Files.newOutputStream(tmpSnapPath), 65536);
+                             GZIPOutputStream gzos = new GZIPOutputStream(fos, 65536)) {
                             gzos.write(entry.getValue());
                             gzos.finish();
                         }
@@ -140,7 +140,7 @@ public final class CalibrationPersistenceService {
                     } catch (Exception snapEx) {
                         try {
                             Files.deleteIfExists(tmpSnapPath);
-                        } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger(CalibrationPersistenceService.class).debug("Non-fatal condition in CalibrationPersistenceService: {}", ignored.getMessage()); }
+                        } catch (Exception ignored) { logger.debug("Non-fatal condition in CalibrationPersistenceService: {}", ignored.getMessage()); }
                         logger.warn("Could not write snapshot tick {} to {}: {}", snapTick, snapPath, snapEx.getMessage());
                     }
                 }
@@ -170,7 +170,7 @@ public final class CalibrationPersistenceService {
             );
             org.ether.society.persistence.EtherJsonHelper.writePrettyAtomic(saveDir.resolve("metadata.json"), meta);
 
-            logger.info("âœ… Reference calibration run '{}' fully persisted with topology & snapshots in {}", def.scenarioKey(), saveDir);
+            logger.info("✅ Reference calibration run '{}' fully persisted with topology & snapshots in {}", def.scenarioKey(), saveDir);
 
         } catch (Exception ex) {
             logger.warn("Could not persist calibration result to disk for {}: {}", def.scenarioKey(), ex.getMessage(), ex);

@@ -117,7 +117,7 @@ public class PluggableStatEngine {
         registerStat(new StatDefinition(
                 "largest_org_entropy",
                 "Entropie Générée par la Plus Grande Civilisation",
-                "âš¡ Énergie & Matière",
+                "⚡ Énergie & Matière",
                 "MAX(population * tech * pollution)",
                 "J/K",
                 "Quantité d'entropie thermodynamique et de chaleur résiduelle générée par la plus grande civilisation",

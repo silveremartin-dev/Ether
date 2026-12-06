@@ -13,7 +13,7 @@ import org.ether.society.engines.tier2.theories.ProceduralPopulationGenerator;
  * in {@link MetricSnapshot}, returning recorded ground-truth data or 0.0 when unsimulated.
  *
  * <p>
- * Strictly adheres to the Physical Observables Invariant ({@code AGENTS.md} Â§10 &amp; Â§11):
+ * Strictly adheres to the Physical Observables Invariant ({@code AGENTS.md} §10 &amp; §11):
  * no synthetic sigmoid interpolation or post-hoc fabrication of unsimulated variables.
  * </p>
  *

@@ -178,7 +178,7 @@ public class DynamicEngineCompiler {
             SimulationEngineRegistry.getInstance().register(pluginInstance);
 
             EtherSecurityAuditLogger.logAuditEvent("ENGINE_LOADED", "DynamicEngineCompiler", "Loaded custom engine: " + fullClassName);
-            logger.info("âš¡ Custom Engine '{}' successfully verified, compiled & registered into SimulationEngineRegistry!", fullClassName);
+            logger.info("⚡ Custom Engine '{}' successfully verified, compiled & registered into SimulationEngineRegistry!", fullClassName);
             return new CompilationResult(true, simpleClassName, 
                     I18n.getOrDefault("dynamic_engine.status.success", "Engine compiled and registered successfully!"), pluginInstance);
 

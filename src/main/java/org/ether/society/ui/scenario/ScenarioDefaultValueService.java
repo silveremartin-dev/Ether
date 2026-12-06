@@ -5,13 +5,7 @@
  */
 package org.ether.society.ui.scenario;
 
-import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Control;
-import javafx.scene.control.MenuItem;
-import javafx.scene.control.Tooltip;
-import org.ether.society.i18n.I18n;
-
-import java.util.Locale;
 
 /**
  * Utility managing default value annotations, tooltips, right-click reset context menus,
@@ -40,57 +34,11 @@ public final class ScenarioDefaultValueService {
      * @param onParamChange callback invoked when value changes
      */
     public static <T> void attachDefaultValueHandling(Control control, T defaultValue, Runnable resetAction, Runnable onParamChange) {
-        if (control == null) return;
-
-        String defaultStr;
-        if (defaultValue instanceof Double d) {
-            defaultStr = String.format(Locale.US, "%.2f", d);
-        } else {
-            defaultStr = String.valueOf(defaultValue);
-        }
-
-        // 1. Tooltip enhancement
-        Tooltip currentTooltip = control.getTooltip();
-        String baseTooltip = currentTooltip != null ? currentTooltip.getText() : "";
-        if (!baseTooltip.contains("[DEFAULT VALUE")) {
-            String defaultNotice = (baseTooltip.isEmpty() ? "" : "\n\n")
-                    + I18n.getOrDefault("scenario.tooltip.default_notice_prefix", "📌 [DEFAULT VALUE: ")
-                    + defaultStr
-                    + I18n.getOrDefault("scenario.tooltip.default_notice_suffix", "] — Right-click control to reset.");
-            control.setTooltip(new Tooltip(baseTooltip + defaultNotice));
-        }
-
-        // 2. Right-click Context Menu
-        ContextMenu contextMenu = control.getContextMenu();
-        if (contextMenu == null) {
-            contextMenu = new ContextMenu();
-        }
-        MenuItem resetItem = new MenuItem(I18n.getOrDefault("scenario.menu.reset_default", "🔄 Reset to default value (") + defaultStr + ")");
-        resetItem.setOnAction(e -> {
-            if (resetAction != null) {
-                resetAction.run();
-                if (onParamChange != null) {
-                    onParamChange.run();
-                }
-            }
-        });
-        contextMenu.getItems().add(resetItem);
-        control.setContextMenu(contextMenu);
+        org.ether.society.ui.util.UIControlsHelper.attachDefaultValueHandling(control, defaultValue, resetAction, onParamChange);
     }
 
-    /**
-     * Highlights or clears modified visual border styling on a JavaFX control.
-     *
-     * @param control target control
-     * @param isModified whether current value diverges from default
-     */
     public static void highlightControlIfModified(Control control, boolean isModified) {
-        if (control == null) return;
-        if (isModified) {
-            control.setStyle("-fx-border-color: #f59e0b; -fx-border-width: 1.5px; -fx-border-radius: 4px;");
-        } else {
-            control.setStyle("");
-        }
+        org.ether.society.ui.util.UIControlsHelper.highlightControlIfModified(control, isModified);
     }
 
     /**

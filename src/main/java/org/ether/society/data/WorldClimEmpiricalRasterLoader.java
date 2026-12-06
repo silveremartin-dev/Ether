@@ -245,7 +245,7 @@ public class WorldClimEmpiricalRasterLoader {
     }
 
     /**
-     * Compute authentic Sea Surface Temperature (SST) for oceans (Â°C).
+     * Compute authentic Sea Surface Temperature (SST) for oceans (°C).
      */
     public static double computePhysicalOceanSST(double lat, double lon) {
         return MarineClimatePhysics.computePhysicalOceanSST(lat, lon);
@@ -260,7 +260,7 @@ public class WorldClimEmpiricalRasterLoader {
     }
 
     /**
-     * Sample baseline empirical temperature with paleoclimatic delta anomaly (Â°C).
+     * Sample baseline empirical temperature with paleoclimatic delta anomaly (°C).
      */
     public static double getTemperature(double lat, double lon, double elevM, long year) {
         ensureInitialized();
@@ -349,7 +349,7 @@ public class WorldClimEmpiricalRasterLoader {
     }
 
     /**
-     * Sample baseline empirical seasonality with paleoclimatic delta anomaly (Â°C range).
+     * Sample baseline empirical seasonality with paleoclimatic delta anomaly (°C range).
      */
     public static double getSeasonality(double lat, double lon, double elevM, long year) {
         ensureInitialized();

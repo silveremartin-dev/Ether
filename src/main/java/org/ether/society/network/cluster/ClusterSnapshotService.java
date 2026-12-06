@@ -20,8 +20,6 @@ import java.nio.file.*;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import java.util.zip.GZIPInputStream;
-import java.util.zip.GZIPOutputStream;
 
 /**
  * Fault-tolerant Delta & Checkpoint Persistence Manager for distributed planetary clusters.
@@ -120,7 +118,7 @@ public class ClusterSnapshotService {
         Path headState = snapshotDir.resolve("state.bin.gz");
         try {
             Files.copy(targetFile, headState, StandardCopyOption.REPLACE_EXISTING);
-        } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger(ClusterSnapshotService.class).debug("Non-fatal condition in ClusterSnapshotService: {}", ignored.getMessage()); }
+        } catch (Exception ignored) { logger.debug("Non-fatal condition in ClusterSnapshotService: {}", ignored.getMessage()); }
 
         // Maintain metadata.json for direct UI discovery and replay loading
         try {
@@ -196,7 +194,7 @@ public class ClusterSnapshotService {
                     files[i].delete();
                 }
             }
-        } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger(ClusterSnapshotService.class).debug("Non-fatal condition in ClusterSnapshotService: {}", ignored.getMessage()); }
+        } catch (Exception ignored) { logger.debug("Non-fatal condition in ClusterSnapshotService: {}", ignored.getMessage()); }
     }
 }
 

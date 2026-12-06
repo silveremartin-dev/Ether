@@ -9,7 +9,7 @@ import org.ether.society.model.PhysicalConstants;
  * Models ecological biomass regeneration, agricultural yields, and natural resource decay
  * governed by smooth ($C^\infty$) differential equations anchored in Farquhar C3/C4 Photosynthesis
  * kinetics (FvCB), Priestley-Taylor Potential Evapotranspiration (PET), Lieth (1975) Miami NPP,
- * continuous topographic slope retention, and physical capital intensification ({@code AGENTS.md} Â§3, Â§10.1, Â§10.2).
+ * continuous topographic slope retention, and physical capital intensification ({@code AGENTS.md} §3, §10.1, §10.2).
  * </p>
  * <p>
  * Mathematically synchronized with {@code native/ether-core-native/src/environmental.rs}.
@@ -62,7 +62,7 @@ public class EnvironmentalKernel {
      * Evaluates photosynthetic assimilation factor via bilinear interpolation over the precomputed
      * Farquhar FvCB LUT for smooth $C^1$ temperature and $\text{CO}_2$ sensitivity.
      *
-     * @param tempC  surface air temperature (Â°C)
+     * @param tempC  surface air temperature (°C)
      * @param co2Ppm atmospheric $\text{CO}_2$ concentration (ppm)
      * @return normalized photosynthetic assimilation multiplier in $[0.05, 1.50]$
      */
@@ -113,7 +113,7 @@ public class EnvironmentalKernel {
     /**
      * Calculates Priestley-Taylor Potential Evapotranspiration (PET in mm/year).
      *
-     * @param tempC surface air temperature (Â°C)
+     * @param tempC surface air temperature (°C)
      * @return annual potential evapotranspiration (mm/yr)
      */
     public static float calculatePriestleyTaylorPET(float tempC) {
@@ -177,6 +177,7 @@ public class EnvironmentalKernel {
 
         float dtInYears = Math.max(0.0001f, dtYears);
         float foodRetentionFactor = (float) Math.exp(-0.03 * dtInYears);
+        float agRelaxation = Math.min(1.0f, 1.8f * dtInYears);
 
         float[] waterArr = world.getWaterResource();
         float[] humanArr = world.getHumanPopulation();
@@ -270,7 +271,6 @@ public class EnvironmentalKernel {
                         : perCapitaAgTarget;
                 annualAgFluxKg = Math.min(maxCellAgriKg, annualAgFluxKg);
                 // Smooth C^1 agronomic relaxation toward carrying target so Tier 1/2 crop shocks (drought, salinization, blight) persist across ticks
-                float agRelaxation = Math.min(1.0f, 1.8f * dtInYears);
                 float currentAgri = bioAgriArr[i];
                 float updatedAgri = (currentAgri <= 0.0f && annualAgFluxKg > 0.0f && dtInYears >= 0.05f)
                         ? annualAgFluxKg * agRelaxation
@@ -285,7 +285,7 @@ public class EnvironmentalKernel {
      * analytically via the Lieth (1975) Miami Climate Model using soft-minimum coupling:
      * $$\text{NPP}(T, P) = \text{softmin}\!\left(\frac{3000}{1 + \exp(1.315 - 0.119\,T)},\; 3000\,(1 - \exp(-0.000664\,P))\right)$$
      *
-     * @param tempC             mean surface temperature (Â°C)
+     * @param tempC             mean surface temperature (°C)
      * @param effectivePrecipMm effective moisture / precipitation (mm/yr)
      * @return analytical NPP in metric tons of dry matter per $\text{km}^2$ per year
      */

@@ -292,11 +292,11 @@ public class PlanetPreviewPaneBuilder {
                             double tNorm = (((argb >> 16) & 0xFF) + ((argb >> 8) & 0xFF) + (argb & 0xFF)) / (3.0 * 255.0);
                             double tempC = minTemp + tNorm * (maxTemp - minTemp);
                             pxColor = getTemperatureColor(tempC, minTemp, maxTemp);
-                            if (isOcean) pxColor = blendColors(pxColor, Color.rgb(10, 25, 60), 0.30);
+                            if (isOcean) pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(pxColor, Color.rgb(10, 25, 60), 0.30);
                         } else {
                             double tempC = generator.getPlanetPoint(lat, lng, preset, tSeed, pSeed, sSeed).temperature();
                             pxColor = getTemperatureColor(tempC, minTemp, maxTemp);
-                            if (isOcean) pxColor = blendColors(pxColor, Color.rgb(10, 25, 60), 0.30);
+                            if (isOcean) pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(pxColor, Color.rgb(10, 25, 60), 0.30);
                         }
                     } else if (mapMode == 2) { // Precipitation
                         if (context.isPrecipImportActive() && customRainfallImage != null && customRainfallImage.getPixelReader() != null && customRainfallImage.getWidth() > 0) {
@@ -308,11 +308,11 @@ public class PlanetPreviewPaneBuilder {
                             int argb = pr.getArgb(rx, ry);
                             double precipNorm = (((argb >> 16) & 0xFF) + ((argb >> 8) & 0xFF) + (argb & 0xFF)) / (3.0 * 255.0);
                             pxColor = getPrecipitationColor(precipNorm);
-                            if (isOcean) pxColor = blendColors(pxColor, Color.rgb(15, 23, 42), 0.35);
+                            if (isOcean) pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(pxColor, Color.rgb(15, 23, 42), 0.35);
                         } else {
                             double precipNorm = generator.getPlanetPoint(lat, lng, preset, tSeed, pSeed, sSeed).rainfall();
                             pxColor = getPrecipitationColor(precipNorm);
-                            if (isOcean) pxColor = blendColors(pxColor, Color.rgb(15, 23, 42), 0.35);
+                            if (isOcean) pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(pxColor, Color.rgb(15, 23, 42), 0.35);
                         }
                     } else { // Seasonality
                         if (context.isSeasonImportActive() && customSeasonalityImage != null && customSeasonalityImage.getPixelReader() != null && customSeasonalityImage.getWidth() > 0) {
@@ -324,11 +324,11 @@ public class PlanetPreviewPaneBuilder {
                             int argb = pr.getArgb(sx, sy);
                             double seasonNorm = (((argb >> 16) & 0xFF) + ((argb >> 8) & 0xFF) + (argb & 0xFF)) / (3.0 * 255.0);
                             pxColor = getSeasonalityColor(seasonNorm);
-                            if (isOcean) pxColor = blendColors(pxColor, Color.rgb(10, 20, 50), 0.30);
+                            if (isOcean) pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(pxColor, Color.rgb(10, 20, 50), 0.30);
                         } else {
                             double seasonNorm = generator.getPlanetPoint(lat, lng, preset, tSeed, pSeed, sSeed).seasonality();
                             pxColor = getSeasonalityColor(seasonNorm);
-                            if (isOcean) pxColor = blendColors(pxColor, Color.rgb(10, 20, 50), 0.30);
+                            if (isOcean) pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(pxColor, Color.rgb(10, 20, 50), 0.30);
                         }
                     }
 
@@ -419,9 +419,7 @@ public class PlanetPreviewPaneBuilder {
         updateLegend();
     }
 
-    public static Color blendColors(Color base, Color overlay, double opacity) {
-        return PlanetColorPaletteHelper.blendColors(base, overlay, opacity);
-    }
+
 
     public static Color getTemperatureColor(double tempC, double minT, double maxT) {
         return PlanetColorPaletteHelper.getTemperatureColor(tempC, minT, maxT);

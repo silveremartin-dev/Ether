@@ -381,26 +381,7 @@ public class AtlasVideoExporter {
                 break;
             }
         }
-        if (scalarMode == null || cells.size() < 4) return 0.0;
-
-        double sum = 0;
-        for (H3Cell c : cells) {
-            if (c == null) continue;
-            sum += getCellValue(c, scalarMode);
-        }
-        double mean = sum / cells.size();
-
-        double num = 0, denom = 0;
-        int n = cells.size();
-
-        for (int i = 0; i < n; i++) {
-            double zi = getCellValue(cells.get(i), scalarMode) - mean;
-            denom += zi * zi;
-            for (int j = i + 1; j < Math.min(n, i + 10); j++) {
-                double zj = getCellValue(cells.get(j), scalarMode) - mean;
-                num += zi * zj;
-            }
-        }
-        return denom > 0 ? Math.clamp(num / denom, -1.0, 1.0) : 0.0;
+        if (scalarMode == null) return 0.0;
+        return org.ether.society.ui.heatmap.SpatialHeatmapColorPalette.computeMoranI(cells, scalarMode);
     }
 }

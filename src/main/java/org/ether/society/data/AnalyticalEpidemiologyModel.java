@@ -43,16 +43,27 @@ public class AnalyticalEpidemiologyModel {
         // Active historical pandemic outbreak pulses
         double[][] activeEpidemics = getEpidemicOutbreaksForYear(year);
 
+        int mw = elevationMask != null ? elevationMask.getWidth() : width;
+        int mh = elevationMask != null ? elevationMask.getHeight() : height;
+        var maskDb = elevationMask != null ? elevationMask.getRaster().getDataBuffer() : null;
+        byte[] maskU8 = (maskDb instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
+        short[] maskU16 = (maskDb instanceof java.awt.image.DataBufferUShort u16) ? u16.getData() : null;
         int idx = 0;
         for (int y = 0; y < height; y++) {
             double lat = 90.0 - (y + 0.5) / height * 180.0;
+            int my = Math.clamp((int) ((y + 0.5) * mh / height), 0, mh - 1);
+            int mRow = my * mw;
 
             for (int x = 0; x < width; x++) {
                 double lon = -180.0 + (x + 0.5) / width * 360.0;
 
-                int mx = Math.clamp((int) ((x + 0.5) * (elevationMask != null ? elevationMask.getWidth() : width) / width), 0, (elevationMask != null ? elevationMask.getWidth() : width) - 1);
-                int my = Math.clamp((int) ((y + 0.5) * (elevationMask != null ? elevationMask.getHeight() : height) / height), 0, (elevationMask != null ? elevationMask.getHeight() : height) - 1);
-                int landSample = (elevationMask != null) ? elevationMask.getRaster().getSample(mx, my, 0) : 255;
+                int landSample = 255;
+                if (elevationMask != null) {
+                    int mx = Math.clamp((int) ((x + 0.5) * mw / width), 0, mw - 1);
+                    if (maskU8 != null) landSample = maskU8[mRow + mx] & 0xFF;
+                    else if (maskU16 != null) landSample = maskU16[mRow + mx] & 0xFFFF;
+                    else landSample = elevationMask.getRaster().getSample(mx, my, 0);
+                }
 
                 if (landSample == 0 || lat < -60.0 || !HistoricalMapGenerator.isLand(lon, lat)) {
                     data[idx++] = 0;

@@ -399,29 +399,45 @@ public class ColorLegend extends VBox {
         double medNorm = Math.max(0.0, Math.min(1.0, (st.median - st.min) / range));
         double medX = BAR_X + medNorm * BAR_WIDTH;
 
-        gc.setFill(Color.web("#f59e0b")); // Amber
-        gc.fillPolygon(new double[]{medX - 2.5, medX + 2.5, medX}, new double[]{BAR_Y + BAR_HEIGHT + 4, BAR_Y + BAR_HEIGHT + 4, BAR_Y + BAR_HEIGHT}, 3);
+        gc.setFill(AMBER_MEDIAN);
+        double[] triX = medianTriX;
+        triX[0] = medX - 2.5; triX[1] = medX + 2.5; triX[2] = medX;
+        gc.fillPolygon(triX, MEDIAN_TRI_Y, 3);
 
-        gc.setStroke(Color.web("#f59e0b"));
+        gc.setStroke(AMBER_MEDIAN);
         gc.setLineWidth(1.2);
         gc.setLineDashes(2.0, 2.0);
         gc.strokeLine(medX, BAR_Y, medX, BAR_Y + BAR_HEIGHT);
         gc.setLineDashes(null);
 
         // 4. Text Labels below bar (Min, Max)
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 8.5));
+        gc.setFont(FONT_LABEL_BOLD);
 
         // Min (Left)
-        gc.setFill(Color.web("#94a3b8"));
+        gc.setFill(MIN_LABEL_COLOR);
         String minStr = String.format("Min: %.1f%s", st.min, unit);
         gc.fillText(minStr, BAR_X, BAR_Y + BAR_HEIGHT + 13);
 
         // Max (Right)
-        gc.setFill(Color.web("#f87171"));
+        gc.setFill(MAX_LABEL_COLOR);
         String maxStr = String.format("Max: %.1f%s", st.max, unit);
         double maxW = maxStr.length() * 5.0;
         gc.fillText(maxStr, BAR_X + BAR_WIDTH - maxW, BAR_Y + BAR_HEIGHT + 13);
     }
+
+    private static final Color AMBER_MEDIAN = Color.web("#f59e0b");
+    private static final Color MIN_LABEL_COLOR = Color.web("#94a3b8");
+    private static final Color MAX_LABEL_COLOR = Color.web("#f87171");
+    private static final Color BIOME_STROKE = Color.rgb(255, 255, 255, 0.4);
+    private static final Color BIOME_TEXT = Color.rgb(226, 232, 240);
+    private static final Color[] BIOME_LEGEND_COLORS = {
+            Color.rgb(25, 50, 150), Color.rgb(124, 252, 0), Color.rgb(34, 139, 34),
+            Color.rgb(237, 201, 175), Color.rgb(255, 250, 250)
+    };
+    private static final Font FONT_LABEL_BOLD = Font.font("Segoe UI", FontWeight.BOLD, 8.5);
+    private static final Font FONT_BIOME = Font.font("Segoe UI", 8.5);
+    private static final double[] MEDIAN_TRI_Y = {BAR_Y + BAR_HEIGHT + 4, BAR_Y + BAR_HEIGHT + 4, BAR_Y + BAR_HEIGHT};
+    private final double[] medianTriX = new double[3];
 
     private void drawBiomeLegend(GraphicsContext gc) {
         String[] biomeNames = {
@@ -431,25 +447,18 @@ public class ColorLegend extends VBox {
             I18n.getBiomeDisplayName(org.ether.society.model.Biome.DESERT),
             I18n.getBiomeDisplayName(org.ether.society.model.Biome.SNOW)
         };
-        Color[] biomeColors = {
-                Color.rgb(25, 50, 150),
-                Color.rgb(124, 252, 0),
-                Color.rgb(34, 139, 34),
-                Color.rgb(237, 201, 175),
-                Color.rgb(255, 250, 250)
-        };
 
         double x = BAR_X;
         double y = 4.0;
-        gc.setFont(Font.font("Segoe UI", 8.5));
+        gc.setFont(FONT_BIOME);
+        gc.setStroke(BIOME_STROKE);
 
         for (int i = 0; i < biomeNames.length; i++) {
-            gc.setFill(biomeColors[i]);
+            gc.setFill(BIOME_LEGEND_COLORS[i]);
             gc.fillRect(x, y, 8, 8);
-            gc.setStroke(Color.rgb(255, 255, 255, 0.4));
             gc.strokeRect(x, y, 8, 8);
 
-            gc.setFill(Color.rgb(226, 232, 240));
+            gc.setFill(BIOME_TEXT);
             String name = biomeNames[i];
             if (name.length() > 5) name = name.substring(0, 4) + ".";
             gc.fillText(name, x + 10, y + 8);

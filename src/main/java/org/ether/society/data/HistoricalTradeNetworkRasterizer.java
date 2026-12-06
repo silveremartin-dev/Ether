@@ -39,7 +39,7 @@ public final class HistoricalTradeNetworkRasterizer {
         BufferedImage mask = HistoricalMapGenerator.loadElevationMask();
 
         if (year >= 1900L) {
-            BufferedImage modernImg = NaturalEarthVectorIngestor.rasterizeModernTradeNetworkMap(
+            BufferedImage modernImg = NaturalEarthSubnationalLayerHelper.rasterizeModernTradeNetworkMap(
                     year, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask);
             if (modernImg != null) {
                 return modernImg;

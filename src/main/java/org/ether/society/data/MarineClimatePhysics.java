@@ -27,7 +27,7 @@ public final class MarineClimatePhysics {
     }
 
     /**
-     * Computes authentic Sea Surface Temperature (SST) for oceans (Â°C).
+     * Computes authentic Sea Surface Temperature (SST) for oceans (°C).
      *
      * @param lat latitude in degrees
      * @param lon longitude in degrees
@@ -114,11 +114,11 @@ public final class MarineClimatePhysics {
     }
 
     /**
-     * Computes realistic marine thermal seasonality (Â°C annual temperature range).
+     * Computes realistic marine thermal seasonality (°C annual temperature range).
      *
      * @param lat latitude in degrees
      * @param lon longitude in degrees
-     * @return seasonality in Â°C
+     * @return seasonality in °C
      */
     public static double computePhysicalMarineSeasonality(double lat, double lon) {
         double absLat = Math.abs(lat);

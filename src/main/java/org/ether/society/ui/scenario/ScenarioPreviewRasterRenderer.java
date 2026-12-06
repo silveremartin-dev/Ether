@@ -36,18 +36,6 @@ public final class ScenarioPreviewRasterRenderer {
     }
 
     /**
-     * Alpha-blends two JavaFX Colors.
-     */
-    public static Color blendColors(Color base, Color overlay, double opacity) {
-        if (base == null) return overlay;
-        if (overlay == null) return base;
-        double r = base.getRed() * (1.0 - opacity) + overlay.getRed() * opacity;
-        double g = base.getGreen() * (1.0 - opacity) + overlay.getGreen() * opacity;
-        double b = base.getBlue() * (1.0 - opacity) + overlay.getBlue() * opacity;
-        return Color.color(Math.clamp(r, 0.0, 1.0), Math.clamp(g, 0.0, 1.0), Math.clamp(b, 0.0, 1.0));
-    }
-
-    /**
      * Samples color from an Image at given latitude and longitude coordinates.
      */
     public static Color sampleImageColorAtLatLon(Image img, double lat, double lon) {
@@ -190,7 +178,7 @@ public final class ScenarioPreviewRasterRenderer {
                     Color baseReliefColor;
                     if (!isLand) {
                         double depth = Math.clamp((cutThreshold - elevVal) / Math.max(0.01, cutThreshold), 0.0, 1.0);
-                        baseReliefColor = blendColors(Color.rgb(15, 23, 42), Color.rgb(30, 58, 138), 1.0 - depth);
+                        baseReliefColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(Color.rgb(15, 23, 42), Color.rgb(30, 58, 138), 1.0 - depth);
                     } else {
                         double landNorm = Math.clamp((elevVal - cutThreshold) / Math.max(0.01, 1.0 - cutThreshold), 0.0, 1.0);
                         if (landNorm < 0.20) {
@@ -255,7 +243,7 @@ public final class ScenarioPreviewRasterRenderer {
                         }
 
                         if (!isHumanSettled) {
-                            pxColor = blendColors(baseReliefColor, Color.rgb(30, 95, 165), 0.35);
+                            pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(baseReliefColor, Color.rgb(30, 95, 165), 0.35);
                         } else {
                             boolean isEastAfrica = (lat >= -15 && lat <= 15) && (lon >= 25 && lon <= 45);
                             boolean isFertileCrescent = (lat >= 20 && lat <= 38) && (lon >= 25 && lon <= 90);
@@ -263,9 +251,9 @@ public final class ScenarioPreviewRasterRenderer {
 
                             if (isEastAfrica || isFertileCrescent || isChinaIndus) {
                                 Color heatCol = isFootprintMode ? Color.rgb(239, 68, 68) : Color.rgb(249, 115, 22);
-                                pxColor = blendColors(baseReliefColor, heatCol, 0.70);
+                                pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(baseReliefColor, heatCol, 0.70);
                             } else {
-                                pxColor = blendColors(baseReliefColor, Color.rgb(16, 185, 129), 0.50);
+                                pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(baseReliefColor, Color.rgb(16, 185, 129), 0.50);
                             }
                         }
                     }
@@ -293,8 +281,11 @@ public final class ScenarioPreviewRasterRenderer {
         double drawH = 180.0 * scale;
         gc.drawImage(img, offX, offY, drawW, drawH);
 
-        gc.setFill(Color.rgb(56, 189, 248, 0.95));
-        gc.setFont(Font.font("System", FontWeight.BOLD, 12));
+        gc.setFill(PREVIEW_LABEL_COLOR);
+        gc.setFont(PREVIEW_LABEL_FONT);
         gc.fillText("⚡ Aperçu 2D dynamique instantané (" + (mode.isEmpty() ? "Relief/Densité" : mode.toUpperCase()) + ")...", 20, h - 15);
     }
+
+    private static final Color PREVIEW_LABEL_COLOR = Color.rgb(56, 189, 248, 0.95);
+    private static final Font PREVIEW_LABEL_FONT = Font.font("System", FontWeight.BOLD, 12);
 }

@@ -65,7 +65,7 @@ public final class ComparativeTimeSeriesChartCoordinator {
             .toList();
 
         String metric = metricSelectorCombo != null ? metricSelectorCombo.getValue() : null;
-        if (metric == null || metric.startsWith("â”€â”€") || selectedExecuted.isEmpty()) return;
+        if (metric == null || metric.startsWith("──") || selectedExecuted.isEmpty()) return;
 
         // 1. Spatial Intersection & Disjoint Analysis across selected items
         double interMinLat = -90.0, interMaxLat = 90.0, interMinLng = -180.0, interMaxLng = 180.0;
@@ -137,14 +137,14 @@ public final class ComparativeTimeSeriesChartCoordinator {
         if (timeSeriesWarningBox != null && timeSeriesWarningLabel != null) {
             if (spatialDisjoint) {
                 timeSeriesWarningLabel.setText(differentPlanets
-                    ? I18n.getOrDefault("analytics.warning.different_planets", "âš ï¸ Scénarios sur des planètes distinctes : aucune intersection spatiale possible. Données comparatives cartographiques directes indisponibles.")
-                    : I18n.getOrDefault("analytics.warning.spatially_disjoint", "âš ï¸ Scénarios spatialement disjoints : aucune intersection géographique possible. Données spatiales comparatives indisponibles."));
+                    ? I18n.getOrDefault("analytics.warning.different_planets", "⚠️ Scénarios sur des planètes distinctes : aucune intersection spatiale possible. Données comparatives cartographiques directes indisponibles.")
+                    : I18n.getOrDefault("analytics.warning.spatially_disjoint", "⚠️ Scénarios spatialement disjoints : aucune intersection géographique possible. Données spatiales comparatives indisponibles."));
                 timeSeriesWarningBox.setStyle("-fx-background-color: rgba(239, 68, 68, 0.15); -fx-border-color: #ef4444; -fx-border-radius: 4; -fx-padding: 6 10;");
                 timeSeriesWarningLabel.setStyle("-fx-text-fill: #ef4444; -fx-font-weight: bold; -fx-font-size: 12px;");
                 timeSeriesWarningBox.setVisible(true);
                 timeSeriesWarningBox.setManaged(true);
             } else if (temporalDisjoint) {
-                timeSeriesWarningLabel.setText(String.format(I18n.getOrDefault("analytics.warning.temporally_disjoint_fmt", "âš ï¸ Scénarios temporellement disjoints : aucune intersection temporelle possible (Périodes disjointes : min %d > max %d)."), interStartYear, interEndYear));
+                timeSeriesWarningLabel.setText(String.format(I18n.getOrDefault("analytics.warning.temporally_disjoint_fmt", "⚠️ Scénarios temporellement disjoints : aucune intersection temporelle possible (Périodes disjointes : min %d > max %d)."), interStartYear, interEndYear));
                 timeSeriesWarningBox.setStyle("-fx-background-color: rgba(239, 68, 68, 0.15); -fx-border-color: #ef4444; -fx-border-radius: 4; -fx-padding: 6 10;");
                 timeSeriesWarningLabel.setStyle("-fx-text-fill: #ef4444; -fx-font-weight: bold; -fx-font-size: 12px;");
                 timeSeriesWarningBox.setVisible(true);
@@ -152,15 +152,15 @@ public final class ComparativeTimeSeriesChartCoordinator {
             } else {
                 StringBuilder banner = new StringBuilder();
                 if (hasClipped) {
-                    banner.append(String.format(java.util.Locale.US, I18n.getOrDefault("analytics.info.spatial_intersection", "â„¹ï¸ Intersection spatiale appliquée : [%.1fÂ°, %.1fÂ° Lat | %.1fÂ°, %.1fÂ° Lng]"), interMinLat, interMaxLat, interMinLng, interMaxLng));
+                    banner.append(String.format(java.util.Locale.US, I18n.getOrDefault("analytics.info.spatial_intersection", "ℹ️ Intersection spatiale appliquée : [%.1f°, %.1f° Lat | %.1f°, %.1f° Lng]"), interMinLat, interMaxLat, interMinLng, interMaxLng));
                 }
                 if (hasGroundTruth && hasPre10k) {
                     if (banner.length() > 0) banner.append(" | ");
-                    banner.append(I18n.getOrDefault("analytics.warning.pre_10k_data", "âš ï¸ Données historiques réelles peu fiables ou estimées avant -10 000 BP (estimations macroscopiques HYDE / paléoanthropologie)."));
+                    banner.append(I18n.getOrDefault("analytics.warning.pre_10k_data", "⚠️ Données historiques réelles peu fiables ou estimées avant -10 000 BP (estimations macroscopiques HYDE / paléoanthropologie)."));
                 }
                 if (hasClippedWithGroundTruth && (metric != null && (metric.toLowerCase().contains("pop") || metric.toLowerCase().contains("gdp") || metric.toLowerCase().contains("pib")))) {
                     if (banner.length() > 0) banner.append(" | ");
-                    banner.append(I18n.getOrDefault("analytics.warning.global_ground_truth_clipped", "âš ï¸ Référence historique mondiale : la trajectoire HYDE/Maddison est globale et n'est pas restreinte au fenêtrage géographique de ce scénario."));
+                    banner.append(I18n.getOrDefault("analytics.warning.global_ground_truth_clipped", "⚠️ Référence historique mondiale : la trajectoire HYDE/Maddison est globale et n'est pas restreinte au fenêtrage géographique de ce scénario."));
                 }
                 if (banner.length() > 0) {
                     timeSeriesWarningLabel.setText(banner.toString());

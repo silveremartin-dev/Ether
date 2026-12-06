@@ -9,18 +9,18 @@ import java.util.List;
  * @param resolution            H3 resolution (e.g., 5, 6, 7, 8)
  * @param radiusKm              Planetary radius in kilometers (e.g., 6371.0 for Earth)
  * @param dayLengthHours        Duration of one day in hours (e.g., 24.0 for Earth)
- * @param axialTiltDegrees      Axial tilt / inclination in degrees (e.g., 23.5Â° for Earth)
+ * @param axialTiltDegrees      Axial tilt / inclination in degrees (e.g., 23.5° for Earth)
  * @param yearLengthDays        Duration of one year in Earth days (e.g., 365.25 for Earth)
  * @param distanceToSunAU       Distance from star in Astronomical Units (e.g., 1.0 AU)
  * @param solarLuminosity       Star luminosity relative to Sun (e.g., 1.0 L_sun)
  * @param minAltitudeMeters     Lowest elevation / ocean trench depth (e.g., -11000.0 m)
  * @param maxAltitudeMeters     Highest mountain peak elevation (e.g., 8848.0 m)
- * @param averageTempC          Mean global surface temperature in Â°C (e.g., 15.0Â°C for Earth)
+ * @param averageTempC          Mean global surface temperature in °C (e.g., 15.0°C for Earth)
  * @param seed                  Random seed
  * @param noiseFrequency        Base frequency of the noise (terrain detail)
  * @param noiseScale            Vertical scale of the noise (elevation range)
  * @param waterLevel            Elevation threshold for ocean (-0.5 to 1.0)
- * @param temperatureGradient   Temperature difference between equator and poles (Â°C)
+ * @param temperatureGradient   Temperature difference between equator and poles (°C)
  * @param oxygenPercentage      Atmospheric oxygen content O2 percentage (e.g., 21.0%)
  * @param albedo                Planetary surface reflectivity albedo (0.0 to 1.0, e.g. 0.30)
  * @param atmospherePressureAtm Surface atmospheric pressure in atm (e.g. 1.0)
@@ -231,18 +231,18 @@ public record PlanetPreset(
             "Lune (Selene)", 4, 1737.4, 708.0, 1.5, 365.25, 1.0, 1.0, -9000.0, 10700.0, -20.0, 88888L, 0.9, 1.1, -0.5, 60.0, 0.0, 0.12, 0.0,
             true, 1.0, 384400.0, 0.0, 2.5, 1.5, null, null, null, null, null, null,
             true, "moon",
-            true, "âšª Lune — LRO Diviner Thermal Radiometer", 88988L,
-            true, "âšª Lune — LRO LEND Vacuum Exosphere", 89888L,
-            true, "âšª Lune — Diurnal Insolation Amplitude Model", 90888L);
+            true, "⚪ Lune — LRO Diviner Thermal Radiometer", 88988L,
+            true, "⚪ Lune — LRO LEND Vacuum Exosphere", 89888L,
+            true, "⚪ Lune — Diurnal Insolation Amplitude Model", 90888L);
 
     /** Mercury settings */
     public static final PlanetPreset MERCURY_LIKE = new PlanetPreset(
             "Mercure (Hermes)", 4, 2439.7, 4222.6, 0.034, 87.97, 0.387, 1.0, -5000.0, 4480.0, 167.0, 66666L, 0.9, 1.0, -0.5, 90.0, 0.0, 0.14, 0.0,
             false, 1.0, 0.0, 0.0, 2.5, 1.5, null, null, null, null, null, null,
             true, "mercury",
-            true, "âšª Mercure — MESSENGER MLA Extreme Thermal Model", 66766L,
-            true, "âšª Mercure — MESSENGER Exospheric Vacuum Model", 67666L,
-            true, "âšª Mercure — 3:2 Spin-Orbit Thermal Variance Model", 68666L);
+            true, "⚪ Mercure — MESSENGER MLA Extreme Thermal Model", 66766L,
+            true, "⚪ Mercure — MESSENGER Exospheric Vacuum Model", 67666L,
+            true, "⚪ Mercure — 3:2 Spin-Orbit Thermal Variance Model", 68666L);
 
     /** Titan-like moon settings (Corlies et al. 2017 / Cassini RADAR Topography) */
     public static final PlanetPreset TITAN_LIKE = new PlanetPreset(

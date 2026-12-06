@@ -110,7 +110,7 @@ public final class PlanetControlRowHelper {
             }
         });
 
-        String unit = formatPattern.replaceAll("[^a-zA-ZÂ°â˜‰%Â²Â³/]", "").trim();
+        String unit = formatPattern.replaceAll("[^a-zA-Z°☉%²³/]", "").trim();
         Label unitLbl = new Label(unit);
         unitLbl.getStyleClass().add("unit-label");
         HBox valBox = new HBox(4, spinner, unitLbl);

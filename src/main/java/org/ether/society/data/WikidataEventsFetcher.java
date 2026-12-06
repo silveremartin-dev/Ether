@@ -302,20 +302,23 @@ public class WikidataEventsFetcher {
         }
     }
 
+    private static final java.util.regex.Pattern ERA_YEAR_PATTERN = java.util.regex.Pattern.compile("(\\d{1,4})\\s*(BCE|BC|CE|AD)");
+    private static final java.util.regex.Pattern PLAIN_YEAR_PATTERN = java.util.regex.Pattern.compile("(\\d{3,4})");
+
     private static int extractYearFromNote(String note) {
         if (note == null || note.isEmpty()) return -1000;
         try {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,4})\\s*(BCE|BC|CE|AD)").matcher(note);
+            java.util.regex.Matcher m = ERA_YEAR_PATTERN.matcher(note);
             if (m.find()) {
                 int val = Integer.parseInt(m.group(1));
                 String era = m.group(2).toUpperCase();
                 return (era.contains("BC")) ? -val : val;
             }
-            java.util.regex.Matcher m2 = java.util.regex.Pattern.compile("(\\d{3,4})").matcher(note);
+            java.util.regex.Matcher m2 = PLAIN_YEAR_PATTERN.matcher(note);
             if (m2.find()) {
                 return Integer.parseInt(m2.group(1));
             }
-        } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger(WikidataEventsFetcher.class).debug("Non-fatal condition in WikidataEventsFetcher: {}", ignored.getMessage()); }
+        } catch (Exception ignored) { logger.debug("Non-fatal condition in WikidataEventsFetcher: {}", ignored.getMessage()); }
         return -1000;
     }
 

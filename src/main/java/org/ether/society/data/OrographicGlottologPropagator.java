@@ -164,18 +164,27 @@ public class OrographicGlottologPropagator {
         int maskW = elevationMask != null ? elevationMask.getWidth() : targetWidth;
         int maskH = elevationMask != null ? elevationMask.getHeight() : targetHeight;
         var maskRaster = elevationMask != null ? elevationMask.getRaster() : null;
+        var maskDb = maskRaster != null ? maskRaster.getDataBuffer() : null;
+        byte[] maskU8 = (maskDb instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
+        short[] maskU16 = (maskDb instanceof java.awt.image.DataBufferUShort u16) ? u16.getData() : null;
 
         for (int y = 0; y < targetHeight; y++) {
             double lat = 90.0 - (y + 0.5) / targetHeight * 180.0;
             int gy = Math.clamp((int) ((y + 0.5) * gridH / targetHeight), 0, gridH - 1);
             int my = Math.clamp((int) ((y + 0.5) * maskH / targetHeight), 0, maskH - 1);
+            int mRow = my * maskW;
             int row = y * targetWidth;
 
             for (int x = 0; x < targetWidth; x++) {
                 double lon = -180.0 + (x + 0.5) / targetWidth * 360.0;
                 int gx = Math.clamp((int) ((x + 0.5) * gridW / targetWidth), 0, gridW - 1);
-                int mx = Math.clamp((int) ((x + 0.5) * maskW / targetWidth), 0, maskW - 1);
-                int landSample = maskRaster != null ? maskRaster.getSample(mx, my, 0) : 255;
+                int landSample = 255;
+                if (maskRaster != null) {
+                    int mx = Math.clamp((int) ((x + 0.5) * maskW / targetWidth), 0, maskW - 1);
+                    if (maskU8 != null) landSample = maskU8[mRow + mx] & 0xFF;
+                    else if (maskU16 != null) landSample = maskU16[mRow + mx] & 0xFFFF;
+                    else landSample = maskRaster.getSample(mx, my, 0);
+                }
 
                 if (landSample == 0 || lat < -60.0 || !HistoricalMapGenerator.isLand(lon, lat)) {
                     pixels[row + x] = 0x000000;

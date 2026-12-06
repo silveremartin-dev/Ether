@@ -325,7 +325,7 @@ public final class CompiledTelemetryPlan {
         float fertility = 4.5f;
         if ((inputMask & MASK_STAT_FERTILITY) != 0) {
             if (agents != null && agents.getCapacity() > 0) {
-                fertility = sk.calculateFertilityRate(agents.getBirths(), agents.getMass());
+                fertility = sk.calculateFertilityRate(agents.getBirths(), agents.getMass(), agents.getActiveSlotLimit());
             } else if (popSum > 0 && weightedFertility > 0.0) {
                 fertility = (float) Math.clamp(weightedFertility / popSum, 1.1, 7.5);
             }
@@ -388,9 +388,12 @@ public final class CompiledTelemetryPlan {
             double instSum = 0.0;
             double eliSum = 0.0;
             for (Polity p : nations) {
-                long tp = p.getTotalPopulation();
+                long tp = p.getTotalPopulation(world);
                 if (tp > largestUnitSize) largestUnitSize = tp;
-                if (p.getTerritory() != null && p.getTerritory().size() <= 3 && tp >= 5000) {
+                int terrSize = p.getTerritoryBufferIndices().length > 0
+                        ? p.getTerritoryBufferIndices().length
+                        : (p.getTerritory() != null ? p.getTerritory().size() : 0);
+                if (terrSize <= 3 && tp >= 5000) {
                     cityStatesCount++;
                 }
                 int hLvl = (int) Math.clamp(1 + Math.log10(Math.max(10.0, tp) / 1000.0), 1, 6);

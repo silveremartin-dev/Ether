@@ -42,28 +42,28 @@ final class ScenarioDemographicMapIOHelper {
 
     static final Map<String, String> DENSITY_LABELS = Map.ofEntries(
             Map.entry("EARTH_EMPIRICAL_RASTER", "🌍 Pre-Generated Earth Empirical Raster (HYDE 3.4 / Paleo)"),
-            Map.entry("UNBIASED_NATURAL", "âš– Natural Bio-Climatic Equilibrium (Unbiased)"),
+            Map.entry("UNBIASED_NATURAL", "⚖ Natural Bio-Climatic Equilibrium (Unbiased)"),
             Map.entry("COASTAL_MARITIME", " Coastal & Maritime Focus"),
             Map.entry("RIVER_VALLEYS", " River Valleys & Alluvial Basins"),
             Map.entry("HIGHLAND_MOUNTAIN", " Highland Refuges & Mountain Reliefs"),
             Map.entry("INLAND_OASIS", " Inland Hydrographic Basins & Oases"),
             Map.entry("EQUATORIAL_BELT", "â˜€ï¸ Equatorial Belt & Tropical Zone"),
             Map.entry("URBAN_CLUSTERS", " Metropolises & Urban Clusters"),
-            Map.entry("SPARSE_NOMADIC", "â›º Sparse Nomadic & Pastoralist Dispersion"),
+            Map.entry("SPARSE_NOMADIC", "⛺ Sparse Nomadic & Pastoralist Dispersion"),
             Map.entry("UNIFORM", " Absolute Uniform Distribution"),
             Map.entry("RANDOM", " Stochastic Random Distribution")
     );
 
     static final Map<String, String> DENSITY_DESCRIPTIONS = Map.ofEntries(
             Map.entry("EARTH_EMPIRICAL_RASTER", "🌍 Pre-Generated Earth Empirical Raster: Authoritative cartographic raster precomputed from HYDE 3.4, EPICA Dome C, and Paleolithic archaeological hearths."),
-            Map.entry("UNBIASED_NATURAL", "âš– Natural Bio-Climatic Equilibrium: Pure physical model without artificial bias. Population settles strictly according to real environmental suitability (biomes, temperature, waterways, relief)."),
+            Map.entry("UNBIASED_NATURAL", "⚖ Natural Bio-Climatic Equilibrium: Pure physical model without artificial bias. Population settles strictly according to real environmental suitability (biomes, temperature, waterways, relief)."),
             Map.entry("COASTAL_MARITIME", " Coastal & Maritime Focus: Encourages human settlement along ocean coastlines, river deltas, and maritime margins."),
             Map.entry("RIVER_VALLEYS", " River Valleys & Alluvial Basins: High population concentration along major hydrographic river networks and fertile alluvial basins."),
             Map.entry("HIGHLAND_MOUNTAIN", " Highland Refuges & Mountain Reliefs: Preferential densification in high valleys, mountain plateaus, and defensive elevated reliefs."),
             Map.entry("INLAND_OASIS", " Inland Basins & Oases: Settlement around endorheic depressions and accessible groundwater tables."),
             Map.entry("EQUATORIAL_BELT", "â˜€ï¸ Equatorial Belt: Primary settlement concentrated around equatorial latitudes and high solar irradiance zones."),
             Map.entry("URBAN_CLUSTERS", " Metropolises & Urban Clusters: Procedural emergence of multiple dense urban aggregation hubs."),
-            Map.entry("SPARSE_NOMADIC", "â›º Sparse Nomadic Dispersion: Low-density pastoral population dispersed broadly across all viable biomes."),
+            Map.entry("SPARSE_NOMADIC", "⛺ Sparse Nomadic Dispersion: Low-density pastoral population dispersed broadly across all viable biomes."),
             Map.entry("UNIFORM", " Absolute Uniform Distribution: Strictly constant population density across all land cells on the H3 grid."),
             Map.entry("RANDOM", " Stochastic Distribution: Uniformly random population allocation across land cells.")
     );
@@ -167,7 +167,7 @@ final class ScenarioDemographicMapIOHelper {
             }
         });
         techPresetCombo.setTooltip(new Tooltip(I18n.getOrDefault("scenario.tooltip.tech_preset",
-                "Select initial physical endowment (Kâ‚€, Eâ‚€, Fâ‚€, Iâ‚€) or leave auto-calculated based on Tâ‚€ year.")));
+                "Select initial physical endowment (K₀, E₀, F₀, I₀) or leave auto-calculated based on T₀ year.")));
         techPresetCombo.valueProperty().addListener((obs, oldV, newV) -> {
             context.notifyParamChange();
             boolean isCustom = (newV == Scenario.TechPreset.CUSTOM);
@@ -195,8 +195,8 @@ final class ScenarioDemographicMapIOHelper {
                 "🌍 Terre — CShapes & Centennia Reconstitutions Démographiques [Empires & États, -3000 BC à +2000 AD]",
                 " Mars — Modèle de Colonisation Spatiale & Dômes d'Habitation [Planétaire (Mars), +2050 AD à Futur]",
                 " Vénus — Stations Aérostatiques Cloud Cities (Altitude 50 km) [Planétaire (Vénus), +2100 AD à Futur]",
-                "âšª Lune — Bases Sélénites Sous-Terraines & Cratères Shackleton [Planétaire (Lune), +2040 AD à Futur]",
-                "âšª Mercure — Dômes Polaires & Habitats d'Ombre Permanente [Planétaire (Mercure), +2150 AD à Futur]"
+                "⚪ Lune — Bases Sélénites Sous-Terraines & Cratères Shackleton [Planétaire (Lune), +2040 AD à Futur]",
+                "⚪ Mercure — Dômes Polaires & Habitats d'Ombre Permanente [Planétaire (Mercure), +2150 AD à Futur]"
         );
         DataSourceUIHelper.setupDetailedSourceCombo(combo, "common.combo.prompt_source", "planet.tooltip.map_source_hint");
         String initSrc = pickDemoSourceForEpoch(context.getStartYear(), context.getActivePlanetPreset());
@@ -229,9 +229,9 @@ final class ScenarioDemographicMapIOHelper {
         if (pName.contains("vénus") || pName.contains("venus") || pName.contains("hesperos"))
             return " Vénus — Stations Aérostatiques Cloud Cities (Altitude 50 km) [Planétaire (Vénus), +2100 AD à Futur]";
         if (pName.contains("lune") || pName.contains("moon") || pName.contains("selene"))
-            return "âšª Lune — Bases Sélénites Sous-Terraines & Cratères Shackleton [Planétaire (Lune), +2040 AD à Futur]";
+            return "⚪ Lune — Bases Sélénites Sous-Terraines & Cratères Shackleton [Planétaire (Lune), +2040 AD à Futur]";
         if (pName.contains("mercure") || pName.contains("mercury") || pName.contains("hermes"))
-            return "âšª Mercure — Dômes Polaires & Habitats d'Ombre Permanente [Planétaire (Mercure), +2150 AD à Futur]";
+            return "⚪ Mercure — Dômes Polaires & Habitats d'Ombre Permanente [Planétaire (Mercure), +2150 AD à Futur]";
         if (startYear < -10000)
             return "🌍 Terre — Paléo-Démographie & Expansion Sapiens [Afrique & Eurasie, -100 000 BC à -10 000 BC]";
         if (startYear >= -3000 && startYear < 1900)
@@ -301,11 +301,11 @@ final class ScenarioDemographicMapIOHelper {
             ImageMapLoader.ImageValidationResult val = ImageMapLoader.validateMapImage(img);
             if (!val.valid()) {
                 compatLbl.setText(String.format(
-                        I18n.getOrDefault("scenario.demo.map_invalid", "âš ï¸ Carte démographique incompatible : %s"), val.message()));
+                        I18n.getOrDefault("scenario.demo.map_invalid", "⚠️ Carte démographique incompatible : %s"), val.message()));
                 compatLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #ef4444; -fx-font-weight: bold;");
             } else {
                 compatLbl.setText(String.format(
-                        I18n.getOrDefault("scenario.demo.map_loaded", "âœ… Map loaded and compatible with selected Tab 1 world (%s)"), planetName));
+                        I18n.getOrDefault("scenario.demo.map_loaded", "✅ Map loaded and compatible with selected Tab 1 world (%s)"), planetName));
                 compatLbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #10b981; -fx-font-weight: bold;");
             }
         } else {
@@ -374,7 +374,7 @@ final class ScenarioDemographicMapIOHelper {
                 I18n.getOrDefault("scenario.dialog.density_help_header", "Formats d'Image Supportés pour l'Import de Densité Démographique"),
                 "Vous pouvez importer une carte de répartition démographique sous forme d'image PNG/JPEG au ratio 2:1 (ex: 2048x1024 pixels en projection équirectangulaire) :\n\n"
                         + "1. CARTE DE DENSITÉ NIVEAUX DE GRIS :\n"
-                        + "   • Noir (0) = 0 hab/kmÂ² (Zone inhabitée / désertique / aquatique)\n"
+                        + "   • Noir (0) = 0 hab/km² (Zone inhabitée / désertique / aquatique)\n"
                         + "   • Blanc (255) = Densité maximale d'habitation (Foyer urbain ou métropole)\n\n"
                         + "2. INTÉGRATION AVEC LE TERRAIN ET L'ÉCOLOGIE :\n"
                         + "   • Les zones d'eau (océans/mers) définies dans l'onglet 1 sont automatiquement filtrées pour éviter l'apparition de populations en pleine mer.\n"

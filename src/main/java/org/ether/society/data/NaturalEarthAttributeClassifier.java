@@ -28,71 +28,48 @@ public final class NaturalEarthAttributeClassifier {
      * @param year historical year
      * @return sovereign border / fill color
      */
+    private static final Set<String> EMP_BRITISH_1900 = Set.of("GBR", "IND", "PAK", "BGD", "LKA", "MMR", "MYS", "SGP", "EGY", "SDN", "KEN", "UGA", "NGA", "GHA", "ZAF", "ZMB", "ZWE", "BWA", "BLZ", "GUY", "AUS", "NZL", "CAN", "CYP", "HKG");
+    private static final Set<String> EMP_RUSSIAN_1900 = Set.of("RUS", "UKR", "BLR", "MDA", "EST", "LVA", "LTU", "GEO", "ARM", "AZE", "KAZ", "UZB", "TKM", "KGZ", "TJK", "FIN");
+    private static final Set<String> EMP_AUSTRO_HUNG = Set.of("AUT", "HUN", "CZE", "SVK", "HRV", "BIH", "SVN");
+    private static final Set<String> EMP_GERMAN_1900 = Set.of("DEU", "CMR", "TGO", "NAM", "TZA", "PNG");
+    private static final Set<String> EMP_OTTOMAN_1900 = Set.of("TUR", "SYR", "IRQ", "LBN", "JOR", "PSE", "ISR");
+    private static final Set<String> EMP_FRENCH_1900 = Set.of("FRA", "DZA", "TUN", "MAR", "SEN", "MLI", "GIN", "CIV", "BFA", "BEN", "NER", "TCD", "CAF", "COG", "GAB", "MDG", "VNM", "LAO", "KHM");
+    private static final Set<String> EMP_DUTCH_1900 = Set.of("NLD", "IDN", "SUR");
+    private static final Set<String> EMP_PORTUGUESE_1900 = Set.of("PRT", "AGO", "MOZ", "GNB", "CPV", "STP", "TLS");
+    private static final Set<String> EMP_BELGIAN_1900 = Set.of("BEL", "COD");
+    private static final Set<String> EMP_JAPAN_1900 = Set.of("JPN", "KOR", "TWN");
+    private static final Set<String> EMP_QING_1900 = Set.of("CHN", "MNG");
+    private static final Set<String> EMP_ITALY_1900 = Set.of("ITA", "LBY", "ERI", "SOM");
+    private static final Set<String> EMP_USSR_1950 = Set.of("RUS", "UKR", "BLR", "MDA", "EST", "LVA", "LTU", "GEO", "ARM", "AZE", "KAZ", "UZB", "TKM", "KGZ", "TJK");
+    private static final Set<String> EMP_BRITISH_1950 = Set.of("GBR", "KEN", "UGA", "NGA", "GHA", "MYS", "HKG", "CYP");
+    private static final Set<String> EMP_FRENCH_1950 = Set.of("FRA", "DZA", "SEN", "MLI", "MDG", "VNM", "LAO", "KHM");
+    private static final Color COL_BRITISH = new Color(0xB91C1C), COL_RUSSIAN = new Color(0x7C3AED), COL_AUSTRO = new Color(0xD97706);
+    private static final Color COL_GERMAN = new Color(0x1E293B), COL_OTTOMAN = new Color(0x047857), COL_FRENCH = new Color(0x1D4ED8);
+    private static final Color COL_DUTCH = new Color(0xF97316), COL_BELGIAN = new Color(0xF59E0B), COL_JAPAN = new Color(0xE11D48);
+    private static final Color COL_QING = new Color(0xEF4444), COL_ITALY = new Color(0x059669), COL_USSR = new Color(0xDC2626);
+
     public static Color computeSovereignColorForYear(NaturalEarthVectorIngestor.CountryFeature c, long year) {
         if (c == null) return Color.BLACK;
         String iso = (c.isoA3 != null) ? c.isoA3.toUpperCase(Locale.ROOT) : "";
 
         // Historical imperial mapping for Belle Epoque & WWI (1900 / 1914)
         if (year >= 1886 && year <= 1920) {
-            // British Empire
-            if (Set.of("GBR", "IND", "PAK", "BGD", "LKA", "MMR", "MYS", "SGP", "EGY", "SDN", "KEN", "UGA", "NGA", "GHA", "ZAF", "ZMB", "ZWE", "BWA", "BLZ", "GUY", "AUS", "NZL", "CAN", "CYP", "HKG").contains(iso)) {
-                return new Color(0xB91C1C);
-            }
-            // Russian Empire
-            if (Set.of("RUS", "UKR", "BLR", "MDA", "EST", "LVA", "LTU", "GEO", "ARM", "AZE", "KAZ", "UZB", "TKM", "KGZ", "TJK", "FIN").contains(iso)) {
-                return new Color(0x7C3AED);
-            }
-            // Austro-Hungarian Empire
-            if (Set.of("AUT", "HUN", "CZE", "SVK", "HRV", "BIH", "SVN").contains(iso)) {
-                return new Color(0xD97706);
-            }
-            // German Empire
-            if (Set.of("DEU", "CMR", "TGO", "NAM", "TZA", "PNG").contains(iso)) {
-                return new Color(0x1E293B);
-            }
-            // Ottoman Empire
-            if (Set.of("TUR", "SYR", "IRQ", "LBN", "JOR", "PSE", "ISR").contains(iso)) {
-                return new Color(0x047857);
-            }
-            // French Colonial Empire
-            if (Set.of("FRA", "DZA", "TUN", "MAR", "SEN", "MLI", "GIN", "CIV", "BFA", "BEN", "NER", "TCD", "CAF", "COG", "GAB", "MDG", "VNM", "LAO", "KHM").contains(iso)) {
-                return new Color(0x1D4ED8);
-            }
-            // Dutch Empire
-            if (Set.of("NLD", "IDN", "SUR").contains(iso)) {
-                return new Color(0xF97316);
-            }
-            // Portuguese Empire
-            if (Set.of("PRT", "AGO", "MOZ", "GNB", "CPV", "STP", "TLS").contains(iso)) {
-                return new Color(0x047857);
-            }
-            // Belgian Congo
-            if (Set.of("BEL", "COD").contains(iso)) {
-                return new Color(0xF59E0B);
-            }
-            // Empire of Japan
-            if (Set.of("JPN", "KOR", "TWN").contains(iso)) {
-                return new Color(0xE11D48);
-            }
-            // Qing / ROC
-            if (Set.of("CHN", "MNG").contains(iso)) {
-                return new Color(0xEF4444);
-            }
-            // Kingdom of Italy
-            if (Set.of("ITA", "LBY", "ERI", "SOM").contains(iso)) {
-                return new Color(0x059669);
-            }
+            if (EMP_BRITISH_1900.contains(iso)) return COL_BRITISH;
+            if (EMP_RUSSIAN_1900.contains(iso)) return COL_RUSSIAN;
+            if (EMP_AUSTRO_HUNG.contains(iso)) return COL_AUSTRO;
+            if (EMP_GERMAN_1900.contains(iso)) return COL_GERMAN;
+            if (EMP_OTTOMAN_1900.contains(iso)) return COL_OTTOMAN;
+            if (EMP_FRENCH_1900.contains(iso)) return COL_FRENCH;
+            if (EMP_DUTCH_1900.contains(iso)) return COL_DUTCH;
+            if (EMP_PORTUGUESE_1900.contains(iso)) return COL_OTTOMAN;
+            if (EMP_BELGIAN_1900.contains(iso)) return COL_BELGIAN;
+            if (EMP_JAPAN_1900.contains(iso)) return COL_JAPAN;
+            if (EMP_QING_1900.contains(iso)) return COL_QING;
+            if (EMP_ITALY_1900.contains(iso)) return COL_ITALY;
         } else if (year > 1920 && year <= 1955) {
-            // Post-WWII / 1950 cold war configuration
-            if (Set.of("RUS", "UKR", "BLR", "MDA", "EST", "LVA", "LTU", "GEO", "ARM", "AZE", "KAZ", "UZB", "TKM", "KGZ", "TJK").contains(iso)) {
-                return new Color(0xDC2626);
-            }
-            if (Set.of("GBR", "KEN", "UGA", "NGA", "GHA", "MYS", "HKG", "CYP").contains(iso)) {
-                return new Color(0xB91C1C);
-            }
-            if (Set.of("FRA", "DZA", "SEN", "MLI", "MDG", "VNM", "LAO", "KHM").contains(iso)) {
-                return new Color(0x1D4ED8);
-            }
+            if (EMP_USSR_1950.contains(iso)) return COL_USSR;
+            if (EMP_BRITISH_1950.contains(iso)) return COL_BRITISH;
+            if (EMP_FRENCH_1950.contains(iso)) return COL_FRENCH;
         }
 
         return c.sovereignColor != null ? c.sovereignColor : computeSovereignColor(c.isoA3, c.name);

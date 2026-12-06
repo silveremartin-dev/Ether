@@ -305,7 +305,7 @@ public class OnlineMapService {
         // Check local disk cache first
         if (cacheFile.exists() && cacheFile.length() > 0) {
             logger.info("Loading cached satellite dataset from {}", cacheFile.getAbsolutePath());
-            try (InputStream is = new FileInputStream(cacheFile)) {
+            try (InputStream is = new java.io.BufferedInputStream(new FileInputStream(cacheFile), 65536)) {
                 Image cachedImage = new Image(is);
                 if (!cachedImage.isError()) {
                     return CompletableFuture.completedFuture(cachedImage);
@@ -328,7 +328,7 @@ public class OnlineMapService {
                 .thenApply(response -> {
                     if (response.statusCode() == 200 && cacheFile.exists() && cacheFile.length() > 0) {
                         logger.info("Successfully downloaded satellite dataset: {} ({} bytes)", cacheFile.getName(), cacheFile.length());
-                        try (InputStream is = new FileInputStream(cacheFile)) {
+                        try (InputStream is = new java.io.BufferedInputStream(new FileInputStream(cacheFile), 65536)) {
                             return new Image(is);
                         } catch (Exception e) {
                             logger.error("Error parsing downloaded map image", e);

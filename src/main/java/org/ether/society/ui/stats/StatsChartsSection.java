@@ -427,37 +427,33 @@ public class StatsChartsSection {
 
         double minTime = (currentWindowYears > 0) ? Math.max(minAllowed, currentTime - currentWindowYears) : minAllowed;
 
-        List<XYChart.Data<Number, Number>> points = new ArrayList<>();
-        for (HistorySnapshot snap : snapshots) {
-            double snapTime = snap.year() + (snap.month() / 12.0);
-            if (snapTime >= minTime - 0.0001 && snapTime <= currentTime + 0.0001) {
-                double val = snap.getMetricValue(selectedMetric);
-                points.add(new XYChart.Data<>(snapTime, val));
+        int n = snapshots.size(), firstIdx = -1, lastIdx = -1;
+        for (int i = 0; i < n; i++) {
+            HistorySnapshot s = snapshots.get(i);
+            double t = s.year() + (s.month() / 12.0);
+            if (t >= minTime - 0.0001 && t <= currentTime + 0.0001) {
+                if (firstIdx < 0) firstIdx = i;
+                lastIdx = i;
             }
         }
-
-        if (points.size() > 600) {
-            int step = (int) Math.ceil(points.size() / 500.0);
-            List<XYChart.Data<Number, Number>> downsampled = new ArrayList<>();
-            for (int i = 0; i < points.size(); i += step) {
-                downsampled.add(points.get(i));
+        if (firstIdx >= 0) {
+            int count = lastIdx - firstIdx + 1, step = count > 600 ? (int) Math.ceil(count / 500.0) : 1;
+            List<XYChart.Data<Number, Number>> points = new ArrayList<>((count / step) + 2);
+            for (int i = firstIdx; i <= lastIdx; i += step) {
+                HistorySnapshot s = snapshots.get(i);
+                points.add(new XYChart.Data<>(s.year() + (s.month() / 12.0), s.getMetricValue(selectedMetric)));
             }
-            var lastPt = points.get(points.size() - 1);
-            if (downsampled.isEmpty() || downsampled.get(downsampled.size() - 1) != lastPt) downsampled.add(lastPt);
-            chartSeries.getData().addAll(downsampled);
-        } else {
+            if ((lastIdx - firstIdx) % step != 0) {
+                HistorySnapshot s = snapshots.get(lastIdx);
+                points.add(new XYChart.Data<>(s.year() + (s.month() / 12.0), s.getMetricValue(selectedMetric)));
+            }
             chartSeries.getData().addAll(points);
         }
-
         if (currentWindowYears > 0) {
-            xAxis.setAutoRanging(false);
-            xAxis.setLowerBound(minTime);
+            xAxis.setAutoRanging(false); xAxis.setLowerBound(minTime);
             double maxTime = Math.max(minTime + 1.0, currentTime);
-            xAxis.setUpperBound(maxTime);
-            xAxis.setTickUnit(WindowHelper.computeNiceTickUnit(maxTime - minTime));
-        } else {
-            xAxis.setAutoRanging(true);
-        }
+            xAxis.setUpperBound(maxTime); xAxis.setTickUnit(WindowHelper.computeNiceTickUnit(maxTime - minTime));
+        } else xAxis.setAutoRanging(true);
     }
 
     public void updateTexts(boolean isUpdating) {

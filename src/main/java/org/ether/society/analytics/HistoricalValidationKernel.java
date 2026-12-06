@@ -348,7 +348,7 @@ public class HistoricalValidationKernel {
 
     /**
      * Retrieves the interpolated predictive benchmark value for a specific predictive model suite
-     * across the 2026â€“2100 horizon.
+     * across the 2026–2100 horizon.
      *
      * @param modelId predictive model identifier
      * @param key     metric variable key
@@ -386,7 +386,7 @@ public class HistoricalValidationKernel {
     /**
      * Computes the continuous, differentiable \(C^1\) temporal confidence tolerance envelope \(\tau(t)\).
      *
-     * <p>Formula (AGENTS.md Â§11):
+     * <p>Formula (AGENTS.md §11):
      * \[\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1 + \exp\left(\frac{t - t_{\text{trans}}}{s_{\text{trans}}}\right)}\]
      * with \(\tau_{\text{paleo}} = 0.50\) (50% relative uncertainty in prehistoric and ancient eras),
      * \(\tau_{\text{mod}} = 0.05\) (5% asymptotic relative uncertainty in the modern satellite and census era),

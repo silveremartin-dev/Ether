@@ -196,7 +196,7 @@ public class ScenarioSimulationLauncher {
             final var selectedMeta = host.getSelectedSnapshotMetadata();
             logger.info("Directly resuming simulation from snapshot: {}", selectedMeta != null ? selectedMeta.getName() : "latest");
             Platform.runLater(() -> {
-                updateProgress(1.0, I18n.getOrDefault("scenario.progress.instant_resume", "âš¡ Instant restoration from selected snapshot..."));
+                updateProgress(1.0, I18n.getOrDefault("scenario.progress.instant_resume", "⚡ Instant restoration from selected snapshot..."));
                 setStartButtonCompletedState();
                 if (onStartSimulation != null) {
                     onStartSimulation.accept(scenarioToSave);
@@ -217,7 +217,7 @@ public class ScenarioSimulationLauncher {
         if (progressStatusLabel != null) {
             progressStatusLabel.setVisible(true);
             progressStatusLabel.setManaged(true);
-            progressStatusLabel.setText(I18n.getOrDefault("scenario.progress.init_prep", "âš¡ Scenario initialization & setup..."));
+            progressStatusLabel.setText(I18n.getOrDefault("scenario.progress.init_prep", "⚡ Scenario initialization & setup..."));
         }
         if (externalOverlayContainer != null) {
             externalOverlayContainer.setVisible(true);
@@ -226,7 +226,7 @@ public class ScenarioSimulationLauncher {
 
         generationThread = new Thread(() -> {
             try {
-                updateProgress(0.02, I18n.getOrDefault("scenario.progress.saving_db", "âš¡ Saving scenario & preparing H3 grid..."));
+                updateProgress(0.02, I18n.getOrDefault("scenario.progress.saving_db", "⚡ Saving scenario & preparing H3 grid..."));
 
                 if (!host.isDirty() && scenarioRepo != null) {
                     try {
@@ -256,7 +256,7 @@ public class ScenarioSimulationLauncher {
                     scenarioToSave.setMaxLng(cMaxLng);
                 }
 
-                updateProgress(0.05, String.format(I18n.getOrDefault("scenario.progress.ready_h3", "âœ… Scenario '%s' ready! âš¡ Generating H3 grid..."), scenarioToSave.getName()));
+                updateProgress(0.05, String.format(I18n.getOrDefault("scenario.progress.ready_h3", "✅ Scenario '%s' ready! ⚡ Generating H3 grid..."), scenarioToSave.getName()));
                 logger.info("Initializing unified H3 grid & 2048x1024 rasters for scenario '{}' at resolution {}", scenarioToSave.getName(), cfg.resolution());
 
                 // Delegate 100% of grid/raster initialization to headless ScenarioGridInitializer (identical across GUI & CLI)
@@ -278,20 +278,20 @@ public class ScenarioSimulationLauncher {
                 }
 
                 int totalCellCount = cells.size();
-                updateProgress(0.88, String.format(I18n.getOrDefault("scenario.progress.pop_capital", "👥 Distributing population, ecological footprint & capital Kâ‚€: 88%% (%d / %d cells)"), totalCellCount, totalCellCount));
+                updateProgress(0.88, String.format(I18n.getOrDefault("scenario.progress.pop_capital", "👥 Distributing population, ecological footprint & capital K₀: 88%% (%d / %d cells)"), totalCellCount, totalCellCount));
 
                 host.distributeInitialPopulation(cells);
                 if (cancelRequested || Thread.currentThread().isInterrupted()) {
                     throw new CancellationException("Generation cancelled by user");
                 }
 
-                updateProgress(0.94, String.format(I18n.getOrDefault("scenario.progress.thermo_sync", "âš¡ Synchronizing simulation buffers & thermodynamic pre-computation: 94%% (%d / %d cells)"), totalCellCount, totalCellCount));
+                updateProgress(0.94, String.format(I18n.getOrDefault("scenario.progress.thermo_sync", "⚡ Synchronizing simulation buffers & thermodynamic pre-computation: 94%% (%d / %d cells)"), totalCellCount, totalCellCount));
 
                 host.onCellsGenerated(cells);
 
                 final List<H3Cell> finalCells = cells;
                 Platform.runLater(() -> {
-                    updateProgress(1.0, String.format(I18n.getOrDefault("scenario.progress.launching", "âœ… %,d H3 cells generated! Launching scenario '%s'..."), finalCells.size(), scenarioToSave.getName()));
+                    updateProgress(1.0, String.format(I18n.getOrDefault("scenario.progress.launching", "✅ %,d H3 cells generated! Launching scenario '%s'..."), finalCells.size(), scenarioToSave.getName()));
                     host.drawPreview();
                     host.setPreviewStatusText(I18n.getOrDefault("scenario.status.generated_prefix", "Generated: ") + finalCells.size() + I18n.getOrDefault("scenario.status.generated_h3_suffix", " H3 cells."));
 
@@ -311,7 +311,7 @@ public class ScenarioSimulationLauncher {
                     updateProgress(0.0, I18n.getOrDefault("scenario.progress.cancelled", " Computation cancelled by user."));
                 } else {
                     logger.error("Error during deferred H3 cell calculation", ex);
-                    updateProgress(1.0, String.format(I18n.getOrDefault("scenario.progress.error", "âŒ Error during computation: %s"), ex.getMessage()));
+                    updateProgress(1.0, String.format(I18n.getOrDefault("scenario.progress.error", "❌ Error during computation: %s"), ex.getMessage()));
                 }
                 resetStartButtonState();
             } finally {
@@ -428,7 +428,7 @@ public class ScenarioSimulationLauncher {
         }
         Platform.runLater(() -> {
             if (startBtn != null) {
-                startBtn.setText(I18n.getOrDefault("scenario.btn.valid_ready", "âš¡ VALID & READY — PROCEED TO EXECUTION CONTEXT (TAB 4)"));
+                startBtn.setText(I18n.getOrDefault("scenario.btn.valid_ready", "⚡ VALID & READY — PROCEED TO EXECUTION CONTEXT (TAB 4)"));
                 startBtn.setStyle("-fx-font-weight: bold; -fx-font-size: 16px; -fx-background-color: #0284c7; -fx-text-fill: white; -fx-background-radius: 6;");
                 startBtn.setDisable(false);
             }
@@ -442,7 +442,7 @@ public class ScenarioSimulationLauncher {
         isCalculationRunning = true;
         Platform.runLater(() -> {
             if (startBtn != null) {
-                startBtn.setText(I18n.getOrDefault("scenario.btn.cancel_gen", "â¹ CANCEL / STOP GENERATION"));
+                startBtn.setText(I18n.getOrDefault("scenario.btn.cancel_gen", "⏹ CANCEL / STOP GENERATION"));
                 startBtn.setStyle("-fx-font-weight: bold; -fx-font-size: 16px; -fx-background-color: #ef4444; -fx-text-fill: white; -fx-background-radius: 6;");
                 startBtn.setDisable(false);
             }

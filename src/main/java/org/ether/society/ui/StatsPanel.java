@@ -451,20 +451,9 @@ public class StatsPanel extends VBox {
         }
     }
 
-    /**
-     * Resets line and bar chart data.
-     */
-    public void reset() {
-        chartsSection.reset();
-        tickCounter = 0;
-    }
-
-    /**
-     * Resets chart time-series.
-     */
-    public void resetChartSeries() {
-        chartsSection.resetChartSeries();
-    }
+    public void reset() { chartsSection.reset(); tickCounter = 0; }
+    public void resetChartSeries() { chartsSection.resetChartSeries(); }
+    public void dispose() { if (spatialHeatmapPanel != null) spatialHeatmapPanel.dispose(); }
 
     /**
      * Updates all metric values, trend sparklines, and charts.

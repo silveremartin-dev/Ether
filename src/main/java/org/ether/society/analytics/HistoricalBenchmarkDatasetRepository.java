@@ -77,7 +77,7 @@ final class HistoricalBenchmarkDatasetRepository {
         }
         if (!predFile.exists()) return;
         try {
-            ObjectMapper mapper = new ObjectMapper();
+            ObjectMapper mapper = org.ether.society.persistence.EtherJsonHelper.getMapper();
             JsonNode root = mapper.readTree(predFile);
             JsonNode datasetsNode = root.get("datasets");
             if (datasetsNode != null && datasetsNode.isObject()) {
@@ -163,8 +163,7 @@ final class HistoricalBenchmarkDatasetRepository {
         try (InputStream is = HistoricalValidationKernel.class.getClassLoader()
                 .getResourceAsStream("historical_cliodynamic_benchmarks.json")) {
             if (is != null) {
-                ObjectMapper mapper = new ObjectMapper();
-                JsonNode root = mapper.readTree(is);
+                JsonNode root = org.ether.society.persistence.EtherJsonHelper.getMapper().readTree(is);
                 JsonNode variablesNode = root.get("variables");
 
                 if (variablesNode != null && variablesNode.isObject()) {

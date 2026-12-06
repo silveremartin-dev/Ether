@@ -41,35 +41,14 @@ public final class ScenarioEpochRegistry {
      */
     public static void selectBestSource(ComboBox<String> combo, String target, String fallbackKeyword) {
         if (combo == null || combo.getItems() == null || combo.getItems().isEmpty()) return;
-        if (target != null && combo.getItems().contains(target)) {
-            combo.setValue(target);
-            return;
-        }
-        if (target != null && !target.isBlank()) {
-            String cleanTarget = target.toLowerCase().replaceAll("[^a-zA-Z0-9]", "");
+        String before = combo.getValue();
+        org.ether.society.ui.util.DataSourceUIHelper.selectBestSource(combo, target, fallbackKeyword);
+        if (combo.getValue() == null || (combo.getValue().equals(before) && (target == null || !target.equals(before)))) {
             for (String it : combo.getItems()) {
                 if (it != null && !it.isEmpty()) {
-                    String cleanIt = it.toLowerCase().replaceAll("[^a-zA-Z0-9]", "");
-                    if (cleanIt.contains(cleanTarget) || cleanTarget.contains(cleanIt)) {
-                        combo.setValue(it);
-                        return;
-                    }
-                }
-            }
-        }
-        if (fallbackKeyword != null && !fallbackKeyword.isBlank()) {
-            String kw = fallbackKeyword.toLowerCase();
-            for (String it : combo.getItems()) {
-                if (it != null && it.toLowerCase().contains(kw)) {
                     combo.setValue(it);
                     return;
                 }
-            }
-        }
-        for (String it : combo.getItems()) {
-            if (it != null && !it.isEmpty()) {
-                combo.setValue(it);
-                return;
             }
         }
     }
@@ -115,29 +94,29 @@ public final class ScenarioEpochRegistry {
         }
         if (pName.contains("lune") || pName.contains("moon") || pName.contains("selene")) {
             return switch (tensorIdx) {
-                case 0 -> "âšª Lune — Dialectes Sélénites des Stations Cratériques [Planétaire (Lune), +2050 AD à Futur]";
-                case 1 -> "âšª Lune — Associations d'Équipages & Clans Sélénites [Planétaire (Lune), +2045 AD à Futur]";
-                case 2 -> "âšª Lune — Philosophie Cosmique & Rituels du Clair de Terre [Planétaire (Lune), +2050 AD à Futur]";
-                case 3 -> "âšª Lune — Secteurs Traité de l'Espace & Bases Nationales [Planétaire (Lune), +2050 AD à Futur]";
-                case 4 -> "âšª Lune — Fonderies Régolithes & Extraction Sélénite [Planétaire (Lune), +2045 AD à Futur]";
-                case 5 -> "âšª Lune — Tunnels de Transport Magnétique Sélénite [Planétaire (Lune), +2050 AD à Futur]";
-                case 6 -> "âšª Lune — Protocoles Légaux des Habitats Sélénites [Planétaire (Lune), +2050 AD à Futur]";
-                case 7 -> "âšª Lune — Épuisement des Volatils & Poussière Régolithe [Planétaire (Lune), +2045 AD à Futur]";
-                case 8 -> "âšª Lune — Pathogènes d'Isolement & Régime Stérile [Planétaire (Lune), +2045 AD à Futur]";
+                case 0 -> "⚪ Lune — Dialectes Sélénites des Stations Cratériques [Planétaire (Lune), +2050 AD à Futur]";
+                case 1 -> "⚪ Lune — Associations d'Équipages & Clans Sélénites [Planétaire (Lune), +2045 AD à Futur]";
+                case 2 -> "⚪ Lune — Philosophie Cosmique & Rituels du Clair de Terre [Planétaire (Lune), +2050 AD à Futur]";
+                case 3 -> "⚪ Lune — Secteurs Traité de l'Espace & Bases Nationales [Planétaire (Lune), +2050 AD à Futur]";
+                case 4 -> "⚪ Lune — Fonderies Régolithes & Extraction Sélénite [Planétaire (Lune), +2045 AD à Futur]";
+                case 5 -> "⚪ Lune — Tunnels de Transport Magnétique Sélénite [Planétaire (Lune), +2050 AD à Futur]";
+                case 6 -> "⚪ Lune — Protocoles Légaux des Habitats Sélénites [Planétaire (Lune), +2050 AD à Futur]";
+                case 7 -> "⚪ Lune — Épuisement des Volatils & Poussière Régolithe [Planétaire (Lune), +2045 AD à Futur]";
+                case 8 -> "⚪ Lune — Pathogènes d'Isolement & Régime Stérile [Planétaire (Lune), +2045 AD à Futur]";
                 default -> null;
             };
         }
         if (pName.contains("mercure") || pName.contains("mercury") || pName.contains("hermes")) {
             return switch (tensorIdx) {
-                case 0 -> "âšª Mercure — Protocoles Herméens & Terminologie d'Ombre [Planétaire (Mercure), +2160 AD à Futur]";
-                case 1 -> "âšª Mercure — Confréries de Maintenance & Lignages Thermiques [Planétaire (Mercure), +2150 AD à Futur]";
-                case 2 -> "âšª Mercure — Ordres d'Énergie & Croyances de Haute Radiation [Planétaire (Mercure), +2170 AD à Futur]";
-                case 3 -> "âšª Mercure — Domaines Miniers & Enclaves Polaires [Planétaire (Mercure), +2150 AD à Futur]";
-                case 4 -> "âšª Mercure — Collecteurs Haute Énergie & Fours Directs [Planétaire (Mercure), +2150 AD à Futur]";
-                case 5 -> "âšª Mercure — Réseau de Convois Électromagnétiques [Planétaire (Mercure), +2160 AD à Futur]";
-                case 6 -> "âšª Mercure — Administration Thermique & Urgences [Planétaire (Mercure), +2160 AD à Futur]";
-                case 7 -> "âšª Mercure — Usure Thermique & Contraintes Matérielles [Planétaire (Mercure), +2150 AD à Futur]";
-                case 8 -> "âšª Mercure — Filtrage Radiatif & Microbiote Synthétique [Planétaire (Mercure), +2160 AD à Futur]";
+                case 0 -> "⚪ Mercure — Protocoles Herméens & Terminologie d'Ombre [Planétaire (Mercure), +2160 AD à Futur]";
+                case 1 -> "⚪ Mercure — Confréries de Maintenance & Lignages Thermiques [Planétaire (Mercure), +2150 AD à Futur]";
+                case 2 -> "⚪ Mercure — Ordres d'Énergie & Croyances de Haute Radiation [Planétaire (Mercure), +2170 AD à Futur]";
+                case 3 -> "⚪ Mercure — Domaines Miniers & Enclaves Polaires [Planétaire (Mercure), +2150 AD à Futur]";
+                case 4 -> "⚪ Mercure — Collecteurs Haute Énergie & Fours Directs [Planétaire (Mercure), +2150 AD à Futur]";
+                case 5 -> "⚪ Mercure — Réseau de Convois Électromagnétiques [Planétaire (Mercure), +2160 AD à Futur]";
+                case 6 -> "⚪ Mercure — Administration Thermique & Urgences [Planétaire (Mercure), +2160 AD à Futur]";
+                case 7 -> "⚪ Mercure — Usure Thermique & Contraintes Matérielles [Planétaire (Mercure), +2150 AD à Futur]";
+                case 8 -> "⚪ Mercure — Filtrage Radiatif & Microbiote Synthétique [Planétaire (Mercure), +2160 AD à Futur]";
                 default -> null;
             };
         }

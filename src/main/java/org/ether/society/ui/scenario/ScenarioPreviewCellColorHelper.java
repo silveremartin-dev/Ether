@@ -69,7 +69,7 @@ final class ScenarioPreviewCellColorHelper {
                             else if (brightness < 0.45) heatCol = Color.rgb(234, 179, 8);
                             else if (brightness < 0.75) heatCol = Color.rgb(249, 115, 22);
                             else heatCol = Color.rgb(239, 68, 68);
-                            return ScenarioPreviewRasterRenderer.blendColors(
+                            return org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(
                                     ScenarioCellPopulationDistributor.getReliefAndDensityColor(c),
                                     heatCol,
                                     Math.max(0.65, brightness));

@@ -70,7 +70,7 @@ public class WindowedVsGlobalSpatialFalsificationHarness {
         int passCount = 0;
         for (BenchmarkResult r : results) {
             String status = r.passed() ? "-Å“… PASSED" : "-ÂÅ’ FAILED";
-            logger.info(String.format("-â‚¬Â¢ %-36s | %-16s | Res %d | ÃŽ”t %3.0fd | r: %6.4f | MAPE: %5.2f%% | ÃŽ”R: %5.1f km | %s",
+            logger.info(String.format("-€¢ %-36s | %-16s | Res %d | ÃŽ”t %3.0fd | r: %6.4f | MAPE: %5.2f%% | ÃŽ”R: %5.1f km | %s",
                     r.scenarioName(), r.boundaryMode(), r.spatialResolution(), r.timeStepDays(),
                     r.pearsonCorrelation(), r.coreMAPE() * 100, r.centroidShiftKm(), status));
             if (r.passed()) passCount++;

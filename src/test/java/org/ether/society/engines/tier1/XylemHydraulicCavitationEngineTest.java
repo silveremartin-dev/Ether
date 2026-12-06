@@ -33,25 +33,25 @@ public class XylemHydraulicCavitationEngineTest {
         assertTrue(psiDry < -2.0, "Dry soil (20% saturation) must develop significant suction (<-2 MPa).");
 
         // When psi == psi50, PLC must equal exactly 50%
-        double plcAtPsi50 = XylemHydraulicCavitationEngine.calculatePercentageLossOfConductivity(-2.50, -2.50, 3.5);
+        double plcAtPsi50 = XylemHydraulicCavitationEngine.calculatePLC(-2.50, -2.50, 3.5);
         assertEquals(50.0, plcAtPsi50, 1e-4, "PLC at psi = psi50 must be exactly 50%.");
 
         // Near zero water stress (psi = -0.1 MPa)
-        double plcWet = XylemHydraulicCavitationEngine.calculatePercentageLossOfConductivity(-0.10, -2.50, 3.5);
+        double plcWet = XylemHydraulicCavitationEngine.calculatePLC(-0.10, -2.50, 3.5);
         assertTrue(plcWet < 1.0, "Hydrated plants must experience minimal PLC (< 1%).");
 
         // Extreme cavitation stress (psi = -6.0 MPa on crops)
-        double plcExtreme = XylemHydraulicCavitationEngine.calculatePercentageLossOfConductivity(-6.0, -2.50, 3.5);
+        double plcExtreme = XylemHydraulicCavitationEngine.calculatePLC(-6.0, -2.50, 3.5);
         assertTrue(plcExtreme > 95.0, "Severe water potential (-6.0 MPa) must induce near-complete cavitation (>95%).");
     }
 
     @Test
     @DisplayName("1.2 Biome-Specific Vulnerability Safety Margins")
     public void testBiomeSafetyMargins() {
-        double psiPlains = XylemHydraulicCavitationEngine.getCriticalWaterPotentialMPa(Biome.PLAINS);
-        double psiForest = XylemHydraulicCavitationEngine.getCriticalWaterPotentialMPa(Biome.FOREST);
-        double psiTundra = XylemHydraulicCavitationEngine.getCriticalWaterPotentialMPa(Biome.TUNDRA);
-        double psiDesert = XylemHydraulicCavitationEngine.getCriticalWaterPotentialMPa(Biome.DESERT);
+        double psiPlains = XylemHydraulicCavitationEngine.getBiomePsi50MPa(Biome.PLAINS);
+        double psiForest = XylemHydraulicCavitationEngine.getBiomePsi50MPa(Biome.FOREST);
+        double psiTundra = XylemHydraulicCavitationEngine.getBiomePsi50MPa(Biome.TUNDRA);
+        double psiDesert = XylemHydraulicCavitationEngine.getBiomePsi50MPa(Biome.DESERT);
 
         // Arid and boreal taxa have much more negative cavitation thresholds than agricultural/grassland crops
         assertTrue(psiPlains > psiForest, "Grasslands/crops are more vulnerable than temperate forests.");

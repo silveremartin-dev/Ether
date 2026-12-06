@@ -6,13 +6,10 @@ package org.ether.society.core;
 
 import org.ether.society.core.dod.*;
 import org.ether.society.core.profiling.SimulationProfiler;
-import org.ether.society.database.H3Cell;
 import org.ether.society.config.SimulationPerformanceConfig;
 import org.ether.society.model.Scenario;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.List;
 
 /**
  * High-Performance Declarative Simulation Pipeline.

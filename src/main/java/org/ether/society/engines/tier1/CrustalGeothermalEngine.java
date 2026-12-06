@@ -22,7 +22,7 @@ import java.util.List;
  *   <li><b>Geothermal Thermal Gradient ($\Delta T = 30\,^\circ\text{C/km}$)</b>: Sub-surface rock temperature rise with depth.</li>
  *   <li><b>Thermodynamic Shaft Dewatering &amp; Ventilation Cutoff</b>: Maximum accessible mining depth governed smoothly ($C^\infty$)
  *       by available mechanical pumping/ventilation power per capita ($P_{\text{watts}}$) and physical capital ($K$),
- *       strictly without any synthetic {@code techLevel} parameter ({@code AGENTS.md} Â§10.1, Â§10.2).</li>
+ *       strictly without any synthetic {@code techLevel} parameter ({@code AGENTS.md} §10.1, §10.2).</li>
  * </ol>
  * </p>
  *

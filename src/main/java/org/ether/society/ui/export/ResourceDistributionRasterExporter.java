@@ -326,8 +326,8 @@ public final class ResourceDistributionRasterExporter {
                 "   • ¸ Pétrole : Dégradé Rouge Rubis / Carmin (#991B1B → #F87171)\n" +
                 "   •  Gaz Naturel : Dégradé Cyan / Bleu Ciel (#0E7490 → #38BDF8)\n" +
                 "   • â˜¢ï¸ Uranium / Thorium : Vert Émeraude (#22C55E)\n" +
-                "   • âš›ï¸ Hélium-3 : Violet Néon / Pourpre (#A855F7)\n" +
-                "   • â›ï¸ Fer & Cuivre : Rouille / Cuivre Orangé (#8B4513 → #F97316)\n" +
+                "   • ⚛️ Hélium-3 : Violet Néon / Pourpre (#A855F7)\n" +
+                "   • ⛏️ Fer & Cuivre : Rouille / Cuivre Orangé (#8B4513 → #F97316)\n" +
                 "   •  Métaux Précieux & Terres Rares : Or / Jaune (#EAB308)\n" +
                 "   •  Géothermie / Chaleur Mantellique : Incandescence Rouge-Orange (#EF4444)\n" +
                 "   •  Aquifères & Glace d'Eau : Bleu Azur (#3B82F6)\n\n" +

@@ -205,7 +205,7 @@ public class ExecutionContextClusterSection extends VBox {
                 isMasterRunning = true;
                 logger.info("Master Server successfully started on port {}", port);
 
-                startMasterBtn.setText(I18n.getOrDefault("exec.cluster.stop_master", "â¹ Stop Master Server"));
+                startMasterBtn.setText(I18n.getOrDefault("exec.cluster.stop_master", "⏹ Stop Master Server"));
                 startMasterBtn.setStyle("-fx-background-color: #ef4444; -fx-text-fill: white; -fx-font-weight: bold;");
 
                 String msg = String.format(I18n.getOrDefault("exec.cluster.status.master_started", " Master Server active on port %d — Local and remote nodes synchronized."), port);
@@ -226,7 +226,7 @@ public class ExecutionContextClusterSection extends VBox {
                     try { clusterManager.stop(); } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger(ExecutionContextClusterSection.class).debug("Non-fatal condition in ExecutionContextClusterSection: {}", ignored.getMessage()); }
                     clusterManager = null;
                 }
-                clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.start_failed_prefix", "âŒ Master Startup Failed (Port ") + pStr + ") : " + ex.getMessage());
+                clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.start_failed_prefix", "❌ Master Startup Failed (Port ") + pStr + ") : " + ex.getMessage());
                 clusterStatusLabel.setStyle("-fx-font-weight: bold;");
 
                 Alert alert = new Alert(Alert.AlertType.ERROR);
@@ -245,7 +245,7 @@ public class ExecutionContextClusterSection extends VBox {
             startMasterBtn.setText(I18n.getOrDefault("exec.cluster.start_master", " Start Master Server"));
             startMasterBtn.setStyle("");
 
-            clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.master_stopped", "âšª Master Server Stopped (Inactive Mode)"));
+            clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.master_stopped", "⚪ Master Server Stopped (Inactive Mode)"));
             clusterStatusLabel.setStyle("");
 
             populateInitialClusterNodes();
@@ -277,7 +277,7 @@ public class ExecutionContextClusterSection extends VBox {
                 try { clusterManager.stop(); } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger(ExecutionContextClusterSection.class).debug("Non-fatal condition in ExecutionContextClusterSection: {}", ignored.getMessage()); }
                 clusterManager = null;
             }
-            clusterStatusLabel.setText(String.format(I18n.getOrDefault("exec.cluster.status.error", "âŒ Cluster Connection Error (%s:%s) : %s"), host, pStr, ex.getMessage()));
+            clusterStatusLabel.setText(String.format(I18n.getOrDefault("exec.cluster.status.error", "❌ Cluster Connection Error (%s:%s) : %s"), host, pStr, ex.getMessage()));
             clusterStatusLabel.setStyle("-fx-font-weight: bold;");
 
             Alert alert = new Alert(Alert.AlertType.ERROR);
@@ -317,7 +317,7 @@ public class ExecutionContextClusterSection extends VBox {
                 nodeList.add(new ClusterNode(randomWorkerId, "192.168.1." + (100 + nodeList.size() + 1) + ":9090", I18n.getOrDefault("exec.cluster.role_worker", "Worker"), " " + I18n.getOrDefault("exec.cluster.connected", "Connected"), cores + " Cores | Sub-Mesh GPU Active", "H3 Zone Dynamic"));
                 clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.remote_worker_prefix", " Remote worker node detected and synchronized (") + nodeList.size() + I18n.getOrDefault("exec.cluster.remote_worker_suffix", " total nodes)."));
             } else {
-                clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.no_workers", "â„¹ï¸ No remote worker nodes connected (Standalone Mode — 1 Local Node)."));
+                clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.no_workers", "ℹ️ No remote worker nodes connected (Standalone Mode — 1 Local Node)."));
             }
         }
         if (onClusterStateChanged != null) onClusterStateChanged.run();
@@ -374,7 +374,7 @@ public class ExecutionContextClusterSection extends VBox {
             if (!isMasterRunning) {
                 startMasterBtn.setText(I18n.getOrDefault("exec.cluster.start_master", " Start Master Server"));
             } else {
-                startMasterBtn.setText(I18n.getOrDefault("exec.cluster.stop_master", "â¹ Stop Master Server"));
+                startMasterBtn.setText(I18n.getOrDefault("exec.cluster.stop_master", "⏹ Stop Master Server"));
             }
             startMasterBtn.setTooltip(new Tooltip(I18n.getOrDefault("exec.cluster.start_master.tooltip", "Launch local gRPC cluster master orchestrator server.")));
         }
@@ -402,7 +402,7 @@ public class ExecutionContextClusterSection extends VBox {
         if (colChunks != null) colChunks.setText(I18n.getOrDefault("exec.cluster.col.chunks", "H3 Sectors"));
 
         if (clusterStatusLabel != null && (clusterStatusLabel.getText() == null || clusterStatusLabel.getText().isEmpty())) {
-            clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.status.idle", "â„¹ï¸ Ready for cluster connection. Select Master or Worker role."));
+            clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.status.idle", "ℹ️ Ready for cluster connection. Select Master or Worker role."));
         }
     }
 

@@ -39,22 +39,22 @@ public class GlacialThermodynamicMeltEngine extends AbstractSimulationEngine {
     /** Latent heat of ice fusion in J/kg */
     public static final double LATENT_HEAT_OF_FUSION_J_KG = 333550.0;
 
-    /** Density of pure glacial ice in kg/mÂ³ */
+    /** Density of pure glacial ice in kg/m³ */
     public static final double ICE_DENSITY_KG_M3 = 917.0;
 
-    /** Density of liquid water in kg/mÂ³ */
+    /** Density of liquid water in kg/m³ */
     public static final double WATER_DENSITY_KG_M3 = 1000.0;
 
-    /** Total planetary ocean surface area in mÂ² (~3.61 x 10^14 mÂ²) */
+    /** Total planetary ocean surface area in m² (~3.61 x 10^14 m²) */
     public static final double GLOBAL_OCEAN_AREA_M2 = 3.61e14;
 
-    /** PDD thermal exchange factor (W / (mÂ² Ã‚Â· K)) */
+    /** PDD thermal exchange factor (W / (m² Â· K)) */
     public static final double PDD_HEAT_TRANSFER_COEFF = 9.8;
 
     /**
      * Computes glacial melt depth (in meters of ice) for a given surface temperature and time step.
      *
-     * @param surfaceTempC Surface temperature in Â°C
+     * @param surfaceTempC Surface temperature in °C
      * @param deltaYears Time step in years
      * @return Ice melt depth in meters
      */

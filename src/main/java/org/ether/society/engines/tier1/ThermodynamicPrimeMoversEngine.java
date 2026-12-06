@@ -142,39 +142,41 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
 
         // 4. Carnot & Second-Law industrial heat engines (Carnot 1824; Ayres & Warr 2009)
         // Driven by dimensionless Pi_K (softplus sharpness scaled by M_b=65: softplus(x/65, 65*k))
-        double tempC = buffer.getTemperature() != null ? buffer.getTemperature()[i] : 15.0;
-        double thermalEfficiency = computeCarnotThermalEfficiency(tempC, piK);
-        double metallurgyGate = metalStock / (metalStock + 2.0);
-        double installedCapacityScale = 1.0 + 6.5 * Math.tanh(SmoothMath.softplus(piK - 15.0, 0.25) / 180.0);
-
-        double desiredCoalShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, coalStock, 2.268041, 14.615385, 1.625, 27.692308, 10.0);
-        double desiredOilShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, oilStock, 5.360825, 33.846154, 0.975, 46.153846, 5.0);
-        double desiredGasShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, gasStock, 3.505155, 40.0, 0.975, 53.846154, 5.0);
-        double desiredNuclearShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, uraniumStock, 2.474227, 61.538462, 0.65, 76.923077, 0.05);
-
-        double desiredCoalThermalGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * (desiredCoalShaftW / thermalEfficiency)) * dtYears;
-        double desiredOilThermalGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * (desiredOilShaftW / thermalEfficiency)) * dtYears;
-        double desiredGasThermalGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * (desiredGasShaftW / thermalEfficiency)) * dtYears;
-        double desiredNuclearThermalGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * (desiredNuclearShaftW / 0.33)) * dtYears;
-
         double actualFossilThermalWattsPerCap = 0.0;
         double actualFossilThermalGJPerYr = 0.0;
-        if (desiredCoalThermalGJ > 1.0e-9 || desiredOilThermalGJ > 1.0e-9
-                || desiredGasThermalGJ > 1.0e-9 || desiredNuclearThermalGJ > 1.0e-9) {
-            double actualCoalT = Math.min(coalStock, desiredCoalThermalGJ / COAL_LHV_GJ_PER_TONNE);
-            double actualOilT = Math.min(oilStock, desiredOilThermalGJ / OIL_LHV_GJ_PER_TONNE);
-            double actualGasT = Math.min(gasStock, desiredGasThermalGJ / GAS_LHV_GJ_PER_TONNE);
-            double actualUraniumT = Math.min(uraniumStock, desiredNuclearThermalGJ / URANIUM_LHV_GJ_PER_TONNE);
-            acc.dResourceCoal -= (float) actualCoalT;
-            acc.dResourceOil -= (float) actualOilT;
-            acc.dResourceGas -= (float) actualGasT;
-            acc.dResourceUranium -= (float) actualUraniumT;
-            double actualFossilThermalGJ = actualCoalT * COAL_LHV_GJ_PER_TONNE
-                    + actualOilT * OIL_LHV_GJ_PER_TONNE
-                    + actualGasT * GAS_LHV_GJ_PER_TONNE
-                    + actualUraniumT * URANIUM_LHV_GJ_PER_TONNE;
-            actualFossilThermalGJPerYr = actualFossilThermalGJ / Math.max(1.0e-6, dtYears);
-            actualFossilThermalWattsPerCap = PhysicalUnitsHelper.gjPerYearToWatts(actualFossilThermalGJPerYr) / pop;
+        if (metalStock > 0.0 && (coalStock > 0.0 || oilStock > 0.0 || gasStock > 0.0 || uraniumStock > 0.0)) {
+            double tempC = buffer.getTemperature() != null ? buffer.getTemperature()[i] : 15.0;
+            double thermalEfficiency = computeCarnotThermalEfficiency(tempC, piK);
+            double metallurgyGate = metalStock / (metalStock + 2.0);
+            double installedCapacityScale = 1.0 + 6.5 * Math.tanh(SmoothMath.softplus(piK - 15.0, 0.25) / 180.0);
+
+            double desiredCoalShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, coalStock, 2.268041, 14.615385, 1.625, 27.692308, 10.0);
+            double desiredOilShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, oilStock, 5.360825, 33.846154, 0.975, 46.153846, 5.0);
+            double desiredGasShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, gasStock, 3.505155, 40.0, 0.975, 53.846154, 5.0);
+            double desiredNuclearShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, uraniumStock, 2.474227, 61.538462, 0.65, 76.923077, 0.05);
+
+            double desiredCoalThermalGJ = desiredCoalShaftW > 0.0 ? PhysicalUnitsHelper.wattsToGjPerYear(pop * (desiredCoalShaftW / thermalEfficiency)) * dtYears : 0.0;
+            double desiredOilThermalGJ = desiredOilShaftW > 0.0 ? PhysicalUnitsHelper.wattsToGjPerYear(pop * (desiredOilShaftW / thermalEfficiency)) * dtYears : 0.0;
+            double desiredGasThermalGJ = desiredGasShaftW > 0.0 ? PhysicalUnitsHelper.wattsToGjPerYear(pop * (desiredGasShaftW / thermalEfficiency)) * dtYears : 0.0;
+            double desiredNuclearThermalGJ = desiredNuclearShaftW > 0.0 ? PhysicalUnitsHelper.wattsToGjPerYear(pop * (desiredNuclearShaftW / 0.33)) * dtYears : 0.0;
+
+            if (desiredCoalThermalGJ > 1.0e-9 || desiredOilThermalGJ > 1.0e-9
+                    || desiredGasThermalGJ > 1.0e-9 || desiredNuclearThermalGJ > 1.0e-9) {
+                double actualCoalT = Math.min(coalStock, desiredCoalThermalGJ / COAL_LHV_GJ_PER_TONNE);
+                double actualOilT = Math.min(oilStock, desiredOilThermalGJ / OIL_LHV_GJ_PER_TONNE);
+                double actualGasT = Math.min(gasStock, desiredGasThermalGJ / GAS_LHV_GJ_PER_TONNE);
+                double actualUraniumT = Math.min(uraniumStock, desiredNuclearThermalGJ / URANIUM_LHV_GJ_PER_TONNE);
+                acc.dResourceCoal -= (float) actualCoalT;
+                acc.dResourceOil -= (float) actualOilT;
+                acc.dResourceGas -= (float) actualGasT;
+                acc.dResourceUranium -= (float) actualUraniumT;
+                double actualFossilThermalGJ = actualCoalT * COAL_LHV_GJ_PER_TONNE
+                        + actualOilT * OIL_LHV_GJ_PER_TONNE
+                        + actualGasT * GAS_LHV_GJ_PER_TONNE
+                        + actualUraniumT * URANIUM_LHV_GJ_PER_TONNE;
+                actualFossilThermalGJPerYr = actualFossilThermalGJ / Math.max(1.0e-6, dtYears);
+                actualFossilThermalWattsPerCap = PhysicalUnitsHelper.gjPerYearToWatts(actualFossilThermalGJPerYr) / pop;
+            }
         }
 
         double exosomaticWattsPerCapita = woodThermalPowerW + animalPowerW + millPowerW + actualFossilThermalWattsPerCap;
@@ -255,6 +257,9 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         double oilStock = Math.max(0.0, cell.getResourceOilOr(0.0));
         double gasStock = Math.max(0.0, cell.getResourceGasOr(0.0));
         double uraniumStock = Math.max(0.0, cell.getResourceUraniumOr(0.0));
+        if (metalStock <= 0.0 || (coalStock <= 0.0 && oilStock <= 0.0 && gasStock <= 0.0 && uraniumStock <= 0.0)) {
+            return 0.0;
+        }
 
         double thermalEfficiency = computeCarnotThermalEfficiency(cell.getTemperatureOr(15.0), piK);
         double metallurgyGate = metalStock / (metalStock + 2.0);
@@ -293,6 +298,7 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
             double sharpness,
             double activationScale,
             double halfSatStock) {
+        if (fuelStock <= 0.0 || metallurgyGate <= 0.0) return 0.0;
         double activation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - piKThreshold, sharpness) / activationScale);
         double availability = fuelStock / (fuelStock + halfSatStock);
         return basalPowerW * powerCoeff * installedCapacityScale * activation * availability;

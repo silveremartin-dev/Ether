@@ -352,13 +352,16 @@ public final class PaleoClimateMapRasterizer {
         short[] data = ((java.awt.image.DataBufferUShort) img.getRaster().getDataBuffer()).getData();
         float[][] etopo = EtopoGeoTiffReader.loadEtopoGrid(w, h);
         BufferedImage mask = HistoricalMapGenerator.loadElevationMask();
+        byte[] maskU8 = (mask != null && mask.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
 
         IntStream.range(0, h).parallel().forEach(y -> {
             double lat = 90.0 - (y + 0.5) / h * 180.0;
             int rowOff = y * w;
             for (int x = 0; x < w; x++) {
                 double lon = -180.0 + (x + 0.5) / w * 360.0;
-                double elevM = (etopo != null) ? etopo[y][x] : ((mask != null && (mask.getRaster().getSample(x, y, 0) > 0)) ? 100.0 : -100.0);
+                double elevM = (etopo != null) ? etopo[y][x]
+                        : (maskU8 != null ? ((maskU8[rowOff + x] & 0xFF) > 0 ? 100.0 : -100.0)
+                        : ((mask != null && mask.getRaster().getSample(x, y, 0) > 0) ? 100.0 : -100.0));
 
                 double tempC = WorldClimEmpiricalRasterLoader.getTemperature(lat, lon, elevM, year);
                 double norm = Math.clamp((tempC + 50.0) / 100.0, 0.0, 1.0);
@@ -381,13 +384,16 @@ public final class PaleoClimateMapRasterizer {
         short[] data = ((java.awt.image.DataBufferUShort) img.getRaster().getDataBuffer()).getData();
         float[][] etopo = EtopoGeoTiffReader.loadEtopoGrid(w, h);
         BufferedImage mask = HistoricalMapGenerator.loadElevationMask();
+        byte[] maskU8 = (mask != null && mask.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
 
         IntStream.range(0, h).parallel().forEach(y -> {
             double lat = 90.0 - (y + 0.5) / h * 180.0;
             int rowOff = y * w;
             for (int x = 0; x < w; x++) {
                 double lon = -180.0 + (x + 0.5) / w * 360.0;
-                double elevM = (etopo != null) ? etopo[y][x] : ((mask != null && (mask.getRaster().getSample(x, y, 0) > 0)) ? 100.0 : -100.0);
+                double elevM = (etopo != null) ? etopo[y][x]
+                        : (maskU8 != null ? ((maskU8[rowOff + x] & 0xFF) > 0 ? 100.0 : -100.0)
+                        : ((mask != null && mask.getRaster().getSample(x, y, 0) > 0) ? 100.0 : -100.0));
 
                 double rainMm = WorldClimEmpiricalRasterLoader.getPrecipitation(lat, lon, elevM, year);
                 double norm = Math.clamp(Math.sqrt(rainMm / 4000.0), 0.0, 1.0);
@@ -410,13 +416,16 @@ public final class PaleoClimateMapRasterizer {
         short[] data = ((java.awt.image.DataBufferUShort) img.getRaster().getDataBuffer()).getData();
         float[][] etopo = EtopoGeoTiffReader.loadEtopoGrid(w, h);
         BufferedImage mask = HistoricalMapGenerator.loadElevationMask();
+        byte[] maskU8 = (mask != null && mask.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
 
         IntStream.range(0, h).parallel().forEach(y -> {
             double lat = 90.0 - (y + 0.5) / h * 180.0;
             int rowOff = y * w;
             for (int x = 0; x < w; x++) {
                 double lon = -180.0 + (x + 0.5) / w * 360.0;
-                double elevM = (etopo != null) ? etopo[y][x] : ((mask != null && (mask.getRaster().getSample(x, y, 0) > 0)) ? 100.0 : -100.0);
+                double elevM = (etopo != null) ? etopo[y][x]
+                        : (maskU8 != null ? ((maskU8[rowOff + x] & 0xFF) > 0 ? 100.0 : -100.0)
+                        : ((mask != null && mask.getRaster().getSample(x, y, 0) > 0) ? 100.0 : -100.0));
 
                 double ampC = WorldClimEmpiricalRasterLoader.getSeasonality(lat, lon, elevM, year);
                 double norm = Math.clamp((ampC - 1.0) / 60.0, 0.0, 1.0);

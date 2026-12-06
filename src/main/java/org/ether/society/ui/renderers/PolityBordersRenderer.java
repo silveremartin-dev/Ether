@@ -20,87 +20,63 @@ import org.ether.society.database.H3Cell;
  */
 public class PolityBordersRenderer {
 
-    /**
-     * Constructs a PolityBordersRenderer.
-     */
+    private static final Color NEUTRAL_CULTURE = Color.rgb(40, 45, 55);
+    private static final Color NEUTRAL_ASABIYYAH = Color.rgb(40, 40, 50);
+    private static final Color OCEAN_DARK = Color.rgb(15, 20, 40);
+    private static final Color OCEAN_SLATE = Color.rgb(15, 25, 45);
+    private static final Color[] ASABIYYAH_LUT = new Color[256];
+    private static final Color[] MATURITY_LUT = new Color[256];
+    private static final Color[] ELITE_LUT = new Color[256];
+    private static final Color[] CONFLICT_LUT = new Color[256];
+    static {
+        for (int i = 0; i < 256; i++) {
+            double t = i / 255.0;
+            ASABIYYAH_LUT[i] = Color.color(1.0 - t, t, 0.2);
+            MATURITY_LUT[i] = Color.color(0.4 + t * 0.5, 0.2, 0.6 + t * 0.4);
+            ELITE_LUT[i] = Color.color(0.2 + t * 0.8, 0.2, 0.5 + t * 0.5);
+            CONFLICT_LUT[i] = Color.color(t, 0.8 * (1.0 - t), 0.1);
+        }
+    }
+
+    /** Constructs a PolityBordersRenderer. */
     public PolityBordersRenderer() {
     }
 
-    /**
-     * Computes polity political territory color.
-     *
-     * @param cell H3 cell
-     * @return polity territory color or neutral gray
-     */
-    public Color getPoliticalColor(H3Cell cell) {
-        if (cell == null || cell.getOwner() == null) {
-            return Color.rgb(35, 40, 50);
-        }
-        return cell.getOwner().getColor();
-    }
-
-    /**
-     * Computes cultural identity tensor color.
-     *
-     * @param cell H3 cell
-     * @return cultural affinity color
-     */
+    /** Computes cultural identity tensor color. */
     public Color getCultureColor(H3Cell cell) {
-        if (cell == null || cell.getOwner() == null) {
-            return Color.rgb(40, 45, 55);
-        }
+        if (cell == null || cell.getOwner() == null) return NEUTRAL_CULTURE;
         return cell.getOwner().getColor();
     }
 
-    /**
-     * Computes Ibn Khaldunian Asabiyyah collective cohesion color.
-     *
-     * @param cell H3 cell
-     * @return color indicating social solidarity
-     */
+    /** Computes Ibn Khaldunian Asabiyyah collective cohesion color. */
     public Color getAsabiyyahColor(H3Cell cell) {
-        if (cell == null || cell.getOwner() == null) return Color.rgb(40, 40, 50);
+        if (cell == null || cell.getOwner() == null) return NEUTRAL_ASABIYYAH;
         double raw = cell.getOwner().getAsabiyyah();
         double asabiyyah = Double.isFinite(raw) ? Math.clamp(raw, 0.0, 1.0) : 0.5;
-        return Color.color(1.0 - asabiyyah, asabiyyah, 0.2);
+        return ASABIYYAH_LUT[(int) (asabiyyah * 255.0 + 0.5)];
     }
 
-    /**
-     * Computes institutional maturity and bureaucratic depth color.
-     *
-     * @param cell H3 cell
-     * @return administrative maturity color
-     */
+    /** Computes institutional maturity and bureaucratic depth color. */
     public Color getInstitutionalMaturityColor(H3Cell cell) {
-        if (cell == null || cell.getElevation() == null || cell.getElevation() <= 0) return Color.rgb(15, 20, 40);
+        if (cell == null || cell.getElevation() == null || cell.getElevation() <= 0) return OCEAN_DARK;
         double tech = org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(cell);
-        double mat = Math.min(1.0, tech / 10.0);
-        return Color.color(0.4 + mat * 0.5, 0.2, 0.6 + mat * 0.4);
+        double mat = Math.clamp(tech / 10.0, 0.0, 1.0);
+        return MATURITY_LUT[(int) (mat * 255.0 + 0.5)];
     }
 
-    /**
-     * Computes administrative elite density color.
-     *
-     * @param cell H3 cell
-     * @return elite proportion color
-     */
+    /** Computes administrative elite density color. */
     public Color getEliteDensityColor(H3Cell cell) {
-        if (cell == null || cell.getElevation() == null || cell.getElevation() <= 0) return Color.rgb(15, 25, 45);
+        if (cell == null || cell.getElevation() == null || cell.getElevation() <= 0) return OCEAN_SLATE;
         double gini = cell.getGiniIndexOr(0.2);
         double elite = Double.isFinite(gini) ? Math.clamp(gini * 1.8, 0.0, 1.0) : 0.36;
-        return Color.color(0.2 + elite * 0.8, 0.2, 0.5 + elite * 0.5);
+        return ELITE_LUT[(int) (elite * 255.0 + 0.5)];
     }
 
-    /**
-     * Computes civil strife and geopolitical conflict risk color.
-     *
-     * @param cell H3 cell
-     * @return conflict intensity color
-     */
+    /** Computes civil strife and geopolitical conflict risk color. */
     public Color getConflictColor(H3Cell cell) {
-        if (cell == null || cell.getElevation() == null || cell.getElevation() <= 0) return Color.rgb(15, 25, 45);
+        if (cell == null || cell.getElevation() == null || cell.getElevation() <= 0) return OCEAN_SLATE;
         double gini = cell.getGiniIndexOr(0.3);
         double conflict = Double.isFinite(gini) ? Math.clamp(gini * 2.0, 0.0, 1.0) : 0.6;
-        return Color.color(conflict, 0.8 * (1.0 - conflict), 0.1);
+        return CONFLICT_LUT[(int) (conflict * 255.0 + 0.5)];
     }
 }

@@ -243,36 +243,11 @@ public class PlanetAstroSectionBuilder {
     }
 
     private VBox createControlRow(Label label, javafx.scene.Node control, String tooltipText) {
-        label.getStyleClass().add("control-label");
-        if (tooltipText != null && !tooltipText.isBlank()) {
-            Tooltip tt = new Tooltip(tooltipText);
-            label.setTooltip(tt);
-            if (control instanceof Control ctrl) {
-                ctrl.setTooltip(tt);
-            }
-        }
-        return new VBox(4, label, control);
+        return PlanetControlRowHelper.createControlRow(label, control, tooltipText);
     }
 
     private VBox createControlRow(Label label, Slider slider, String formatPattern, String tooltipText) {
-        label.getStyleClass().add("control-label");
-        Label valLabel = new Label(String.format(formatPattern, slider.getValue()));
-        valLabel.getStyleClass().add("value-label");
-
-        slider.valueProperty().addListener((obs, old, val) ->
-                valLabel.setText(String.format(formatPattern, val.doubleValue()))
-        );
-
-        if (tooltipText != null && !tooltipText.isBlank()) {
-            Tooltip tt = new Tooltip(tooltipText);
-            label.setTooltip(tt);
-            slider.setTooltip(tt);
-            valLabel.setTooltip(tt);
-        }
-
-        HBox header = new HBox(label, new Pane(), valLabel);
-        HBox.setHgrow(header.getChildren().get(1), Priority.ALWAYS);
-        return new VBox(3, header, slider);
+        return PlanetControlRowHelper.createControlRow(label, slider, formatPattern, tooltipText);
     }
 
     // Getters for building preset

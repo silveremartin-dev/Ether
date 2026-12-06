@@ -26,7 +26,7 @@ import java.util.*;
  * <p>Physical equations and historical baseline reference:
  * <ul>
  *   <li>Global Mean Surface Temperature (GMST) anomalies are expressed in degrees Celsius (\(^\circ\text{C}\))
- *       relative to the 1961â€“1990 CE instrumental climatological normal:
+ *       relative to the 1961–1990 CE instrumental climatological normal:
  *       $$\Delta T(t) = T(t) - \overline{T}_{1961-1990}$$</li>
  *   <li>Ensemble statistics include the median (\(q_{0.50}\)), the 2.5th percentile (\(q_{0.025}\)),
  *       and the 97.5th percentile (\(q_{0.975}\)) across 7,000 reconstructions spanning diverse methods

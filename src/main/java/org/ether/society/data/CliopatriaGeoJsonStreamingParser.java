@@ -32,6 +32,7 @@ import java.util.List;
 public final class CliopatriaGeoJsonStreamingParser {
 
     private static final Logger logger = LoggerFactory.getLogger(CliopatriaGeoJsonStreamingParser.class);
+    private static final JsonFactory JSON_FACTORY = new JsonFactory();
 
     private CliopatriaGeoJsonStreamingParser() {
         // Utility class
@@ -48,10 +49,9 @@ public final class CliopatriaGeoJsonStreamingParser {
      */
     public static List<HistoricalPolityFeature> loadPolitiesForYear(File geoJsonFile, int targetYear, int imgW, int imgH) {
         List<HistoricalPolityFeature> matched = new ArrayList<>();
-        JsonFactory factory = new JsonFactory();
 
-        try (InputStream is = new FileInputStream(geoJsonFile);
-             JsonParser parser = factory.createParser(is)) {
+        try (InputStream is = new java.io.BufferedInputStream(new FileInputStream(geoJsonFile), 65536);
+             JsonParser parser = JSON_FACTORY.createParser(is)) {
 
             while (parser.nextToken() != null) {
                 if ("features".equals(parser.currentName()) && parser.currentToken() == JsonToken.START_ARRAY) {

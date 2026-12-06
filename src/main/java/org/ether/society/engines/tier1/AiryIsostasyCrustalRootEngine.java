@@ -39,10 +39,10 @@ public class AiryIsostasyCrustalRootEngine extends AbstractSimulationEngine {
     }
 
 
-    /** Continental granitic crust density in kg/mÂ³ */
+    /** Continental granitic crust density in kg/m³ */
     public static final double CRUST_DENSITY_KG_M3 = 2700.0;
 
-    /** Upper mantle peridotite density in kg/mÂ³ */
+    /** Upper mantle peridotite density in kg/m³ */
     public static final double MANTLE_DENSITY_KG_M3 = 3300.0;
 
     /** Baseline sea-level continental crust thickness in meters (35 km) */

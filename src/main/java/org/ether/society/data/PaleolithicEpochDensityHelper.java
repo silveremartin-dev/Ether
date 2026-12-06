@@ -440,7 +440,7 @@ public final class PaleolithicEpochDensityHelper {
                            Math.max(densEuropeEEF, Math.max(densMehrgarhIndus,
                            Math.max(densGreenSaharaPastoral, densAmericasArchaic)))));
                 } else if (year <= -4500) {
-                    // -6,000 BP: Middle Neolithic / Ubaid Period & Green Sahara Optimum (Eridu, Yangshao, VinÄa)
+                    // -6,000 BP: Middle Neolithic / Ubaid Period & Green Sahara Optimum (Eridu, Yangshao, Vinča)
                     double densUbaid = 0.12 +
                         6.50 * Math.exp(-HistoricalScenarioFeaturesRegistry.distSq(lng, lat, 45.99, 30.82) / 40.0) +   // Eridu Temple Core (Proto-Urban Ubaid)
                         5.50 * Math.exp(-HistoricalScenarioFeaturesRegistry.distSq(lng, lat, 45.88, 31.25) / 40.0) +   // Tell el-'Oueili
@@ -460,8 +460,8 @@ public final class PaleolithicEpochDensityHelper {
                         3.20 * Math.exp(-HistoricalScenarioFeaturesRegistry.distSq(lng, lat, 119.50, 41.30) / 60.0);   // Hongshan Niuheliang
 
                     double densEuropeVinca = 0.08 +
-                        4.20 * Math.exp(-HistoricalScenarioFeaturesRegistry.distSq(lng, lat, 20.62, 44.76) / 40.0) +   // VinÄa-Belo Brdo proto-urban tell
-                        3.80 * Math.exp(-HistoricalScenarioFeaturesRegistry.distSq(lng, lat, 21.36, 43.20) / 40.0) +   // PloÄnik copper metallurgy
+                        4.20 * Math.exp(-HistoricalScenarioFeaturesRegistry.distSq(lng, lat, 20.62, 44.76) / 40.0) +   // Vinča-Belo Brdo proto-urban tell
+                        3.80 * Math.exp(-HistoricalScenarioFeaturesRegistry.distSq(lng, lat, 21.36, 43.20) / 40.0) +   // Pločnik copper metallurgy
                         3.60 * Math.exp(-HistoricalScenarioFeaturesRegistry.distSq(lng, lat, 27.00, 47.00) / 50.0) +   // Cucuteni-Trypillia early mega-sites
                         3.40 * Math.exp(-HistoricalScenarioFeaturesRegistry.distSq(lng, lat, 16.50, 48.20) / 50.0) +   // Lengyel / mature LBK
                         3.00 * Math.exp(-HistoricalScenarioFeaturesRegistry.distSq(lng, lat, -3.00, 47.60) / 45.0);   // Carnac / Atlantic Megalithic builders

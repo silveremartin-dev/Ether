@@ -410,7 +410,7 @@ public final class Tier2EngineContributionAnalyzer {
 
     private static String classifyContribution(boolean wiredInLoop, double globalSharePct) {
         if (!wiredInLoop) {
-            return "âšª Inert (Unwired)";
+            return "⚪ Inert (Unwired)";
         }
         if (globalSharePct >= 10.0) {
             return "🔥 Dominant";
@@ -421,7 +421,7 @@ public final class Tier2EngineContributionAnalyzer {
         if (globalSharePct > 1e-4) {
             return " Marginal";
         }
-        return "âšª Inert (0%)";
+        return "⚪ Inert (0%)";
     }
 }
 
