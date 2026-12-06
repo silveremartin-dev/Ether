@@ -178,27 +178,25 @@ public class H3CellJdbcExporter {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Biome biome;
+                    String biomeStr = rs.getString(7);
                     try {
-                        biome = Biome.valueOf(rs.getString("biome"));
+                        biome = biomeStr != null ? Biome.valueOf(biomeStr) : Biome.OCEAN;
                     } catch (IllegalArgumentException ex) {
                         biome = Biome.OCEAN;
                     }
-                    H3Cell cell = new H3Cell(
-                            rs.getLong("h3_index"),
-                            rs.getDouble("latitude"),
-                            rs.getDouble("longitude"));
-                    cell.setElevation(rs.getDouble("elevation"));
-                    cell.setTemperature(rs.getDouble("temperature"));
-                    cell.setRainfall(rs.getDouble("rainfall"));
+                    H3Cell cell = new H3Cell(rs.getLong(1), rs.getDouble(2), rs.getDouble(3));
+                    cell.setElevation(rs.getDouble(4));
+                    cell.setTemperature(rs.getDouble(5));
+                    cell.setRainfall(rs.getDouble(6));
                     cell.setBiome(biome);
-                    cell.setPopulation(rs.getInt("population"));
-                    cell.setHumanPopulation(rs.getDouble("human_population"));
-                    cell.setFoodResource(rs.getDouble("food_resource"));
-                    cell.setWaterResource(rs.getDouble("water_resource"));
-                    cell.setWoodResource(rs.getDouble("wood_resource"));
-                    cell.setResourceCapital(rs.getDouble("resource_capital"));
-                    cell.setEnergyFire(rs.getDouble("energy_fire"));
-                    cell.setGiniIndex(rs.getDouble("gini_index"));
+                    cell.setPopulation(rs.getInt(8));
+                    cell.setHumanPopulation(rs.getDouble(9));
+                    cell.setFoodResource(rs.getDouble(10));
+                    cell.setWaterResource(rs.getDouble(11));
+                    cell.setWoodResource(rs.getDouble(12));
+                    cell.setResourceCapital(rs.getDouble(13));
+                    cell.setEnergyFire(rs.getDouble(14));
+                    cell.setGiniIndex(rs.getDouble(15));
                     result.add(cell);
                 }
             }

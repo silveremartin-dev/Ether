@@ -134,14 +134,15 @@ public class CharneyVegetationAlbedoEngine extends AbstractSimulationEngine {
         float[] bioNatArr = buffer.getBiomassNatural();
         long[] h3Arr = buffer.getH3Indexes();
         int n = buffer.getCapacity();
-        for (int i = 0; i < n; i++) {
+        java.util.function.IntConsumer processCell = i -> {
             double saharaWeight = 1.0;
             if (h3Arr != null && h3Arr[i] != 0L) {
-                saharaWeight = calculateSaharaSpatialWeight(buffer.getLatitude(i), buffer.getLongitude(i));
+                double lat = buffer.getLatitude(i);
+                double lng = buffer.getLongitude(i);
+                if (lat < 0.0 || lat > 45.0 || lng < -33.0 || lng > 55.0) return;
+                saharaWeight = calculateSaharaSpatialWeight(lat, lng);
             }
-            if (saharaWeight < 0.05) {
-                continue;
-            }
+            if (saharaWeight < 0.05) return;
             double localRelaxation = relaxationFactor * saharaWeight;
             double curRain = rainArr[i];
             double curBiomassTons = Math.max(0.0, bioNatArr[i]);
@@ -160,6 +161,11 @@ public class CharneyVegetationAlbedoEngine extends AbstractSimulationEngine {
 
             bioNatArr[i] = (float) newBiomassTons;
             rainArr[i] = (float) (curRain + (targetPrecip - curRain) * localRelaxation);
+        };
+        if (n >= 1024) {
+            java.util.stream.IntStream.range(0, n).parallel().forEach(processCell);
+        } else {
+            for (int i = 0; i < n; i++) processCell.accept(i);
         }
     }
 }

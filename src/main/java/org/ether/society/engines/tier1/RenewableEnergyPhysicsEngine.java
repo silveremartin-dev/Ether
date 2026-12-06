@@ -137,18 +137,18 @@ public class RenewableEnergyPhysicsEngine extends AbstractSimulationEngine {
         long[] h3Arr = buffer.getH3Indexes();
         int n = buffer.getCapacity();
 
-        for (int i = 0; i < n; i++) {
+        java.util.function.IntConsumer processCell = i -> {
             double pop = popArr != null ? popArr[i] : 0.0;
             if (pop <= 0.0) {
                 windArr[i] = 0.0f;
                 solarArr[i] = 0.0f;
-                continue;
+                return;
             }
             double kpc = capArr != null ? Math.max(0.0, capArr[i] / pop) : 0.0;
             if (kpc <= 0.0) {
                 windArr[i] = 0.0f;
                 solarArr[i] = 0.0f;
-                continue;
+                return;
             }
 
             double elev = elevArr != null ? Math.max(0.0, elevArr[i]) : 0.0;
@@ -160,17 +160,16 @@ public class RenewableEnergyPhysicsEngine extends AbstractSimulationEngine {
             double capturedWindCellWatts = Math.min(maxKleidonCellWindWatts, pop * computeCapturedWindWattsPerCapita(betzWindWM2, kpc));
             windArr[i] = (float) PhysicalUnitsHelper.wattsToGjPerYear(capturedWindCellWatts);
 
-            double latDeg = 0.0;
-            if (h3Arr != null && h3Arr[i] != 0L) {
-                try {
-                    latDeg = buffer.getLatitude(i);
-                } catch (Exception ignored) {
-                    latDeg = 0.0;
-                }
-            }
+            double latDeg = (h3Arr != null && h3Arr[i] != 0L) ? buffer.getLatitude(i) : 0.0;
+            if (Double.isNaN(latDeg)) latDeg = 0.0;
             double solarIrradianceWM2 = calculateSurfaceSolarIrradianceWattsPerM2(latDeg);
             double capturedSolarCellWatts = pop * computeCapturedSolarWattsPerCapita(solarIrradianceWM2, kpc);
             solarArr[i] = (float) PhysicalUnitsHelper.wattsToGjPerYear(capturedSolarCellWatts);
+        };
+        if (n >= 1024) {
+            java.util.stream.IntStream.range(0, n).parallel().forEach(processCell);
+        } else {
+            for (int i = 0; i < n; i++) processCell.accept(i);
         }
     }
 }

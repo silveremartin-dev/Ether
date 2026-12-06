@@ -94,7 +94,7 @@ public final class CalibrationPersistenceService {
                 ));
             }
 
-            SimulationRunRepository.getInstance().saveRun(record);
+            SimulationRunRepository.getInstance().registerRun(record);
 
             Path saveDir = org.ether.society.config.EtherPaths.getSavesDir().resolve(runId);
             Files.createDirectories(saveDir);

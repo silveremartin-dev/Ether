@@ -9,6 +9,8 @@ struct CultureScratch {
     spatial_anchors: Vec<f32>,
     anchor_populated: Vec<u8>,
     active_hexes: Vec<usize>,
+    valid_nb_count: Vec<f32>,
+    nb_mean_sum: Vec<f32>,
 }
 
 thread_local! {
@@ -19,12 +21,14 @@ thread_local! {
             spatial_anchors: Vec::new(),
             anchor_populated: Vec::new(),
             active_hexes: Vec::new(),
+            valid_nb_count: Vec::new(),
+            nb_mean_sum: Vec::new(),
         })
     };
 }
 
 #[inline(always)]
-fn get_spatial_tensor_anchor(
+fn compute_spatial_tensor_anchors(
     elevation: &[f32],
     inst_comp: &[f32],
     human_pop: &[f32],
@@ -33,9 +37,13 @@ fn get_spatial_tensor_anchor(
     nat_bio: &[f32],
     agri_bio: &[f32],
     hex_idx: usize,
-    dimension: usize,
+    dims: usize,
+    w_cap: usize,
     area_scale: f32,
-) -> f32 {
+    spatial_anchors: &mut [f32],
+    hex_culture_mean: &mut [f32],
+    copy_to_mean: bool,
+) {
     let e_val = if hex_idx < elevation.len() { elevation[hex_idx] } else { 0.0 };
     let inst = if hex_idx < inst_comp.len() { inst_comp[hex_idx] } else { 0.0 };
     let pop = if hex_idx < human_pop.len() { human_pop[hex_idx] } else { 0.0 };
@@ -45,40 +53,30 @@ fn get_spatial_tensor_anchor(
     let total_bio = (if hex_idx < nat_bio.len() { nat_bio[hex_idx] } else { 0.0 })
         + (if hex_idx < agri_bio.len() { agri_bio[hex_idx] * 1.0e-3 } else { 0.0 });
 
-    match dimension {
-        0 => (0.5 + (((e_val as f64) / 3500.0).tanh() as f32) * 0.35).clamp(0.0, 1.0),
-        1 => {
-            let clan_persistence = 1.0 - (sigmoid(cap_per_cap as f64, 120.0, 45.0) as f32);
-            (0.20 + 0.60 * clan_persistence).clamp(0.0, 1.0)
+    let mut vals = [0.5_f32; 9];
+    if dims > 0 { vals[0] = (0.5 + (((e_val as f64) / 3500.0).tanh() as f32) * 0.35).clamp(0.0, 1.0); }
+    if dims > 1 { vals[1] = (0.20 + 0.60 * (1.0 - (sigmoid(cap_per_cap as f64, 120.0, 45.0) as f32))).clamp(0.0, 1.0); }
+    if dims > 2 { vals[2] = (0.50 + 0.30 * (sigmoid(e_val as f64, 1000.0, 333.333) as f32)).clamp(0.0, 1.0); }
+    if dims > 3 { vals[3] = (0.15 + 0.70 * (inst / (15.0 + inst.max(0.0)))).clamp(0.0, 1.0); }
+    if dims > 4 { vals[4] = (0.10 + 0.80 * (((cap_per_cap as f64) / 250.0).tanh() as f32)).clamp(0.0, 1.0); }
+    if dims > 5 {
+        let lowland_access = 1.0 - (sigmoid(e_val as f64, 600.0, 250.0) as f32);
+        let pop_density_scale = ((pop as f64) / (5000.0 * area_scale as f64).max(1.0e-3)).tanh() as f32;
+        vals[5] = (0.25 + 0.40 * lowland_access + 0.25 * pop_density_scale).clamp(0.0, 1.0);
+    }
+    if dims > 6 { vals[6] = (0.10 + 0.80 * (inst / (25.0 + inst.max(0.0)))).clamp(0.0, 1.0); }
+    if dims > 7 {
+        let malthusian_load = pop / ((100.0 * area_scale).max(1.0e-3) + total_bio.max(0.0));
+        vals[7] = (0.15 + 0.75 * (malthusian_load / (0.6 + malthusian_load))).clamp(0.0, 1.0);
+    }
+    if dims > 8 { vals[8] = (0.20 + 0.65 * (sigmoid(life_val as f64, 45.0, 8.333) as f32)).clamp(0.0, 1.0); }
+
+    for d in 0..dims {
+        let a = if d < 9 { vals[d] } else { 0.5 };
+        spatial_anchors[d * w_cap + hex_idx] = a;
+        if copy_to_mean {
+            hex_culture_mean[d * w_cap + hex_idx] = a;
         }
-        2 => {
-            let rugged = sigmoid(e_val as f64, 1000.0, 333.333) as f32;
-            (0.50 + 0.30 * rugged).clamp(0.0, 1.0)
-        }
-        3 => {
-            let state_cent = inst / (15.0 + inst.max(0.0));
-            (0.15 + 0.70 * state_cent).clamp(0.0, 1.0)
-        }
-        4 => (0.10 + 0.80 * (((cap_per_cap as f64) / 250.0).tanh() as f32)).clamp(0.0, 1.0),
-        5 => {
-            let lowland_access = 1.0 - (sigmoid(e_val as f64, 600.0, 250.0) as f32);
-            let pop_density_scale = ((pop as f64) / (5000.0 * area_scale as f64).max(1.0e-3)).tanh() as f32;
-            (0.25 + 0.40 * lowland_access + 0.25 * pop_density_scale).clamp(0.0, 1.0)
-        }
-        6 => {
-            let seshat_hierarchy = inst / (25.0 + inst.max(0.0));
-            (0.10 + 0.80 * seshat_hierarchy).clamp(0.0, 1.0)
-        }
-        7 => {
-            let malthusian_load = pop / ((100.0 * area_scale).max(1.0e-3) + total_bio.max(0.0));
-            let footprint_scale = malthusian_load / (0.6 + malthusian_load);
-            (0.15 + 0.75 * footprint_scale).clamp(0.0, 1.0)
-        }
-        8 => {
-            let sanitary_transition = sigmoid(life_val as f64, 45.0, 8.333) as f32;
-            (0.20 + 0.65 * sanitary_transition).clamp(0.0, 1.0)
-        }
-        _ => 0.5,
     }
 }
 
@@ -203,11 +201,13 @@ pub unsafe fn process_culture_full(
         if scratch.hex_agent_count.len() < w_cap {
             scratch.hex_agent_count.resize(w_cap, 0);
             scratch.anchor_populated.resize(w_cap, 0);
+            scratch.valid_nb_count.resize(w_cap, 0.0);
         }
         let needed_dim_cells = dims * w_cap;
         if scratch.hex_culture_mean.len() < needed_dim_cells {
             scratch.hex_culture_mean.resize(needed_dim_cells, 0.0);
             scratch.spatial_anchors.resize(needed_dim_cells, 0.0);
+            scratch.nb_mean_sum.resize(needed_dim_cells, 0.0);
         }
         let CultureScratch {
             ref mut hex_agent_count,
@@ -215,11 +215,15 @@ pub unsafe fn process_culture_full(
             ref mut spatial_anchors,
             ref mut anchor_populated,
             ref mut active_hexes,
+            ref mut valid_nb_count,
+            ref mut nb_mean_sum,
         } = *scratch;
         let hex_agent_count = &mut hex_agent_count[..w_cap];
         let hex_culture_mean = &mut hex_culture_mean[..needed_dim_cells];
         let spatial_anchors = &mut spatial_anchors[..needed_dim_cells];
         let anchor_populated = &mut anchor_populated[..w_cap];
+        let valid_nb_count = &mut valid_nb_count[..w_cap];
+        let nb_mean_sum = &mut nb_mean_sum[..needed_dim_cells];
         hex_agent_count.fill(0);
         anchor_populated.fill(0);
         active_hexes.clear();
@@ -250,11 +254,10 @@ pub unsafe fn process_culture_full(
             }
             if anchor_populated[u] == 0 {
                 let a_scale = area_scale_at(u);
-                for d in 0..dims {
-                    spatial_anchors[d * w_cap + u] = get_spatial_tensor_anchor(
-                        elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, u, d, a_scale,
-                    );
-                }
+                compute_spatial_tensor_anchors(
+                    elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio,
+                    u, dims, w_cap, a_scale, spatial_anchors, hex_culture_mean, false,
+                );
                 anchor_populated[u] = 1;
             }
             if !neighbors.is_empty() {
@@ -265,13 +268,10 @@ pub unsafe fn process_culture_full(
                         let nu = n_idx as usize;
                         if hex_agent_count[nu] == 0 && anchor_populated[nu] == 0 {
                             let a_scale = area_scale_at(nu);
-                            for d in 0..dims {
-                                let anchor = get_spatial_tensor_anchor(
-                                    elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, nu, d, a_scale,
-                                );
-                                spatial_anchors[d * w_cap + nu] = anchor;
-                                hex_culture_mean[d * w_cap + nu] = anchor;
-                            }
+                            compute_spatial_tensor_anchors(
+                                elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio,
+                                nu, dims, w_cap, a_scale, spatial_anchors, hex_culture_mean, true,
+                            );
                             anchor_populated[nu] = 1;
                         }
                     }
@@ -279,15 +279,16 @@ pub unsafe fn process_culture_full(
             }
         }
 
-        // Step 2: Precompute neighbor mean sum & valid neighbor count once per active cell, then parallel diffuse
+        // Step 2: Precompute neighbor mean sum & valid neighbor count once per active cell (reusing scratch)
         let diff_coeff = ((diffusion_rate / 6.0) * dt).min(0.14);
         let force_coeff = (forcing_rate * dt).min(0.80);
-        let mut valid_nb_count = vec![0.0_f32; w_cap];
-        let mut nb_mean_sum = vec![0.0_f32; dims * w_cap];
-        if !neighbors.is_empty() {
-            for &u in active_hexes.iter() {
+        for &u in active_hexes.iter() {
+            for d in 0..dims {
+                nb_mean_sum[d * w_cap + u] = 0.0;
+            }
+            let mut v_cnt = 0.0_f32;
+            if !neighbors.is_empty() {
                 let base_idx = u * 6;
-                let mut v_cnt = 0.0_f32;
                 for j in 0..6 {
                     let n_idx = neighbors[base_idx + j];
                     if n_idx >= 0 && (n_idx as usize) < w_cap {
@@ -298,8 +299,8 @@ pub unsafe fn process_culture_full(
                         }
                     }
                 }
-                valid_nb_count[u] = v_cnt;
             }
+            valid_nb_count[u] = v_cnt;
         }
 
         culture.par_chunks_mut(a_cap).enumerate().for_each(|(d, dim_slice)| {

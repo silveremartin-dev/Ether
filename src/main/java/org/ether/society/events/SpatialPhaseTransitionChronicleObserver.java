@@ -52,8 +52,8 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
 
     private int lastEvaluationYear = Integer.MIN_VALUE;
     private final HashSet<Integer> firedUrbanTiers = new HashSet<>();
-    private final HashMap<Integer, Integer> previousPopulations = new HashMap<>();
-    private final HashMap<Integer, Integer> cellCollapseCooldowns = new HashMap<>();
+    private int[] previousPopulations = new int[0];
+    private int[] cellCollapseCooldowns = new int[0];
     private final HashSet<String> firedPolityCrises = new HashSet<>();
     private double highestRecordedCapitalPerCapita = 150.0;
 
@@ -63,14 +63,15 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
     public void reset() {
         lastEvaluationYear = Integer.MIN_VALUE;
         firedUrbanTiers.clear();
-        previousPopulations.clear();
-        cellCollapseCooldowns.clear();
+        previousPopulations = new int[0];
+        cellCollapseCooldowns = new int[0];
         firedPolityCrises.clear();
         highestRecordedCapitalPerCapita = 150.0;
     }
 
     /**
-     * Evaluates spatial phase transitions across active domain cells and emits calibrated chronicle events.
+     * Evaluates spatial phase transitions across active domain cells in a single fused pass
+     * and emits calibrated chronicle events.
      *
      * @param year simulation calendar year
      * @param month simulation calendar month (1-12)
@@ -100,88 +101,150 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
         }
         lastEvaluationYear = year;
 
-        // Clip domain to scenario bounding box if clipping is active
-        List<H3Cell> domainCells = filterDomainCells(cells, scenario);
-        if (domainCells.isEmpty()) {
-            return;
+        int n = cells.size();
+        if (previousPopulations.length < n) {
+            int oldLen = previousPopulations.length;
+            previousPopulations = Arrays.copyOf(previousPopulations, n);
+            Arrays.fill(previousPopulations, oldLen, n, -1);
+            cellCollapseCooldowns = Arrays.copyOf(cellCollapseCooldowns, n);
+            Arrays.fill(cellCollapseCooldowns, oldLen, n, Integer.MIN_VALUE);
         }
 
-        List<ActiveEvent> candidateEvents = new ArrayList<>();
+        boolean clip = scenario != null && scenario.isClippingEnabled();
+        double minLat = clip ? scenario.getMinLat() : -90.0;
+        double maxLat = clip ? scenario.getMaxLat() : 90.0;
+        double minLng = clip ? scenario.getMinLng() : -180.0;
+        double maxLng = clip ? scenario.getMaxLng() : 180.0;
 
-        // 1. Urban Agglomeration Transitions (Bairoch 1988)
-        evaluateUrbanTransitions(year, month, domainCells, candidateEvents);
+        H3Cell maxCityCell = null;
+        int maxPop = 0;
+        H3Cell peakCapitalCell = null;
+        double highestLocalCapitalPerCapita = 0.0;
+        ActiveEvent collapseEvent = null;
+        ActiveEvent institutionalEvent = null;
+        Set<Polity> evaluatedPolities = null;
 
-        // 2. Local Demographic Collapses
-        evaluateDemographicCollapses(year, month, domainCells, candidateEvents);
+        for (int i = 0; i < n; i++) {
+            H3Cell c = cells.get(i);
+            if (c == null) continue;
+            if (clip) {
+                Double latObj = c.getLatitude();
+                Double lngObj = c.getLongitude();
+                if (latObj == null || lngObj == null) continue;
+                double lat = latObj;
+                double lng = lngObj;
+                if (lat < minLat || lat > maxLat || lng < minLng || lng > maxLng) continue;
+            }
 
-        // 3. Regional Golden Ages (Capital per Capita spikes)
-        evaluateGoldenAges(year, month, domainCells, candidateEvents);
+            Integer popObj = c.getPopulation();
+            if (popObj != null) {
+                int pop = popObj;
+                Biome biome = c.getBiome();
+                if (biome != Biome.OCEAN && biome != Biome.DEEP_OCEAN && pop > maxPop) {
+                    maxPop = pop;
+                    maxCityCell = c;
+                }
 
-        // 4. Institutional & Elite Overproduction Crises (Turchin PSI)
-        evaluateInstitutionalCrises(year, month, domainCells, candidateEvents);
+                if (collapseEvent == null) {
+                    int prevPop = previousPopulations[i];
+                    int lastCollapse = cellCollapseCooldowns[i];
+                    if (prevPop >= 800 && (lastCollapse == Integer.MIN_VALUE || (year - lastCollapse) >= 15)) {
+                        double relativeDelta = (double) (pop - prevPop) / prevPop;
+                        if (relativeDelta <= -0.40) {
+                            cellCollapseCooldowns[i] = year;
+                            double lossPct = Math.abs(relativeDelta) * 100.0;
+                            double magnitude = Math.min(8.8, 5.5 + (lossPct / 100.0) * 2.5);
+                            String title = String.format(Locale.ROOT,
+                                    "📉 EFFONDREMENT DÉMOGRAPHIQUE : Décroissance brutale de -%.0f%% de la population locale!", lossPct);
+                            collapseEvent = new ActiveEvent(
+                                    "COLLAPSE_TRANSITION_" + i + "_" + year,
+                                    title,
+                                    "CHRONICLE_CRISIS",
+                                    c.getLatitude(),
+                                    c.getLongitude(),
+                                    year, month, 1,
+                                    25.0,
+                                    magnitude
+                            );
+                        }
+                    }
+                }
 
-        // Update baseline populations for collapse detection
-        updatePopulationBaselines(domainCells);
+                if (pop >= 500) {
+                    Double capital = c.getResourceCapital();
+                    if (capital != null && capital > 0.0) {
+                        double capPerCapita = capital / pop;
+                        if (capPerCapita > highestLocalCapitalPerCapita) {
+                            highestLocalCapitalPerCapita = capPerCapita;
+                            peakCapitalCell = c;
+                        }
+                    }
+                }
 
-        // Limit rate of chronicle events to prevent log spam
+                previousPopulations[i] = pop;
+            }
+
+            if (institutionalEvent == null) {
+                Polity owner = c.getOwner();
+                if (owner != null) {
+                    if (evaluatedPolities == null) {
+                        evaluatedPolities = new HashSet<>();
+                    }
+                    if (evaluatedPolities.add(owner)) {
+                        double psi = owner.getPoliticalInstability();
+                        String crisisKey = owner.getId() + "_" + (year / 20);
+                        if (psi >= 0.80 && !firedPolityCrises.contains(crisisKey)) {
+                            firedPolityCrises.add(crisisKey);
+                            String title = String.format(Locale.ROOT,
+                                    "⚔️ CRISE INSTITUTIONNELLE : Fracture politique et surproduction des élites (PSI: %.2f) dans %s!",
+                                    psi, owner.getName());
+                            institutionalEvent = new ActiveEvent(
+                                    "INSTITUTIONAL_CRISIS_" + owner.getId() + "_" + year,
+                                    title,
+                                    "CHRONICLE_INSTITUTIONAL",
+                                    c.getLatitude(),
+                                    c.getLongitude(),
+                                    year, month, 1,
+                                    25.0,
+                                    7.2
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
+        List<ActiveEvent> candidateEvents = new ArrayList<>(4);
+        appendUrbanTransitionEvent(year, month, maxCityCell, maxPop, candidateEvents);
+        if (collapseEvent != null) {
+            candidateEvents.add(collapseEvent);
+        }
+        appendGoldenAgeEvent(year, month, peakCapitalCell, highestLocalCapitalPerCapita, candidateEvents);
+        if (institutionalEvent != null) {
+            candidateEvents.add(institutionalEvent);
+        }
+
         int countToEmit = Math.min(MAX_EVENTS_PER_CYCLE, candidateEvents.size());
         for (int i = 0; i < countToEmit; i++) {
             eventSystem.recordSpatialEvent(candidateEvents.get(i));
         }
     }
 
-
-
-    private List<H3Cell> filterDomainCells(List<H3Cell> cells, Scenario scenario) {
-        if (scenario == null || !scenario.isClippingEnabled()) {
-            return cells;
-        }
-        double minLat = scenario.getMinLat();
-        double maxLat = scenario.getMaxLat();
-        double minLng = scenario.getMinLng();
-        double maxLng = scenario.getMaxLng();
-
-        List<H3Cell> filtered = new ArrayList<>();
-        for (H3Cell c : cells) {
-            if (c == null || c.getLatitude() == null || c.getLongitude() == null) continue;
-            double lat = c.getLatitude();
-            double lng = c.getLongitude();
-            if (lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng) {
-                filtered.add(c);
-            }
-        }
-        return filtered;
-    }
-
-    private void evaluateUrbanTransitions(
+    private void appendUrbanTransitionEvent(
             int year,
             int month,
-            List<H3Cell> cells,
+            H3Cell maxCityCell,
+            int maxPop,
             List<ActiveEvent> candidates) {
-
-        H3Cell maxCityCell = null;
-        int maxPop = 0;
-
-        for (H3Cell c : cells) {
-            if (c == null || c.getBiome() == Biome.OCEAN || c.getBiome() == Biome.DEEP_OCEAN) continue;
-            Integer pop = c.getPopulation();
-            if (pop != null && pop > maxPop) {
-                maxPop = pop;
-                maxCityCell = c;
-            }
-        }
-
         if (maxCityCell == null || maxPop < CANONICAL_URBAN_TIERS[0]) {
             return;
         }
-
         int highestCrossedTier = -1;
         for (int tier : CANONICAL_URBAN_TIERS) {
             if (maxPop >= tier && !firedUrbanTiers.contains(tier)) {
                 highestCrossedTier = tier;
             }
         }
-
         if (highestCrossedTier > 0) {
             for (int tier : CANONICAL_URBAN_TIERS) {
                 if (tier <= highestCrossedTier) {
@@ -204,71 +267,12 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
         }
     }
 
-    private void evaluateDemographicCollapses(
+    private void appendGoldenAgeEvent(
             int year,
             int month,
-            List<H3Cell> cells,
+            H3Cell peakCell,
+            double highestLocalCapitalPerCapita,
             List<ActiveEvent> candidates) {
-
-        for (int i = 0; i < cells.size(); i++) {
-            H3Cell c = cells.get(i);
-            if (c == null) continue;
-            Integer currentPop = c.getPopulation();
-            if (currentPop == null) continue;
-
-            Integer prevPop = previousPopulations.get(i);
-            if (prevPop == null || prevPop < 800) continue;
-
-            // Check if cell is in cooldown (avoid repeating collapse every year for ongoing crisis)
-            Integer lastCollapse = cellCollapseCooldowns.get(i);
-            if (lastCollapse != null && (year - lastCollapse) < 15) {
-                continue;
-            }
-
-            double relativeDelta = (double) (currentPop - prevPop) / prevPop;
-            // Phase transition drop: loss of 40% or more of population in observation period
-            if (relativeDelta <= -0.40) {
-                cellCollapseCooldowns.put(i, year);
-                double lossPct = Math.abs(relativeDelta) * 100.0;
-                double magnitude = Math.min(8.8, 5.5 + (lossPct / 100.0) * 2.5);
-                String title = String.format(Locale.ROOT,
-                        "📉 EFFONDREMENT DÉMOGRAPHIQUE : Décroissance brutale de -%.0f%% de la population locale!", lossPct);
-                candidates.add(new ActiveEvent(
-                        "COLLAPSE_TRANSITION_" + i + "_" + year,
-                        title,
-                        "CHRONICLE_CRISIS",
-                        c.getLatitude(),
-                        c.getLongitude(),
-                        year, month, 1,
-                        25.0,
-                        magnitude
-                ));
-                break; // At most one acute collapse candidate per cycle
-            }
-        }
-    }
-
-    private void evaluateGoldenAges(
-            int year,
-            int month,
-            List<H3Cell> cells,
-            List<ActiveEvent> candidates) {
-
-        H3Cell peakCell = null;
-        double highestLocalCapitalPerCapita = 0.0;
-
-        for (H3Cell c : cells) {
-            if (c == null || c.getPopulation() == null || c.getPopulation() < 500) continue;
-            Double capital = c.getResourceCapital();
-            if (capital == null || capital <= 0) continue;
-            double capPerCapita = capital / c.getPopulation();
-            if (capPerCapita > highestLocalCapitalPerCapita) {
-                highestLocalCapitalPerCapita = capPerCapita;
-                peakCell = c;
-            }
-        }
-
-        // New landmark record: exceeds previous historical record by at least 50%
         if (peakCell != null && highestLocalCapitalPerCapita >= highestRecordedCapitalPerCapita * 1.50) {
             highestRecordedCapitalPerCapita = highestLocalCapitalPerCapita;
             double magnitude = Math.min(8.5, 5.5 + Math.log10(highestLocalCapitalPerCapita / 100.0));
@@ -285,49 +289,6 @@ public class SpatialPhaseTransitionChronicleObserver implements Serializable {
                     25.0,
                     magnitude
             ));
-        }
-    }
-
-    private void evaluateInstitutionalCrises(
-            int year,
-            int month,
-            List<H3Cell> cells,
-            List<ActiveEvent> candidates) {
-
-        Set<Polity> evaluatedPolities = new HashSet<>();
-        for (H3Cell c : cells) {
-            if (c == null) continue;
-            Polity owner = c.getOwner();
-            if (owner != null && evaluatedPolities.add(owner)) {
-                double psi = owner.getPoliticalInstability();
-                if (psi >= 0.80 && !firedPolityCrises.contains(owner.getId() + "_" + (year / 20))) {
-                    firedPolityCrises.add(owner.getId() + "_" + (year / 20));
-                    double lat = c.getLatitude();
-                    double lng = c.getLongitude();
-                    String title = String.format(Locale.ROOT,
-                            "⚔️ CRISE INSTITUTIONNELLE : Fracture politique et surproduction des élites (PSI: %.2f) dans %s!",
-                            psi, owner.getName());
-                    candidates.add(new ActiveEvent(
-                            "INSTITUTIONAL_CRISIS_" + owner.getId() + "_" + year,
-                            title,
-                            "CHRONICLE_INSTITUTIONAL",
-                            lat, lng,
-                            year, month, 1,
-                            25.0,
-                            7.2
-                    ));
-                    break;
-                }
-            }
-        }
-    }
-
-    private void updatePopulationBaselines(List<H3Cell> cells) {
-        for (int i = 0; i < cells.size(); i++) {
-            H3Cell c = cells.get(i);
-            if (c != null && c.getPopulation() != null) {
-                previousPopulations.put(i, c.getPopulation());
-            }
         }
     }
 

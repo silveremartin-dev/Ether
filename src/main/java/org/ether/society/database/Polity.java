@@ -282,36 +282,8 @@ public class Polity {
                 .mapToDouble(c -> c.getFoodResource() != null ? c.getFoodResource() : 0.0)
                 .sum();
 
-        // 0. Fisher Equation of Exchange & Dutch Disease (Potosi / 3rd-Century Rome Bullion Inflation):
-        double bullionToRealOutputRatio = treasuryBullion / Math.max(10.0, totalRealCapital + totalFoodOutput * 0.5);
-        this.monetaryInflation = Math.clamp(Math.max(0.0, bullionToRealOutputRatio - 0.35) * 0.50, 0.0, 1.0);
-        double fiscalMonetizationBonus = Math.min(0.15, Math.log1p(treasuryBullion) * 0.02) * (1.0 - monetaryInflation);
-
-        // 1. Resolution-invariant Asabiyyah secular equilibrium (Ibn Khaldun 1377; Turchin 2003; Taagepera 1978):
-        // Uses physical territory area [km^2] (Contract 3) rather than H3 cell count, with L-stable generational relaxation (tau = 40 yr)
         double totalAreaKm2 = territory.size() * org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
-        double sizeDrag = 0.08 * Math.log10(1.0 + totalAreaKm2 / 500_000.0);
-        double inequalityDrag = 0.55 * org.ether.society.core.math.SmoothMath.softplus(avgGini - 0.40, 10.0);
-        double targetAsabiyyah = Math.clamp(0.85 - sizeDrag - inequalityDrag - 0.25 * monetaryInflation, 0.15, 0.92);
-        double asabiyyahAlpha = 1.0 - Math.exp(-dtYears / 40.0);
-        this.asabiyyah = Math.clamp(this.asabiyyah + (targetAsabiyyah - this.asabiyyah) * asabiyyahAlpha, 0.15, 1.0);
-
-        // 2. Elite Overproduction: smooth C^infty secular relaxation (zero binary pop cliff, Turchin 2016)
-        double scalePressure = 0.25 * Math.tanh(totalPop / 10_000_000.0);
-        double targetEliteOverproduction = Math.clamp(
-                0.40 + 2.0 * org.ether.society.core.math.SmoothMath.softplus(avgGini - 0.25, 10.0)
-                        + scalePressure + monetaryInflation * 0.80,
-                0.2, 4.0);
-        double eliteAlpha = 1.0 - Math.exp(-0.20 * dtYears);
-        this.eliteOverproduction = Math.clamp(this.eliteOverproduction + (targetEliteOverproduction - this.eliteOverproduction) * eliteAlpha, 0.2, 4.0);
-
-        // 3. State Capacity scales with administrative stability, Asabiyyah, and monetized tax collection (minus inflation erosion)
-        double normalizedElitePressure = Math.clamp((eliteOverproduction - 0.2) / 3.8, 0.0, 1.0);
-        this.stateCapacity = Math.clamp((0.45 * asabiyyah) + (0.55 * (1.0 - normalizedElitePressure)) + fiscalMonetizationBonus - (monetaryInflation * 0.20), 0.1, 1.0);
-
-        // 4. Political Instability Index (PSI): bounded structural stress (only exceeds stateCapacity during true crises)
-        double excessElite = org.ether.society.core.math.SmoothMath.softplus(eliteOverproduction - 0.40, 8.0);
-        this.politicalInstability = Math.clamp((1.0 - asabiyyah) * excessElite * (0.40 + avgGini + monetaryInflation * 0.50), 0.0, 1.0);
+        applyCliodynamicsEquations(avgGini, totalPop, totalRealCapital, totalFoodOutput, totalAreaKm2, dtYears);
     }
 
     /**
@@ -404,12 +376,24 @@ public class Polity {
         }
         if (valid == 0) return;
         double avgGini = giniSum / valid;
+        applyCliodynamicsEquations(avgGini, totalPop, totalRealCapital, totalFoodOutput, totalAreaKm2, dtYears);
+    }
 
+    /**
+     * Applies Fisher bullion inflation, Ibn Khaldun / Turchin Asabiyyah relaxation, elite overproduction,
+     * state capacity, and Political Instability Index (PSI) updates over physical territory area [km^2].
+     */
+    private void applyCliodynamicsEquations(
+            double avgGini,
+            double totalPop,
+            double totalRealCapital,
+            double totalFoodOutput,
+            double totalAreaKm2,
+            double dtYears) {
         double bullionToRealOutputRatio = treasuryBullion / Math.max(10.0, totalRealCapital + totalFoodOutput * 0.5);
         this.monetaryInflation = Math.clamp(Math.max(0.0, bullionToRealOutputRatio - 0.35) * 0.50, 0.0, 1.0);
         double fiscalMonetizationBonus = Math.min(0.15, Math.log1p(treasuryBullion) * 0.02) * (1.0 - monetaryInflation);
 
-        // Resolution-invariant Ibn Khaldun / Turchin secular Asabiyyah equilibrium over true spherical area [km^2] (Contract 3)
         double sizeDrag = 0.08 * Math.log10(1.0 + totalAreaKm2 / 500_000.0);
         double inequalityDrag = 0.55 * org.ether.society.core.math.SmoothMath.softplus(avgGini - 0.40, 10.0);
         double targetAsabiyyah = Math.clamp(0.85 - sizeDrag - inequalityDrag - 0.25 * monetaryInflation, 0.15, 0.92);

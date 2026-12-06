@@ -11,8 +11,6 @@ import org.ether.society.core.engine.DerivativeAccumulator;
 
 import org.ether.society.core.engine.AbstractSimulationEngine;
 import org.ether.society.core.engine.EngineTier;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 
 /**
@@ -38,21 +36,35 @@ public class AmerindianEcosystemEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
+        applyPreColumbianConstraints(buffer, i, dtYears, acc, false);
+    }
+
+    /**
+     * Applies Diamond (1997) / Crosby (1972) draft-megafauna deficit and virgin-soil epidemic contact derivatives.
+     */
+    static void applyPreColumbianConstraints(
+            WorldBuffer buffer,
+            int i,
+            double dtYears,
+            DerivativeAccumulator acc,
+            boolean capInstitutionalComplexity) {
         if (dtYears <= 0.0) return;
 
         double humanPopulation = buffer.getHumanPopulation()[i];
-        double pop = humanPopulation;
-        if (pop <= 0.0) return;
+        if (humanPopulation <= 0.0) return;
 
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double livestock = buffer.getBiomassLivestock()[i];
-        double kpc = buffer.getResourceCapital()[i] / Math.max(1.0, pop);
+        double kpc = buffer.getResourceCapital()[i] / Math.max(1.0, humanPopulation);
 
-        // Diamond (1997) / Crosby (1972): smooth C^infty draft-megafauna absence constraint & virgin-soil contact exposure
         double noDraftGate = (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(livestock, 1.0 * areaScale, 0.3 * areaScale))
                 * (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(kpc, 1500.0, 300.0));
         if (noDraftGate > 1e-4) {
             acc.dResourceCapital -= (float) (0.005 * noDraftGate * buffer.getResourceCapital()[i] * dtYears);
+            if (capInstitutionalComplexity && buffer.getInstitutionalComplexity() != null
+                    && buffer.getInstitutionalComplexity()[i] > 0.399f) {
+                acc.dInstitutionalComplexity += (float) ((0.399f - buffer.getInstitutionalComplexity()[i]) * noDraftGate);
+            }
         }
 
         if (oldWorldContactTriggered) {

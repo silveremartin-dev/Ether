@@ -374,7 +374,7 @@ public final class ComparativeTelemetryDataLoader {
                         rec.setEngineContributionReport(contrib);
                     }
                 }
-                runRepository.saveRun(rec);
+                runRepository.registerRun(rec);
             }
         } catch (Exception ex) {
             logger.warn("Could not deserialize history.json for save {}: {}", saveId, ex.getMessage());

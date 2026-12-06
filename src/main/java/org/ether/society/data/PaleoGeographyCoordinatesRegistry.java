@@ -168,48 +168,4 @@ public final class PaleoGeographyCoordinatesRegistry {
 
     /** Austronesian maritime voyaging expansion across Wallacea, Melanesia, Polynesia and Madagascar. */
     public static final double[][] ROUTE_AUSTRONESIAN_MARITIME_EXPANSION = PaleoGeometryRegistry.loadRoute("ROUTE_AUSTRONESIAN_MARITIME_EXPANSION");
-
-    // =========================================================================
-    // GEOMETRIC UTILITIES
-    // =========================================================================
-
-    /**
-     * Calculates the minimum spherical arc distance between a coordinate and a polyline.
-     *
-     * @param lon longitude in degrees
-     * @param lat latitude in degrees
-     * @param line polyline coordinates array [M][2]
-     * @return minimum Euclidean distance in degrees on the equirectangular projection
-     */
-    public static double distToPolyline(double lon, double lat, double[][] line) {
-        if (line == null || line.length < 2) return Double.MAX_VALUE;
-        double minD2 = Double.MAX_VALUE;
-        for (int i = 0; i < line.length - 1; i++) {
-            double x1 = line[i][0], y1 = line[i][1];
-            double x2 = line[i + 1][0], y2 = line[i + 1][1];
-            double dx = x2 - x1;
-            if (dx > 180.0) dx -= 360.0;
-            else if (dx < -180.0) dx += 360.0;
-            double dy = y2 - y1;
-
-            double plon = lon - x1;
-            if (plon > 180.0) plon -= 360.0;
-            else if (plon < -180.0) plon += 360.0;
-
-            double len2 = dx * dx + dy * dy;
-            double t = (len2 > 0) ? Math.clamp((plon * dx + (lat - y1) * dy) / len2, 0.0, 1.0) : 0.0;
-            double px = x1 + t * dx;
-            if (px > 180.0) px -= 360.0;
-            else if (px < -180.0) px += 360.0;
-            double py = y1 + t * dy;
-
-            double ex = lon - px;
-            if (ex > 180.0) ex -= 360.0;
-            else if (ex < -180.0) ex += 360.0;
-            double ey = lat - py;
-            double d2 = ex * ex + ey * ey;
-            if (d2 < minD2) minD2 = d2;
-        }
-        return Math.sqrt(minD2);
-    }
 }

@@ -63,12 +63,14 @@ public class CShapesVectorIngestor {
 
     /** Internal state: cached features (List&lt;CShapesFeature&gt;). */
     private static List<CShapesFeature> CACHED_FEATURES = null;
+    private static int CACHED_IMG_W = -1;
+    private static int CACHED_IMG_H = -1;
 
     /**
      * Loads and caches all CShapes 2.0 historical features.
      */
     public static synchronized List<CShapesFeature> getAllFeatures(int imgW, int imgH) {
-        if (CACHED_FEATURES != null && !CACHED_FEATURES.isEmpty()) {
+        if (CACHED_FEATURES != null && !CACHED_FEATURES.isEmpty() && CACHED_IMG_W == imgW && CACHED_IMG_H == imgH) {
             return CACHED_FEATURES;
         }
 
@@ -106,6 +108,8 @@ public class CShapesVectorIngestor {
         }
 
         CACHED_FEATURES = list;
+        CACHED_IMG_W = imgW;
+        CACHED_IMG_H = imgH;
         return list;
     }
 

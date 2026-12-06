@@ -58,10 +58,6 @@ public final class NaturalDisasterHelper {
         this.lastVolcanoYear = NO_PRIOR_DISASTER_YEAR;
     }
 
-    public H3Cell findBestLandCell(List<H3Cell> cells, double targetLat, double targetLng) {
-        return findBestPopulatedOrLandCellNear(cells, targetLat, targetLng);
-    }
-
     /**
      * Finds the most physically plausible volcanic or tectonic fault cell near coordinates.
      */
@@ -145,45 +141,36 @@ public final class NaturalDisasterHelper {
 
 
     /**
-     * Finds the closest populated or land cell to target coordinates.
+     * Finds the closest populated or land cell to target coordinates in a single linear pass.
      */
     public H3Cell findBestPopulatedOrLandCellNear(List<H3Cell> cells, double targetLat, double targetLng) {
         if (cells == null || cells.isEmpty()) return null;
 
         H3Cell closestPopulated = null;
         double minPopDist = Double.MAX_VALUE;
-        for (H3Cell c : cells) {
-            if (c == null || c.getLatitude() == null || c.getLongitude() == null) continue;
-            Biome b = c.getBiome();
-            boolean isLand = (b != Biome.OCEAN && b != Biome.DEEP_OCEAN) || (c.getElevation() != null && c.getElevation() > 0);
-            if (isLand && c.getPopulation() != null && c.getPopulation() > 0) {
-                double dLat = c.getLatitude() - targetLat;
-                double dLng = c.getLongitude() - targetLng;
-                double dist = dLat * dLat + dLng * dLng;
-                if (dist < minPopDist) {
-                    minPopDist = dist;
-                    closestPopulated = c;
-                }
-            }
-        }
-        if (closestPopulated != null) return closestPopulated;
-
         H3Cell closestLand = null;
         double minLandDist = Double.MAX_VALUE;
         for (H3Cell c : cells) {
             if (c == null || c.getLatitude() == null || c.getLongitude() == null) continue;
             Biome b = c.getBiome();
             boolean isLand = (b != Biome.OCEAN && b != Biome.DEEP_OCEAN) || (c.getElevation() != null && c.getElevation() > 0);
-            if (isLand) {
-                double dLat = c.getLatitude() - targetLat;
-                double dLng = c.getLongitude() - targetLng;
-                double dist = dLat * dLat + dLng * dLng;
-                if (dist < minLandDist) {
-                    minLandDist = dist;
-                    closestLand = c;
+            if (!isLand) continue;
+
+            double dLat = c.getLatitude() - targetLat;
+            double dLng = c.getLongitude() - targetLng;
+            double dist = dLat * dLat + dLng * dLng;
+            if (c.getPopulation() != null && c.getPopulation() > 0) {
+                if (dist < minPopDist) {
+                    minPopDist = dist;
+                    closestPopulated = c;
                 }
             }
+            if (closestPopulated == null && dist < minLandDist) {
+                minLandDist = dist;
+                closestLand = c;
+            }
         }
+        if (closestPopulated != null) return closestPopulated;
         return closestLand != null ? closestLand : getRandomLandCell(cells, 0L);
     }
 

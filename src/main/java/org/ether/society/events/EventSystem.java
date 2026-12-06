@@ -265,7 +265,7 @@ public class EventSystem {
                             && !currentScenario.isCoordinateWithinBounds(event.latitude(), event.longitude())) {
                         continue;
                     }
-                    H3Cell cell = naturalDisasterEvaluator.findBestLandCell(cells, event.latitude(), event.longitude());
+                    H3Cell cell = naturalDisasterEvaluator.findBestPopulatedOrLandCellNear(cells, event.latitude(), event.longitude());
                     double lat = (cell != null && cell.getLatitude() != null) ? cell.getLatitude() : event.latitude();
                     double lng = (cell != null && cell.getLongitude() != null) ? cell.getLongitude() : event.longitude();
                     ActiveEvent ae = new ActiveEvent(
@@ -419,18 +419,6 @@ public class EventSystem {
     }
 
 
-
-    /**
-     * Evaluates spatial and societal singularities across cells when the chronicle observer is enabled.
-     *
-     * @param year     current simulation year
-     * @param month    current simulation month
-     * @param cells    active cell list
-     * @param scenario current scenario configuration
-     */
-    public void checkSingularities(int year, int month, List<H3Cell> cells, org.ether.society.model.Scenario scenario) {
-        checkPhaseTransitions(year, month, cells, scenario);
-    }
 
     /**
      * Evaluates spatial phase transitions across active domain cells and emits calibrated chronicle events.

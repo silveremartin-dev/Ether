@@ -101,8 +101,8 @@ public final class SimulationSaveIOHelper {
             Path snapPath = snapDir.resolve(snapFileName);
 
             if (!Files.exists(snapPath)) {
-                String exactPattern = ".*_(?:0*)" + targetTick + "\\.(?:bin\\.)?gz";
-                File[] files = snapDir.toFile().listFiles((d, n) -> n.matches(exactPattern));
+                java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(".*_(?:0*)" + targetTick + "\\.(?:bin\\.)?gz");
+                File[] files = snapDir.toFile().listFiles((d, n) -> pattern.matcher(n).matches());
                 if (files != null && files.length > 0) {
                     snapPath = files[0].toPath();
                 } else {

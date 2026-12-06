@@ -56,7 +56,10 @@ public class WetBulbTemperatureEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || acc == null || dtYears <= 0.0) return;
+        double bioHuman = buffer.getHumanPopulation()[i];
+        if (bioHuman <= 0.0) return;
         double tempC = buffer.getTemperature()[i];
+        if (tempC < 20.0) return;
         double rain = buffer.getRainfall()[i];
         double rh = Math.min(100.0, Math.max(20.0, (rain / 1200.0) * 100.0));
         double wetBulbTempC = calculateWetBulbTemperatureStull(tempC, rh);
@@ -64,12 +67,9 @@ public class WetBulbTemperatureEngine extends AbstractSimulationEngine {
         // Smooth C^infty Sherwood & Huber (2010) hyperthermia hazard with L-stable exponential survival (Contract 1)
         double wbExcess = org.ether.society.core.math.SmoothMath.softplus(wetBulbTempC - 35.0, 2.0);
         if (wbExcess > 1e-4) {
-            double bioHuman = buffer.getHumanPopulation()[i];
-            if (bioHuman > 0.0) {
-                double annualHazardRate = 0.60 * wbExcess;
-                double mortalityFraction = 1.0 - Math.exp(-annualHazardRate * Math.max(0.0001, dtYears));
-                acc.dHumanPopulation -= (float) (bioHuman * mortalityFraction);
-            }
+            double annualHazardRate = 0.60 * wbExcess;
+            double mortalityFraction = 1.0 - Math.exp(-annualHazardRate * Math.max(0.0001, dtYears));
+            acc.dHumanPopulation -= (float) (bioHuman * mortalityFraction);
         }
     }
 

@@ -445,4 +445,18 @@ public class MainView extends StackPane {
     public void loadSimulation() {
         MainViewLifecycleCoordinator.loadSimulation(engine, mapCanvas, miniMap, statsPanel, controlPanel, notificationOverlay);
     }
+
+    /** Stops UI AnimationTimers, active batch executions, and cluster services on shutdown. */
+    public void dispose() {
+        MainViewLifecycleCoordinator.dispose();
+        if (mapCanvas != null) {
+            mapCanvas.dispose();
+        }
+        if (comparativeAnalyticsPanel != null && comparativeAnalyticsPanel.isBatchRunning()) {
+            comparativeAnalyticsPanel.pauseOrCancelBatchForInteractiveSimulation();
+        }
+        if (executionContextPanel != null && executionContextPanel.getClusterManager() != null) {
+            executionContextPanel.getClusterManager().stop();
+        }
+    }
 }

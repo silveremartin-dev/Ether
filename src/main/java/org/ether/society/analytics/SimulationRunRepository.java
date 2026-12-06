@@ -54,15 +54,6 @@ public final class SimulationRunRepository {
     }
 
     /**
-     * Save run.
-     *
-     * @param record the record parameter (SimulationRunRecord)
-     */
-    public void saveRun(SimulationRunRecord record) {
-        registerRun(record);
-    }
-
-    /**
      * Clear.
      *
      */

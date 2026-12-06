@@ -90,17 +90,14 @@ public class MiniMap extends Canvas {
     /**
      * Compute lat/lng bounds from all cells.
      */
-    private void computeBounds() {
-        // UI Thread Dispatch: Synchronize JavaFX scene graph with atomic simulation state
-        if (cells == null || cells.isEmpty()) {
-            minLat = maxLat = minLng = maxLng = 0;
-            return;
-        }
+    private static final Color FALLBACK_BG = Color.rgb(30, 30, 30, 0.9);
 
-        minLat = cells.stream().mapToDouble(H3Cell::getLatitude).min().orElse(0);
-        maxLat = cells.stream().mapToDouble(H3Cell::getLatitude).max().orElse(0);
-        minLng = cells.stream().mapToDouble(H3Cell::getLongitude).min().orElse(0);
-        maxLng = cells.stream().mapToDouble(H3Cell::getLongitude).max().orElse(0);
+    private void computeBounds() {
+        double[] bounds = org.ether.society.ui.mapcanvas.H3MapViewportAndRenderHelper.computeGeographicBounds(cells, false);
+        minLat = bounds[0];
+        maxLat = bounds[1];
+        minLng = bounds[2];
+        maxLng = bounds[3];
     }
 
     /**
@@ -112,7 +109,7 @@ public class MiniMap extends Canvas {
         if (cachedOverviewImage != null) {
             gc.drawImage(cachedOverviewImage, 0, 0);
         } else {
-            gc.setFill(Color.rgb(30, 30, 30, 0.9));
+            gc.setFill(FALLBACK_BG);
             gc.fillRect(0, 0, WIDTH, HEIGHT);
         }
         drawViewportIndicator(gc);

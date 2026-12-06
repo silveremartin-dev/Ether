@@ -279,7 +279,7 @@ final class H3EngineLifecycleAndTickCoordinator {
                 engine.eventSystem.checkCellEvents(
                         engine.timeManager.getCurrentYear(), engine.timeManager.getCurrentMonth(), engine.timeManager.getCurrentDay(),
                         engine.cells);
-                engine.eventSystem.checkSingularities(
+                engine.eventSystem.checkPhaseTransitions(
                         engine.timeManager.getCurrentYear(), engine.timeManager.getCurrentMonth(),
                         engine.cells, engine.currentScenario);
                 int eventCountAfter = engine.eventSystem.getEventQueueSize();

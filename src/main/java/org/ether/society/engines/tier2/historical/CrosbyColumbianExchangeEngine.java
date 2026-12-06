@@ -13,8 +13,6 @@ import org.ether.society.core.engine.AbstractSimulationEngine;
 import org.ether.society.core.engine.EngineTier;
 
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 
 /**
@@ -71,34 +69,7 @@ public class CrosbyColumbianExchangeEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
-        if (dtYears <= 0.0) return;
-
-        double humanPopulation = buffer.getHumanPopulation()[i];
-        double pop = humanPopulation;
-        if (pop <= 0.0) return;
-
-        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-        double livestock = buffer.getBiomassLivestock()[i];
-        double kpc = buffer.getResourceCapital()[i] / Math.max(1.0, pop);
-
-        // Crosby (1972) / Diamond (1997): smooth C^infty draft-megafauna constraint & Old World microbial exposure
-        double noDraftGate = (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(livestock, 1.0 * areaScale, 0.3 * areaScale))
-                * (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(kpc, 1500.0, 300.0));
-        if (noDraftGate > 1e-4) {
-            acc.dResourceCapital -= (float) (0.005 * noDraftGate * buffer.getResourceCapital()[i] * dtYears);
-            if (buffer.getInstitutionalComplexity() != null && buffer.getInstitutionalComplexity()[i] > 0.399f) {
-                acc.dInstitutionalComplexity += (float) ((0.399f - buffer.getInstitutionalComplexity()[i]) * noDraftGate);
-            }
-        }
-
-        if (AmerindianEcosystemEngine.isOldWorldContactTriggered()) {
-            double naiveGate = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(livestock, 5.0 * areaScale, 1.5 * areaScale);
-            if (naiveGate > 1e-4) {
-                double survivalRate = Math.exp(-AmerindianEcosystemEngine.getEpidemicMortalityRate() * 0.10 * naiveGate * dtYears);
-                double newBiomass = Math.min(humanPopulation, Math.max(0.60 * areaScale, humanPopulation * survivalRate));
-                acc.dHumanPopulation += (float) (newBiomass - humanPopulation);
-            }
-        }
+        AmerindianEcosystemEngine.applyPreColumbianConstraints(buffer, i, dtYears, acc, true);
     }
 
     public static boolean isOldWorldContactTriggered() {

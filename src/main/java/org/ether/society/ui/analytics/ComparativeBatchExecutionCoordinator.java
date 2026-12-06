@@ -316,7 +316,7 @@ public final class ComparativeBatchExecutionCoordinator {
                     );
 
                     if (record != null && !isBatchCancelled.get()) {
-                        runRepository.saveRun(record);
+                        runRepository.registerRun(record);
                         finishedCount.incrementAndGet();
                         javafx.application.Platform.runLater(() -> {
                             item.setExecuted(true);

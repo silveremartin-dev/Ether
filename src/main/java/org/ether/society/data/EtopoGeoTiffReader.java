@@ -236,10 +236,12 @@ public final class EtopoGeoTiffReader {
      */
     public static BufferedImage createLandMask(float[][] etopoGrid, int width, int height, double seaLevelOffsetMeters) {
         BufferedImage mask = new BufferedImage(width, height, BufferedImage.TYPE_BYTE_GRAY);
+        byte[] data = ((java.awt.image.DataBufferByte) mask.getRaster().getDataBuffer()).getData();
         for (int y = 0; y < height; y++) {
+            float[] row = etopoGrid[y];
+            int base = y * width;
             for (int x = 0; x < width; x++) {
-                boolean isLand = (etopoGrid[y][x] >= seaLevelOffsetMeters);
-                mask.getRaster().setSample(x, y, 0, isLand ? 255 : 0);
+                data[base + x] = (row[x] >= seaLevelOffsetMeters) ? (byte) 0xFF : 0;
             }
         }
         return mask;

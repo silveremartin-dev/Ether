@@ -25,16 +25,6 @@ public final class PaleoClimateMapRasterizer {
 
     public static final int BIOME_DEEP_OCEAN = 0x000032; // RGB(0, 0, 50)
     public static final int BIOME_OCEAN      = 0x001464; // RGB(0, 20, 100)
-    public static final int BIOME_BEACH      = 0xF0DC96; // RGB(240, 220, 150)
-    public static final int BIOME_PLAINS     = 0x64C832; // RGB(100, 200, 50)
-    public static final int BIOME_FOREST     = 0x147814; // RGB(20, 120, 20)
-    public static final int BIOME_JUNGLE     = 0x005000; // RGB(0, 80, 0)
-    public static final int BIOME_DESERT     = 0xFFC832; // RGB(255, 200, 50)
-    public static final int BIOME_HILLS      = 0x969664; // RGB(150, 150, 100)
-    public static final int BIOME_MOUNTAINS  = 0x646464; // RGB(100, 100, 100)
-    public static final int BIOME_TUNDRA     = 0x96C8DC; // RGB(150, 200, 220)
-    public static final int BIOME_SNOW       = 0xFFFFFF; // RGB(255, 255, 255)
-    public static final int BIOME_GLACIER    = 0xDCF0FF; // RGB(220, 240, 255)
 
     private static final SimplexNoise CLIMATE_NOISE = new SimplexNoise(424242L);
 

@@ -55,17 +55,17 @@ public class SoilWaterRetentionEngine extends AbstractSimulationEngine {
      * @param declivity  continuous terrain slope gradient
      * @return available water index $\in [0.0, 1.0]$
      */
-    public static double calculatePlantAvailableWaterIndex(double rainfallMm, double declivity) {
-        double thetaFC = calculateWaterContent(HEAD_FIELD_CAPACITY_CM);
-        double thetaPWP = calculateWaterContent(HEAD_WILTING_POINT_CM);
-        double awcMax = Math.max(0.001, thetaFC - thetaPWP);
+    private static final double THETA_FC = calculateWaterContent(HEAD_FIELD_CAPACITY_CM);
+    private static final double THETA_PWP = calculateWaterContent(HEAD_WILTING_POINT_CM);
+    private static final double AWC_MAX = Math.max(0.001, THETA_FC - THETA_PWP);
 
+    public static double calculatePlantAvailableWaterIndex(double rainfallMm, double declivity) {
         double slopeDrainage = SmoothMath.softmax(0.1, 1.0 - 0.8 * declivity, 10.0);
         double saturationFrac = SmoothMath.softmin(1.0, (Math.max(0.0, rainfallMm) / 1200.0) * slopeDrainage, 6.0);
         double estimatedTheta = THETA_R + (THETA_S - THETA_R) * saturationFrac;
 
-        double plantWaterContent = SmoothMath.softplus(estimatedTheta - thetaPWP, 250.0);
-        return SmoothMath.softmin(1.0, plantWaterContent / awcMax, 8.0);
+        double plantWaterContent = SmoothMath.softplus(estimatedTheta - THETA_PWP, 250.0);
+        return SmoothMath.softmin(1.0, plantWaterContent / AWC_MAX, 8.0);
     }
 
     @Override

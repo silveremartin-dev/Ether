@@ -408,34 +408,9 @@ public class TemporalTensorRepository {
     public static Image loadExactEpochImage(String planet, long epoch, String layerTag, String cacheKey) {
         BufferedImage bImg = loadExactEpochBufferedImage(planet, epoch, layerTag, null);
         if (bImg == null) return null;
-        Image img;
-        if (bImg.getType() == BufferedImage.TYPE_USHORT_GRAY
-                || (bImg.getRaster().getNumBands() == 1 && bImg.getSampleModel().getSampleSize(0) == 16)) {
-            int w = bImg.getWidth(), h = bImg.getHeight();
-            javafx.scene.image.WritableImage wImg = new javafx.scene.image.WritableImage(w, h);
-            int[] argb = new int[w * h];
-            if (bImg.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferUShort u16) {
-                short[] data = u16.getData();
-                int len = Math.min(argb.length, data.length);
-                for (int i = 0; i < len; i++) {
-                    int g8 = (data[i] & 0xFFFF) >>> 8;
-                    argb[i] = (0xFF << 24) | (g8 << 16) | (g8 << 8) | g8;
-                }
-            } else {
-                var raster = bImg.getRaster();
-                for (int y = 0; y < h; y++) {
-                    int rowOff = y * w;
-                    for (int x = 0; x < w; x++) {
-                        int g8 = (raster.getSample(x, y, 0) & 0xFFFF) >>> 8;
-                        argb[rowOff + x] = (0xFF << 24) | (g8 << 16) | (g8 << 8) | g8;
-                    }
-                }
-            }
-            wImg.getPixelWriter().setPixels(0, 0, w, h, javafx.scene.image.PixelFormat.getIntArgbInstance(), argb, 0, w);
-            img = wImg;
-        } else {
-            img = javafx.embed.swing.SwingFXUtils.toFXImage(bImg, null);
-        }
+        Image img = ImageMapCodecAndBufferedMapper.is16BitGrayscale(bImg)
+                ? ImageMapCodecAndBufferedMapper.convert16BitGrayToFxImage(bImg)
+                : javafx.embed.swing.SwingFXUtils.toFXImage(bImg, null);
         if (cacheKey != null) {
             synchronized (memoryCache) { memoryCache.put(cacheKey, img); }
         }

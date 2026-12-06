@@ -9,7 +9,6 @@ import org.ether.society.database.H3Cell;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
 import java.util.*;
 
 /**
@@ -31,6 +30,7 @@ import java.util.*;
  */
 public class DeterministicSpatialAdjacencyTable {
     private static final Logger logger = LoggerFactory.getLogger(DeterministicSpatialAdjacencyTable.class);
+    private static final int[] EMPTY_NEIGHBORS = new int[0];
 
     /** Internal state: num cells (int). */
     private final int numCells;
@@ -85,7 +85,7 @@ public class DeterministicSpatialAdjacencyTable {
 
     private void buildAdjacencyMatrix() {
         try {
-            H3Core h3 = H3Core.newInstance();
+            H3Core h3 = H3Service.getInstance().getH3();
             long start = System.nanoTime();
 
             for (int i = 0; i < numCells; i++) {
@@ -126,7 +126,7 @@ public class DeterministicSpatialAdjacencyTable {
      * @return Array of up to 6 neighbor local indices (-1 if non-existent)
      */
     public int[] getNeighborIndices(int cellLocalIndex) {
-        if (cellLocalIndex < 0 || cellLocalIndex >= numCells) return new int[0];
+        if (cellLocalIndex < 0 || cellLocalIndex >= numCells) return EMPTY_NEIGHBORS;
         return neighborTable[cellLocalIndex];
     }
 

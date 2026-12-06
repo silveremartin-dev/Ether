@@ -6,13 +6,10 @@
  */
 package org.ether.society.engines.tier2.historical;
 
+import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.core.engine.AbstractSimulationEngine;
+import org.ether.society.core.engine.DerivativeAccumulator;
 import org.ether.society.core.engine.EngineTier;
-import org.ether.society.database.H3Cell;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.List;
 
 /**
  * Nordhaus DICE Hybrid Model Variant B8.2 (Nordhaus DICE + Ether H3 Grid Integration).
@@ -33,7 +30,14 @@ public class NordhausDiceHybridEngine extends AbstractSimulationEngine {
     }
 
     @Override
-    public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
+    public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
+        applyCellularClimateDamage(buffer, i, dtYears, acc);
+    }
+
+    /**
+     * Applies Nordhaus DICE quadratic temperature-anomaly capital damage to cell {@code i}.
+     */
+    static void applyCellularClimateDamage(WorldBuffer buffer, int i, double dtYears, DerivativeAccumulator acc) {
         double temp = buffer.getTemperature()[i];
         double tempAnomaly = org.ether.society.core.math.SmoothMath.softplus(temp - 15.0, 2.0);
         double damageFraction = Math.min(0.50, 0.00236 * tempAnomaly * tempAnomaly);

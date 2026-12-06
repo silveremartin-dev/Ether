@@ -40,22 +40,25 @@ public final class PlanetHydrographyFlowHelper {
             }
         }
 
-        Map<Long, Double> flowAccum = new java.util.concurrent.ConcurrentHashMap<>();
-        for (H3Cell c : landCells) {
-            if (c == null || c.getH3Index() == null) continue;
-            flowAccum.put(c.getH3Index(), c.getRainfall() != null ? c.getRainfall() : 0.2);
+        int landCount = landCells.size();
+        Map<Long, Integer> landIndexMap = new java.util.HashMap<>(landCount * 2);
+        double[] flowAccum = new double[landCount];
+        for (int idx = 0; idx < landCount; idx++) {
+            H3Cell c = landCells.get(idx);
+            landIndexMap.put(c.getH3Index(), idx);
+            flowAccum[idx] = c.getRainfall() != null ? c.getRainfall() : 0.2;
         }
 
         H3Service h3Service = H3Service.getInstance();
 
         int step = 0;
-        for (H3Cell c : landCells) {
-            if (c == null || c.getH3Index() == null) continue;
+        for (int idx = 0; idx < landCount; idx++) {
+            H3Cell c = landCells.get(idx);
             if ((cancelSupplier != null && (step++ % 20 == 0) && cancelSupplier.getAsBoolean()) || Thread.currentThread().isInterrupted()) {
                 throw new java.util.concurrent.CancellationException("Hydrography flow calculation cancelled by user");
             }
             double curElev = c.getElevation() != null ? c.getElevation() : 0.0;
-            double curFlow = flowAccum.getOrDefault(c.getH3Index(), 0.2);
+            double curFlow = flowAccum[idx];
 
             H3Cell lowestNeighbor = null;
             double minElev = curElev;
@@ -70,14 +73,16 @@ public final class PlanetHydrographyFlowHelper {
             }
 
             if (lowestNeighbor != null && lowestNeighbor.getH3Index() != null && lowestNeighbor.getElevation() > waterLvl) {
-                long nIdx = lowestNeighbor.getH3Index();
-                flowAccum.put(nIdx, flowAccum.getOrDefault(nIdx, 0.2) + curFlow * 0.85);
+                Integer targetIdx = landIndexMap.get(lowestNeighbor.getH3Index());
+                if (targetIdx != null) {
+                    flowAccum[targetIdx] += curFlow * 0.85;
+                }
             }
         }
 
-        for (H3Cell c : landCells) {
-            if (c == null || c.getH3Index() == null) continue;
-            double rawFlow = flowAccum.getOrDefault(c.getH3Index(), 0.0);
+        for (int idx = 0; idx < landCount; idx++) {
+            H3Cell c = landCells.get(idx);
+            double rawFlow = flowAccum[idx];
             double normalizedRiver = Math.min(1.0, Math.max(0.0, Math.log1p(rawFlow) / 3.5));
             c.setWaterResource(normalizedRiver * 1000.0);
 

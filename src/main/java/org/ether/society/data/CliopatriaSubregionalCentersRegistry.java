@@ -435,19 +435,27 @@ final class CliopatriaSubregionalCentersRegistry {
         if (elevationMask == null) return;
         int width = img.getWidth();
         int height = img.getHeight();
+        int mw = elevationMask.getWidth();
+        int mh = elevationMask.getHeight();
+        var maskRaster = elevationMask.getRaster();
+        byte[] maskBytes = maskRaster.getDataBuffer() instanceof java.awt.image.DataBufferByte dbb ? dbb.getData() : null;
+        int[] imgPixels = ((java.awt.image.DataBufferInt) img.getRaster().getDataBuffer()).getData();
+        int[] bgPixels = orographicBg != null ? ((java.awt.image.DataBufferInt) orographicBg.getRaster().getDataBuffer()).getData() : null;
         for (int y = 0; y < height; y++) {
             double lat = 90.0 - (y + 0.5) / height * 180.0;
+            int my = Math.clamp(y * mh / height, 0, mh - 1);
+            int row = y * width;
+            int maskRow = my * mw;
             for (int x = 0; x < width; x++) {
                 double lon = -180.0 + (x + 0.5) / width * 360.0;
-                int mx = Math.clamp(x * elevationMask.getWidth() / width, 0, elevationMask.getWidth() - 1);
-                int my = Math.clamp(y * elevationMask.getHeight() / height, 0, elevationMask.getHeight() - 1);
-                int land = elevationMask.getRaster().getSample(mx, my, 0);
-                double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, targetYear);
-                if (land == 0 || (lat < -60.0 && targetYear < 1900L) || (occWeight <= 0.001 && targetYear < 1900L)) {
-                    img.setRGB(x, y, 0x000000);
-                } else if (img.getRGB(x, y) == 0xFF000000 || img.getRGB(x, y) == 0x000000) {
-                    int orographicColor = (orographicBg != null) ? orographicBg.getRGB(x, y) : fallbackHex;
-                    img.setRGB(x, y, orographicColor);
+                int mx = Math.clamp(x * mw / width, 0, mw - 1);
+                int land = maskBytes != null ? (maskBytes[maskRow + mx] & 0xFF) : maskRaster.getSample(mx, my, 0);
+                int idx = row + x;
+                if (land == 0 || (lat < -60.0 && targetYear < 1900L)
+                        || (targetYear < 1900L && HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, targetYear) <= 0.001)) {
+                    imgPixels[idx] = 0x000000;
+                } else if ((imgPixels[idx] & 0x00FFFFFF) == 0) {
+                    imgPixels[idx] = bgPixels != null ? bgPixels[idx] : fallbackHex;
                 }
             }
         }

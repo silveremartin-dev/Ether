@@ -30,6 +30,24 @@ public class SpatialCityFractalEngine extends AbstractSimulationEngine {
         super("SpatialCityFractalEngine", "SpatialCityFractalEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
+    private long[] scratchPacked = new long[0];
+    private double[] cachedRankWeights = new double[0];
+    private double[] cachedRankPrefixSums = new double[0];
+
+    private void ensureRankWeights(int count) {
+        if (cachedRankWeights.length >= count) return;
+        int oldLen = cachedRankWeights.length;
+        cachedRankWeights = java.util.Arrays.copyOf(cachedRankWeights, count);
+        cachedRankPrefixSums = java.util.Arrays.copyOf(cachedRankPrefixSums, count);
+        double running = oldLen > 0 ? cachedRankPrefixSums[oldLen - 1] : 0.0;
+        for (int r = oldLen + 1; r <= count; r++) {
+            double w = 1.0 / Math.pow(r, 1.05);
+            cachedRankWeights[r - 1] = w;
+            running += w;
+            cachedRankPrefixSums[r - 1] = running;
+        }
+    }
+
     @Override
     public void tick(org.ether.society.core.dod.WorldBuffer buf, double dtYears, double dtMonthly) {
         if (buf == null || buf.getCapacity() < 2) return;
@@ -37,35 +55,31 @@ public class SpatialCityFractalEngine extends AbstractSimulationEngine {
         float[] popArr = buf.getHumanPopulation();
 
         int count = 0;
+        double totalPop = 0.0;
         for (int i = 0; i < n; i++) {
-            if (popArr[i] > 0.0f) count++;
+            float p = popArr[i];
+            if (p > 0.0f) { count++; totalPop += p; }
         }
-        if (count < 2) return;
+        if (count < 2 || totalPop <= 0.0) return;
 
-        Integer[] indices = new Integer[count];
+        if (scratchPacked.length < count) scratchPacked = new long[count];
         int k = 0;
         for (int i = 0; i < n; i++) {
-            if (popArr[i] > 0.0f) indices[k++] = i;
+            float p = popArr[i];
+            if (p > 0.0f) scratchPacked[k++] = ((long) Float.floatToRawIntBits(p) << 32) | (i & 0xFFFFFFFFL);
         }
-        java.util.Arrays.sort(indices, (a, b) -> Float.compare(popArr[b], popArr[a]));
-
-        double topCityPop = popArr[indices[0]];
-        double totalPop = 0.0;
-        double shapeSum = 0.0;
-        for (int rank = 1; rank <= count; rank++) {
-            totalPop += popArr[indices[rank - 1]];
-            shapeSum += 1.0 / Math.pow(rank, 1.05);
-        }
-        if (totalPop <= 0.0 || shapeSum <= 0.0 || topCityPop <= 0.0) return;
+        java.util.Arrays.sort(scratchPacked, 0, count);
+        ensureRankWeights(count);
+        double shapeSum = cachedRankPrefixSums[count - 1];
+        if (shapeSum <= 0.0) return;
 
         boolean isMacroPlanetaryGrid = count > 50;
-        double relax = isMacroPlanetaryGrid
-                ? Math.min(0.002, 0.0001 * dtYears)
-                : Math.min(1.0, 0.01 * dtYears);
+        double relax = isMacroPlanetaryGrid ? Math.min(0.002, 0.0001 * dtYears) : Math.min(1.0, 0.01 * dtYears);
+        double invShapeSum = totalPop / shapeSum;
         double assigned = 0.0;
         for (int rank = 1; rank <= count; rank++) {
-            int idx = indices[rank - 1];
-            double targetPop = totalPop * (1.0 / Math.pow(rank, 1.05)) / shapeSum;
+            int idx = (int) scratchPacked[count - rank];
+            double targetPop = invShapeSum * cachedRankWeights[rank - 1];
             double currentPop = popArr[idx];
             double delta = (targetPop - currentPop) * relax;
             if (isMacroPlanetaryGrid) {
@@ -73,9 +87,7 @@ public class SpatialCityFractalEngine extends AbstractSimulationEngine {
                 delta = Math.clamp(delta, -maxShift, maxShift);
             }
             double newPop = Math.max(0.0, currentPop + delta);
-            if (rank == count) {
-                newPop = Math.max(0.0, totalPop - assigned);
-            }
+            if (rank == count) newPop = Math.max(0.0, totalPop - assigned);
             popArr[idx] = (float) newPop;
             assigned += newPop;
         }

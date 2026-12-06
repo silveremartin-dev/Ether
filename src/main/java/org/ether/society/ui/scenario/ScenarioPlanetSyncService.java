@@ -195,29 +195,7 @@ public class ScenarioPlanetSyncService {
      * @return best matching PlanetPreset
      */
     public PlanetPreset findPlanetPresetByName(String name) {
-        if (name == null || name.isBlank()) return PlanetPreset.EARTH_LIKE;
-        for (PlanetPreset p : PlanetPreset.getPresets()) {
-            if (p.name().equalsIgnoreCase(name)) return p;
-        }
-        String lower = name.toLowerCase();
-        if (lower.contains("-100") || lower.contains("lig") || lower.contains("interglaciaire") || lower.contains("eemian")) return PlanetPreset.EARTH_LIG_100000BP;
-        if (lower.contains("-50") || lower.contains("sahul") || lower.contains("mis3") || lower.contains("mis 3")) return PlanetPreset.EARTH_MIS3_50000BP;
-        if (lower.contains("-25") || lower.contains("beringia") || lower.contains("béringie")) return PlanetPreset.EARTH_LGM_ONSET_25000BP;
-        if (lower.contains("-20") || lower.contains("lgm") || lower.contains("glaciaire") || lower.contains("solutrean") || lower.contains("solutréen")) return PlanetPreset.EARTH_LGM_20000BP;
-        if (lower.contains("-10") || lower.contains("eh") || lower.contains("précoce") || lower.contains("early holocene") || lower.contains("dryas")) return PlanetPreset.EARTH_EH_10000BP;
-        if (lower.contains("-6") || lower.contains("mh") || lower.contains("sahara") || lower.contains("mid holocene")) return PlanetPreset.EARTH_MH_6000BP;
-        if (lower.contains("-3") || lower.contains("lh") || lower.contains("tardif") || lower.contains("late holocene")) return PlanetPreset.EARTH_LH_3000BP;
-        if (lower.contains("-1900") || lower.contains("bronze")) return PlanetPreset.EARTH_BRONZE_1900BP;
-        if (lower.contains("-1000") || lower.contains("iron") || lower.contains("fer")) return PlanetPreset.EARTH_IRON_1000BP;
-        for (PlanetPreset p : PlanetPreset.getPresets()) {
-            if (p.name().toLowerCase().contains(lower) || lower.contains(p.name().toLowerCase())) {
-                return p;
-            }
-        }
-        if (lower.contains("earth") || lower.contains("terre") || lower.contains("terran")) {
-            return PlanetPreset.EARTH_LIKE;
-        }
-        return PlanetPreset.EARTH_LIKE;
+        return org.ether.society.ui.resource.ResourcePresetRepository.findPlanetPresetByName(name);
     }
 
     /**

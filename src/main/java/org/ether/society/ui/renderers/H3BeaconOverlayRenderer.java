@@ -71,7 +71,21 @@ public class H3BeaconOverlayRenderer {
     }
 
     private static final Font BADGE_FONT = Font.font("Segoe UI", FontWeight.BOLD, 12);
+    private static final Font TITLE_FONT = Font.font("Consolas", FontWeight.BOLD, 10);
+    private static final Color BADGE_BG = Color.rgb(15, 23, 42, 0.82);
+    private static final Color BADGE_BORDER = Color.rgb(56, 189, 248, 0.60);
+    private static final Color BADGE_TEXT = Color.rgb(241, 245, 249);
+    private static final Color TITLE_BG = Color.rgb(15, 23, 42, 0.90);
+    private static final Color COLOR_RED = Color.rgb(239, 68, 68);
+    private static final Color COLOR_SKY = Color.rgb(14, 165, 233);
+    private static final Color COLOR_AMBER = Color.rgb(234, 179, 8);
+    private static final Color COLOR_PURPLE = Color.rgb(168, 85, 247);
+    private static final Color COLOR_ORANGE = Color.rgb(249, 115, 22);
+    private static final Color COLOR_PINK = Color.rgb(236, 72, 153);
+    private static final Color COLOR_CYAN = Color.rgb(56, 189, 248);
+
     private final Text measureText = new Text();
+    private final List<BeaconItem> beaconScratch = new ArrayList<>();
     private final List<EventBeaconTarget> activeBeaconTargets = new ArrayList<>();
     private final List<BeaconItem> manualPings = new CopyOnWriteArrayList<>();
     private AnimationTimer pingAnimationTimer;
@@ -98,13 +112,13 @@ public class H3BeaconOverlayRenderer {
         double badgeX = canvasWidth - badgeWidth - 16;
         double badgeY = 14;
 
-        gc.setFill(Color.rgb(15, 23, 42, 0.82));
+        gc.setFill(BADGE_BG);
         gc.fillRoundRect(badgeX, badgeY, badgeWidth, badgeHeight, 8, 8);
-        gc.setStroke(Color.rgb(56, 189, 248, 0.60));
+        gc.setStroke(BADGE_BORDER);
         gc.setLineWidth(1.2);
         gc.strokeRoundRect(badgeX, badgeY, badgeWidth, badgeHeight, 8, 8);
 
-        gc.setFill(Color.rgb(241, 245, 249));
+        gc.setFill(BADGE_TEXT);
         gc.fillText(unifiedText, badgeX + 12, badgeY + 19);
     }
 
@@ -145,23 +159,30 @@ public class H3BeaconOverlayRenderer {
                                 double minLng, double maxLat, double scale,
                                 double offsetX, double offsetY,
                                 double canvasWidth, double canvasHeight) {
-        List<BeaconItem> allBeacons = new ArrayList<>();
+        List<ActiveEvent> events = eventSystem != null ? eventSystem.getActiveEvents() : null;
+        if ((events == null || events.isEmpty()) && manualPings.isEmpty()) {
+            synchronized (activeBeaconTargets) {
+                if (!activeBeaconTargets.isEmpty()) {
+                    activeBeaconTargets.clear();
+                }
+            }
+            return;
+        }
+
+        beaconScratch.clear();
         long now = System.currentTimeMillis();
 
-        if (eventSystem != null) {
-            List<ActiveEvent> events = eventSystem.getActiveEvents();
-            if (events != null) {
-                for (ActiveEvent ev : events) {
-                    if (!ev.isExpired()) {
-                        allBeacons.add(new BeaconItem(ev.getLatitude(), ev.getLongitude(), ev.getTitle(), ev.getType(), ev.getMagnitude(), ev.getCreatedAtMs(), 8000L));
-                    }
+        if (events != null) {
+            for (ActiveEvent ev : events) {
+                if (!ev.isExpired()) {
+                    beaconScratch.add(new BeaconItem(ev.getLatitude(), ev.getLongitude(), ev.getTitle(), ev.getType(), ev.getMagnitude(), ev.getCreatedAtMs(), 8000L));
                 }
             }
         }
 
         for (BeaconItem ping : manualPings) {
             if (!ping.isExpired(now)) {
-                allBeacons.add(ping);
+                beaconScratch.add(ping);
             }
         }
 
@@ -169,9 +190,9 @@ public class H3BeaconOverlayRenderer {
             activeBeaconTargets.clear();
         }
 
-        if (allBeacons.isEmpty()) return;
+        if (beaconScratch.isEmpty()) return;
 
-        for (BeaconItem event : allBeacons) {
+        for (BeaconItem event : beaconScratch) {
             double lat = event.getLatitude();
             double lng = event.getLongitude();
             double screenX, screenY;
@@ -213,13 +234,13 @@ public class H3BeaconOverlayRenderer {
             boolean isBlinking = elapsedMs >= 0 && elapsedMs < 8000;
 
             Color eventColor = switch (event.getType() != null ? event.getType() : "") {
-                case "VOLCANO", "METEOR", "NUCLEAR_WINTER" -> Color.rgb(239, 68, 68);
-                case "FLOOD", "ECOLOGICAL" -> Color.rgb(14, 165, 233);
-                case "FAMINE" -> Color.rgb(234, 179, 8);
-                case "PANDEMIC" -> Color.rgb(168, 85, 247);
-                case "EARTHQUAKE" -> Color.rgb(249, 115, 22);
-                case "GOD_MODE" -> Color.rgb(236, 72, 153);
-                default -> Color.rgb(56, 189, 248);
+                case "VOLCANO", "METEOR", "NUCLEAR_WINTER" -> COLOR_RED;
+                case "FLOOD", "ECOLOGICAL" -> COLOR_SKY;
+                case "FAMINE" -> COLOR_AMBER;
+                case "PANDEMIC" -> COLOR_PURPLE;
+                case "EARTHQUAKE" -> COLOR_ORANGE;
+                case "GOD_MODE" -> COLOR_PINK;
+                default -> COLOR_CYAN;
             };
 
             gc.setFill(eventColor);
@@ -235,20 +256,19 @@ public class H3BeaconOverlayRenderer {
                 gc.strokeOval(screenX - pulseRadius / 2.0, screenY - pulseRadius / 2.0, pulseRadius, pulseRadius);
             }
 
-            Font titleFont = Font.font("Consolas", FontWeight.BOLD, 10);
-            Text textNode = new Text(event.getTitle());
-            textNode.setFont(titleFont);
-            double textW = textNode.getLayoutBounds().getWidth();
+            measureText.setFont(TITLE_FONT);
+            measureText.setText(event.getTitle());
+            double textW = measureText.getLayoutBounds().getWidth();
             double titleWidth = Math.max(80.0, textW + 18.0);
 
-            gc.setFill(Color.rgb(15, 23, 42, 0.90));
+            gc.setFill(TITLE_BG);
             gc.fillRoundRect(screenX + 8, screenY - 18, titleWidth, 20, 4, 4);
             gc.setStroke(eventColor);
             gc.setLineWidth(1.2);
             gc.strokeRoundRect(screenX + 8, screenY - 18, titleWidth, 20, 4, 4);
 
             gc.setFill(Color.WHITE);
-            gc.setFont(titleFont);
+            gc.setFont(TITLE_FONT);
             gc.fillText(event.getTitle(), screenX + 14, screenY - 4);
 
             EventBeaconTarget target = new EventBeaconTarget();

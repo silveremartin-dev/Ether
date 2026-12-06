@@ -195,30 +195,8 @@ final class ImageMapCodecAndBufferedMapper {
         try {
             byte[] bytes = Base64.getDecoder().decode(base64.trim());
             BufferedImage bImg = ImageIO.read(new ByteArrayInputStream(bytes));
-            if (bImg != null && (bImg.getType() == BufferedImage.TYPE_USHORT_GRAY
-                    || (bImg.getRaster().getNumBands() == 1 && bImg.getSampleModel().getSampleSize(0) == 16))) {
-                int w = bImg.getWidth();
-                int h = bImg.getHeight();
-                javafx.scene.image.WritableImage wImg = new javafx.scene.image.WritableImage(w, h);
-                int[] argb = new int[w * h];
-                if (bImg.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferUShort u16) {
-                    short[] data = u16.getData();
-                    int len = Math.min(argb.length, data.length);
-                    for (int i = 0; i < len; i++) {
-                        int g8 = (data[i] & 0xFFFF) >>> 8;
-                        argb[i] = (0xFF << 24) | (g8 << 16) | (g8 << 8) | g8;
-                    }
-                } else {
-                    var raster = bImg.getRaster();
-                    for (int y = 0; y < h; y++) {
-                        int rowOff = y * w;
-                        for (int x = 0; x < w; x++) {
-                            int g8 = (raster.getSample(x, y, 0) & 0xFFFF) >>> 8;
-                            argb[rowOff + x] = (0xFF << 24) | (g8 << 16) | (g8 << 8) | g8;
-                        }
-                    }
-                }
-                wImg.getPixelWriter().setPixels(0, 0, w, h, javafx.scene.image.PixelFormat.getIntArgbInstance(), argb, 0, w);
+            if (is16BitGrayscale(bImg)) {
+                javafx.scene.image.WritableImage wImg = convert16BitGrayToFxImage(bImg);
                 base64ImageCache.put(base64, wImg);
                 return wImg;
             }
@@ -229,6 +207,49 @@ final class ImageMapCodecAndBufferedMapper {
             logger.error("Failed to convert Base64 PNG to image", e);
             return null;
         }
+    }
+
+    /**
+     * Checks whether a {@link BufferedImage} is a 16-bit single-band grayscale raster.
+     *
+     * @param bImg image to inspect
+     * @return {@code true} if 16-bit grayscale
+     */
+    static boolean is16BitGrayscale(BufferedImage bImg) {
+        return bImg != null && (bImg.getType() == BufferedImage.TYPE_USHORT_GRAY
+                || (bImg.getRaster().getNumBands() == 1 && bImg.getSampleModel().getSampleSize(0) == 16));
+    }
+
+    /**
+     * Converts a 16-bit grayscale {@link BufferedImage} into an 8-bit ARGB JavaFX {@link javafx.scene.image.WritableImage}.
+     *
+     * @param bImg 16-bit grayscale source image
+     * @return converted JavaFX WritableImage
+     */
+    static javafx.scene.image.WritableImage convert16BitGrayToFxImage(BufferedImage bImg) {
+        int w = bImg.getWidth();
+        int h = bImg.getHeight();
+        javafx.scene.image.WritableImage wImg = new javafx.scene.image.WritableImage(w, h);
+        int[] argb = new int[w * h];
+        if (bImg.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferUShort u16) {
+            short[] data = u16.getData();
+            int len = Math.min(argb.length, data.length);
+            for (int i = 0; i < len; i++) {
+                int g8 = (data[i] & 0xFFFF) >>> 8;
+                argb[i] = (0xFF << 24) | (g8 << 16) | (g8 << 8) | g8;
+            }
+        } else {
+            var raster = bImg.getRaster();
+            for (int y = 0; y < h; y++) {
+                int rowOff = y * w;
+                for (int x = 0; x < w; x++) {
+                    int g8 = (raster.getSample(x, y, 0) & 0xFFFF) >>> 8;
+                    argb[rowOff + x] = (0xFF << 24) | (g8 << 16) | (g8 << 8) | g8;
+                }
+            }
+        }
+        wImg.getPixelWriter().setPixels(0, 0, w, h, javafx.scene.image.PixelFormat.getIntArgbInstance(), argb, 0, w);
+        return wImg;
     }
 
     /**

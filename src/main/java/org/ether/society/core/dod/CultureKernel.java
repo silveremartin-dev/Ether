@@ -31,6 +31,8 @@ public class CultureKernel {
     private float[][] cachedHexCultureMean;
     private float[][] cachedSpatialAnchors;
     private boolean[] cachedAnchorPopulated;
+    private int[] cachedValidNbCount;
+    private float[][] cachedNbMeanSum;
     private int[] activeHexes;
     private int activeHexCount = 0;
 
@@ -145,6 +147,8 @@ public class CultureKernel {
             cachedHexCultureMean = new float[dims][worldCapacity];
             cachedSpatialAnchors = new float[dims][worldCapacity];
             cachedAnchorPopulated = new boolean[worldCapacity];
+            cachedValidNbCount = new int[worldCapacity];
+            cachedNbMeanSum = new float[dims][worldCapacity];
             activeHexes = new int[worldCapacity];
         }
         activeHexCount = 0;
@@ -192,14 +196,14 @@ public class CultureKernel {
 
         float diffCoeff = Math.min(0.14f, (diffusionRate / 6.0f) * dt);
         float forceCoeff = Math.min(0.80f, forcingRate * dt);
-        final int[] validNbCount = new int[worldCapacity];
-        final float[][] nbMeanSum = new float[dims][worldCapacity];
-        if (neighbors != null) {
-            for (int k = 0; k < activeHexCount; k++) {
-                int h = activeHexes[k];
-                int nbBase = h * 6;
-                if (nbBase + 6 > neighbors.length) continue;
-                int vCount = 0;
+        final int[] validNbCount = cachedValidNbCount;
+        final float[][] nbMeanSum = cachedNbMeanSum;
+        for (int k = 0; k < activeHexCount; k++) {
+            int h = activeHexes[k];
+            for (int d = 0; d < dims; d++) nbMeanSum[d][h] = 0.0f;
+            int vCount = 0;
+            int nbBase = h * 6;
+            if (neighbors != null && nbBase + 6 <= neighbors.length) {
                 for (int j = 0; j < 6; j++) {
                     int nHex = neighbors[nbBase + j];
                     if (nHex >= 0 && nHex < worldCapacity) {
@@ -209,8 +213,8 @@ public class CultureKernel {
                         }
                     }
                 }
-                validNbCount[h] = vCount;
             }
+            validNbCount[h] = vCount;
         }
 
         java.util.function.IntConsumer diffuseDim = d -> {

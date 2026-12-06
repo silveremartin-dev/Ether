@@ -238,13 +238,14 @@ public final class GeospatialRasterExporter {
         float range = Math.max(0.0001f, maxVal - minVal);
 
         BufferedImage bImg = new BufferedImage(width, height, BufferedImage.TYPE_BYTE_GRAY);
+        byte[] data = ((java.awt.image.DataBufferByte) bImg.getRaster().getDataBuffer()).getData();
+        float invRange = 255.0f / range;
         for (int y = 0; y < height; y++) {
+            float[] row = grid[y];
+            int base = y * width;
             for (int x = 0; x < width; x++) {
-                float val = grid[y][x];
-                float norm = Math.max(0.0f, Math.min(1.0f, (val - minVal) / range));
-                int v = (int) (norm * 255.0f);
-                int rgb = (v << 16) | (v << 8) | v;
-                bImg.setRGB(x, y, rgb);
+                float scaled = Math.clamp((row[x] - minVal) * invRange, 0.0f, 255.0f);
+                data[base + x] = (byte) ((int) scaled);
             }
         }
 
@@ -267,11 +268,12 @@ public final class GeospatialRasterExporter {
         int width = grid[0].length;
 
         BufferedImage bImg = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        int[] data = ((java.awt.image.DataBufferInt) bImg.getRaster().getDataBuffer()).getData();
         for (int y = 0; y < height; y++) {
+            float[] row = grid[y];
+            int base = y * width;
             for (int x = 0; x < width; x++) {
-                float val = grid[y][x];
-                int argb = colorProvider != null ? colorProvider.getArgb(val) : 0xFF808080;
-                bImg.setRGB(x, y, argb);
+                data[base + x] = colorProvider != null ? colorProvider.getArgb(row[x]) : 0xFF808080;
             }
         }
 
@@ -305,11 +307,13 @@ public final class GeospatialRasterExporter {
         int width = grid[0].length;
 
         BufferedImage bImg = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        int[] data = ((java.awt.image.DataBufferInt) bImg.getRaster().getDataBuffer()).getData();
         for (int y = 0; y < height; y++) {
+            float[] row = grid[y];
+            int base = y * width;
             for (int x = 0; x < width; x++) {
-                float val = grid[y][x];
-                int argb = colorProvider != null ? colorProvider.getArgb(val) : 0xFF808080;
-                bImg.setRGB(x, y, argb & 0x00FFFFFF);
+                int argb = colorProvider != null ? colorProvider.getArgb(row[x]) : 0xFF808080;
+                data[base + x] = argb & 0x00FFFFFF;
             }
         }
 

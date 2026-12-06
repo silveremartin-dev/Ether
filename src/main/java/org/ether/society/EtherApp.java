@@ -174,51 +174,53 @@ public class EtherApp extends Application {
 
     private void startAnimationTimer() {
         timer = new AnimationTimer() {
-            /**
-             * Handle.
-             *
-             * @param now the now parameter (long)
-             */
+            private long lastUiStatsUpdate = 0L;
+
             @Override
             public void handle(long now) {
-                // Update performance HUD
                 if (h3Engine != null && h3Engine.getWorldBuffer() != null) {
                     hud.registerFrame(now);
-                    hud.updateSimulationInfo((int) h3Engine.getPopulatedCellCount(), 1.0, 0, 0);
-                    if (h3Engine.getProfiler() != null) {
-                        hud.updateProfilerInfo(
-                            h3Engine.getProfiler().getAverageTickTimeMs(),
-                            h3Engine.getProfiler().getP95TickTimeMs()
-                        );
-                    }
                 }
 
-                // Update control panel stats
-                if (controlPanel != null && h3Engine != null) {
-                    controlPanel.updateStats(
-                        h3Engine.getTotalPopulation(),
-                        h3Engine.getTotalFood(),
-                        h3Engine.getPopulatedCellCount(),
-                        h3Engine.getCurrentTPS()
-                    );
-
-                    double resDays = (h3Engine.getCurrentScenario() != null && h3Engine.getCurrentScenario().getTemporalResolutionDays() > 0)
-                            ? h3Engine.getCurrentScenario().getTemporalResolutionDays() : 30.0;
-                    String formattedDate;
-                    int year = h3Engine.getTimeManager().getCurrentYear();
-                    int month = h3Engine.getTimeManager().getCurrentMonth() + 1;
-                    int day = h3Engine.getTimeManager().getCurrentDay();
-                    if (resDays >= 365.0) {
-                        formattedDate = String.format("An %d", year);
-                    } else if (resDays >= 28.0) {
-                        formattedDate = String.format("An %d, Mois %d", year, month);
-                    } else {
-                        formattedDate = String.format("An %d, Mois %d, Jour %d", year, month, day);
+                // Throttle HUD/control-panel text & stats updates to ~250ms (avoid 60 FPS String.format while paused)
+                if (now - lastUiStatsUpdate >= 250_000_000L) {
+                    lastUiStatsUpdate = now;
+                    if (h3Engine != null && h3Engine.getWorldBuffer() != null) {
+                        hud.updateSimulationInfo((int) h3Engine.getPopulatedCellCount(), 1.0, 0, 0);
+                        if (h3Engine.getProfiler() != null) {
+                            hud.updateProfilerInfo(
+                                h3Engine.getProfiler().getAverageTickTimeMs(),
+                                h3Engine.getProfiler().getP95TickTimeMs()
+                            );
+                        }
                     }
 
-                    controlPanel.updateYear(formattedDate);
-                    if (mapCanvas != null) {
-                        mapCanvas.setCurrentDateStr(formattedDate);
+                    if (controlPanel != null && h3Engine != null) {
+                        controlPanel.updateStats(
+                            h3Engine.getTotalPopulation(),
+                            h3Engine.getTotalFood(),
+                            h3Engine.getPopulatedCellCount(),
+                            h3Engine.getCurrentTPS()
+                        );
+
+                        double resDays = (h3Engine.getCurrentScenario() != null && h3Engine.getCurrentScenario().getTemporalResolutionDays() > 0)
+                                ? h3Engine.getCurrentScenario().getTemporalResolutionDays() : 30.0;
+                        String formattedDate;
+                        int year = h3Engine.getTimeManager().getCurrentYear();
+                        int month = h3Engine.getTimeManager().getCurrentMonth() + 1;
+                        int day = h3Engine.getTimeManager().getCurrentDay();
+                        if (resDays >= 365.0) {
+                            formattedDate = String.format("An %d", year);
+                        } else if (resDays >= 28.0) {
+                            formattedDate = String.format("An %d, Mois %d", year, month);
+                        } else {
+                            formattedDate = String.format("An %d, Mois %d, Jour %d", year, month, day);
+                        }
+
+                        controlPanel.updateYear(formattedDate);
+                        if (mapCanvas != null) {
+                            mapCanvas.setCurrentDateStr(formattedDate);
+                        }
                     }
                 }
 
@@ -246,6 +248,9 @@ public class EtherApp extends Application {
         if (timer != null) {
             timer.stop();
         }
+        if (mainView != null) {
+            mainView.dispose();
+        }
         if (h3Engine != null) {
             try {
                 if (h3Engine.getTickCounter() > 0 && h3Engine.getCells() != null && !h3Engine.getCells().isEmpty()) {
@@ -257,6 +262,7 @@ public class EtherApp extends Application {
             }
             h3Engine.shutdown();
         }
+        org.ether.society.database.DatabaseConfig.close();
         javafx.application.Platform.exit();
         System.exit(0);
     }

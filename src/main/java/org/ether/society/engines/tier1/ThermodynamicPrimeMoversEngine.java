@@ -143,32 +143,14 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         // 4. Carnot & Second-Law industrial heat engines (Carnot 1824; Ayres & Warr 2009)
         // Driven by dimensionless Pi_K (softplus sharpness scaled by M_b=65: softplus(x/65, 65*k))
         double tempC = buffer.getTemperature() != null ? buffer.getTemperature()[i] : 15.0;
-        double tColdK = Math.clamp(PhysicalUnitsHelper.celsiusToKelvin(tempC), 220.0, 330.0);
-        double industrialPiKDepth = SmoothMath.softplus(piK - 14.615385, 1.3);
-        // Working fluid temperature T_H rises smoothly with installed converter density Pi_K from 390 K to 1840 K
-        double tHotK = Math.max(tColdK + 60.0, 390.0 + 1450.0 * (industrialPiKDepth / (industrialPiKDepth + 43.076923)));
-        double etaCarnot = 1.0 - (tColdK / tHotK);
-        // Second-Law exergetic effectiveness epsilon_II rises from early Savery/Newcomen (~0.14) to combined-cycle (~0.52)
-        double secondLawEffectiveness = 0.14 + 0.38 * (industrialPiKDepth / (industrialPiKDepth + 49.230769));
-        double thermalEfficiency = Math.clamp(secondLawEffectiveness * etaCarnot, 0.02, 0.48);
-
+        double thermalEfficiency = computeCarnotThermalEfficiency(tempC, piK);
         double metallurgyGate = metalStock / (metalStock + 2.0);
-        double coalSteamActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 14.615385, 1.625) / 27.692308);
-        double oilIceActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 33.846154, 0.975) / 46.153846);
-        double gasTurbineActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 40.0, 0.975) / 53.846154);
-        double nuclearActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 61.538462, 0.65) / 76.923077);
-
-        double coalAvail = coalStock / (coalStock + 10.0);
-        double oilAvail = oilStock / (oilStock + 5.0);
-        double gasAvail = gasStock / (gasStock + 5.0);
-        double uraniumAvail = uraniumStock / (uraniumStock + 0.05);
-
-        // Installed converter capacity scales endogenously with dimensionless Pi_K (bounded only by geological reserves & Carnot efficiency)
         double installedCapacityScale = 1.0 + 6.5 * Math.tanh(SmoothMath.softplus(piK - 15.0, 0.25) / 180.0);
-        double desiredCoalShaftW = basalPowerW * 2.268041 * installedCapacityScale * coalSteamActivation * coalAvail;
-        double desiredOilShaftW = basalPowerW * 5.360825 * installedCapacityScale * oilIceActivation * oilAvail;
-        double desiredGasShaftW = basalPowerW * 3.505155 * installedCapacityScale * gasTurbineActivation * gasAvail;
-        double desiredNuclearShaftW = basalPowerW * 2.474227 * installedCapacityScale * nuclearActivation * uraniumAvail;
+
+        double desiredCoalShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, coalStock, 2.268041, 14.615385, 1.625, 27.692308, 10.0);
+        double desiredOilShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, oilStock, 5.360825, 33.846154, 0.975, 46.153846, 5.0);
+        double desiredGasShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, gasStock, 3.505155, 40.0, 0.975, 53.846154, 5.0);
+        double desiredNuclearShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, uraniumStock, 2.474227, 61.538462, 0.65, 76.923077, 0.05);
 
         double desiredCoalThermalGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * (desiredCoalShaftW / thermalEfficiency)) * dtYears;
         double desiredOilThermalGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * (desiredOilShaftW / thermalEfficiency)) * dtYears;
@@ -274,29 +256,45 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         double gasStock = Math.max(0.0, cell.getResourceGasOr(0.0));
         double uraniumStock = Math.max(0.0, cell.getResourceUraniumOr(0.0));
 
-        double tempC = cell.getTemperatureOr(15.0);
+        double thermalEfficiency = computeCarnotThermalEfficiency(cell.getTemperatureOr(15.0), piK);
+        double metallurgyGate = metalStock / (metalStock + 2.0);
+        double installedCapacityScale = 1.0 + 6.5 * Math.tanh(SmoothMath.softplus(piK - 15.0, 0.25) / 180.0);
+
+        double coalShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, coalStock, 2.268041, 14.615385, 1.625, 27.692308, 10.0);
+        double oilShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, oilStock, 5.360825, 33.846154, 0.975, 46.153846, 5.0);
+        double gasShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, gasStock, 3.505155, 40.0, 0.975, 53.846154, 5.0);
+        double nuclearShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, uraniumStock, 2.474227, 61.538462, 0.65, 76.923077, 0.05);
+        return (coalShaftW + oilShaftW + gasShaftW) / thermalEfficiency + nuclearShaftW / 0.33;
+    }
+
+    /**
+     * Computes Second-Law-adjusted Carnot thermal efficiency from ambient temperature [C] and dimensionless {@code piK}.
+     */
+    private static double computeCarnotThermalEfficiency(double tempC, double piK) {
         double tColdK = Math.clamp(PhysicalUnitsHelper.celsiusToKelvin(tempC), 220.0, 330.0);
         double industrialPiKDepth = SmoothMath.softplus(piK - 14.615385, 1.3);
         double tHotK = Math.max(tColdK + 60.0, 390.0 + 1450.0 * (industrialPiKDepth / (industrialPiKDepth + 43.076923)));
         double etaCarnot = 1.0 - (tColdK / tHotK);
         double secondLawEffectiveness = 0.14 + 0.38 * (industrialPiKDepth / (industrialPiKDepth + 49.230769));
-        double thermalEfficiency = Math.clamp(secondLawEffectiveness * etaCarnot, 0.02, 0.48);
+        return Math.clamp(secondLawEffectiveness * etaCarnot, 0.02, 0.48);
+    }
 
-        double metallurgyGate = metalStock / (metalStock + 2.0);
-        double coalSteamActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 14.615385, 1.625) / 27.692308);
-        double oilIceActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 33.846154, 0.975) / 46.153846);
-        double gasTurbineActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 40.0, 0.975) / 53.846154);
-        double nuclearActivation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - 61.538462, 0.65) / 76.923077);
-
-        double coalAvail = coalStock / (coalStock + 10.0);
-        double oilAvail = oilStock / (oilStock + 5.0);
-        double gasAvail = gasStock / (gasStock + 5.0);
-        double uraniumAvail = uraniumStock / (uraniumStock + 0.05);
-
-        double installedCapacityScale = 1.0 + 6.5 * Math.tanh(SmoothMath.softplus(piK - 15.0, 0.25) / 180.0);
-        return ((basalPowerW * 2.268041 * coalSteamActivation * coalAvail
-                + basalPowerW * 5.360825 * oilIceActivation * oilAvail
-                + basalPowerW * 3.505155 * gasTurbineActivation * gasAvail) * installedCapacityScale) / thermalEfficiency
-                + (basalPowerW * 2.474227 * installedCapacityScale * nuclearActivation * uraniumAvail) / 0.33;
+    /**
+     * Computes desired mechanical shaft power [W/cap] for a given fuel converter channel.
+     */
+    private static double computeFuelShaftWatts(
+            double basalPowerW,
+            double installedCapacityScale,
+            double metallurgyGate,
+            double piK,
+            double fuelStock,
+            double powerCoeff,
+            double piKThreshold,
+            double sharpness,
+            double activationScale,
+            double halfSatStock) {
+        double activation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - piKThreshold, sharpness) / activationScale);
+        double availability = fuelStock / (fuelStock + halfSatStock);
+        return basalPowerW * powerCoeff * installedCapacityScale * activation * availability;
     }
 }
