@@ -185,44 +185,8 @@ public class H3Globe3DRenderer {
                         continue;
                     }
 
-                    double[] px = strokePx;
-                    double[] py = strokePy;
-
-                    double ux, uy, uz;
-                    if (Math.abs(ny) < 0.99) {
-                        double uLen = Math.hypot(nz, nx);
-                        ux = -nz / uLen; uy = 0.0; uz = nx / uLen;
-                    } else {
-                        double uLen = Math.hypot(nz, ny);
-                        ux = 0.0; uy = -nz / uLen; uz = ny / uLen;
-                    }
-                    double vx = ny * uz - nz * uy;
-                    double vy = nz * ux - nx * uz;
-                    double vz = nx * uy - ny * ux;
-
-                    for (int k = 0; k < 6; k++) {
-                        double cosA = HEX_COS[k];
-                        double sinA = HEX_SIN[k];
-
-                        double dx = tanHexRad * (cosA * ux + sinA * vx);
-                        double dy = tanHexRad * (cosA * uy + sinA * vy);
-                        double dz = tanHexRad * (cosA * uz + sinA * vz);
-
-                        double vx3 = nx + dx;
-                        double vy3 = ny + dy;
-                        double vz3 = nz + dz;
-                        double vLen = Math.sqrt(vx3 * vx3 + vy3 * vy3 + vz3 * vz3);
-                        vx3 /= vLen; vy3 /= vLen; vz3 /= vLen;
-
-                        double vxr = vx3 * cosR + vz3 * sinR;
-                        double vzr = -vx3 * sinR + vz3 * cosR;
-                        double vyrt = vy3 * cosT - vzr * sinT;
-
-                        px[k] = cx + vxr * r;
-                        py[k] = cy - vyrt * r;
-                    }
-
-                    gc.strokePolygon(px, py, 6);
+                    projectHexVertices3D(nx, ny, nz, tanHexRad, cosR, sinR, cosT, sinT, cx, cy, r, strokePx, strokePy);
+                    gc.strokePolygon(strokePx, strokePy, 6);
                 }
             }
 
@@ -269,42 +233,8 @@ public class H3Globe3DRenderer {
                 continue;
             }
 
-            double[] px = polyPxBuf[visibleCount];
-            double[] py = polyPyBuf[visibleCount];
-
-            double ux, uy, uz;
-            if (Math.abs(ny) < 0.99) {
-                double uLen = Math.hypot(nz, nx);
-                ux = -nz / uLen; uy = 0.0; uz = nx / uLen;
-            } else {
-                double uLen = Math.hypot(nz, ny);
-                ux = 0.0; uy = -nz / uLen; uz = ny / uLen;
-            }
-            double vx = ny * uz - nz * uy;
-            double vy = nz * ux - nx * uz;
-            double vz = nx * uy - ny * ux;
-
-            for (int k = 0; k < 6; k++) {
-                double cosA = HEX_COS[k];
-                double sinA = HEX_SIN[k];
-
-                double dx = tanHexRad * (cosA * ux + sinA * vx);
-                double dy = tanHexRad * (cosA * uy + sinA * vy);
-                double dz = tanHexRad * (cosA * uz + sinA * vz);
-
-                double vx3 = nx + dx;
-                double vy3 = ny + dy;
-                double vz3 = nz + dz;
-                double vLen = Math.sqrt(vx3 * vx3 + vy3 * vy3 + vz3 * vz3);
-                vx3 /= vLen; vy3 /= vLen; vz3 /= vLen;
-
-                double vxr = vx3 * cosR + vz3 * sinR;
-                double vzr = -vx3 * sinR + vz3 * cosR;
-                double vyrt = vy3 * cosT - vzr * sinT;
-
-                px[k] = cx + vxr * r;
-                py[k] = cy - vyrt * r;
-            }
+            projectHexVertices3D(nx, ny, nz, tanHexRad, cosR, sinR, cosT, sinT, cx, cy, r,
+                    polyPxBuf[visibleCount], polyPyBuf[visibleCount]);
 
             Color baseColor = colorResolver.getBufferOrCellColor(cell);
             double lightFactor = 0.45 + 0.55 * Math.max(0.0, zrt);
@@ -481,5 +411,35 @@ public class H3Globe3DRenderer {
         this.cachedSmoothImage = H3SmoothMapRasterizer.rasterizeSmoothMap(cells, colorResolver, showHillshading, showSolarTerminator, minLat, maxLat, minLng, maxLng);
         this.smoothImageDirty = false;
         return this.cachedSmoothImage;
+    }
+
+    private static void projectHexVertices3D(double nx, double ny, double nz, double tanHexRad,
+                                             double cosR, double sinR, double cosT, double sinT,
+                                             double cx, double cy, double r, double[] px, double[] py) {
+        double ux, uy, uz;
+        if (Math.abs(ny) < 0.99) {
+            double uLen = Math.hypot(nz, nx);
+            ux = -nz / uLen; uy = 0.0; uz = nx / uLen;
+        } else {
+            double uLen = Math.hypot(nz, ny);
+            ux = 0.0; uy = -nz / uLen; uz = ny / uLen;
+        }
+        double vx = ny * uz - nz * uy;
+        double vy = nz * ux - nx * uz;
+        double vz = nx * uy - ny * ux;
+        for (int k = 0; k < 6; k++) {
+            double cosA = HEX_COS[k];
+            double sinA = HEX_SIN[k];
+            double vx3 = nx + tanHexRad * (cosA * ux + sinA * vx);
+            double vy3 = ny + tanHexRad * (cosA * uy + sinA * vy);
+            double vz3 = nz + tanHexRad * (cosA * uz + sinA * vz);
+            double vLen = Math.sqrt(vx3 * vx3 + vy3 * vy3 + vz3 * vz3);
+            vx3 /= vLen; vy3 /= vLen; vz3 /= vLen;
+            double vxr = vx3 * cosR + vz3 * sinR;
+            double vzr = -vx3 * sinR + vz3 * cosR;
+            double vyrt = vy3 * cosT - vzr * sinT;
+            px[k] = cx + vxr * r;
+            py[k] = cy - vyrt * r;
+        }
     }
 }

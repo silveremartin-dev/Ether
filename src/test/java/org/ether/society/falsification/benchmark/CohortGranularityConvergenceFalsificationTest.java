@@ -7,7 +7,7 @@ package org.ether.society.falsification.benchmark;
 
 import org.ether.society.analytics.HeadlessBatchRunner;
 import org.ether.society.analytics.MapComparisonMetrics;
-import org.ether.society.analytics.MapComparisonMetrics.MapComparisonResult;
+import org.ether.society.analytics.MapComparisonResult;
 import org.ether.society.analytics.SimulationRunRecord;
 import org.ether.society.database.H3Cell;
 import org.ether.society.model.Scenario;

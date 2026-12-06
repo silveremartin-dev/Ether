@@ -119,7 +119,7 @@ public class ScenarioSpatial2DFidelityAuditTest {
             if (snapshotCells == null || snapshotCells.isEmpty()) return;
 
             BufferedImage simRaster = SpatialTensorRasterRenderer.rasterizeCellsToImage(snapshotCells, "density", 512, 256);
-            MapComparisonMetrics.MapComparisonResult comp = sc.isClippingEnabled()
+            MapComparisonResult comp = sc.isClippingEnabled()
                     ? MapComparisonMetrics.compareImagesWindowed(simRaster, groundTruth, sc.getMinLat(), sc.getMaxLat(), sc.getMinLng(), sc.getMaxLng())
                     : MapComparisonMetrics.compareImages(simRaster, groundTruth);
 
@@ -160,7 +160,7 @@ public class ScenarioSpatial2DFidelityAuditTest {
             if (snapshotCells == null || snapshotCells.isEmpty()) return;
 
             BufferedImage simRaster = SpatialTensorRasterRenderer.rasterizeCellsToImage(snapshotCells, "density", 512, 256);
-            MapComparisonMetrics.MapComparisonResult comp = sc.isClippingEnabled()
+            MapComparisonResult comp = sc.isClippingEnabled()
                     ? MapComparisonMetrics.compareImagesWindowed(simRaster, groundTruth, sc.getMinLat(), sc.getMaxLat(), sc.getMinLng(), sc.getMaxLng())
                     : MapComparisonMetrics.compareImages(simRaster, groundTruth);
 
@@ -201,7 +201,7 @@ public class ScenarioSpatial2DFidelityAuditTest {
             if (snapshotCells == null || snapshotCells.isEmpty()) return;
 
             BufferedImage simRaster = SpatialTensorRasterRenderer.rasterizeCellsToImage(snapshotCells, "density", 512, 256);
-            MapComparisonMetrics.MapComparisonResult comp = MapComparisonMetrics.compareImages(simRaster, groundTruth);
+            MapComparisonResult comp = MapComparisonMetrics.compareImages(simRaster, groundTruth);
 
             String diag = comp.getPearsonR() >= 0.85 ? "Eurasian Urban Density Aligned" : "Trade Route Discontinuity";
             results.add(new SpatialAuditEntry(
@@ -240,7 +240,7 @@ public class ScenarioSpatial2DFidelityAuditTest {
             if (snapshotCells == null || snapshotCells.isEmpty()) return;
 
             BufferedImage simRaster = SpatialTensorRasterRenderer.rasterizeCellsToImage(snapshotCells, "density", 512, 256);
-            MapComparisonMetrics.MapComparisonResult comp = MapComparisonMetrics.compareImages(simRaster, groundTruth);
+            MapComparisonResult comp = MapComparisonMetrics.compareImages(simRaster, groundTruth);
 
             String diag = comp.getPearsonR() >= 0.85 ? "Industrial Demographic Core Aligned" : "Western Front Over-attrition";
             results.add(new SpatialAuditEntry(

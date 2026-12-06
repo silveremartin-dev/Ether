@@ -7,6 +7,8 @@ import org.slf4j.LoggerFactory;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
+import java.awt.image.DataBufferUShort;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -54,55 +56,68 @@ public final class GeologicalResourceMapRasterizer {
     private static volatile BufferedImage cachedPreciousMetalsMap = null;
     private static volatile BufferedImage cachedRareEarthsMap = null;
     private static volatile BufferedImage cachedMantleHeatMap = null;
+    private record MrdsRow(double lon, double lat, String comms) {}
+    private static volatile List<MrdsRow> cachedMrdsRows = null;
 
     private GeologicalResourceMapRasterizer() {
         // Utility class
     }
 
+    private static List<MrdsRow> getOrLoadMrdsRows() {
+        List<MrdsRow> cached = cachedMrdsRows;
+        if (cached != null) return cached;
+        List<MrdsRow> rows = new ArrayList<>();
+        Path zipPath = Paths.get("data", "maps", "usgs_mrds", "mrds-csv.zip");
+        if (!Files.exists(zipPath)) {
+            cachedMrdsRows = List.of();
+            return cachedMrdsRows;
+        }
+        try (ZipFile zipFile = new ZipFile(zipPath.toFile())) {
+            var entry = zipFile.getEntry("mrds.csv");
+            if (entry != null) {
+                try (var br = new java.io.BufferedReader(new java.io.InputStreamReader(zipFile.getInputStream(entry), StandardCharsets.UTF_8))) {
+                    br.readLine();
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        if (line.isEmpty()) continue;
+                        List<String> parts = EmpiricalGeospatialDatasetIngestion.fastParseCsv(line);
+                        if (parts.size() <= 14) continue;
+                        try {
+                            double lat = Double.parseDouble(parts.get(5).replace("\"", "").trim());
+                            double lon = Double.parseDouble(parts.get(6).replace("\"", "").trim());
+                            if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
+                                String comms = (parts.get(11) + " " + parts.get(12) + " " + parts.get(13) + " " + parts.get(14)).toLowerCase(java.util.Locale.ROOT);
+                                rows.add(new MrdsRow(lon, lat, comms));
+                            }
+                        } catch (NumberFormatException ignored) { logger.debug("Skipped malformed MRDS row: {}", ignored.getMessage()); }
+                    }
+                }
+            }
+        } catch (Exception e) { logger.warn("Could not read MRDS CSV dataset: {}", e.getMessage()); }
+        cachedMrdsRows = rows;
+        return rows;
+    }
+
     /**
-     * Loads mineral and ore deposits from the local USGS MRDS compressed archive.
+     * Loads mineral and ore deposits from the local USGS MRDS compressed archive (parsed once and cached).
      *
      * @param commodityKeywords variable list of keywords to match (e.g. "coal", "iron", "gold")
      * @return list of coordinate tuples [longitude, latitude, radiusPx, intensity]
      */
     public static List<double[]> loadMRDSDeposits(String... commodityKeywords) {
         List<double[]> list = new ArrayList<>();
-        Path zipPath = Paths.get("data", "maps", "usgs_mrds", "mrds-csv.zip");
-        if (!Files.exists(zipPath)) return list;
-
-        try (ZipFile zipFile = new ZipFile(zipPath.toFile())) {
-            var entry = zipFile.getEntry("mrds.csv");
-            if (entry == null) return list;
-
-            try (var br = new java.io.BufferedReader(new java.io.InputStreamReader(zipFile.getInputStream(entry), StandardCharsets.UTF_8))) {
-                br.readLine(); // skip header
-                String line;
-                while ((line = br.readLine()) != null) {
-                    if (line.isEmpty()) continue;
-                    List<String> parts = EmpiricalGeospatialDatasetIngestion.fastParseCsv(line);
-                    if (parts.size() > 14) {
-                        try {
-                            double lat = Double.parseDouble(parts.get(5).replace("\"", "").trim());
-                            double lon = Double.parseDouble(parts.get(6).replace("\"", "").trim());
-
-                            String comms = (parts.get(11) + " " + parts.get(12) + " " + parts.get(13) + " " + parts.get(14)).toLowerCase();
-
-                            boolean match = false;
-                            for (String kw : commodityKeywords) {
-                                if (comms.contains(kw.toLowerCase())) {
-                                    match = true;
-                                    break;
-                                }
-                            }
-                            if (match && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
-                                list.add(new double[]{lon, lat, 6.0, 1.0});
-                            }
-                        } catch (NumberFormatException ignored) { org.slf4j.LoggerFactory.getLogger(GeologicalResourceMapRasterizer.class).debug("Non-fatal condition in GeologicalResourceMapRasterizer: {}", ignored.getMessage()); }
-                    }
+        if (commodityKeywords == null || commodityKeywords.length == 0) return list;
+        String[] lowerKws = new String[commodityKeywords.length];
+        for (int i = 0; i < commodityKeywords.length; i++) {
+            lowerKws[i] = commodityKeywords[i].toLowerCase(java.util.Locale.ROOT);
+        }
+        for (MrdsRow row : getOrLoadMrdsRows()) {
+            for (String kw : lowerKws) {
+                if (row.comms().contains(kw)) {
+                    list.add(new double[]{row.lon(), row.lat(), 6.0, 1.0});
+                    break;
                 }
             }
-        } catch (Exception e) {
-            logger.warn("Could not read MRDS CSV dataset: {}", e.getMessage());
         }
         return list;
     }
@@ -164,33 +179,7 @@ public final class GeologicalResourceMapRasterizer {
      * @param defaultRadiusPx fallback radius in pixels
      */
     public static void rasterizeSpotListToAlpha(BufferedImage img, List<double[]> spots, Color themeColor, double defaultRadiusPx) {
-        int width = img.getWidth();
-        int height = img.getHeight();
-        float[][] grid = accumulateSpotGrid(width, height, spots, defaultRadiusPx);
-        boolean is16Bit = img.getType() == BufferedImage.TYPE_USHORT_GRAY
-                || (img.getRaster().getNumBands() == 1 && img.getSampleModel().getSampleSize(0) == 16);
-        var raster = img.getRaster();
-
-        for (int py = 0; py < height; py++) {
-            for (int px = 0; px < width; px++) {
-                float v = grid[py][px];
-                if (v > 0) {
-                    double norm = Math.clamp(1.0 - Math.exp(-v * 0.85), 0.0, 1.0);
-                    if (is16Bit) {
-                        raster.setSample(px, py, 0, (int) Math.clamp(Math.round(norm * 65535.0), 0L, 65535L));
-                    } else {
-                        int gray = (int) Math.clamp(norm * 255.0, 0.0, 255.0);
-                        img.setRGB(px, py, (gray << 16) | (gray << 8) | gray);
-                    }
-                } else {
-                    if (is16Bit) {
-                        raster.setSample(px, py, 0, 0);
-                    } else {
-                        img.setRGB(px, py, 0x000000);
-                    }
-                }
-            }
-        }
+        writeSpotGridToImage(img, accumulateSpotGrid(img.getWidth(), img.getHeight(), spots, defaultRadiusPx), 0.0f, 0.85);
     }
 
     /**
@@ -204,30 +193,50 @@ public final class GeologicalResourceMapRasterizer {
      * @param defaultRadiusPx fallback radius in pixels
      */
     public static void rasterizeTieredSpotList(BufferedImage img, List<double[]> spots, Color lowColor, Color medColor, Color highColor, double defaultRadiusPx) {
+        writeSpotGridToImage(img, accumulateSpotGrid(img.getWidth(), img.getHeight(), spots, defaultRadiusPx), 0.005f, 0.75);
+    }
+
+    private static void writeSpotGridToImage(BufferedImage img, float[][] grid, float threshold, double decay) {
         int width = img.getWidth();
         int height = img.getHeight();
-        float[][] grid = accumulateSpotGrid(width, height, spots, defaultRadiusPx);
-        boolean is16Bit = img.getType() == BufferedImage.TYPE_USHORT_GRAY
-                || (img.getRaster().getNumBands() == 1 && img.getSampleModel().getSampleSize(0) == 16);
-        var raster = img.getRaster();
-
-        for (int py = 0; py < height; py++) {
-            for (int px = 0; px < width; px++) {
-                float v = grid[py][px];
-                if (v > 0.005f) {
-                    double norm = Math.clamp(1.0 - Math.exp(-v * 0.75), 0.0, 1.0);
-                    if (is16Bit) {
-                        raster.setSample(px, py, 0, (int) Math.clamp(Math.round(norm * 65535.0), 0L, 65535L));
-                    } else {
-                        int gray = (int) Math.clamp(norm * 255.0, 0.0, 255.0);
-                        img.setRGB(px, py, (gray << 16) | (gray << 8) | gray);
-                    }
-                } else {
-                    if (is16Bit) {
-                        raster.setSample(px, py, 0, 0);
-                    } else {
-                        img.setRGB(px, py, 0x000000);
-                    }
+        var dataBuf = img.getRaster().getDataBuffer();
+        if (dataBuf instanceof DataBufferUShort dbus) {
+            short[] data = dbus.getData();
+            for (int py = 0; py < height; py++) {
+                float[] row = grid[py];
+                int base = py * width;
+                for (int px = 0; px < width; px++) {
+                    float v = row[px];
+                    data[base + px] = v > threshold
+                            ? (short) Math.clamp(Math.round(Math.clamp(1.0 - Math.exp(-v * decay), 0.0, 1.0) * 65535.0), 0L, 65535L) : 0;
+                }
+            }
+        } else if (dataBuf instanceof DataBufferInt dbi) {
+            int[] data = dbi.getData();
+            for (int py = 0; py < height; py++) {
+                float[] row = grid[py];
+                int base = py * width;
+                for (int px = 0; px < width; px++) {
+                    float v = row[px];
+                    if (v > threshold) {
+                        int g = (int) Math.clamp(Math.clamp(1.0 - Math.exp(-v * decay), 0.0, 1.0) * 255.0, 0.0, 255.0);
+                        data[base + px] = 0xFF000000 | (g << 16) | (g << 8) | g;
+                    } else data[base + px] = 0xFF000000;
+                }
+            }
+        } else {
+            boolean is16Bit = img.getType() == BufferedImage.TYPE_USHORT_GRAY
+                    || (img.getRaster().getNumBands() == 1 && img.getSampleModel().getSampleSize(0) == 16);
+            var raster = img.getRaster();
+            for (int py = 0; py < height; py++) {
+                for (int px = 0; px < width; px++) {
+                    float v = grid[py][px];
+                    if (v > threshold) {
+                        double norm = Math.clamp(1.0 - Math.exp(-v * decay), 0.0, 1.0);
+                        if (is16Bit) raster.setSample(px, py, 0, (int) Math.clamp(Math.round(norm * 65535.0), 0L, 65535L));
+                        else { int g = (int) Math.clamp(norm * 255.0, 0.0, 255.0); img.setRGB(px, py, (g << 16) | (g << 8) | g); }
+                    } else if (is16Bit) raster.setSample(px, py, 0, 0);
+                    else img.setRGB(px, py, 0x000000);
                 }
             }
         }

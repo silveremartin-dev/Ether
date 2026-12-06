@@ -8,7 +8,7 @@
 ![Localization](https://img.shields.io/badge/Languages-EN%20%7C%20FR%20%7C%20DE%20%7C%20ES%20%7C%20ZH-blueviolet.svg)
 ![Tests](https://img.shields.io/badge/Tests-162%2F162%20Passed-brightgreen.svg)
 
-**Ether** (`v1.0.0-beta.7`) is an exploratory, physicalist computational sandbox for studying coupled interactions between **planetary geophysics, thermodynamics, cross-taxa ecology, and human cliodynamics** from $-3\,000\,000\text{ BP}$ to prospective future horizons on a global hexagonal grid (Uber H3).
+**Ether** (`v1.0.0-beta.8`) is an exploratory, physicalist computational sandbox for studying coupled interactions between **planetary geophysics, thermodynamics, cross-taxa ecology, and human cliodynamics** from $-3\,000\,000\text{ BP}$ to prospective future horizons on a global hexagonal grid (Uber H3).
 
 > ### 🔬 Scientific Scope, Epistemic Humility & Non-Claims
 > * **What Ether IS**: An open, deterministic computational laboratory for testing and falsifying competing causal hypotheses ($H_0$ vs. $H_1$) under strict physical conservation laws (Lavoisier mass balance, Carnot exergy limits, Dynamic Energy Budget, Metabolic Theory of Ecology, and dimensionless Buckingham-$\Pi$ scaling across biological taxa).
@@ -105,7 +105,7 @@ Measured on **complete planetary engine steps** (`H3SimulationEngine.stepForward
 | **Res 2 Coarse Macro** | 5,882 cells | 🚫 **PROHIBITED (Spatial Aliasing)** | **304.4 ms** (3.29 TPS) | **46.5 ms** (21.49 TPS) | **6.1 min** (Local) / **55 s** (GCP) | **60.9 min** (Local) / **9.3 min** (GCP) | **50.7 min** (Local) / **7.8 min** (GCP) |
 
 > ⚠️ **Micro-Benchmark vs. Real Engine Disparity**:
-> Pure in-memory micro-benchmarks (`--benchmark-dod` / `RustVsJavaPerformanceBenchmarkTest`) measure *only 4 isolated primitive float array loops* (streaming arithmetic at bus bandwidth ~49 ns/cell, yielding 70 TPS). Real simulation ticks execute **90 coupled scientific engines** (2D Darcy diffusion, SEIR epidemics, Dijkstra maritime routing, Turchin SDT, cartographic SSIM/IoU raster evaluations, GZIP topology serialization), resulting in **640 ms/tick on GCP (1.56 TPS)** and **2,580 ms/tick on local 4-core hardware (0.39 TPS)**. The 31-second runtime was for 2,160 iterations of isolated array math; a full 2,160-tick multi-scenario historical calibration run takes **~23 to 25 minutes on Google Cloud**.
+> Pure in-memory micro-benchmarks (`--benchmark-dod` / `RustVsJavaPerformanceBenchmarkTest`) measure *only the isolated Phase 1 DoD kernels* (`37.88 TPS` @ 10k [2.50× vs Java], `16.59 TPS` @ 41k [1.22×], `2.45 TPS` @ 288k [1.22×] on local 4-vCPU hardware). Real full-engine simulation ticks execute **Tier 1 conservation PDEs + 5 universal Stratum 2 operators + 39 orthogonal Stratum 3 engines** (2D Darcy diffusion, SEIR epidemics, Turchin SDT, cartographic SSIM/IoU evaluations, asynchronous GZIP snapshots), resulting in **640 ms/tick on GCP (1.56 TPS)** and **2,173.7 ms/tick on local 4-core hardware (0.46 TPS)**.
 
 ### 🏛️ The 9-Dimensional Geocultural Tensor Architecture
 
@@ -167,9 +167,9 @@ Measured on **Earth Global Res 3 (41,162 Hexagons)** under full simulation tick 
 
 | Backend Architecture Mode | Hardware Threads | 💻 Workstation TPS | 💻 Workstation Latency | ☁️ GCP VM TPS | ☁️ GCP VM Latency | Single-Cell Latency (GCP) | Measured Speedup vs 1C (GCP) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Java JIT (Single-Core, 1 Thread)** | 1 Thread | **3.96 TPS** | 252.6 ms | **15.60 TPS** | 64.1 ms | 1,557.5 ns | **1.00x (Baseline)** |
-| **Java 25 SIMD Vector (Multi-Core)** | 4C (Local) / 8C (GCP) | **4.53 TPS** | 220.6 ms | **20.39 TPS** | 49.0 ms | 1,191.2 ns | **1.31x** |
-| **Native Rust Core (AVX-512 + Rayon)** | 4C (Local) / 8C (GCP) | **3.65 TPS** | 273.8 ms | **16.07 TPS** | 62.2 ms | 1,511.8 ns | **1.03x** |
+| **Java JIT (Single-Core, 1 Thread)** | 1 Thread | **1.18 TPS** | 844.7 ms | **15.60 TPS** | 64.1 ms | 1,557.5 ns | **1.00x (Baseline)** |
+| **Java 25 SIMD Vector (Multi-Core)** | 4C (Local) / 8C (GCP) | **1.65 TPS** | 606.6 ms | **20.39 TPS** | 49.0 ms | 1,191.2 ns | **1.39x (Local) / 1.31x (GCP)** |
+| **Native Rust Core (AVX-512 + Rayon)** | 4C (Local) / 8C (GCP) | **1.89 TPS** | 528.5 ms | **16.07 TPS** | 62.2 ms | 1,511.8 ns | **1.60x (Local, +14.5% vs SIMD)** |
 
 ---
 

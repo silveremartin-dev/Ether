@@ -304,31 +304,31 @@ final class HistoricalScenarioMapOrchestrator {
             BufferedImage imgDensity = resolveScenarioDensityImage(scenario, safeName, type, neResult);
             scenario.setCustomDensityBase64(HistoricalMapRasterRepository.bufferedImageToBase64Png(imgDensity));
 
-            BufferedImage imgIsogloss = (neResult != null && neResult.isoglossImage != null) ? neResult.isoglossImage : HistoricalCulturalTensorRasterizer.rasterizeIsoglossMap(type, scenario);
+            BufferedImage imgIsogloss = (neResult != null && neResult.isoglossImage != null) ? neResult.isoglossImage : HistoricalLinguisticAndKinshipRasterizer.rasterizeIsoglossMap(type, scenario);
             scenario.setCustomTensorMapBase64(0, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgIsogloss));
 
-            BufferedImage imgKinship = (neResult != null && neResult.kinshipImage != null) ? neResult.kinshipImage : HistoricalCulturalTensorRasterizer.rasterizeKinshipMap(type, scenario);
+            BufferedImage imgKinship = (neResult != null && neResult.kinshipImage != null) ? neResult.kinshipImage : HistoricalLinguisticAndKinshipRasterizer.rasterizeKinshipMap(type, scenario);
             scenario.setCustomTensorMapBase64(1, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgKinship));
 
-            BufferedImage imgRituals = (neResult != null && neResult.ritualsImage != null) ? neResult.ritualsImage : HistoricalCulturalTensorRasterizer.rasterizeRitualsMap(type, scenario);
+            BufferedImage imgRituals = (neResult != null && neResult.ritualsImage != null) ? neResult.ritualsImage : HistoricalReligiousAndSocietalRasterizer.rasterizeRitualsMap(type, scenario);
             scenario.setCustomTensorMapBase64(2, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgRituals));
 
-            BufferedImage imgSovereignty = (neResult != null && neResult.sovereigntyImage != null) ? neResult.sovereigntyImage : HistoricalCulturalTensorRasterizer.rasterizeSovereigntyMap(type, scenario);
+            BufferedImage imgSovereignty = (neResult != null && neResult.sovereigntyImage != null) ? neResult.sovereigntyImage : HistoricalPolityAndSovereigntyRasterizer.rasterizeSovereigntyMap(type, scenario);
             scenario.setCustomTensorMapBase64(3, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgSovereignty));
 
-            BufferedImage imgTechnology = HistoricalCulturalTensorRasterizer.rasterizeTechnologyMap(type, scenario);
+            BufferedImage imgTechnology = HistoricalReligiousAndSocietalRasterizer.rasterizeTechnologyMap(type, scenario);
             scenario.setCustomTensorMapBase64(4, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgTechnology));
 
-            BufferedImage imgTrade = HistoricalCulturalTensorRasterizer.rasterizeTradeNetworkMap(type, scenario);
+            BufferedImage imgTrade = HistoricalReligiousAndSocietalRasterizer.rasterizeTradeNetworkMap(type, scenario);
             scenario.setCustomTensorMapBase64(5, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgTrade));
 
-            BufferedImage imgInstitutional = HistoricalCulturalTensorRasterizer.rasterizeInstitutionalComplexityMap(type, scenario);
+            BufferedImage imgInstitutional = HistoricalReligiousAndSocietalRasterizer.rasterizeInstitutionalComplexityMap(type, scenario);
             scenario.setCustomTensorMapBase64(6, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgInstitutional));
 
-            BufferedImage imgEcological = HistoricalCulturalTensorRasterizer.rasterizeEcologicalFootprintMap(type, scenario);
+            BufferedImage imgEcological = HistoricalReligiousAndSocietalRasterizer.rasterizeEcologicalFootprintMap(type, scenario);
             scenario.setCustomTensorMapBase64(7, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgEcological));
 
-            BufferedImage imgPathogen = HistoricalCulturalTensorRasterizer.rasterizePathogenImmunityMap(type, scenario);
+            BufferedImage imgPathogen = HistoricalReligiousAndSocietalRasterizer.rasterizePathogenImmunityMap(type, scenario);
             scenario.setCustomTensorMapBase64(8, HistoricalMapRasterRepository.bufferedImageToBase64Png(imgPathogen));
 
             int dims = scenario.getCultureVectorDimensions();
@@ -423,15 +423,15 @@ final class HistoricalScenarioMapOrchestrator {
             long year = scenario.getStartDateYear();
 
             BufferedImage imgDensity = rasterizeDensityMapForYear(type, scenario, year);
-            BufferedImage imgIsogloss = HistoricalCulturalTensorRasterizer.rasterizeIsoglossMap(type, scenario);
-            BufferedImage imgKinship = HistoricalCulturalTensorRasterizer.rasterizeKinshipMap(type, scenario);
-            BufferedImage imgRituals = HistoricalCulturalTensorRasterizer.rasterizeRitualsMap(type, scenario);
-            BufferedImage imgSovereignty = HistoricalCulturalTensorRasterizer.rasterizeSovereigntyMap(type, scenario);
-            BufferedImage imgTechnology = HistoricalCulturalTensorRasterizer.rasterizeTechnologyMap(type, scenario);
-            BufferedImage imgTrade = HistoricalCulturalTensorRasterizer.rasterizeTradeNetworkMap(type, scenario);
-            BufferedImage imgInstitutional = HistoricalCulturalTensorRasterizer.rasterizeInstitutionalComplexityMap(type, scenario);
-            BufferedImage imgEcological = HistoricalCulturalTensorRasterizer.rasterizeEcologicalFootprintMap(type, scenario);
-            BufferedImage imgPathogen = HistoricalCulturalTensorRasterizer.rasterizePathogenImmunityMap(type, scenario);
+            BufferedImage imgIsogloss = HistoricalLinguisticAndKinshipRasterizer.rasterizeIsoglossMap(type, scenario);
+            BufferedImage imgKinship = HistoricalLinguisticAndKinshipRasterizer.rasterizeKinshipMap(type, scenario);
+            BufferedImage imgRituals = HistoricalReligiousAndSocietalRasterizer.rasterizeRitualsMap(type, scenario);
+            BufferedImage imgSovereignty = HistoricalPolityAndSovereigntyRasterizer.rasterizeSovereigntyMap(type, scenario);
+            BufferedImage imgTechnology = HistoricalReligiousAndSocietalRasterizer.rasterizeTechnologyMap(type, scenario);
+            BufferedImage imgTrade = HistoricalReligiousAndSocietalRasterizer.rasterizeTradeNetworkMap(type, scenario);
+            BufferedImage imgInstitutional = HistoricalReligiousAndSocietalRasterizer.rasterizeInstitutionalComplexityMap(type, scenario);
+            BufferedImage imgEcological = HistoricalReligiousAndSocietalRasterizer.rasterizeEcologicalFootprintMap(type, scenario);
+            BufferedImage imgPathogen = HistoricalReligiousAndSocietalRasterizer.rasterizePathogenImmunityMap(type, scenario);
             BufferedImage imgAquifer = GeologicalResourceMapRasterizer.rasterizeAquiferMap(type, scenario);
 
             HistoricalMapRasterRepository.saveImagesToYearDirectory(year, imgDensity, imgSovereignty, imgIsogloss, imgKinship, imgRituals, imgTechnology,

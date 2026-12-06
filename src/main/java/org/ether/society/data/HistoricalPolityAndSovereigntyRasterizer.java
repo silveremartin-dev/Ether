@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * Cartographic Rasterizer for Sovereignty and Political Boundaries across Historical Epochs.
  *
- * <p>Decomposed from {@link HistoricalCulturalTensorRasterizer} to satisfy the Single
+ * <p>Specialized polity and sovereignty rasterizer satisfying the Single
  * Responsibility Principle (SRP). Handles deep-time hominin clade ranges, paleolithic
  * hunter-gatherer spheres, Seshat historical empires, and modern sovereign boundaries.</p>
  *

@@ -34,7 +34,7 @@ class MapComparisonMetricsTest {
             }
         }
 
-        MapComparisonMetrics.MapComparisonResult result = MapComparisonMetrics.compareImages(img, img);
+        MapComparisonResult result = MapComparisonMetrics.compareImages(img, img);
 
         assertNotNull(result);
         assertEquals(0.0, result.getRmse(), 1e-6, "RMSE between identical images must be 0");
@@ -69,7 +69,7 @@ class MapComparisonMetricsTest {
             catB[i] = 2; // Different categories
         }
 
-        MapComparisonMetrics.MapComparisonResult result = MapComparisonMetrics.compareGrids(
+        MapComparisonResult result = MapComparisonMetrics.compareGrids(
                 gridA, gridB, catA, catB, width, height
         );
 

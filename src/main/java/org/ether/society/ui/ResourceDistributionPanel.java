@@ -29,7 +29,7 @@ import org.ether.society.ui.resource.ResourceBiomeSectionBuilder;
 import org.ether.society.ui.resource.ResourceClimateSectionBuilder;
 import org.ether.society.ui.resource.ResourceGeologySectionBuilder;
 import org.ether.society.ui.resource.ResourceHydroSectionBuilder;
-import org.ether.society.ui.resource.ResourceMapExportHandler;
+import org.ether.society.ui.export.ResourceDistributionRasterExporter;
 import org.ether.society.ui.resource.ResourcePlanetSectionBuilder;
 import org.ether.society.ui.resource.ResourcePresetRepository;
 import org.ether.society.ui.resource.ResourcePreviewCanvasBuilder;
@@ -73,7 +73,7 @@ public class ResourceDistributionPanel extends BorderPane {
     private final ResourcePreviewCanvasBuilder previewCanvasBuilder;
     private final ResourcePresetRepository presetManager;
     private final ResourcePlanetSectionBuilder planetSectionBuilder;
-    private final ResourceMapExportHandler mapExportHandler;
+    private final org.ether.society.ui.resource.ResourceEditorContext editorCtx;
 
     private PresetControlBar<EcologyPreset> ecologyPresetBar;
     private TextArea ecologyDescriptionArea;
@@ -123,7 +123,7 @@ public class ResourceDistributionPanel extends BorderPane {
             }
         };
 
-        org.ether.society.ui.resource.ResourceEditorContext editorCtx = ResourceHostContextFactory.createEditorContext(
+        this.editorCtx = ResourceHostContextFactory.createEditorContext(
                 this, notifyDirty, this::updateSummary, effectivePreset, p -> this.activePlanetPreset = p,
                 this::isUpdatingFromPresetInternal, this::hostEpochYear, onlineMapService, generator, mapLoader,
                 this::presetManagerRef, this::geologyBuilderRef,
@@ -142,7 +142,6 @@ public class ResourceDistributionPanel extends BorderPane {
         this.previewCanvasBuilder = new ResourcePreviewCanvasBuilder(editorCtx);
         this.presetManager = new ResourcePresetRepository(editorCtx);
         this.planetSectionBuilder = new ResourcePlanetSectionBuilder(editorCtx);
-        this.mapExportHandler = new ResourceMapExportHandler(editorCtx);
 
         getStyleClass().add("glass-panel");
         setPadding(new Insets(20));
@@ -379,14 +378,21 @@ public class ResourceDistributionPanel extends BorderPane {
     }
 
     public Color getGeologyResourceColor(int layerIdx, double val) { return geologySectionBuilder.getGeologyResourceColor(layerIdx, val); }
-    public Image generateProceduralBiomeRasterImage(int width, int height) { return mapExportHandler.generateProceduralBiomeRasterImage(width, height); }
-    public void exportBiomeMap() { mapExportHandler.exportBiomeMap(); }
-    public Image generateProceduralHydroRasterImage(int width, int height) { return mapExportHandler.generateProceduralHydroRasterImage(width, height); }
-    public void exportHydroMap() { mapExportHandler.exportHydroMap(); }
-    public Image generateProceduralGeologyRasterImage(int layerIdx, int width, int height) { return mapExportHandler.generateProceduralGeologyRasterImage(layerIdx, width, height); }
-    public void exportGeologyTensor(int layerIdx) { mapExportHandler.exportGeologyTensor(layerIdx); }
-    public void exportMapsWithWorldFiles() { mapExportHandler.exportMapsWithWorldFiles(); }
-    public void showEcologyImportFormatHelp() { mapExportHandler.showEcologyImportFormatHelp(); }
+    public Image generateProceduralBiomeRasterImage(int width, int height) { return biomeSectionBuilder.generateProceduralBiomeRasterImage(width, height); }
+    public void exportBiomeMap() { biomeSectionBuilder.exportBiomeMap(); }
+    public Image generateProceduralHydroRasterImage(int width, int height) { return hydroSectionBuilder.generateProceduralHydroRasterImage(width, height); }
+    public void exportHydroMap() { hydroSectionBuilder.exportHydroMap(); }
+    public Image generateProceduralGeologyRasterImage(int layerIdx, int width, int height) { return geologySectionBuilder.generateProceduralGeologyRasterImage(layerIdx, width, height); }
+    public void exportGeologyTensor(int layerIdx) { geologySectionBuilder.exportGeologyTensor(layerIdx); }
+    public void exportMapsWithWorldFiles() {
+        ResourceDistributionRasterExporter.exportMapsWithWorldFiles(
+                editorCtx.getWindow(), editorCtx.getViewModeIndex(), editorCtx.getActivePlanetPreset(),
+                editorCtx.getSeismicActivityValue(), editorCtx.getVolcanicActivityValue(),
+                editorCtx.getProceduralGenerator(), editorCtx.getMapLoader(),
+                (layerIdx, lon, lat, planet) -> geologySectionBuilder.sampleProceduralGeologyTensor(layerIdx, lon, lat, planet),
+                (layerIdx, val) -> geologySectionBuilder.getGeologyResourceColor(layerIdx, val));
+    }
+    public void showEcologyImportFormatHelp() { ResourceDistributionRasterExporter.showEcologyImportFormatHelp(); }
     public boolean isDirty() { return presetManager.isDirty(); }
     public boolean promptSaveIfDirty(javafx.stage.Window owner) { return presetManager.promptSaveIfDirty(owner); }
     public PresetControlBar<EcologyPreset> getPresetBar() { return presetManager.getPresetBar(); }

@@ -220,7 +220,7 @@ public class NativeRustBridge {
         }
         try {
             NativeWorldArena arena;
-            if (sharedArena != null && sharedArena.getCapacity() >= n) {
+            if (sharedArena != null && sharedArena.getCapacity() == n) {
                 arena = sharedArena;
             } else {
                 arena = THREAD_STRATUM2_ARENA.get();

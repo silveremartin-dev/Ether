@@ -1,7 +1,7 @@
 package org.ether.society.falsification.benchmark;
 
 import org.ether.society.analytics.*;
-import org.ether.society.analytics.MapComparisonMetrics.MapComparisonResult;
+import org.ether.society.analytics.MapComparisonResult;
 import org.ether.society.database.H3Cell;
 import org.ether.society.model.Scenario;
 import org.ether.society.ui.analytics.SpatialTensorRasterRenderer;

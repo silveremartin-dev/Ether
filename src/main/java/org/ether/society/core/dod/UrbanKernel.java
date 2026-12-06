@@ -70,18 +70,19 @@ public class UrbanKernel {
             if (i < 0 || i >= capacity) continue;
 
             float p = pop[i];
+            if (p <= 0.001f) {
+                if (capital[i] > 0.0f) capital[i] = Math.max(0.0f, capital[i] * decayCapital);
+                if (complexity[i] > 0.0f) complexity[i] = Math.max(0.0f, complexity[i] * decayComplexity);
+                continue;
+            }
             double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
             double pDensityEq = p / areaScale;
             // Smooth C^infty settlement activation gate requiring both intensive areal density AND minimum group size (Dunbar/clan floor)
             double activeSettlement = SmoothMath.sigmoid(pDensityEq, 12.0, 0.5) * SmoothMath.sigmoid(p, 10.0, 0.35);
 
-            if (p <= 0.001f || activeSettlement < 1e-6) {
-                if (capital[i] > 0.0f) {
-                    capital[i] = Math.max(0.0f, capital[i] * decayCapital);
-                }
-                if (complexity[i] > 0.0f) {
-                    complexity[i] = Math.max(0.0f, complexity[i] * decayComplexity);
-                }
+            if (activeSettlement < 1e-6) {
+                if (capital[i] > 0.0f) capital[i] = Math.max(0.0f, capital[i] * decayCapital);
+                if (complexity[i] > 0.0f) complexity[i] = Math.max(0.0f, complexity[i] * decayComplexity);
                 continue;
             }
 

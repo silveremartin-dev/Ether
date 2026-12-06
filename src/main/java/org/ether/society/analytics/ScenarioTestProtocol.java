@@ -41,12 +41,12 @@ public class ScenarioTestProtocol {
         /** Internal state: is calibrated (boolean). */
         private final boolean isCalibrated;
 
-        private final MapComparisonMetrics.MapComparisonResult spatialMetrics;
+        private final MapComparisonResult spatialMetrics;
 
         public ProtocolReport(Scenario initialScenario, SimulationRunRecord executionRecord,
                               SimulationRunRecord targetRecord, RootCauseAnalyzer.ComparisonResult comparisonResult,
                               double rmse, double rSquared, boolean isCalibrated,
-                              MapComparisonMetrics.MapComparisonResult spatialMetrics) {
+                              MapComparisonResult spatialMetrics) {
             this.initialScenario = initialScenario;
             this.executionRecord = executionRecord;
             this.targetRecord = targetRecord;
@@ -104,7 +104,7 @@ public class ScenarioTestProtocol {
          *
          * @return the resulting computation or state reference
          */
-        public MapComparisonMetrics.MapComparisonResult getSpatialMetrics() { return spatialMetrics; }
+        public MapComparisonResult getSpatialMetrics() { return spatialMetrics; }
 
         /**
          * Get summary.

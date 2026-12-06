@@ -130,8 +130,8 @@ public class HistoricalScenarioCalibrationHarness {
         public double observedGwp;
         public double simulatedTech;
         public double observedTech;
-        public MapComparisonMetrics.MapComparisonResult densityMapComparison;
-        public MapComparisonMetrics.MapComparisonResult sovereigntyMapComparison;
+        public MapComparisonResult densityMapComparison;
+        public MapComparisonResult sovereigntyMapComparison;
         public List<EmpireLocalizationResult> empireValidations = new ArrayList<>();
     }
 
@@ -186,9 +186,9 @@ public class HistoricalScenarioCalibrationHarness {
         public List<DiscrepancySpectrum> discrepancySpectra = new ArrayList<>();
 
         // Spatial Map Comparison Results (if raster layers exist on disk)
-        public MapComparisonMetrics.MapComparisonResult densityMapComparison;
-        public MapComparisonMetrics.MapComparisonResult biomesMapComparison;
-        public MapComparisonMetrics.MapComparisonResult technologyMapComparison;
+        public MapComparisonResult densityMapComparison;
+        public MapComparisonResult biomesMapComparison;
+        public MapComparisonResult technologyMapComparison;
 
         // Root Cause & Remediation
         public List<DriftDiagnosis> driftDiagnoses = new ArrayList<>();

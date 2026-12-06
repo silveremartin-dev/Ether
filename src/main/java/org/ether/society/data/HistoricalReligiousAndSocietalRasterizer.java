@@ -20,7 +20,7 @@ import java.util.List;
  * Cartographic Rasterizer for Sacred Traditions, Technology, Trade Networks,
  * Institutional Capacity, Ecological Strain, and Epidemiology.
  *
- * <p>Decomposed from {@link HistoricalCulturalTensorRasterizer} to satisfy the Single
+ * <p>Specialized religious, technological, and institutional rasterizer satisfying the Single
  * Responsibility Principle (SRP). Implements multi-confessional contact hubs dithering,
  * Boserup-Kremer technology agglomeration, transport graph rasterization, Seshat
  * administrative complexity hierarchy, and continuous ecological strain fields.</p>
@@ -86,17 +86,7 @@ public final class HistoricalReligiousAndSocietalRasterizer {
             paleoRituals.add(new OrographicGlottologPropagator.CulturalSeed(111.5, -7.4, 0x8B5CF6, 1.3, "Ngandong Solo River Hearth Shrines"));
 
             BufferedImage ritImg = OrographicGlottologPropagator.propagateCulturalSeeds(paleoRituals, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask, 30.0f);
-            for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-                double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-                for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                    double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                    double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                    if (occWeight <= 0.001) {
-                        ritImg.setRGB(x, y, 0x2D3748);
-                    }
-                }
-            }
-            return HistoricalMapGenerator.applyAltimetryCoastlineMask(ritImg);
+            return HistoricalMapGenerator.applyHomininOccupancyMask(ritImg, year, false);
         } else if (year <= -65000L) {
             // -74,000 BP: Toba Volcanic Winter Symbolic Refugia
             List<OrographicGlottologPropagator.CulturalSeed> tobaRituals = new ArrayList<>();
@@ -108,17 +98,7 @@ public final class HistoricalReligiousAndSocietalRasterizer {
             tobaRituals.add(new OrographicGlottologPropagator.CulturalSeed(84.5, 51.4, 0xD97706, 1.3, "Altai Denisova Cave Symbolic Shrines"));
 
             BufferedImage ritImg = OrographicGlottologPropagator.propagateCulturalSeeds(tobaRituals, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask, 32.0f);
-            for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-                double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-                for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                    double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                    double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                    if (occWeight <= 0.001) {
-                        ritImg.setRGB(x, y, 0x2D3748);
-                    }
-                }
-            }
-            return HistoricalMapGenerator.applyAltimetryCoastlineMask(ritImg);
+            return HistoricalMapGenerator.applyHomininOccupancyMask(ritImg, year, false);
         } else if (year <= -35000L) {
             // -50,000 BP: MIS 3 Upper Paleolithic Symbolic Explosion & Sahul Rock Art Traditions
             List<OrographicGlottologPropagator.CulturalSeed> mis3Rituals = new ArrayList<>();
@@ -140,17 +120,7 @@ public final class HistoricalReligiousAndSocietalRasterizer {
             mis3Rituals.add(new OrographicGlottologPropagator.CulturalSeed(1.2, 44.9, 0x3B82F6, 1.2, "Late Neanderthal Ch-telperronian Mortuary Sites"));
 
             BufferedImage ritImg = OrographicGlottologPropagator.propagateCulturalSeeds(mis3Rituals, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask, 32.0f);
-            for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-                double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-                for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                    double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                    double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                    if (occWeight <= 0.001) {
-                        ritImg.setRGB(x, y, 0x2D3748);
-                    }
-                }
-            }
-            return HistoricalMapGenerator.applyAltimetryCoastlineMask(ritImg);
+            return HistoricalMapGenerator.applyHomininOccupancyMask(ritImg, year, false);
         } else if (year <= -18000L) {
             // -25,000 to -18,000 BP: Gravettian Venus Cults & Solutrean Cave Sanctuaries
             List<OrographicGlottologPropagator.CulturalSeed> lgmRituals = new ArrayList<>();
@@ -165,17 +135,7 @@ public final class HistoricalReligiousAndSocietalRasterizer {
             lgmRituals.add(new OrographicGlottologPropagator.CulturalSeed(134.0, -24.0, 0xA04000, 1.6, "Sahul Pan-Continental Dreaming Songlines"));
 
             BufferedImage ritImg = OrographicGlottologPropagator.propagateCulturalSeeds(lgmRituals, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask, 32.0f);
-            for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-                double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-                for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                    double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                    double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                    if (occWeight <= 0.001) {
-                        ritImg.setRGB(x, y, 0x2D3748);
-                    }
-                }
-            }
-            return HistoricalMapGenerator.applyAltimetryCoastlineMask(ritImg);
+            return HistoricalMapGenerator.applyHomininOccupancyMask(ritImg, year, false);
         }
 
         // 3. Authentic Discrete Categorization & SESHAT Sacred Traditions with Orographic Propagation
@@ -282,20 +242,7 @@ public final class HistoricalReligiousAndSocietalRasterizer {
 
         // Apply Multi-Confessional Coexistence Dithering in Historical Cosmopolises & Sacred Contact Hubs
         applyMultiConfessionalDithering(ritImg, year, mask);
-
-        // Apply hominin occupancy filter and black out Antarctica
-        for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-            double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-            for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                if (lat < -60.0 || occWeight <= 0.001) {
-                    // Antarctica and uninhabited land a†’ neutral gray (not ocean black)
-                    ritImg.setRGB(x, y, 0x2D3748);
-                }
-            }
-        }
-        return HistoricalMapGenerator.applyAltimetryCoastlineMask(ritImg);
+        return HistoricalMapGenerator.applyHomininOccupancyMask(ritImg, year, true);
     }
 
     public static void applyMultiConfessionalDithering(BufferedImage img, long year, BufferedImage mask) {

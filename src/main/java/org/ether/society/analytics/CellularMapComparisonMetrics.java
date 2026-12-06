@@ -45,11 +45,11 @@ public final class CellularMapComparisonMetrics {
      * @param windowed whether the evaluation is restricted to a regional bounding box
      * @return quantitative comparison result over the cellular domain
      */
-    public static MapComparisonMetrics.MapComparisonResult compareCellsToRaster(
+    public static MapComparisonResult compareCellsToRaster(
             List<H3Cell> cells, BufferedImage groundTruthRaster,
             double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
         if (cells == null || cells.isEmpty() || groundTruthRaster == null) {
-            return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty inputs");
+            return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty inputs");
         }
 
         int n = cells.size();
@@ -144,7 +144,7 @@ public final class CellularMapComparisonMetrics {
         }
 
         if (validCount == 0) {
-            return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No valid cells in domain");
+            return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No valid cells in domain");
         }
 
         return computeGridMetrics(gridA, gridB, validCount, sumSqErr, matchCount, unionCount,
@@ -164,12 +164,12 @@ public final class CellularMapComparisonMetrics {
      * @param channelKey target physical channel name (e.g. "density", "temperature", "aquifer")
      * @return quantitative comparison result over the cellular mesh domain
      */
-    public static MapComparisonMetrics.MapComparisonResult compareCellsToCells(
+    public static MapComparisonResult compareCellsToCells(
             List<H3Cell> cellsA,
             List<H3Cell> cellsB,
             String channelKey) {
         if (cellsA == null || cellsA.isEmpty() || cellsB == null || cellsB.isEmpty()) {
-            return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty cellular inputs");
+            return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty cellular inputs");
         }
 
         String chLower = channelKey != null ? channelKey.toLowerCase(Locale.ROOT) : "";
@@ -197,7 +197,7 @@ public final class CellularMapComparisonMetrics {
             pairCount++;
         }
         if (pairCount == 0) {
-            return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No valid cells in domain");
+            return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No valid cells in domain");
         }
         double range = Math.max(1e-9, sharedMax - sharedMin);
 
@@ -264,11 +264,11 @@ public final class CellularMapComparisonMetrics {
      * @param windowed whether restricted to regional bounding box
      * @return quantitative comparison result over the cellular mesh
      */
-    public static MapComparisonMetrics.MapComparisonResult compareCellsToChannelRaster(
+    public static MapComparisonResult compareCellsToChannelRaster(
             List<H3Cell> cells, BufferedImage groundTruthRaster, String channelKey,
             double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
         if (cells == null || cells.isEmpty() || groundTruthRaster == null) {
-            return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty inputs");
+            return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty inputs");
         }
 
         String chLower = channelKey != null ? channelKey.toLowerCase(Locale.ROOT) : "";
@@ -332,7 +332,7 @@ public final class CellularMapComparisonMetrics {
         }
 
         if (validCount == 0) {
-            return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No valid cells in domain");
+            return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No valid cells in domain");
         }
 
         double softJaccard = -1.0, softDice = -1.0;
@@ -350,7 +350,7 @@ public final class CellularMapComparisonMetrics {
                 "HIGH DIVERGENCE - Significant tensor drift detected.");
     }
 
-    private static MapComparisonMetrics.MapComparisonResult computeGridMetrics(
+    private static MapComparisonResult computeGridMetrics(
             double[] gridA, double[] gridB, int validCount, double sumSqErr, int matchCount, int unionCount,
             double minJaccard, double minDice, double maxDelta, double maxDeltaLng, double maxDeltaLat,
             String highSummary, String modSummary, String lowSummary) {
@@ -386,7 +386,7 @@ public final class CellularMapComparisonMetrics {
         }
         String summary = (rmse < 25.0 && pearsonR > 0.60 && jaccardIndex > 0.50) ? highSummary
                 : (pearsonR > 0.40 ? modSummary : lowSummary);
-        return new MapComparisonMetrics.MapComparisonResult(rmse, pearsonR, ssim, jaccardIndex, diceCoeff, klDiv, maxDelta, maxDeltaLng, maxDeltaLat, summary);
+        return new MapComparisonResult(rmse, pearsonR, ssim, jaccardIndex, diceCoeff, klDiv, maxDelta, maxDeltaLng, maxDeltaLat, summary);
     }
 
     private static double calculateMean(double[] arr, int len) {

@@ -65,7 +65,7 @@ public class LocalTriScenarioAuditTest {
             double endEnergy,
             Map<String, Double> mapes,
             List<GroundTruthAuditGenerator.VariableDriftAnalysis> drifts,
-            MapComparisonMetrics.MapComparisonResult spatialFidelity,
+            MapComparisonResult spatialFidelity,
             CulturalMatrixAudit culturalAudit,
             List<String> categoryAAnomalies,
             List<String> categoryBAnomalies,
@@ -935,7 +935,7 @@ public class LocalTriScenarioAuditTest {
         );
 
         // 2D Spatial Fidelity Comparison against Ground-Truth Raster
-        MapComparisonMetrics.MapComparisonResult spatialResult = evaluateSpatialFidelity(
+        MapComparisonResult spatialResult = evaluateSpatialFidelity(
                 record, scenario, targetRasterPath, (int) endYear
         );
 
@@ -1086,14 +1086,14 @@ public class LocalTriScenarioAuditTest {
         );
     }
 
-    private static MapComparisonMetrics.MapComparisonResult evaluateSpatialFidelity(
+    private static MapComparisonResult evaluateSpatialFidelity(
             SimulationRunRecord record, Scenario scenario, String rasterPath, int endYear) {
         if (rasterPath == null || rasterPath.isBlank()) {
-            return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No Raster Provided");
+            return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No Raster Provided");
         }
         File f = new File(rasterPath);
         if (!f.exists()) {
-            return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Missing Raster File: " + rasterPath);
+            return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Missing Raster File: " + rasterPath);
         }
         try {
             BufferedImage groundTruth = ImageIO.read(f);
@@ -1102,7 +1102,7 @@ public class LocalTriScenarioAuditTest {
                 cells = record.getSpatialSnapshotAt((int) scenario.getStartDateYear());
             }
             if (cells == null || cells.isEmpty()) {
-                return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No Spatial Snapshots Stored");
+                return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No Spatial Snapshots Stored");
             }
             double minLat = scenario.getMinLat();
             double maxLat = scenario.getMaxLat();
@@ -1112,7 +1112,7 @@ public class LocalTriScenarioAuditTest {
 
             return MapComparisonMetrics.compareCellsToRaster(cells, groundTruth, minLat, maxLat, minLng, maxLng, windowed);
         } catch (Exception e) {
-            return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Comparison Exception: " + e.getMessage());
+            return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Comparison Exception: " + e.getMessage());
         }
     }
 
@@ -1233,7 +1233,7 @@ public class LocalTriScenarioAuditTest {
 
             // 2. 2D Spatial Raster Fidelity
             sb.append("#### 🗺️ 2D Spatial Raster Fidelity against Empirical Ground Truth:\n\n");
-            MapComparisonMetrics.MapComparisonResult spr = r.spatialFidelity();
+            MapComparisonResult spr = r.spatialFidelity();
             if (spr != null) {
                 sb.append("| Cartographic Metric | Computed Value | Scientific Threshold | Status |\n");
                 sb.append("|---|:---:|:---:|:---:|\n");

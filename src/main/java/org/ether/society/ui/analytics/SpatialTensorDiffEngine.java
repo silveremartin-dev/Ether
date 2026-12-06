@@ -11,6 +11,7 @@ import org.ether.society.database.H3Cell;
 import org.ether.society.i18n.I18n;
 import org.ether.society.model.Scenario;
 import org.ether.society.analytics.MapComparisonMetrics;
+import org.ether.society.analytics.MapComparisonResult;
 import org.ether.society.analytics.SimulationRunRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,7 +57,7 @@ public final class SpatialTensorDiffEngine {
             Image imgA,
             Image imgB,
             Image imgDiff,
-            MapComparisonMetrics.MapComparisonResult metrics,
+            MapComparisonResult metrics,
             String formattedReport
     ) {}
 
@@ -190,7 +191,7 @@ public final class SpatialTensorDiffEngine {
             final Image imgFxB = SpatialTensorRasterRenderer.bufferedImageToFxImage(bufB);
             final Image imgFxDiff = SpatialTensorRasterRenderer.bufferedImageToFxImage(bufDiff);
 
-            final MapComparisonMetrics.MapComparisonResult metrics;
+            final MapComparisonResult metrics;
             if (snapshotCellsA != null && !snapshotCellsA.isEmpty() && snapshotCellsB != null && !snapshotCellsB.isEmpty()) {
                 // Direct cell-to-cell comparison between two simulations
                 metrics = MapComparisonMetrics.compareCellsToCells(snapshotCellsA, snapshotCellsB, channelKey);
@@ -223,7 +224,7 @@ public final class SpatialTensorDiffEngine {
      * @param channelKey channel name
      * @return formatted report string
      */
-    public static String formatFidelityReport(MapComparisonMetrics.MapComparisonResult metrics, int targetYear, String channelKey) {
+    public static String formatFidelityReport(MapComparisonResult metrics, int targetYear, String channelKey) {
         if (metrics == null) return "";
         String pearsonEval = metrics.getPearsonR() >= 0.85
                 ? "✅ (" + I18n.getOrDefault("analytics.spatial.high_fidelity", "High Fidelity") + ")"

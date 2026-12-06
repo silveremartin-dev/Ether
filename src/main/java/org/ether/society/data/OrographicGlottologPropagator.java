@@ -6,11 +6,8 @@
  */
 package org.ether.society.data;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.awt.Color;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.util.*;
 
 /**
@@ -43,6 +40,42 @@ public class OrographicGlottologPropagator {
      * @param elevationMask Land/ocean mask where land is > 0
      * @return Topographically contoured BufferedImage
      */
+    private static final int GRID_W = 720;
+    private static final int GRID_H = 360;
+    private static volatile float[][] cachedFrictionGrid;
+
+    private static float[][] getOrBuildFrictionGrid() {
+        float[][] cached = cachedFrictionGrid;
+        if (cached != null) return cached;
+        float[][] frictionGrid = new float[GRID_H][GRID_W];
+        for (int y = 0; y < GRID_H; y++) {
+            double lat = 90.0 - (y + 0.5) / GRID_H * 180.0;
+            for (int x = 0; x < GRID_W; x++) {
+                double lon = -180.0 + (x + 0.5) / GRID_W * 360.0;
+                boolean isLand = HistoricalMapGenerator.isLand(lon, lat) && lat >= -60.0;
+                if (!isLand) {
+                    frictionGrid[y][x] = 1e6f;
+                    continue;
+                }
+                float baseFriction = 1.0f;
+                if (lat >= 26.0 && lat <= 38.0 && lon >= 74.0 && lon <= 102.0) baseFriction += 8.0f;
+                else if (lat >= -50.0 && lat <= 10.0 && lon >= -80.0 && lon <= -65.0) baseFriction += 5.0f;
+                else if (lat >= 42.0 && lat <= 48.0 && lon >= 5.0 && lon <= 16.0) baseFriction += 4.0f;
+                else if (lat >= 30.0 && lat <= 40.0 && lon >= 44.0 && lon <= 55.0) baseFriction += 4.5f;
+                if (lat >= 18.0 && lat <= 28.0 && lon >= -10.0 && lon <= 30.0) baseFriction += 3.5f;
+                else if (lat >= 18.0 && lat <= 26.0 && lon >= 42.0 && lon <= 56.0) baseFriction += 4.0f;
+                if (isRiverCorridor(lon, lat)) baseFriction = Math.max(0.4f, baseFriction * 0.4f);
+                if (lat >= 48.0 && lon >= 20.0) {
+                    double excessLat = lat - 48.0;
+                    baseFriction += (float) (Math.pow(excessLat / 2.2, 2.5) * (1.0 + Math.sin(lon * Math.PI / 45.0) * 0.25));
+                }
+                frictionGrid[y][x] = baseFriction;
+            }
+        }
+        cachedFrictionGrid = frictionGrid;
+        return frictionGrid;
+    }
+
     public static BufferedImage propagateCulturalSeeds(
             List<CulturalSeed> seeds,
             int targetWidth,
@@ -86,50 +119,7 @@ public class OrographicGlottologPropagator {
             pq.add(new float[]{initCost, sy, sx, i});
         }
 
-        float[][] frictionGrid = new float[gridH][gridW];
-        for (int y = 0; y < gridH; y++) {
-            double lat = 90.0 - (y + 0.5) / gridH * 180.0;
-            for (int x = 0; x < gridW; x++) {
-                double lon = -180.0 + (x + 0.5) / gridW * 360.0;
-                boolean isLand = HistoricalMapGenerator.isLand(lon, lat) && lat >= -60.0;
-                if (!isLand) {
-                    frictionGrid[y][x] = 1e6f; // Impassable ocean or Antarctic ice sheet
-                    continue;
-                }
-
-                float baseFriction = 1.0f;
-
-                // Mountain friction
-                if (lat >= 26.0 && lat <= 38.0 && lon >= 74.0 && lon <= 102.0) {
-                    baseFriction += 8.0f;
-                } else if (lat >= -50.0 && lat <= 10.0 && lon >= -80.0 && lon <= -65.0) {
-                    baseFriction += 5.0f;
-                } else if (lat >= 42.0 && lat <= 48.0 && lon >= 5.0 && lon <= 16.0) {
-                    baseFriction += 4.0f;
-                } else if (lat >= 30.0 && lat <= 40.0 && lon >= 44.0 && lon <= 55.0) {
-                    baseFriction += 4.5f;
-                }
-
-                // Desert friction
-                if (lat >= 18.0 && lat <= 28.0 && lon >= -10.0 && lon <= 30.0) {
-                    baseFriction += 3.5f;
-                } else if (lat >= 18.0 && lat <= 26.0 && lon >= 42.0 && lon <= 56.0) {
-                    baseFriction += 4.0f;
-                }
-
-                if (isRiverCorridor(lon, lat)) {
-                    baseFriction = Math.max(0.4f, baseFriction * 0.4f);
-                }
-
-                // Siberian & High-latitude permafrost friction (natural organic diffusion decay without geometric cuts)
-                if (lat >= 48.0 && lon >= 20.0) {
-                    double excessLat = lat - 48.0;
-                    baseFriction += (float) (Math.pow(excessLat / 2.2, 2.5) * (1.0 + Math.sin(lon * Math.PI / 45.0) * 0.25));
-                }
-
-                frictionGrid[y][x] = baseFriction;
-            }
-        }
+        float[][] frictionGrid = getOrBuildFrictionGrid();
 
         int[] dx = {-1, 1, 0, 0, -1, 1, -1, 1};
         int[] dy = {0, 0, -1, 1, -1, -1, 1, 1};
@@ -170,30 +160,33 @@ public class OrographicGlottologPropagator {
         }
 
         BufferedImage img = new BufferedImage(targetWidth, targetHeight, BufferedImage.TYPE_INT_RGB);
+        int[] pixels = ((DataBufferInt) img.getRaster().getDataBuffer()).getData();
+        int maskW = elevationMask != null ? elevationMask.getWidth() : targetWidth;
+        int maskH = elevationMask != null ? elevationMask.getHeight() : targetHeight;
+        var maskRaster = elevationMask != null ? elevationMask.getRaster() : null;
 
         for (int y = 0; y < targetHeight; y++) {
             double lat = 90.0 - (y + 0.5) / targetHeight * 180.0;
             int gy = Math.clamp((int) ((y + 0.5) * gridH / targetHeight), 0, gridH - 1);
+            int my = Math.clamp((int) ((y + 0.5) * maskH / targetHeight), 0, maskH - 1);
+            int row = y * targetWidth;
 
             for (int x = 0; x < targetWidth; x++) {
                 double lon = -180.0 + (x + 0.5) / targetWidth * 360.0;
                 int gx = Math.clamp((int) ((x + 0.5) * gridW / targetWidth), 0, gridW - 1);
-
-                int mx = Math.clamp((int) ((x + 0.5) * (elevationMask != null ? elevationMask.getWidth() : targetWidth) / targetWidth), 0, (elevationMask != null ? elevationMask.getWidth() : targetWidth) - 1);
-                int my = Math.clamp((int) ((y + 0.5) * (elevationMask != null ? elevationMask.getHeight() : targetHeight) / targetHeight), 0, (elevationMask != null ? elevationMask.getHeight() : targetHeight) - 1);
-                int landSample = (elevationMask != null) ? elevationMask.getRaster().getSample(mx, my, 0) : 255;
+                int mx = Math.clamp((int) ((x + 0.5) * maskW / targetWidth), 0, maskW - 1);
+                int landSample = maskRaster != null ? maskRaster.getSample(mx, my, 0) : 255;
 
                 if (landSample == 0 || lat < -60.0 || !HistoricalMapGenerator.isLand(lon, lat)) {
-                    img.setRGB(x, y, 0x000000);
+                    pixels[row + x] = 0x000000;
                     continue;
                 }
 
                 int owner = seedOwner[gy][gx];
                 if (owner >= 0 && owner < seeds.size() && minCost[gy][gx] <= maxReachCost) {
-                    img.setRGB(x, y, seeds.get(owner).rgbColor());
+                    pixels[row + x] = seeds.get(owner).rgbColor();
                 } else {
-                    // Unified neutral uncertainty gray a€” unassigned land or beyond cultural reach
-                    img.setRGB(x, y, 0x2D3748);
+                    pixels[row + x] = 0x2D3748;
                 }
             }
         }

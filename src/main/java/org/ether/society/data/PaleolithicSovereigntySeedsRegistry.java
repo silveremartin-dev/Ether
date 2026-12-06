@@ -51,17 +51,7 @@ if (year <= -85000L) {
             sovSeeds.add(new OrographicGlottologPropagator.CulturalSeed(78.0, 22.0, 0x7D3C98, 1.4, "South Asian Archaic Narmada Range"));
 
             BufferedImage orographicImg = OrographicGlottologPropagator.propagateCulturalSeeds(sovSeeds, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask);
-            for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-                double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-                for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                    double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                    double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                    if (occWeight <= 0.001) {
-                        orographicImg.setRGB(x, y, 0x2D3748);
-                    }
-                }
-            }
-            return HistoricalMapGenerator.applyAltimetryCoastlineMask(orographicImg);
+            return HistoricalMapGenerator.applyHomininOccupancyMask(orographicImg, year, false);
         } else if (year <= -65000L) {
             // -74,000 BP: Youngest Toba Tuff Super-Eruption Bottleneck & MIS 4 Glacial Refugia
             List<OrographicGlottologPropagator.CulturalSeed> tobaSeeds = new ArrayList<>();
@@ -83,17 +73,7 @@ if (year <= -85000L) {
             tobaSeeds.add(new OrographicGlottologPropagator.CulturalSeed(110.0, -7.5, 0x7D3C98, 1.3, "Solo River Late Erectus (Ngandong)"));
 
             BufferedImage orographicImg = OrographicGlottologPropagator.propagateCulturalSeeds(tobaSeeds, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask, 32.0f);
-            for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-                double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-                for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                    double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                    double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                    if (occWeight <= 0.001) {
-                        orographicImg.setRGB(x, y, 0x2D3748);
-                    }
-                }
-            }
-            return HistoricalMapGenerator.applyAltimetryCoastlineMask(orographicImg);
+            return HistoricalMapGenerator.applyHomininOccupancyMask(orographicImg, year, false);
         } else if (year <= -35000L) {
             // -50,000 BP: MIS 3 Upper Paleolithic Revolution & Sahul Landfall across Wallace Line
             List<OrographicGlottologPropagator.CulturalSeed> mis3Seeds = new ArrayList<>();
@@ -125,17 +105,7 @@ if (year <= -85000L) {
             mis3Seeds.add(new OrographicGlottologPropagator.CulturalSeed(110.0, -7.5, 0x7D3C98, 1.4, "Sundaland Ngandong / Solo River"));
 
             BufferedImage orographicImg = OrographicGlottologPropagator.propagateCulturalSeeds(mis3Seeds, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask);
-            for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-                double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-                for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                    double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                    double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                    if (occWeight <= 0.001) {
-                        orographicImg.setRGB(x, y, 0x2D3748);
-                    }
-                }
-            }
-            return HistoricalMapGenerator.applyAltimetryCoastlineMask(orographicImg);
+            return HistoricalMapGenerator.applyHomininOccupancyMask(orographicImg, year, false);
         } else if (year <= -18000L) {
             // -25,000 to -18,000 BP: Gravettian Mammoth Steppe & Last Glacial Maximum (LGM) Refugia
             List<OrographicGlottologPropagator.CulturalSeed> lgmSeeds = new ArrayList<>();
@@ -161,17 +131,7 @@ if (year <= -85000L) {
             lgmSeeds.add(new OrographicGlottologPropagator.CulturalSeed(22.0, -34.0, 0xF1C40F, 1.4, "South African Coastal Robberg LSA"));
 
             BufferedImage orographicImg = OrographicGlottologPropagator.propagateCulturalSeeds(lgmSeeds, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask);
-            for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-                double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-                for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                    double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                    double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                    if (occWeight <= 0.001) {
-                        orographicImg.setRGB(x, y, 0x2D3748);
-                    }
-                }
-            }
-            return HistoricalMapGenerator.applyAltimetryCoastlineMask(orographicImg);
+            return HistoricalMapGenerator.applyHomininOccupancyMask(orographicImg, year, false);
         }
         return null;
     }

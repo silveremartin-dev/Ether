@@ -56,10 +56,26 @@ public class H3VectorLayerRenderer {
     private static final Color RESOURCE_METAL_COLOR = Color.rgb(148, 163, 184, 0.85);
     private static final Color RESOURCE_AQUIFER_COLOR = Color.rgb(6, 182, 212, 0.80);
     private static final Color RESOURCE_CAPITAL_COLOR = Color.rgb(168, 85, 247, 0.80);
+    private static final Color HUD_BG = Color.rgb(15, 23, 42, 0.8), HUD_BORDER = Color.rgb(56, 189, 248, 0.4), HUD_TEXT = Color.rgb(226, 232, 240);
+    private static final Color CONTOUR_STROKE = Color.rgb(56, 189, 248, 0.75);
+    private static final Color FLOW_STROKE = Color.rgb(251, 146, 60, 0.85), FLOW_FILL = Color.rgb(251, 146, 60, 0.90);
+    private static final Color LEGEND_BG = Color.rgb(15, 23, 42, 0.94), LEGEND_BORDER = Color.rgb(56, 189, 248, 0.50);
+    private static final Color LEGEND_CYAN = Color.rgb(56, 189, 248), LEGEND_HISTO = Color.rgb(56, 189, 248, 0.45);
+    private static final Color LEGEND_AMBER = Color.rgb(245, 158, 11), LEGEND_SLATE = Color.rgb(148, 163, 184), LEGEND_RED = Color.rgb(248, 113, 113);
+    private static final Color LEGEND_BAR_STROKE = Color.rgb(255, 255, 255, 0.4);
+    private static final Font FONT_CONSOLAS_11 = Font.font("Consolas", 11);
+    private static final Font FONT_LEGEND_TITLE = Font.font("Segoe UI", FontWeight.BOLD, 11);
+    private static final Font FONT_LEGEND_STATS = Font.font("Segoe UI", FontWeight.BOLD, 9.5);
+    private static final LinearGradient LEGEND_SPECTRUM_GRAD = new LinearGradient(
+            0.0, 0.0, 1.0, 0.0, true, CycleMethod.NO_CYCLE,
+            new Stop(0.0, Color.rgb(30, 58, 138)), new Stop(0.25, Color.rgb(6, 182, 212)),
+            new Stop(0.50, Color.rgb(34, 197, 94)), new Stop(0.75, Color.rgb(234, 179, 8)),
+            new Stop(1.0, Color.rgb(239, 68, 68)));
 
-    private final double[] markerXPoints = new double[4];
-    private final double[] markerYPoints = new double[4];
-    private final ProjectedPoint scratchPoint = new ProjectedPoint();
+    private final double[] markerXPoints = new double[4], markerYPoints = new double[4];
+    private final double[] triX = new double[3], triY = new double[3];
+    private final ProjectedPoint scratchPoint = new ProjectedPoint(), scratchPoint2 = new ProjectedPoint();
+    private double[] legendValuesBuf = new double[0];
 
     /**
      * Projects spherical coordinates \((lat, lng, elevation)\) to 2D orthographic screen space
@@ -123,20 +139,21 @@ public class H3VectorLayerRenderer {
             centerLat, centerLng, cTopLat, cLeftLng, cBotLat, cRightLng, zoomFactor
         );
 
-        gc.setFont(Font.font("Consolas", 11));
-        gc.setFill(Color.rgb(15, 23, 42, 0.8));
+        gc.setFont(FONT_CONSOLAS_11);
+        gc.setFill(HUD_BG);
         gc.fillRoundRect(12, 12, 540, 24, 8, 8);
-        gc.setStroke(Color.rgb(56, 189, 248, 0.4));
+        gc.setStroke(HUD_BORDER);
         gc.setLineWidth(1);
         gc.strokeRoundRect(12, 12, 540, 24, 8, 8);
-
-        gc.setFill(Color.rgb(226, 232, 240));
+        gc.setFill(HUD_TEXT);
         gc.fillText(coordsText, 20, 28);
     }
 
     private List<double[]> cachedContourSegments = null;
     private double cachedContourStep = -1.0;
     private List<H3Cell> cachedContourCellsRef = null;
+    private double cachedMaxElev = 0.0;
+    private List<H3Cell> cachedMaxElevCellsRef = null;
 
     /**
      * Draws hypsometric contour line isolines across adjacent hexagonal boundaries, caching H3 edge
@@ -150,15 +167,18 @@ public class H3VectorLayerRenderer {
                              double centerLat, double centerLng, double verticalExaggeration) {
         if (!showContours || cells == null || cellMap == null || h3Service == null) return;
 
-        gc.setStroke(Color.rgb(56, 189, 248, 0.75));
+        gc.setStroke(CONTOUR_STROKE);
         gc.setLineWidth(Math.max(1.0, 1.2 * Math.sqrt(Math.max(0.5, zoomFactor))));
 
-        double maxElev = 0;
-        for (H3Cell c : cells) {
-            if (c == null) continue;
-            double e = c.getElevation() != null ? c.getElevation() : 0;
-            if (e > maxElev) maxElev = e;
+        if (cachedMaxElevCellsRef != cells) {
+            double maxE = 0.0;
+            for (H3Cell c : cells) {
+                if (c != null && c.getElevation() != null && c.getElevation() > maxE) maxE = c.getElevation();
+            }
+            cachedMaxElev = maxE;
+            cachedMaxElevCellsRef = cells;
         }
+        double maxElev = cachedMaxElev;
         double adaptiveZoomScale = Math.max(0.5, zoomFactor);
         double step = (maxElev > 100) ? Math.min(1000.0, (maxElev / 6.0) / adaptiveZoomScale) : (50.0 / adaptiveZoomScale);
         if (step < 20) step = 20;
@@ -209,15 +229,13 @@ public class H3VectorLayerRenderer {
             }
         } else if (viewMode == ViewMode.VIEW_3D) {
             double radius = Math.min(canvasWidth, canvasHeight) * 0.45 * zoomFactor;
-            double cx = canvasWidth / 2;
-            double cy = canvasHeight / 2;
-            double radRotationY = Math.toRadians(-centerLng);
-            double radTilt = Math.toRadians(centerLat);
+            double cx = canvasWidth / 2, cy = canvasHeight / 2;
+            double radRotY = Math.toRadians(-centerLng), radTilt = Math.toRadians(centerLat);
+            double cosR = Math.cos(radRotY), sinR = Math.sin(radRotY), cosT = Math.cos(radTilt), sinT = Math.sin(radTilt);
             for (double[] seg : cachedContourSegments) {
-                ProjectedPoint pp1 = project3D(seg[0], seg[1], seg[4], radRotationY, radTilt, radius, cx, cy, verticalExaggeration);
-                ProjectedPoint pp2 = project3D(seg[2], seg[3], seg[4], radRotationY, radTilt, radius, cx, cy, verticalExaggeration);
-                if (pp1 != null && pp2 != null) {
-                    gc.strokeLine(pp1.screenX, pp1.screenY, pp2.screenX, pp2.screenY);
+                if (project3DInto(seg[0], seg[1], seg[4], cosR, sinR, cosT, sinT, radius, cx, cy, verticalExaggeration, scratchPoint)
+                        && project3DInto(seg[2], seg[3], seg[4], cosR, sinR, cosT, sinT, radius, cx, cy, verticalExaggeration, scratchPoint2)) {
+                    gc.strokeLine(scratchPoint.screenX, scratchPoint.screenY, scratchPoint2.screenX, scratchPoint2.screenY);
                 }
             }
         }
@@ -235,15 +253,14 @@ public class H3VectorLayerRenderer {
         if (!showFlowVectors || cells == null || cellMap == null || zoomFactor < 0.3) return;
 
         gc.setLineWidth(1.5);
-        gc.setStroke(Color.rgb(251, 146, 60, 0.85));
-        gc.setFill(Color.rgb(251, 146, 60, 0.90));
+        gc.setStroke(FLOW_STROKE);
+        gc.setFill(FLOW_FILL);
 
         double arrowLength = Math.max(8.0, 14.0 * zoomFactor);
         double radius = Math.min(canvasWidth, canvasHeight) * 0.45 * zoomFactor;
-        double screenCx = canvasWidth / 2.0;
-        double screenCy = canvasHeight / 2.0;
-        double radRotationY = Math.toRadians(-centerLng);
-        double radTilt = Math.toRadians(centerLat);
+        double screenCx = canvasWidth / 2.0, screenCy = canvasHeight / 2.0;
+        double radRotY = Math.toRadians(-centerLng), radTilt = Math.toRadians(centerLat);
+        double cosR = Math.cos(radRotY), sinR = Math.sin(radRotY), cosT = Math.cos(radTilt), sinT = Math.sin(radTilt);
 
         for (H3Cell cell : cells) {
             if (cell == null || cell.getH3Index() == null) continue;
@@ -259,10 +276,9 @@ public class H3VectorLayerRenderer {
                 screenY = (maxLat - cellLat) * scale + offsetY;
                 if (screenX < -20 || screenX > canvasWidth + 20 || screenY < -20 || screenY > canvasHeight + 20) continue;
             } else if (viewMode == ViewMode.VIEW_3D) {
-                ProjectedPoint pt = project3D(cellLat, cellLng, cell.getElevationOr(0.0), radRotationY, radTilt, radius, screenCx, screenCy, 25.0);
-                if (pt == null) continue;
-                screenX = pt.screenX;
-                screenY = pt.screenY;
+                if (!project3DInto(cellLat, cellLng, cell.getElevationOr(0.0), cosR, sinR, cosT, sinT, radius, screenCx, screenCy, 25.0, scratchPoint)) continue;
+                screenX = scratchPoint.screenX;
+                screenY = scratchPoint.screenY;
             } else {
                 continue;
             }
@@ -390,24 +406,24 @@ public class H3VectorLayerRenderer {
         double lx = Math.max(10.0, canvasWidth - legendWidth - marginRight);
         double ly = Math.max(10.0, canvasHeight - legendHeight - marginBottom);
 
-        gc.setFill(Color.rgb(15, 23, 42, 0.94));
+        gc.setFill(LEGEND_BG);
         gc.fillRoundRect(lx, ly, legendWidth, legendHeight, 10, 10);
-        gc.setStroke(Color.rgb(56, 189, 248, 0.50));
+        gc.setStroke(LEGEND_BORDER);
         gc.setLineWidth(1.4);
         gc.strokeRoundRect(lx, ly, legendWidth, legendHeight, 10, 10);
 
-        gc.setFill(Color.rgb(56, 189, 248));
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 11));
+        gc.setFill(LEGEND_CYAN);
+        gc.setFont(FONT_LEGEND_TITLE);
         gc.fillText(I18n.getOrDefault("sim.legend.title", "LEGEND — ") + primaryMode.getDisplayName().toUpperCase(), lx + 12, ly + 18);
 
         long nowNanos = System.nanoTime();
-        if (cachedLegendMode != primaryMode || cachedLegendCellCount != cells.size()
+        int cellCount = cells.size();
+        if (cachedLegendMode != primaryMode || cachedLegendCellCount != cellCount
                 || (nowNanos - lastLegendCalcNanos) > 250_000_000L) {
-            double minVal = Double.MAX_VALUE;
-            double maxVal = -Double.MAX_VALUE;
-            double sum = 0.0;
-            double[] values = new double[cells.size()];
-            for (int i = 0; i < cells.size(); i++) {
+            double minVal = Double.MAX_VALUE, maxVal = -Double.MAX_VALUE, sum = 0.0;
+            if (legendValuesBuf.length < cellCount) legendValuesBuf = new double[cellCount];
+            double[] values = legendValuesBuf;
+            for (int i = 0; i < cellCount; i++) {
                 double v = colorResolver.getCellDisplayValue(cells.get(i), primaryMode, primaryMode);
                 values[i] = v;
                 if (v < minVal) minVal = v;
@@ -416,83 +432,58 @@ public class H3VectorLayerRenderer {
             }
             cachedMinVal = (minVal == Double.MAX_VALUE) ? 0.0 : minVal;
             cachedMaxVal = (maxVal == -Double.MAX_VALUE) ? 1.0 : maxVal;
-            cachedMeanVal = sum / cells.size();
-            Arrays.sort(values);
-            cachedMedianVal = (values.length % 2 == 0)
-                    ? (values[values.length / 2 - 1] + values[values.length / 2]) / 2.0
-                    : values[values.length / 2];
+            cachedMeanVal = sum / cellCount;
+            Arrays.sort(values, 0, cellCount);
+            cachedMedianVal = (cellCount % 2 == 0)
+                    ? (values[cellCount / 2 - 1] + values[cellCount / 2]) / 2.0 : values[cellCount / 2];
             double rng = Math.max(1e-6, cachedMaxVal - cachedMinVal);
             Arrays.fill(cachedBinCounts, 0);
             int maxBin = 1;
-            for (double v : values) {
-                int binIdx = (int) Math.clamp(((v - cachedMinVal) / rng) * cachedBinCounts.length, 0, cachedBinCounts.length - 1);
+            for (int i = 0; i < cellCount; i++) {
+                int binIdx = (int) Math.clamp(((values[i] - cachedMinVal) / rng) * cachedBinCounts.length, 0, cachedBinCounts.length - 1);
                 if (++cachedBinCounts[binIdx] > maxBin) maxBin = cachedBinCounts[binIdx];
             }
             cachedMaxBinCount = maxBin;
             cachedLegendMode = primaryMode;
-            cachedLegendCellCount = cells.size();
+            cachedLegendCellCount = cellCount;
             lastLegendCalcNanos = nowNanos;
         }
-        double minVal = cachedMinVal;
-        double maxVal = cachedMaxVal;
-        double meanVal = cachedMeanVal;
-        double medianVal = cachedMedianVal;
+        double minVal = cachedMinVal, maxVal = cachedMaxVal, meanVal = cachedMeanVal, medianVal = cachedMedianVal;
         double range = Math.max(1e-6, maxVal - minVal);
-        double barX = lx + 12;
-        double barWidth = legendWidth - 24;
-        int numBins = cachedBinCounts.length;
-        int[] binCounts = cachedBinCounts;
-        int maxBinCount = cachedMaxBinCount;
+        double barX = lx + 12, barWidth = legendWidth - 24;
+        int numBins = cachedBinCounts.length, maxBinCount = cachedMaxBinCount;
+        double histoY = ly + 46, histoMaxH = 18.0, binW = barWidth / numBins;
 
-        double histoY = ly + 46;
-        double histoMaxH = 18.0;
-        double binW = barWidth / numBins;
-
-        gc.setFill(Color.rgb(56, 189, 248, 0.45));
+        gc.setFill(LEGEND_HISTO);
         for (int b = 0; b < numBins; b++) {
-            if (binCounts[b] == 0) continue;
-            double bh = ((double) binCounts[b] / maxBinCount) * histoMaxH;
+            if (cachedBinCounts[b] == 0) continue;
+            double bh = ((double) cachedBinCounts[b] / maxBinCount) * histoMaxH;
             gc.fillRect(barX + b * binW, histoY - bh, binW - 0.8, bh);
         }
 
-        double barY = ly + 48;
-        double barHeight = 14;
-
-        LinearGradient grad = new LinearGradient(
-                barX, barY, barX + barWidth, barY, false, CycleMethod.NO_CYCLE,
-                new Stop(0.0, Color.rgb(30, 58, 138)),
-                new Stop(0.25, Color.rgb(6, 182, 212)),
-                new Stop(0.50, Color.rgb(34, 197, 94)),
-                new Stop(0.75, Color.rgb(234, 179, 8)),
-                new Stop(1.0, Color.rgb(239, 68, 68))
-        );
-
-        gc.setFill(grad);
+        double barY = ly + 48, barHeight = 14;
+        gc.setFill(LEGEND_SPECTRUM_GRAD);
         gc.fillRoundRect(barX, barY, barWidth, barHeight, 4, 4);
-        gc.setStroke(Color.rgb(255, 255, 255, 0.4));
+        gc.setStroke(LEGEND_BAR_STROKE);
         gc.strokeRoundRect(barX, barY, barWidth, barHeight, 4, 4);
 
-        double meanNorm = Math.clamp((meanVal - minVal) / range, 0.0, 1.0);
-        double meanX = barX + meanNorm * barWidth;
-        gc.setFill(Color.rgb(56, 189, 248));
-        gc.fillPolygon(new double[]{meanX - 4, meanX + 4, meanX}, new double[]{barY - 5, barY - 5, barY}, 3);
+        double meanX = barX + Math.clamp((meanVal - minVal) / range, 0.0, 1.0) * barWidth;
+        triX[0] = meanX - 4; triX[1] = meanX + 4; triX[2] = meanX;
+        triY[0] = barY - 5; triY[1] = barY - 5; triY[2] = barY;
+        gc.setFill(LEGEND_CYAN);
+        gc.fillPolygon(triX, triY, 3);
 
-        double medNorm = Math.clamp((medianVal - minVal) / range, 0.0, 1.0);
-        double medX = barX + medNorm * barWidth;
-        gc.setFill(Color.rgb(245, 158, 11));
-        gc.fillPolygon(new double[]{medX - 4, medX + 4, medX}, new double[]{barY + barHeight + 5, barY + barHeight + 5, barY + barHeight}, 3);
+        double medX = barX + Math.clamp((medianVal - minVal) / range, 0.0, 1.0) * barWidth;
+        triX[0] = medX - 4; triX[1] = medX + 4; triX[2] = medX;
+        triY[0] = barY + barHeight + 5; triY[1] = barY + barHeight + 5; triY[2] = barY + barHeight;
+        gc.setFill(LEGEND_AMBER);
+        gc.fillPolygon(triX, triY, 3);
 
-        gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 9.5));
-        gc.setFill(Color.rgb(148, 163, 184));
-        gc.fillText(String.format("Min: %.1f", minVal), barX, ly + 88);
-
-        gc.setFill(Color.rgb(56, 189, 248));
-        gc.fillText(String.format("Avg: %.1f", meanVal), barX + barWidth * 0.28, ly + 88);
-
-        gc.setFill(Color.rgb(245, 158, 11));
-        gc.fillText(String.format("Med: %.1f", medianVal), barX + barWidth * 0.54, ly + 88);
-
-        gc.setFill(Color.rgb(248, 113, 113));
+        gc.setFont(FONT_LEGEND_STATS);
+        gc.setFill(LEGEND_SLATE); gc.fillText(String.format("Min: %.1f", minVal), barX, ly + 88);
+        gc.setFill(LEGEND_CYAN); gc.fillText(String.format("Avg: %.1f", meanVal), barX + barWidth * 0.28, ly + 88);
+        gc.setFill(LEGEND_AMBER); gc.fillText(String.format("Med: %.1f", medianVal), barX + barWidth * 0.54, ly + 88);
+        gc.setFill(LEGEND_RED);
         String maxStr = String.format("Max: %.1f", maxVal);
         gc.fillText(maxStr, barX + barWidth - (maxStr.length() * 5.8), ly + 88);
     }

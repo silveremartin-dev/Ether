@@ -5,9 +5,6 @@
  */
 package org.ether.society.analytics;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.awt.image.BufferedImage;
 
 /**
@@ -26,14 +23,6 @@ import java.awt.image.BufferedImage;
  * @version 1.0.0-beta.3
  */
 public class MapComparisonMetrics {
-
-    public static class MapComparisonResult extends org.ether.society.analytics.MapComparisonResult {
-        public MapComparisonResult(double rmse, double pearsonR, double ssim, double jaccardIndex,
-                                   double diceCoefficient, double klDivergence, double maxDeltaValue,
-                                   double maxDeltaLng, double maxDeltaLat, String diagnosticSummary) {
-            super(rmse, pearsonR, ssim, jaccardIndex, diceCoefficient, klDivergence, maxDeltaValue, maxDeltaLng, maxDeltaLat, diagnosticSummary);
-        }
-    }
 
     /**
      * Compares an H3 discrete cellular mesh directly against an authentic empirical ground-truth raster
@@ -154,111 +143,7 @@ public class MapComparisonMetrics {
      * Core mathematical comparison logic between two 1D array representations of 2D grids.
      */
     public static MapComparisonResult compareGrids(double[] gridA, double[] gridB, int[] catA, int[] catB, int width, int height) {
-        int n = width * height;
-        if (gridA.length < n || gridB.length < n) {
-            throw new IllegalArgumentException("Grid array dimensions smaller than width * height.");
-        }
-
-        // 1. Root Mean Square Error (RMSE)
-        double sumSqErr = 0.0;
-        double maxDelta = 0.0;
-        int maxDeltaIdx = 0;
-
-        for (int i = 0; i < n; i++) {
-            double diff = Math.abs(gridA[i] - gridB[i]);
-            sumSqErr += diff * diff;
-            if (diff > maxDelta) {
-                maxDelta = diff;
-                maxDeltaIdx = i;
-            }
-        }
-        double rmse = Math.sqrt(sumSqErr / n);
-
-        // Convert max delta index to Lat / Lng (Equirectangular projection mapping)
-        int maxDeltaX = maxDeltaIdx % width;
-        int maxDeltaY = maxDeltaIdx / width;
-        double maxDeltaLng = -180.0 + ((double) maxDeltaX / width) * 360.0;
-        double maxDeltaLat = 90.0 - ((double) maxDeltaY / height) * 180.0;
-
-        // 2. Pearson Spatial Correlation (r)
-        double meanA = calculateMean(gridA, n);
-        double meanB = calculateMean(gridB, n);
-
-        double num = 0.0;
-        double denA = 0.0;
-        double denB = 0.0;
-
-        for (int i = 0; i < n; i++) {
-            double dA = gridA[i] - meanA;
-            double dB = gridB[i] - meanB;
-            num += dA * dB;
-            denA += dA * dA;
-            denB += dB * dB;
-        }
-
-        double pearsonR = (denA > 0 && denB > 0) ? (num / (Math.sqrt(denA) * Math.sqrt(denB))) : 1.0;
-
-        // 3. Structural Similarity Index (SSIM)
-        double varA = denA / n;
-        double varB = denB / n;
-        double covAB = num / n;
-
-        double c1 = 0.01 * 0.01 * 255.0 * 255.0;
-        double c2 = 0.03 * 0.03 * 255.0 * 255.0;
-
-        double ssim = ((2.0 * meanA * meanB + c1) * (2.0 * covAB + c2)) /
-                      ((meanA * meanA + meanB * meanB + c1) * (varA + varB + c2));
-        ssim = Math.max(-1.0, Math.min(1.0, ssim));
-
-        // 4. Categorical Jaccard & Dice Coefficients
-        double jaccardIndex = 1.0;
-        double diceCoeff = 1.0;
-
-        if (catA != null && catB != null && catA.length >= n && catB.length >= n) {
-            int matchCount = 0;
-            int unionCount = 0;
-            for (int i = 0; i < n; i++) {
-                boolean activeA = (catA[i] != 0 && catA[i] != 0xFF000000);
-                boolean activeB = (catB[i] != 0 && catB[i] != 0xFF000000);
-
-                if (activeA || activeB) {
-                    unionCount++;
-                    if (catA[i] == catB[i]) {
-                        matchCount++;
-                    }
-                }
-            }
-            if (unionCount > 0) {
-                jaccardIndex = (double) matchCount / unionCount;
-                diceCoeff = (2.0 * matchCount) / (matchCount + unionCount);
-            }
-        }
-
-        // 5. Kullback-Leibler (KL) Divergence
-        double sumA = 0.0, sumB = 0.0;
-        for (int i = 0; i < n; i++) {
-            sumA += Math.max(1e-6, gridA[i]);
-            sumB += Math.max(1e-6, gridB[i]);
-        }
-
-        double klDiv = 0.0;
-        for (int i = 0; i < n; i++) {
-            double p = Math.max(1e-6, gridA[i]) / sumA;
-            double q = Math.max(1e-6, gridB[i]) / sumB;
-            klDiv += p * Math.log(p / q);
-        }
-
-        // Diagnostic Assessment Summary
-        String summary;
-        if (rmse < 10.0 && pearsonR > 0.85 && ssim > 0.80) {
-            summary = "EXCELLENT CONVERGENCE - Simulated map matches ground truth cartography with high fidelity.";
-        } else if (pearsonR > 0.60 && ssim > 0.50) {
-            summary = "MODERATE FIDELITY - General spatial structure is aligned, but localized density/sovereignty shifts exist.";
-        } else {
-            summary = "HIGH DIVERGENCE - Significant spatial distortion detected. Model parameter re-calibration recommended.";
-        }
-
-        return new MapComparisonResult(rmse, pearsonR, ssim, jaccardIndex, diceCoeff, klDiv, maxDelta, maxDeltaLng, maxDeltaLat, summary);
+        return compareGridsWindowed(gridA, gridB, catA, catB, width, height, 0, 0, width, height);
     }
 
     /**

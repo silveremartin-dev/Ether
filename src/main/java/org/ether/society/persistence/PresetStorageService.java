@@ -6,8 +6,6 @@
 package org.ether.society.persistence;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.ether.society.config.EtherPaths;
 import org.ether.society.model.EcologyPreset;
 import org.ether.society.model.Scenario;
@@ -15,13 +13,11 @@ import org.ether.society.generation.PlanetPreset;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -31,9 +27,19 @@ import java.util.stream.Stream;
 public final class PresetStorageService {
     private static final Logger logger = LoggerFactory.getLogger(PresetStorageService.class);
     private static final ObjectMapper mapper = EtherJsonHelper.getPrettyMapper();
+    private static volatile List<PlanetPreset> cachedPlanetPresets;
+    private static volatile List<EcologyPreset> cachedEcologyPresets;
+    private static volatile List<Scenario> cachedScenarios;
 
     private PresetStorageService() {
         // Utility
+    }
+
+    /** Invalidates cached preset lists so subsequent loads re-scan disk. */
+    public static void invalidateCache() {
+        cachedPlanetPresets = null;
+        cachedEcologyPresets = null;
+        cachedScenarios = null;
     }
 
     /**
@@ -91,6 +97,8 @@ public final class PresetStorageService {
      * @return the resulting computation or state reference
      */
     public static List<PlanetPreset> loadAllPlanetPresets() {
+        List<PlanetPreset> cached = cachedPlanetPresets;
+        if (cached != null) return new ArrayList<>(cached);
         Map<String, PlanetPreset> presets = new LinkedHashMap<>();
 
         // 1. Load built-ins as baseline
@@ -136,7 +144,9 @@ public final class PresetStorageService {
             }
         }
 
-        return new ArrayList<>(presets.values());
+        List<PlanetPreset> result = List.copyOf(presets.values());
+        cachedPlanetPresets = result;
+        return new ArrayList<>(result);
     }
 
     // a”€a”€ Ecology Presets a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€
@@ -147,6 +157,8 @@ public final class PresetStorageService {
      * @return the resulting computation or state reference
      */
     public static List<EcologyPreset> loadAllEcologyPresets() {
+        List<EcologyPreset> cached = cachedEcologyPresets;
+        if (cached != null) return new ArrayList<>(cached);
         Map<String, EcologyPreset> presets = new LinkedHashMap<>();
 
         // 1. Load built-in baseline
@@ -174,7 +186,9 @@ public final class PresetStorageService {
             }
         }
 
-        return new ArrayList<>(presets.values());
+        List<EcologyPreset> result = List.copyOf(presets.values());
+        cachedEcologyPresets = result;
+        return new ArrayList<>(result);
     }
 
     // a”€a”€ Scenario Presets a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€
@@ -185,6 +199,8 @@ public final class PresetStorageService {
      * @return the resulting computation or state reference
      */
     public static List<Scenario> loadAllScenarios() {
+        List<Scenario> cached = cachedScenarios;
+        if (cached != null) return new ArrayList<>(cached);
         Map<String, Scenario> scenarios = new LinkedHashMap<>();
         java.util.function.Function<Scenario, String> keyExtractor = s -> {
             String key = s.getPresetKey();
@@ -200,14 +216,7 @@ public final class PresetStorageService {
             return slugify(s.getName());
         };
 
-        // 1. Built-in defaults
-        for (Scenario s : Collections.<Scenario>emptyList()) {
-            if (s.getName() != null) {
-                scenarios.put(keyExtractor.apply(s), s);
-            }
-        }
-
-        // 2. Load from data/presets/scenarios/
+        // 1. Load from data/presets/scenarios/
         Path scDir = EtherPaths.getPresetsScenariosDir();
         if (Files.exists(scDir)) {
             try (Stream<Path> stream = Files.list(scDir)) {
@@ -268,6 +277,7 @@ public final class PresetStorageService {
         }
         List<Scenario> result = new ArrayList<>(uniqueByName.values());
         result.sort(Comparator.comparingLong(Scenario::getStartDateYear));
+        cachedScenarios = List.copyOf(result);
         return result;
     }
 
@@ -280,7 +290,7 @@ public final class PresetStorageService {
     public static void exportAllFactoryPresets() {
         exportPlanetPresets();
         exportEcologyPresets();
-        exportScenarioPresets();
+        invalidateCache();
     }
 
     private static void exportPlanetPresets() {
@@ -333,24 +343,14 @@ public final class PresetStorageService {
         return planetSlug + "_" + yearPart + "_" + cleanKey + ".json";
     }
 
-    private static void exportScenarioPresets() {
-        Path targetDir = EtherPaths.getPresetsScenariosDir();
-        Path resDir = Path.of("src", "main", "resources", "data", "presets", "scenarios");
-        for (Scenario s : Collections.<Scenario>emptyList()) {
-            String filename = getStandardizedScenarioFilename(s);
-            writeJsonSafely(targetDir.resolve(filename), s);
-            if (Files.exists(Path.of("src", "main", "resources"))) {
-                writeJsonSafely(resDir.resolve(filename), s);
-            }
-        }
-    }
-
     private static void writeJsonSafely(Path targetFile, Object data) {
         try {
             if (targetFile.getParent() != null && !Files.exists(targetFile.getParent())) {
                 Files.createDirectories(targetFile.getParent());
             }
-            mapper.writeValue(targetFile.toFile(), data);
+            Path tmp = targetFile.resolveSibling(targetFile.getFileName() + ".tmp");
+            mapper.writeValue(tmp.toFile(), data);
+            Files.move(tmp, targetFile, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             logger.warn("Could not write preset file {}: {}", targetFile, e.getMessage());
         }

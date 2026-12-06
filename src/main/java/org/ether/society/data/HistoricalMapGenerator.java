@@ -77,10 +77,10 @@ public class HistoricalMapGenerator {
     public static final int BIOME_GLACIER    = PaleoClimateMapRasterizer.BIOME_GLACIER;
 
     // Cultural Tensor Clade Palette Constants
-    public static final int[] COLORS_SOVEREIGNTY_100K = HistoricalCulturalTensorRasterizer.COLORS_SOVEREIGNTY_100K;
-    public static final int[] COLORS_ISOGLOSS_100K = HistoricalCulturalTensorRasterizer.COLORS_ISOGLOSS_100K;
-    public static final int[] COLORS_KINSHIP_100K = HistoricalCulturalTensorRasterizer.COLORS_KINSHIP_100K;
-    public static final int[] COLORS_RITUALS_100K = HistoricalCulturalTensorRasterizer.COLORS_RITUALS_100K;
+    public static final int[] COLORS_SOVEREIGNTY_100K = HistoricalPolityAndSovereigntyRasterizer.COLORS_SOVEREIGNTY_100K;
+    public static final int[] COLORS_ISOGLOSS_100K = HistoricalLinguisticAndKinshipRasterizer.COLORS_ISOGLOSS_100K;
+    public static final int[] COLORS_KINSHIP_100K = HistoricalLinguisticAndKinshipRasterizer.COLORS_KINSHIP_100K;
+    public static final int[] COLORS_RITUALS_100K = HistoricalReligiousAndSocietalRasterizer.COLORS_RITUALS_100K;
 
     // --- HOMININ OCCUPANCY & PALEO TRAITS DELEGATIONS ---
 
@@ -251,52 +251,52 @@ public class HistoricalMapGenerator {
 
     /** Blends clade RGB colors weighted by hominin clade probabilities and occupancy weight. */
     public static int blendCladeRgb(double[] w, int[] cladeColors, double occWeight) {
-        return HistoricalCulturalTensorRasterizer.blendCladeRgb(w, cladeColors, occWeight);
+        return HistoricalPolityAndSovereigntyRasterizer.blendCladeRgb(w, cladeColors, occWeight);
     }
 
     /** Rasterizes the political sovereignty tensor map. */
     public static BufferedImage rasterizeSovereigntyMap(String type, Scenario scenario) {
-        return HistoricalCulturalTensorRasterizer.rasterizeSovereigntyMap(type, scenario);
+        return HistoricalPolityAndSovereigntyRasterizer.rasterizeSovereigntyMap(type, scenario);
     }
 
     /** Rasterizes the linguistic isogloss tensor map. */
     public static BufferedImage rasterizeIsoglossMap(String type, Scenario scenario) {
-        return HistoricalCulturalTensorRasterizer.rasterizeIsoglossMap(type, scenario);
+        return HistoricalLinguisticAndKinshipRasterizer.rasterizeIsoglossMap(type, scenario);
     }
 
     /** Rasterizes the kinship and family structure tensor map. */
     public static BufferedImage rasterizeKinshipMap(String type, Scenario scenario) {
-        return HistoricalCulturalTensorRasterizer.rasterizeKinshipMap(type, scenario);
+        return HistoricalLinguisticAndKinshipRasterizer.rasterizeKinshipMap(type, scenario);
     }
 
     /** Rasterizes the ritual and religious tradition tensor map. */
     public static BufferedImage rasterizeRitualsMap(String type, Scenario scenario) {
-        return HistoricalCulturalTensorRasterizer.rasterizeRitualsMap(type, scenario);
+        return HistoricalReligiousAndSocietalRasterizer.rasterizeRitualsMap(type, scenario);
     }
 
     /** Rasterizes the technological index tensor map. */
     public static BufferedImage rasterizeTechnologyMap(String type, Scenario scenario) {
-        return HistoricalCulturalTensorRasterizer.rasterizeTechnologyMap(type, scenario);
+        return HistoricalReligiousAndSocietalRasterizer.rasterizeTechnologyMap(type, scenario);
     }
 
     /** Rasterizes the trade network connectivity tensor map. */
     public static BufferedImage rasterizeTradeNetworkMap(String type, Scenario scenario) {
-        return HistoricalCulturalTensorRasterizer.rasterizeTradeNetworkMap(type, scenario);
+        return HistoricalReligiousAndSocietalRasterizer.rasterizeTradeNetworkMap(type, scenario);
     }
 
     /** Rasterizes the institutional administrative complexity tensor map. */
     public static BufferedImage rasterizeInstitutionalComplexityMap(String type, Scenario scenario) {
-        return HistoricalCulturalTensorRasterizer.rasterizeInstitutionalComplexityMap(type, scenario);
+        return HistoricalReligiousAndSocietalRasterizer.rasterizeInstitutionalComplexityMap(type, scenario);
     }
 
     /** Rasterizes the anthropogenic ecological footprint tensor map. */
     public static BufferedImage rasterizeEcologicalFootprintMap(String type, Scenario scenario) {
-        return HistoricalCulturalTensorRasterizer.rasterizeEcologicalFootprintMap(type, scenario);
+        return HistoricalReligiousAndSocietalRasterizer.rasterizeEcologicalFootprintMap(type, scenario);
     }
 
     /** Rasterizes the endemic pathogen immunity tensor map. */
     public static BufferedImage rasterizePathogenImmunityMap(String type, Scenario scenario) {
-        return HistoricalCulturalTensorRasterizer.rasterizePathogenImmunityMap(type, scenario);
+        return HistoricalReligiousAndSocietalRasterizer.rasterizePathogenImmunityMap(type, scenario);
     }
 
     /** Rasterizes the coal reserves geological tensor map. */
@@ -449,5 +449,46 @@ public class HistoricalMapGenerator {
     /** Pre-caches cartographic tensor maps for all named scenario archetypes. */
     public static void precacheAllBuiltInScenarios() {
         HistoricalScenarioMapOrchestrator.precacheAllBuiltInScenarios();
+    }
+
+    /**
+     * Masks uninhabited land pixels (and optionally Antarctica below -60 deg) with neutral slate gray
+     * ({@code 0x2D3748}) using bulk {@link java.awt.image.DataBufferInt} access, then applies coastline masking.
+     */
+    public static BufferedImage applyHomininOccupancyMask(BufferedImage img, long year, boolean maskAntarctica) {
+        if (img == null) {
+            return null;
+        }
+        int w = img.getWidth();
+        int h = img.getHeight();
+        int neutralRgb = 0xFF2D3748;
+        if (img.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferInt dbi) {
+            int[] pixels = dbi.getData();
+            for (int y = 0; y < h; y++) {
+                double lat = 90.0 - (y + 0.5) / h * 180.0;
+                int row = y * w;
+                if (maskAntarctica && lat < -60.0) {
+                    java.util.Arrays.fill(pixels, row, row + w, neutralRgb);
+                    continue;
+                }
+                for (int x = 0; x < w; x++) {
+                    double lon = -180.0 + (x + 0.5) / w * 360.0;
+                    if (getHomininOccupancyWeight(lon, lat, year) <= 0.001) {
+                        pixels[row + x] = neutralRgb;
+                    }
+                }
+            }
+        } else {
+            for (int y = 0; y < h; y++) {
+                double lat = 90.0 - (y + 0.5) / h * 180.0;
+                for (int x = 0; x < w; x++) {
+                    double lon = -180.0 + (x + 0.5) / w * 360.0;
+                    if ((maskAntarctica && lat < -60.0) || getHomininOccupancyWeight(lon, lat, year) <= 0.001) {
+                        img.setRGB(x, y, 0x2D3748);
+                    }
+                }
+            }
+        }
+        return applyAltimetryCoastlineMask(img);
     }
 }

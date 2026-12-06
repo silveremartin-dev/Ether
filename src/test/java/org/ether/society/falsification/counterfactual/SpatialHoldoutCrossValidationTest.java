@@ -9,6 +9,7 @@ import org.ether.society.analytics.CellularMapComparisonMetrics;
 import org.ether.society.analytics.HeadlessBatchRunner;
 import org.ether.society.analytics.HistoricalValidationKernel;
 import org.ether.society.analytics.MapComparisonMetrics;
+import org.ether.society.analytics.MapComparisonResult;
 import org.ether.society.analytics.SimulationRunRecord;
 import org.ether.society.database.H3Cell;
 import org.ether.society.model.Scenario;
@@ -113,7 +114,7 @@ public class SpatialHoldoutCrossValidationTest {
         assertNotNull(snapshot, "Spatial snapshot must be captured during Mesoamerica simulation");
         assertFalse(snapshot.isEmpty(), "Spatial snapshot must contain populated H3 cells");
 
-        MapComparisonMetrics.MapComparisonResult comp = CellularMapComparisonMetrics.compareCellsToRaster(
+        MapComparisonResult comp = CellularMapComparisonMetrics.compareCellsToRaster(
                 snapshot, groundTruth,
                 scenario.getMinLat(), scenario.getMaxLat(),
                 scenario.getMinLng(), scenario.getMaxLng(),
@@ -158,7 +159,7 @@ public class SpatialHoldoutCrossValidationTest {
         assertNotNull(snapshot, "Spatial snapshot must be captured during simulation");
         assertFalse(snapshot.isEmpty(), "Spatial snapshot must contain populated H3 cells");
 
-        MapComparisonMetrics.MapComparisonResult comp = CellularMapComparisonMetrics.compareCellsToRaster(
+        MapComparisonResult comp = CellularMapComparisonMetrics.compareCellsToRaster(
                 snapshot, groundTruth,
                 americasScenario.getMinLat(), americasScenario.getMaxLat(),
                 americasScenario.getMinLng(), americasScenario.getMaxLng(),
@@ -210,7 +211,7 @@ public class SpatialHoldoutCrossValidationTest {
         assertNotNull(snapshot, "Spatial snapshot must be captured during simulation");
         assertFalse(snapshot.isEmpty());
 
-        MapComparisonMetrics.MapComparisonResult comp = CellularMapComparisonMetrics.compareCellsToRaster(
+        MapComparisonResult comp = CellularMapComparisonMetrics.compareCellsToRaster(
                 snapshot, groundTruth,
                 maliScenario.getMinLat(), maliScenario.getMaxLat(),
                 maliScenario.getMinLng(), maliScenario.getMaxLng(),
@@ -295,7 +296,7 @@ public class SpatialHoldoutCrossValidationTest {
         assertNotNull(snapshot, "Spatial snapshot must be captured during Tokugawa Japan simulation");
         assertFalse(snapshot.isEmpty());
 
-        MapComparisonMetrics.MapComparisonResult comp = CellularMapComparisonMetrics.compareCellsToRaster(
+        MapComparisonResult comp = CellularMapComparisonMetrics.compareCellsToRaster(
                 snapshot, groundTruth,
                 tokugawaScenario.getMinLat(), tokugawaScenario.getMaxLat(),
                 tokugawaScenario.getMinLng(), tokugawaScenario.getMaxLng(),
@@ -340,7 +341,7 @@ public class SpatialHoldoutCrossValidationTest {
         assertNotNull(snapshot, "Spatial snapshot must be captured during Green Sahara simulation");
         assertFalse(snapshot.isEmpty(), "Spatial snapshot must contain populated H3 cells");
 
-        MapComparisonMetrics.MapComparisonResult comp = CellularMapComparisonMetrics.compareCellsToRaster(
+        MapComparisonResult comp = CellularMapComparisonMetrics.compareCellsToRaster(
                 snapshot, groundTruth,
                 saharaScenario.getMinLat(), saharaScenario.getMaxLat(),
                 saharaScenario.getMinLng(), saharaScenario.getMaxLng(),
@@ -385,7 +386,7 @@ public class SpatialHoldoutCrossValidationTest {
         assertNotNull(snapshot, "Spatial snapshot must be captured during Beringia simulation");
         assertFalse(snapshot.isEmpty(), "Spatial snapshot must contain populated H3 cells");
 
-        MapComparisonMetrics.MapComparisonResult comp = CellularMapComparisonMetrics.compareCellsToRaster(
+        MapComparisonResult comp = CellularMapComparisonMetrics.compareCellsToRaster(
                 snapshot, groundTruth,
                 beringiaScenario.getMinLat(), beringiaScenario.getMaxLat(),
                 beringiaScenario.getMinLng(), beringiaScenario.getMaxLng(),

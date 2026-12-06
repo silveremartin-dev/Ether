@@ -129,15 +129,15 @@ public final class SpatialRasterFidelityAuditHelper {
      * @param endYear actual target horizon year
      * @return comparison result with Pearson r, SSIM, RMSE, and Jaccard
      */
-    public static MapComparisonMetrics.MapComparisonResult evaluateEndStateRasterFidelity(
+    public static MapComparisonResult evaluateEndStateRasterFidelity(
             List<H3Cell> cells, Scenario scenario, long endYear) {
         if (cells == null || cells.isEmpty() || scenario == null) {
-            return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty Inputs");
+            return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty Inputs");
         }
 
         BufferedImage groundTruth = loadEmpiricalDensityRaster(scenario, endYear);
         if (groundTruth == null) {
-            return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No Empirical Raster on Disk");
+            return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No Empirical Raster on Disk");
         }
 
         double minLat = scenario.getMinLat();

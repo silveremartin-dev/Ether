@@ -151,17 +151,17 @@ public class NativeWorldArena implements AutoCloseable {
             int count = Math.min(capacity, wb.getCapacity());
             if (lastTopologyWorldRef == null || lastTopologyWorldRef.get() != wb) {
                 if (wb.getH3Indexes() != null) MemorySegment.copy(wb.getH3Indexes(), 0, h3IndexesSeg, ValueLayout.JAVA_LONG, 0, count);
+                if (wb.getBiomes() != null) MemorySegment.copy(wb.getBiomes(), 0, biomesSeg, ValueLayout.JAVA_BYTE, 0, count);
                 copyIn(wb.getCellAreaKm2Array(), cellAreaKm2Seg, count);
                 int[] nbrs = wb.getNeighborIndexes();
                 if (nbrs != null) {
                     MemorySegment.copy(nbrs, 0, neighborIndexesSeg, ValueLayout.JAVA_INT, 0, Math.min(capacity * 6, nbrs.length));
                 }
-                hexIdsSeg.fill((byte) -1);
+                if (hexIdsSeg != null) hexIdsSeg.fill((byte) -1);
                 lastSyncedAgentLimit = 0;
                 lastTopologyWorldRef = new java.lang.ref.WeakReference<>(wb);
             }
             copyIn(wb.getElevation(), elevationSeg, count);
-            if (wb.getBiomes() != null) MemorySegment.copy(wb.getBiomes(), 0, biomesSeg, ValueLayout.JAVA_BYTE, 0, count);
             copyIn(wb.getTemperature(), temperatureSeg, count);
             copyIn(wb.getRainfall(), rainfallSeg, count);
             copyIn(wb.getFoodResource(), foodResourceSeg, count);
@@ -182,14 +182,13 @@ public class NativeWorldArena implements AutoCloseable {
             copyIn(wb.getEnergyFire(), energyFireSeg, count);
             copyIn(wb.getMetalResource(), metalResourceSeg, count);
             copyIn(wb.getClayResource(), clayResourceSeg, count);
-            copyIn(wb.getGiniIndex(), giniIndexSeg, count);
             copyIn(wb.getInformationBits(), informationBitsSeg, count);
             copyIn(wb.getResourceCoal(), resourceCoalSeg, count);
             copyIn(wb.getResourceOil(), resourceOilSeg, count);
             copyIn(wb.getResourceGas(), resourceGasSeg, count);
             copyIn(wb.getCommercialFluxVolume(), commercialFluxVolumeSeg, count);
 
-            if (ab != null) {
+            if (ab != null && agentStructSeg != null) {
                 int aCount = Math.min(agentCapacity, ab.getActiveSlotLimit());
                 agentStructSeg.set(ValueLayout.JAVA_LONG, 144, aCount);
                 if (ab.getHexIds() != null) {
@@ -244,7 +243,6 @@ public class NativeWorldArena implements AutoCloseable {
             copyOut(resourceOilSeg, wb.getResourceOil(), count);
             copyOut(resourceGasSeg, wb.getResourceGas(), count);
             copyOut(humanPopulationSeg, wb.getHumanPopulation(), count);
-            copyOut(biomassLivestockSeg, wb.getBiomassLivestock(), count);
             copyOut(biomassNaturalSeg, wb.getBiomassNatural(), count);
             copyOut(biomassAgricultureSeg, wb.getBiomassAgriculture(), count);
             copyOut(resourceCapitalSeg, wb.getResourceCapital(), count);
@@ -252,10 +250,9 @@ public class NativeWorldArena implements AutoCloseable {
             copyOut(localPriceSeg, wb.getLocalPrice(), count);
             copyOut(energyFoodConsumedSeg, wb.getEnergyFoodConsumed(), count);
             copyOut(commercialFluxVolumeSeg, wb.getCommercialFluxVolume(), count);
-            copyOut(giniIndexSeg, wb.getGiniIndex(), count);
             copyOut(lifespanSeg, wb.getLifespan(), count);
 
-            if (ab != null) {
+            if (ab != null && agentStructSeg != null) {
                 int prevLimit = Math.min(agentCapacity, ab.getActiveSlotLimit());
                 int newHwm = (int) Math.min(agentCapacity, Math.max(0L, agentStructSeg.get(ValueLayout.JAVA_LONG, 144)));
                 int aCount = newHwm;
@@ -433,6 +430,7 @@ public class NativeWorldArena implements AutoCloseable {
             int count = Math.min(capacity, wb.getCapacity());
             if (lastTopologyWorldRef == null || lastTopologyWorldRef.get() != wb) {
                 if (wb.getH3Indexes() != null) MemorySegment.copy(wb.getH3Indexes(), 0, h3IndexesSeg, ValueLayout.JAVA_LONG, 0, count);
+                if (wb.getBiomes() != null) MemorySegment.copy(wb.getBiomes(), 0, biomesSeg, ValueLayout.JAVA_BYTE, 0, count);
                 copyIn(wb.getCellAreaKm2Array(), cellAreaKm2Seg, count);
                 int[] nbrs = wb.getNeighborIndexes();
                 if (nbrs != null) MemorySegment.copy(nbrs, 0, neighborIndexesSeg, ValueLayout.JAVA_INT, 0, Math.min(capacity * 6, nbrs.length));
@@ -448,8 +446,10 @@ public class NativeWorldArena implements AutoCloseable {
             copyIn(wb.getGiniIndex(), giniIndexSeg, count); copyIn(wb.getResourceCapital(), resourceCapitalSeg, count); copyIn(wb.getInstitutionalComplexity(), institutionalComplexitySeg, count);
             copyIn(wb.getResourceCoal(), resourceCoalSeg, count); copyIn(wb.getResourceOil(), resourceOilSeg, count); copyIn(wb.getResourceGas(), resourceGasSeg, count);
             copyIn(wb.getCommercialFluxVolume(), commercialFluxVolumeSeg, count); copyIn(wb.getInformationBits(), informationBitsSeg, count);
-            copyIn(wb.getMetalExtractionFlux(), metalExtractionFluxSeg, count); copyIn(wb.getPollutionLevel(), pollutionLevelSeg, count);
-            var orgProfile = wb.getOrganismProfile();
+            copyIn(wb.getPollutionLevel(), pollutionLevelSeg, count);
+            var orgProfile = wb.getOrganismProfile() != null
+                    ? wb.getOrganismProfile()
+                    : org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS;
             syncOrganismProfile(orgProfile);
             s2StructSeg.set(ValueLayout.JAVA_DOUBLE, 24, orgProfile.adultBodyMassKg());
             s2StructSeg.set(ValueLayout.JAVA_DOUBLE, 32, orgProfile.basalInformationBitsPerIndividual());

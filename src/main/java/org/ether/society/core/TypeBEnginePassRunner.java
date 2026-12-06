@@ -387,92 +387,23 @@ public final class TypeBEnginePassRunner {
             final float[] clayArr = worldBuffer.getClayResource();
             final float[] elevArr = worldBuffer.getElevation();
 
-            for (int i = 0; i < capacity; i++) {
-                acc.clear();
-                double maxPosCap = 0.0;
-                double minNegCap = 0.0;
-                double maxPosNatBio = 0.0;
-                double minNegNatBio = 0.0;
-                for (int e = 0; e < engineCount; e++) {
-                    float beforeCap = acc.dResourceCapital;
-                    float beforeNat = acc.dBiomassNatural;
-                    activeCellular[e].accumulateCellularDerivatives(worldBuffer, i, dtYears, dtMonthly, acc);
-                    if (isEnvelopeTier) {
-                        double contrib = acc.dResourceCapital - beforeCap;
-                        if (contrib > maxPosCap) {
-                            maxPosCap = contrib;
-                        } else if (contrib < minNegCap) {
-                            minNegCap = contrib;
-                        }
-                        double natContrib = acc.dBiomassNatural - beforeNat;
-                        if (natContrib > maxPosNatBio) {
-                            maxPosNatBio = natContrib;
-                        } else if (natContrib < minNegNatBio) {
-                            minNegNatBio = natContrib;
-                        }
-                    }
-                }
-                if (isEnvelopeTier && (maxPosNatBio > 0.0 || minNegNatBio < 0.0)) {
-                    acc.dBiomassNatural = (float) (maxPosNatBio + minNegNatBio);
-                }
-                if (isEnvelopeTier && (maxPosCap > 0.0 || minNegCap < 0.0)) {
-                    double consensusPosK = maxPosCap;
-                    double consensusNegK = minNegCap;
-                    double pop = popArr[i];
-                    double curCap = capArr[i];
-
-                    double cellEnergyGjYr = fireArr[i] + windArr[i] + solarArr[i] + foodEnergyArr[i];
-                    if (pop > 0.0) {
-                        double cellWatts = org.ether.society.core.dod.WorldBufferComponentAdapter.computeCellPowerWattsPerCapita(worldBuffer, i) * pop;
-                        cellEnergyGjYr = Math.max(cellEnergyGjYr, org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(cellWatts));
-                    }
-                    double domesticAndSomaticGjYr = org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(pop * somaticAndHearthWattsPerInd);
-                    double maintGjYr = org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(
-                            curCap * org.ether.society.database.H3CellPhysicsAndStateHelper.GARRETT_CAPITAL_MAINTENANCE_WATTS_PER_UNIT);
-                    double phase1ReplacementGjYr = (curCap * 0.04) * embodiedEnergyGjPerKg;
-                    double netExergySurplusGj = Math.max(0.0, cellEnergyGjYr - domesticAndSomaticGjYr - maintGjYr - phase1ReplacementGjYr)
-                            * Math.max(0.0001, dtYears);
-                    double carnotMaxDeltaKg = (maxMarginalExergyInvestmentShare * netExergySurplusGj) / embodiedEnergyGjPerKg;
-
-                    double woodT = Math.max(0.0, woodArr[i]);
-                    double bioNatT = bioNatArr != null ? Math.max(0.0, bioNatArr[i]) : 0.0;
-                    double metalT = Math.max(0.0, metalArr[i]);
-                    double clayT = clayArr != null ? Math.max(0.0, clayArr[i]) : 0.0;
-                    boolean isLand = elevArr != null && elevArr[i] >= 0.0f;
-
-                    double actualPosK = Math.min(consensusPosK, carnotMaxDeltaKg);
-                    if (!isLand) {
-                        double explicitRawTonnes = woodT + metalT + clayT;
-                        double lavoisierOceanMaxKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(
-                                explicitRawTonnes * 0.05 * Math.max(0.0001, dtYears));
-                        actualPosK = Math.min(actualPosK, lavoisierOceanMaxKg);
-                    }
-                    double consumedTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(actualPosK);
-                    if (consumedTonnes > 0.0) {
-                        double dtClamped = Math.min(1.0, Math.max(0.0001, dtYears));
-                        double metalDebit = Math.min(metalT * 0.05 * dtClamped, consumedTonnes * 0.05);
-                        if (metalDebit > 0.0) {
-                            acc.dMetalResource -= (float) metalDebit;
-                        }
-                        double timberNeed = consumedTonnes * 0.07;
-                        double woodDebit = Math.min(woodT * 0.05 * dtClamped, timberNeed);
-                        if (woodDebit > 0.0) {
-                            acc.dWoodResource -= (float) woodDebit;
-                        }
-                        double forestDebit = Math.min(bioNatT * 0.02 * dtClamped, Math.max(0.0, timberNeed - woodDebit));
-                        if (forestDebit > 0.0) {
-                            acc.dBiomassNatural -= (float) forestDebit;
-                        }
-                        double clayDebit = Math.min(clayT * 0.05 * dtClamped, consumedTonnes * 0.10);
-                        if (clayDebit > 0.0 && clayArr != null) {
-                            clayArr[i] = (float) Math.max(0.0, clayArr[i] - clayDebit);
-                        }
-                    }
-                    acc.dResourceCapital = (float) (actualPosK + consensusNegK);
-                }
-                if (acc.hasNonZeroDerivatives()) {
-                    org.ether.society.core.engine.AbstractSimulationEngine.applyAccumulatorToCell(worldBuffer, i, acc);
-                }
+            final int chunkSize = 512;
+            if (capacity >= 1024) {
+                int chunks = (capacity + chunkSize - 1) / chunkSize;
+                java.util.stream.IntStream.range(0, chunks).parallel().forEach(c -> {
+                    int start = c * chunkSize;
+                    int end = Math.min(capacity, start + chunkSize);
+                    org.ether.society.core.engine.DerivativeAccumulator localAcc = new org.ether.society.core.engine.DerivativeAccumulator();
+                    runCellularRange(worldBuffer, activeCellular, engineCount, dtYears, dtMonthly, isEnvelopeTier,
+                            embodiedEnergyGjPerKg, maxMarginalExergyInvestmentShare, somaticAndHearthWattsPerInd,
+                            popArr, capArr, fireArr, windArr, solarArr, foodEnergyArr, woodArr, bioNatArr, metalArr, clayArr, elevArr,
+                            localAcc, start, end);
+                });
+            } else {
+                runCellularRange(worldBuffer, activeCellular, engineCount, dtYears, dtMonthly, isEnvelopeTier,
+                        embodiedEnergyGjPerKg, maxMarginalExergyInvestmentShare, somaticAndHearthWattsPerInd,
+                        popArr, capArr, fireArr, windArr, solarArr, foodEnergyArr, woodArr, bioNatArr, metalArr, clayArr, elevArr,
+                        acc, 0, capacity);
             }
         }
 
@@ -480,6 +411,75 @@ public final class TypeBEnginePassRunner {
         if (bufferEngines != null) {
             for (SimulationEngineModule engine : bufferEngines) {
                 engine.tick(worldBuffer, dtYears, dtMonthly);
+            }
+        }
+    }
+
+    private static void runCellularRange(WorldBuffer worldBuffer, SimulationEngineModule[] activeCellular, int engineCount,
+            double dtYears, double dtMonthly, boolean isEnvelopeTier, double embodiedEnergyGjPerKg,
+            double maxMarginalExergyInvestmentShare, double somaticAndHearthWattsPerInd,
+            float[] popArr, float[] capArr, float[] fireArr, float[] windArr, float[] solarArr, float[] foodEnergyArr,
+            float[] woodArr, float[] bioNatArr, float[] metalArr, float[] clayArr, float[] elevArr,
+            org.ether.society.core.engine.DerivativeAccumulator acc, int start, int end) {
+        for (int i = start; i < end; i++) {
+            acc.clear();
+            double maxPosCap = 0.0, minNegCap = 0.0, maxPosNatBio = 0.0, minNegNatBio = 0.0;
+            for (int e = 0; e < engineCount; e++) {
+                float beforeCap = acc.dResourceCapital;
+                float beforeNat = acc.dBiomassNatural;
+                activeCellular[e].accumulateCellularDerivatives(worldBuffer, i, dtYears, dtMonthly, acc);
+                if (isEnvelopeTier) {
+                    double contrib = acc.dResourceCapital - beforeCap;
+                    if (contrib > maxPosCap) maxPosCap = contrib; else if (contrib < minNegCap) minNegCap = contrib;
+                    double natContrib = acc.dBiomassNatural - beforeNat;
+                    if (natContrib > maxPosNatBio) maxPosNatBio = natContrib; else if (natContrib < minNegNatBio) minNegNatBio = natContrib;
+                }
+            }
+            if (isEnvelopeTier && (maxPosNatBio > 0.0 || minNegNatBio < 0.0)) {
+                acc.dBiomassNatural = (float) (maxPosNatBio + minNegNatBio);
+            }
+            if (isEnvelopeTier && (maxPosCap > 0.0 || minNegCap < 0.0)) {
+                double pop = popArr[i], curCap = capArr[i];
+                double cellEnergyGjYr = fireArr[i] + windArr[i] + solarArr[i] + foodEnergyArr[i];
+                if (pop > 0.0) {
+                    double cellWatts = org.ether.society.core.dod.WorldBufferComponentAdapter.computeCellPowerWattsPerCapita(worldBuffer, i) * pop;
+                    cellEnergyGjYr = Math.max(cellEnergyGjYr, org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(cellWatts));
+                }
+                double domesticAndSomaticGjYr = org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(pop * somaticAndHearthWattsPerInd);
+                double maintGjYr = org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(
+                        curCap * org.ether.society.database.H3CellPhysicsAndStateHelper.GARRETT_CAPITAL_MAINTENANCE_WATTS_PER_UNIT);
+                double phase1ReplacementGjYr = (curCap * 0.04) * embodiedEnergyGjPerKg;
+                double netExergySurplusGj = Math.max(0.0, cellEnergyGjYr - domesticAndSomaticGjYr - maintGjYr - phase1ReplacementGjYr)
+                        * Math.max(0.0001, dtYears);
+                double carnotMaxDeltaKg = (maxMarginalExergyInvestmentShare * netExergySurplusGj) / embodiedEnergyGjPerKg;
+                double woodT = Math.max(0.0, woodArr[i]);
+                double bioNatT = bioNatArr != null ? Math.max(0.0, bioNatArr[i]) : 0.0;
+                double metalT = Math.max(0.0, metalArr[i]);
+                double clayT = clayArr != null ? Math.max(0.0, clayArr[i]) : 0.0;
+                boolean isLand = elevArr != null && elevArr[i] >= 0.0f;
+                double actualPosK = Math.min(maxPosCap, carnotMaxDeltaKg);
+                if (!isLand) {
+                    double lavoisierOceanMaxKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(
+                            (woodT + metalT + clayT) * 0.05 * Math.max(0.0001, dtYears));
+                    actualPosK = Math.min(actualPosK, lavoisierOceanMaxKg);
+                }
+                double consumedTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(actualPosK);
+                if (consumedTonnes > 0.0) {
+                    double dtClamped = Math.min(1.0, Math.max(0.0001, dtYears));
+                    double metalDebit = Math.min(metalT * 0.05 * dtClamped, consumedTonnes * 0.05);
+                    if (metalDebit > 0.0) acc.dMetalResource -= (float) metalDebit;
+                    double timberNeed = consumedTonnes * 0.07;
+                    double woodDebit = Math.min(woodT * 0.05 * dtClamped, timberNeed);
+                    if (woodDebit > 0.0) acc.dWoodResource -= (float) woodDebit;
+                    double forestDebit = Math.min(bioNatT * 0.02 * dtClamped, Math.max(0.0, timberNeed - woodDebit));
+                    if (forestDebit > 0.0) acc.dBiomassNatural -= (float) forestDebit;
+                    double clayDebit = Math.min(clayT * 0.05 * dtClamped, consumedTonnes * 0.10);
+                    if (clayDebit > 0.0 && clayArr != null) clayArr[i] = (float) Math.max(0.0, clayArr[i] - clayDebit);
+                }
+                acc.dResourceCapital = (float) (actualPosK + minNegCap);
+            }
+            if (acc.hasNonZeroDerivatives()) {
+                org.ether.society.core.engine.AbstractSimulationEngine.applyAccumulatorToCell(worldBuffer, i, acc);
             }
         }
     }

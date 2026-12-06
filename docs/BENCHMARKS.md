@@ -1,6 +1,6 @@
 # ⚡ Ether Empirical Engine Benchmark Report (6-Axis Scientific Ground Truth)
 
-**Updated:** 2026-12-06 (`v1.0.0-beta.7` — Post-Audit #5: Flat `neighborIndexes`, Cached `WorldBuffer` Lat/Lng, Unboxed `H3Cell`, Pure JDBC, Rust Zero-Alloc Stratum 2 & Active-HWM Sync)  
+**Updated:** 2026-12-06 (`v1.0.0-beta.8` — Post-Optimization Audits #1–#4: Unified `NativeWorldArena`, CSR-Bucketed Rayon Parallel `demographic.rs`, Parallel `TypeBEnginePassRunner`, Flat `neighborIndexes`, Cached `WorldBuffer` Lat/Lng, Pure JDBC)  
 **Determinism Protocol:** Strict IEEE-754 Bit-Level Determinism (`strictDeterminism = true`). Zero spatial subsampling (100% full planetary hexagonal grid).  
 **Hardware Platforms Evaluated:**
 - 💻 **Local Workstation**: AMD/Intel Core (4 vCPUs / 4 Threads), 32 GB RAM, 8 GB JVM Heap, OpenJDK / Oracle HotSpot JVM 25.
@@ -45,7 +45,7 @@ Measured via `ComprehensiveRealEngineBenchmarkTest` and `RustVsJavaPerformanceBe
 | **Axis 3 — Full Tick: Java JIT (1C) vs Java SIMD (4C) vs Rust Native (4C)** | Rust 1.99 TPS < Java SIMD 4.94 TPS | **Rust 1.89 TPS (528.5 ms, 1.60×)** > **Java SIMD 1.65 TPS (606.6 ms, 1.39×)** > **Java 1C 1.18 TPS (844.7 ms)** | **Rust now +14.5% faster than Java 25 SIMD on full ticks** |
 | **Axis 4 — Tier 2 Coupling Overhead (Res 3)** | ~0.0% | **-4.8% (2.32 vs 2.21 TPS)** | **Zero overhead (fused single-pass)** |
 | **Axis 6 — Cohort Granularity Invariance (150 → 10k hab/cohort, 100M pop)** | — | **5.32× speedup (0.50 → 2.66 TPS, $< 0.0001\%$ pop delta)** | **Strict demographic invariance** |
-| **Micro-Kernel `RustVsJavaPerformanceBenchmarkTest` (10k / 41k / 288k)** | — | **10k: Rust 1.51× (46.5 vs 30.8 TPS) · 41k: 1.00× (17.9 TPS tie) · 288k: 0.97× (2.46 vs 2.54 TPS)** | Compute-bound at 10k; FFM copy-bound at 288k |
+| **Micro-Kernel `RustVsJavaPerformanceBenchmarkTest` (10k / 41k / 288k)** | — | **10k: Rust 2.50× (37.88 vs 15.17 TPS) · 41k: Rust 1.22× (16.59 vs 13.60 TPS) · 288k: Rust 1.22× (2.45 vs 2.01 TPS)** | CSR-bucketed Rayon `demographic.rs` + unified `NativeWorldArena` |
 
 ---
 
@@ -66,20 +66,20 @@ Measured via `RealPlanetaryEngineBenchmarkRunner` after consolidating 86 → 39 
 
 ---
 
-## 📍 3. Axis 1: Spatial Grid Scaling Sweep (Full End-to-End Tick)
+## 📍 2.1 Historical Baseline: Spatial Grid Scaling Sweep (Full End-to-End Tick)
 
 Measured on full planetary grids (`strictDeterminism = true`):
 
 | Spatial Configuration & Grid Level | H3 Resolution | Cell Count | Engine Mode | Measured TPS | ms / Tick | ns / Cell / Tick | 10k Ticks Extrapol. | Snapshot Size |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Coarse Global Macro** *(À proscrire)* | Res 2 | 5,882 | Full OOP Tick | **17.85 TPS** | 56.0 ms | 9,524 ns | 9.3 min | 1.1 MB |
+| **Coarse Global Macro** *(Prohibited)* | Res 2 | 5,882 | Full OOP Tick | **17.85 TPS** | 56.0 ms | 9,524 ns | 9.3 min | 1.1 MB |
 | **Minimum Viable Baseline (Global)** | Res 3 | 41,162 | Full OOP Tick | **4.01 TPS** | 249.4 ms | 6,059 ns | 41.6 min | 7.9 MB |
 | **Canonical Planetary Standard** | Res 4 | 288,122 | Full OOP Tick | **0.39 TPS** | 2,572.5 ms | 8,928 ns | 7.1 h | 55.4 MB |
 | **Regional Window Standard** | Res 6 | 30,060 | Full OOP Tick | **3.72 TPS** | 268.8 ms | 8,940 ns | 44.8 min | 60.5 MB |
 
 ---
 
-## 🔍 2. Codebase Benchmark Suite Audit
+## 🔍 2.2 Codebase Benchmark Suite Audit
 
 An exhaustive audit of all benchmark classes in the Ether repository reveals their respective scopes and historical provenance:
 
@@ -103,14 +103,14 @@ Empirically evaluated on full planetary Earth grids (`strictDeterminism = true`)
 
 | Scenario & Grid Level | H3 Resolution | Total Hexagons | Cell Spacing | Architectural Status | 💻 Workstation (4 Cores, 8 GB Heap) | ☁️ GCP VM (`c2d-standard-8`, 24 GB Heap) | Single-Cell Latency (GCP) | 10,000 Ticks Wall-Clock Duration | Snapshot Footprint (24x Cadence) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Canonical Planetary Standard** | **Res 4** | **288,122** | ~16 km | ⭐ **STANDARD CANONIQUE** *(Simulations officielles)* | **0.39 TPS** (2,579.6 ms) | **1.56 TPS** (640.1 ms) | 2.22 μs / cell | **1.8h (106 min)** | **580.3 MB** (24.2 MB / snap) |
-| **Regional Windowed Cradle** | **Res 6** | **~28,000** | ~2.3 km | 🎯 **STANDARD FENÊTRÉ** *(Haute résolution régionale)* | **2.39 TPS** (418.1 ms) | **14.28 TPS** (70.0 ms) | 2.50 μs / cell | **11.6 minutes** | **56.0 MB** (2.3 MB / snap) |
-| **Minimum Viable Baseline** | **Res 3** | **41,162** | ~42 km | ⚠️ **Minimum Viable** *(CI & smoke tests rapides)* | **2.18 TPS** (458.1 ms) | **9.69 TPS** (103.2 ms) | 2.51 μs / cell | **17.2 minutes** | **82.9 MB** (3.5 MB / snap) |
-| **Coarse Global Macro** | **Res 2** | **5,882** | ~110 km | 🚫 **À PROSCRIRE** *(Aliasing spatial inacceptable)* | **5.80 TPS** (172.5 ms) | **21.49 TPS** (46.5 ms) | 7.91 μs / cell | **7.8 minutes** | **11.8 MB** (0.5 MB / snap) |
+| **Canonical Planetary Standard** | **Res 4** | **288,122** | ~16 km | ⭐ **CANONICAL STANDARD** *(Official simulations)* | **0.46 TPS** (2,173.7 ms) | **1.56 TPS** (640.1 ms) | 2.22 μs / cell | **1.8h (106 min)** | **580.3 MB** (24.2 MB / snap) |
+| **Regional Windowed Cradle** | **Res 6** | **~28,000** | ~2.3 km | 🎯 **WINDOWED STANDARD** *(High-resolution regional)* | **2.39 TPS** (418.1 ms) | **14.28 TPS** (70.0 ms) | 2.50 μs / cell | **11.6 minutes** | **56.0 MB** (2.3 MB / snap) |
+| **Minimum Viable Baseline** | **Res 3** | **41,162** | ~42 km | ⚠️ **Minimum Viable** *(CI & fast smoke tests)* | **2.18 TPS** (458.1 ms) | **9.69 TPS** (103.2 ms) | 2.51 μs / cell | **17.2 minutes** | **82.9 MB** (3.5 MB / snap) |
+| **Coarse Global Macro** | **Res 2** | **5,882** | ~110 km | 🚫 **PROHIBITED** *(Unacceptable spatial aliasing)* | **5.80 TPS** (172.5 ms) | **21.49 TPS** (46.5 ms) | 7.91 μs / cell | **7.8 minutes** | **11.8 MB** (0.5 MB / snap) |
 
 ### 🔬 Architectural Boundary Insights:
-* **The Full-Tick Simulation Scope**: A real simulation tick executes **90 coupled biophysical and cliodynamic scientific engines** (Farquhar photosynthesis, Liebig N-P-K soil dynamics, 2D Darcy lateral aquifer diffusion, Budyko-Sellers energy balance, SEIR disease propagation along trade networks, Turchin SDT, and cartographic SSIM/IoU tensor raster checks) plus non-blocking asynchronous GZIP serialization (`snapshot_tick_XXXX.bin.gz`, ~25 MB per snapshot at Res 4).
-* **The Micro vs. Macro Disparity**: Pure in-memory vector benchmarks (`RustVsJavaPerformanceBenchmarkTest` / `EmpiricalEngineBenchmarkRunner`) execute *only 4 primitive float array operations* on synthetic buffers, yielding ~70 TPS (14.2 ms/tick, 49.3 ns/cell). In a real simulation tick, full OOP orchestration, spatial neighbor lookups, and cliodynamic logic reduce throughput to **0.39 TPS on local 4-core hardware (2,580 ms/tick)** and **1.56 TPS on Google Cloud 8 vCPUs (640 ms/tick)**.
+* **The Full-Tick Simulation Scope**: A real simulation tick executes **Tier 1 conservation PDEs + 5 universal Stratum 2 collective operators + 39 orthogonal Stratum 3 cliodynamic engines** (Farquhar photosynthesis, Liebig N-P-K soil dynamics, 2D Darcy lateral aquifer diffusion, Budyko-Sellers energy balance, SEIR disease propagation along trade networks, Turchin SDT, and cartographic SSIM/IoU tensor raster checks) plus non-blocking asynchronous GZIP serialization (`snapshot_tick_XXXX.bin.gz`, ~25 MB per snapshot at Res 4).
+* **The Micro vs. Macro Disparity**: Pure in-memory vector benchmarks (`RustVsJavaPerformanceBenchmarkTest` / `EmpiricalEngineBenchmarkRunner`) execute *only the isolated Phase 1 DoD kernels* on synthetic buffers (`37.88 TPS` @ 10k, `16.59 TPS` @ 41k, `2.45 TPS` @ 288k on local 4-vCPU hardware). In a real simulation tick, full multi-tier orchestration, spatial neighbor lookups, and cliodynamic logic yield **0.46 TPS on local 4-core hardware (2,173.7 ms/tick)** and **1.56 TPS on Google Cloud 8 vCPUs (640 ms/tick)**.
 
 ---
 
@@ -147,12 +147,12 @@ Measured on **Earth Global Res 3 (41,162 Hexagons)** under full simulation tick 
 
 | Backend Architecture Mode | Hardware Threads | 💻 Workstation TPS (2026-12-06) | 💻 Workstation Latency | ☁️ GCP VM TPS | ☁️ GCP VM Latency | Speedup vs 1C (Local) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Java JIT (Monocœur, 1 Thread)** | 1 Thread | **1.18 TPS** | 844.7 ms | **15.60 TPS** | 64.1 ms | **1.00x (Baseline)** |
-| **Java 25 SIMD Vector (Multicœur)** | 4C (Local) / 8C (GCP) | **1.65 TPS** | 606.6 ms | **20.39 TPS** | 49.0 ms | **1.39x** |
+| **Java JIT (Single-Core, 1 Thread)** | 1 Thread | **1.18 TPS** | 844.7 ms | **15.60 TPS** | 64.1 ms | **1.00x (Baseline)** |
+| **Java 25 SIMD Vector (Multi-Core)** | 4C (Local) / 8C (GCP) | **1.65 TPS** | 606.6 ms | **20.39 TPS** | 49.0 ms | **1.39x** |
 | **Native Rust Core (AVX-512 + Rayon)** | 4C (Local) / 8C (GCP) | **1.89 TPS** | 528.5 ms | **16.07 TPS** | 62.2 ms | **1.60x (+14.5% vs SIMD)** |
 
-> **Java 25 Vector SIMD vs. Native Rust Core (Post-Audit #5 Analysis)**:  
-> Following the Audit #4/#5 optimizations (`activeSlotLimit` bounded FFM copies instead of copying 10M empty slots, `thread_local! STRATUM2_SCRATCH` zero-alloc buffers in `operators.rs`, and flat `int[N*6]` `neighborIndexes`), **Native Rust Core is now the fastest backend on full end-to-end simulation ticks** (**1.89 TPS / 528.5 ms** vs **1.65 TPS / 606.6 ms** for Java 25 SIMD, **+14.5% faster**). In isolated Phase-1 DoD micro-kernels (`RustVsJavaPerformanceBenchmarkTest`), Rust leads by **1.51×** at 10k cells (`46.52` vs `30.79 TPS`), ties at 41k cells (`17.86` vs `17.90 TPS`), and sits at `0.97×` at 288k cells (`2.46` vs `2.54 TPS`) where FFM array-copy bandwidth dominates.
+> **Java 25 Vector SIMD vs. Native Rust Core (Post-Optimization Analysis)**:  
+> Following the Audit #1–#4 optimizations (`activeSlotLimit` bounded FFM copies, unified `NativeWorldArena`, CSR-bucketed Rayon parallelization of `demographic.rs` Step 3, `thread_local! STRATUM2_SCRATCH` zero-alloc buffers in `operators.rs`, and flat `int[N*6]` `neighborIndexes`), **Native Rust Core is the fastest backend on both full end-to-end ticks and all Phase-1 DoD scales**: **1.89 TPS / 528.5 ms** vs **1.65 TPS / 606.6 ms** for Java 25 SIMD (**+14.5% faster** on full ticks), and **2.50×** at 10k cells (`37.88` vs `15.17 TPS`), **1.22×** at 41k cells (`16.59` vs `13.60 TPS`), and **1.22×** at 288k cells (`2.45` vs `2.01 TPS`) in `RustVsJavaPerformanceBenchmarkTest`.
 
 ---
 ## 🔬 6. Axis 4: Physics Coupling Tiers
@@ -231,7 +231,7 @@ pie title Per-Tick Execution Time Distribution (Steady-State Planetary Engine)
 
 ---
 
-## 💾 9. Snapshots Sizing & Disk Retention Footprint (24 Milestones)
+## 💾 10. Snapshots Sizing & Disk Retention Footprint (24 Milestones)
 
 Ether enforces an in-memory rolling buffer with logarithmic downsampling to retain exactly 24 milestone snapshots across any multi-millennium run:
 
@@ -247,7 +247,7 @@ Ether enforces an in-memory rolling buffer with logarithmic downsampling to reta
 
 ---
 
-## ⚡ 10. Rewritten Planetary Engine Empirical Benchmark (Native Rust Core vs. Java 25 SIMD vs. OOP)
+## ⚡ 11. Rewritten Planetary Engine Empirical Benchmark (Native Rust Core vs. Java 25 SIMD vs. OOP)
 
 Following the complete architectural rewrite to Data-Oriented Design (DOD) with contiguous memory buffers (`WorldBuffer`, `AgentBuffer`), lock-free Rayon parallelism, and Panama Foreign Function & Memory (FFM) native downcalls, empirical performance was measured directly on workstation hardware (4 vCPUs, Windows 11, Java 25 Vector Incubator, Native Rust AVX-512):
 
@@ -256,14 +256,14 @@ Following the complete architectural rewrite to Data-Oriented Design (DOD) with 
 #### 1. Local Workstation (4 vCPUs, Windows 11, Java 25 Vector Incubator, Native Rust AVX-512):
 | Engine Backend Architecture | Active Grid Scale | Throughput (TPS) | Per-Tick Latency | Cell Latency | Speedup vs Java DoD | Execution Model |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Java 25 SIMD Vector DoD** | 10,000 h3 | **36.71 TPS** | **27.24 ms** | **2,724.2 ns / cell** | 1.00x *(Baseline)* | Contiguous primitive arrays (WorldBuffer) |
-| **Native Rust Core (AVX-512)** | 10,000 h3 | **49.96 TPS** | **20.02 ms** | **2,001.7 ns / cell** | **1.36x faster** | Compiled C-ABI, Rayon work-stealing |
+| **Java 25 SIMD Vector DoD** | 10,000 h3 | **15.17 TPS** | **65.92 ms** | **6,592.0 ns / cell** | 1.00x *(Baseline)* | Contiguous primitive arrays (WorldBuffer) |
+| **Native Rust Core (AVX-512)** | 10,000 h3 | **37.88 TPS** | **26.40 ms** | **2,640.0 ns / cell** | **2.50x faster** | Compiled C-ABI, CSR-bucketed Rayon work-stealing |
 | | | | | | | |
-| **Java 25 SIMD Vector DoD** | 41,162 h3 *(Res 3)* | **10.02 TPS** | **99.78 ms** | **2,424.2 ns / cell** | 1.00x *(Baseline)* | Contiguous primitive arrays (WorldBuffer) |
-| **Native Rust Core (AVX-512)** | 41,162 h3 *(Res 3)* | **13.80 TPS** | **72.47 ms** | **1,760.5 ns / cell** | **1.38x faster** | Compiled C-ABI, Rayon work-stealing |
+| **Java 25 SIMD Vector DoD** | 41,162 h3 *(Res 3)* | **13.60 TPS** | **73.53 ms** | **1,786.3 ns / cell** | 1.00x *(Baseline)* | Contiguous primitive arrays (WorldBuffer) |
+| **Native Rust Core (AVX-512)** | 41,162 h3 *(Res 3)* | **16.59 TPS** | **60.28 ms** | **1,464.4 ns / cell** | **1.22x faster** | Compiled C-ABI, CSR-bucketed Rayon work-stealing |
 | | | | | | | |
-| **Java 25 SIMD Vector DoD** | 288,122 h3 *(Res 4)* | **1.67 TPS** | **600.39 ms** | **2,083.8 ns / cell** | 1.00x *(Baseline)* | Contiguous primitive arrays (WorldBuffer) |
-| **Native Rust Core (AVX-512)** | 288,122 h3 *(Res 4)* | **2.07 TPS** | **482.18 ms** | **1,673.5 ns / cell** | **1.25x faster** | Compiled C-ABI, Rayon work-stealing |
+| **Java 25 SIMD Vector DoD** | 288,122 h3 *(Res 4)* | **2.01 TPS** | **497.51 ms** | **1,726.7 ns / cell** | 1.00x *(Baseline)* | Contiguous primitive arrays (WorldBuffer) |
+| **Native Rust Core (AVX-512)** | 288,122 h3 *(Res 4)* | **2.45 TPS** | **408.16 ms** | **1,416.6 ns / cell** | **1.22x faster** | Compiled C-ABI, CSR-bucketed Rayon work-stealing |
 
 #### 2. Cloud Production Node (Google Cloud VM `ether-master`, Compute Engine `c2-standard-8`, 8 vCPUs, 32 GB RAM, Debian 12, AVX-512):
 | Engine Backend Architecture | Active Grid Scale | Throughput (TPS) | Per-Tick Latency | Cell Latency | Speedup vs Java DoD | Execution Model |

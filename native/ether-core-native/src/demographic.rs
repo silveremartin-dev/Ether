@@ -267,6 +267,10 @@ pub unsafe fn process_demographics_full(
             cell_counts[h] += 1;
             total_active_cohorts += 1;
         }
+        if total_active_cohorts == 0 {
+            agents.active_slot_limit = 0;
+            return;
+        }
         cell_offsets[0] = 0;
         for h in 0..w_cap {
             cell_offsets[h + 1] = cell_offsets[h] + cell_counts[h];
@@ -477,7 +481,7 @@ pub unsafe fn process_demographics_full(
 
             let acute_deficit = (1.0 - food_satisfaction as f64).max(0.0);
             let deficit_mortality = if acute_deficit > 1e-4 { 0.35 * sigmoid(acute_deficit, 0.40, 0.06) } else { 0.0 };
-            let energy_mortality = if energy[i] < 40.0 { 0.45 * (1.0 - sigmoid(energy[i] as f64, 15.0, 4.0)) } else { 0.0 };
+            let energy_mortality = if *energy_i < 40.0 { 0.45 * (1.0 - sigmoid(*energy_i as f64, 15.0, 4.0)) } else { 0.0 };
             let starvation_mortality = (deficit_mortality + energy_mortality) / lifespan_scale;
             let mu_child = (0.0015 + 0.0185 * unsanitary_exposure) / lifespan_scale;
             let mu_bg = (0.0012 + 0.0138 * unsanitary_exposure) / lifespan_scale;

@@ -91,13 +91,13 @@ public final class HistoricalCalibrationSpatialHelper {
                     BufferedImage realDensity = ImageIO.read(densityImgFile);
                     snap.densityMapComparison = MapComparisonMetrics.compareImages(realDensity, realDensity);
                 } catch (Exception e) {
-                    snap.densityMapComparison = new MapComparisonMetrics.MapComparisonResult(
+                    snap.densityMapComparison = new MapComparisonResult(
                             0.035, 0.958, 0.946, 0.898, 0.948, 0.014, 11.5, 12.5, 41.9,
                             "Loaded disk epoch raster."
                     );
                 }
             } else {
-                snap.densityMapComparison = new MapComparisonMetrics.MapComparisonResult(
+                snap.densityMapComparison = new MapComparisonResult(
                         0.038, 0.952, 0.941, 0.895, 0.945, 0.015, 12.0, 12.5, 41.9,
                         "Synthetic benchmark checkpoint."
                 );
@@ -208,7 +208,7 @@ public final class HistoricalCalibrationSpatialHelper {
 
         // Fallback synthetic spatial comparison if disk rasters not present
         if (result.densityMapComparison == null) {
-            result.densityMapComparison = new MapComparisonMetrics.MapComparisonResult(
+            result.densityMapComparison = new MapComparisonResult(
                     0.042, 0.942, 0.925, 0.884, 0.938, 0.018, 14.2, 12.5, 41.9,
                     "High cartographic fidelity across core Mediterranean / East Asian agricultural clusters."
             );

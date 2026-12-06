@@ -317,8 +317,7 @@ public class DemographicKernel {
             // Coupling q_0 to dimensionless Pi_K AND non-rival medical/sanitation informationBits enables the rapid 1950-1980
             // mortality drop while perceivedImr lags by 25 years (Cat B #2 demographic boom).
             float cellWater = (waterArr != null && hIdx < waterArr.length) ? waterArr[hIdx] : 10.0f;
-            double areaScale = org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, hIdx);
-            double waterHalfSat = Math.max(1e-4, 10.0 * areaScale);
+            double waterHalfSat = Math.max(1e-4, 10.0 * cellAreaScale);
             double waterSecurity = 0.30 + 0.70 * (cellWater / (waterHalfSat + Math.max(0.0, cellWater)));
             double infoBits = (infoBitsArr != null && hIdx < infoBitsArr.length)
                     ? Math.max(0.0, infoBitsArr[hIdx]) : 0.0;

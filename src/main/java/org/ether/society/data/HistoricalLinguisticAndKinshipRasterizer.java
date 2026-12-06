@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * Cartographic Rasterizer for Linguistic Phyla (Isoglosses) and Anthropological Kinship Structures.
  *
- * <p>Decomposed from {@link HistoricalCulturalTensorRasterizer} to satisfy the Single
+ * <p>Specialized linguistic and kinship rasterizer satisfying the Single
  * Responsibility Principle (SRP). Uses Orographic Glottolog DEM cost-distance propagation,
  * Murdoch/Todd kinship taxonomies, and deep-time Paleolithic technocomplexes.</p>
  *
@@ -342,17 +342,7 @@ public final class HistoricalLinguisticAndKinshipRasterizer {
             paleoKin.add(new OrographicGlottologPropagator.CulturalSeed(120.4, -8.5, 0x8B5CF6, 0.8, "Flores Island Endemic Band (Liang Bua)"));
 
             BufferedImage kinImg = OrographicGlottologPropagator.propagateCulturalSeeds(paleoKin, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask, 1e5f);
-            for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-                double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-                for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                    double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                    double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                    if (occWeight <= 0.001) {
-                        kinImg.setRGB(x, y, 0x2D3748);
-                    }
-                }
-            }
-            return HistoricalMapGenerator.applyAltimetryCoastlineMask(kinImg);
+            return HistoricalMapGenerator.applyHomininOccupancyMask(kinImg, year, false);
         } else if (year <= -65000L) {
             // -74,000 BP: Toba Volcanic Winter Refugial Kinship Networks
             List<OrographicGlottologPropagator.CulturalSeed> tobaKin = new ArrayList<>();
@@ -365,17 +355,7 @@ public final class HistoricalLinguisticAndKinshipRasterizer {
             tobaKin.add(new OrographicGlottologPropagator.CulturalSeed(84.5, 51.4, 0x2ECC71, 1.1, "Altai Denisovan Winter Hearth Clan"));
 
             BufferedImage kinImg = OrographicGlottologPropagator.propagateCulturalSeeds(tobaKin, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask, 1e5f);
-            for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-                double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-                for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                    double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                    double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                    if (occWeight <= 0.001) {
-                        kinImg.setRGB(x, y, 0x2D3748);
-                    }
-                }
-            }
-            return HistoricalMapGenerator.applyAltimetryCoastlineMask(kinImg);
+            return HistoricalMapGenerator.applyHomininOccupancyMask(kinImg, year, false);
         } else if (year <= -35000L) {
             // -50,000 BP: MIS 3 Sahul Subsection Systems & Eurasian IUP Bands
             List<OrographicGlottologPropagator.CulturalSeed> mis3Kin = new ArrayList<>();
@@ -397,17 +377,7 @@ public final class HistoricalLinguisticAndKinshipRasterizer {
             mis3Kin.add(new OrographicGlottologPropagator.CulturalSeed(16.0, 46.3, 0x2563EB, 1.1, "Vindija Cave Foraging Group"));
 
             BufferedImage kinImg = OrographicGlottologPropagator.propagateCulturalSeeds(mis3Kin, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask, 1e5f);
-            for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-                double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-                for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                    double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                    double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                    if (occWeight <= 0.001) {
-                        kinImg.setRGB(x, y, 0x2D3748);
-                    }
-                }
-            }
-            return HistoricalMapGenerator.applyAltimetryCoastlineMask(kinImg);
+            return HistoricalMapGenerator.applyHomininOccupancyMask(kinImg, year, false);
         } else if (year <= -18000L) {
             // -25,000 to -18,000 BP: Gravettian Mammoth Hunter Macro-Bands & LGM Refugia
             List<OrographicGlottologPropagator.CulturalSeed> lgmKin = new ArrayList<>();
@@ -421,17 +391,7 @@ public final class HistoricalLinguisticAndKinshipRasterizer {
             lgmKin.add(new OrographicGlottologPropagator.CulturalSeed(134.0, -24.0, 0xD35400, 1.6, "Sahul Pan-Continental Skin Section System"));
 
             BufferedImage kinImg = OrographicGlottologPropagator.propagateCulturalSeeds(lgmKin, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask, 1e5f);
-            for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-                double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-                for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                    double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                    double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                    if (occWeight <= 0.001) {
-                        kinImg.setRGB(x, y, 0x2D3748);
-                    }
-                }
-            }
-            return HistoricalMapGenerator.applyAltimetryCoastlineMask(kinImg);
+            return HistoricalMapGenerator.applyHomininOccupancyMask(kinImg, year, false);
         } else if (year <= -10500L) {
             // -10,900 BP: Younger Dryas / Natufian Co-Residential Lineages & Clovis Bands
             List<OrographicGlottologPropagator.CulturalSeed> ydKin = new ArrayList<>();
@@ -443,17 +403,7 @@ public final class HistoricalLinguisticAndKinshipRasterizer {
             ydKin.add(new OrographicGlottologPropagator.CulturalSeed(134.0, -24.0, 0xD35400, 1.6, "Australian 8-Skin Subsection Networks"));
 
             BufferedImage kinImg = OrographicGlottologPropagator.propagateCulturalSeeds(ydKin, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask, 1e5f);
-            for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-                double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-                for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                    double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                    double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                    if (occWeight <= 0.001) {
-                        kinImg.setRGB(x, y, 0x2D3748);
-                    }
-                }
-            }
-            return HistoricalMapGenerator.applyAltimetryCoastlineMask(kinImg);
+            return HistoricalMapGenerator.applyHomininOccupancyMask(kinImg, year, false);
         }
 
         // Orographic cost-distance propagation for kinship structures
@@ -463,32 +413,10 @@ public final class HistoricalLinguisticAndKinshipRasterizer {
             kinSeeds.add(new OrographicGlottologPropagator.CulturalSeed(kc[0], kc[1], (int) kc[2], kc[3] / 20.0, "Kinship"));
         }
         BufferedImage kinImg = OrographicGlottologPropagator.propagateCulturalSeeds(kinSeeds, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT, mask);
-        // Apply hominin occupancy filter and black out Antarctica
-        for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-            double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-            for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                if (lat < -60.0 || occWeight <= 0.001) {
-                    // Antarctica and uninhabited land a†’ neutral gray (not ocean black)
-                    kinImg.setRGB(x, y, 0x2D3748);
-                }
-            }
-        }
-        return HistoricalMapGenerator.applyAltimetryCoastlineMask(kinImg);
+        return HistoricalMapGenerator.applyHomininOccupancyMask(kinImg, year, true);
     }
 
     private static BufferedImage maskOccupancyAndCoastline(BufferedImage orographicImg, long year) {
-        for (int y = 0; y < HistoricalMapGenerator.HEIGHT; y++) {
-            double lat = 90.0 - (y + 0.5) / HistoricalMapGenerator.HEIGHT * 180.0;
-            for (int x = 0; x < HistoricalMapGenerator.WIDTH; x++) {
-                double lon = -180.0 + (x + 0.5) / HistoricalMapGenerator.WIDTH * 360.0;
-                double occWeight = HistoricalMapGenerator.getHomininOccupancyWeight(lon, lat, year);
-                if (occWeight <= 0.001) {
-                    orographicImg.setRGB(x, y, 0x2D3748);
-                }
-            }
-        }
-        return HistoricalMapGenerator.applyAltimetryCoastlineMask(orographicImg);
+        return HistoricalMapGenerator.applyHomininOccupancyMask(orographicImg, year, false);
     }
 }

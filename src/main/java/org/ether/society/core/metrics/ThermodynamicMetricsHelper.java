@@ -51,19 +51,22 @@ public final class ThermodynamicMetricsHelper {
      *
      * @return total captured power in $\text{MW}$
      */
+    private java.lang.ref.WeakReference<org.ether.society.core.dod.WorldBuffer> cachedEnergyWorldRef;
     private long cachedEnergyTick = Long.MIN_VALUE;
     private double cachedEnergyMw = 0.0;
+    private java.lang.ref.WeakReference<org.ether.society.core.dod.WorldBuffer> cachedCapitalWorldRef;
     private long cachedCapitalTick = Long.MIN_VALUE;
     private double cachedCapitalTotal = 0.0;
 
     public double getEnergyCaptured() {
         long pop = engine.getTotalPopulation();
         if (pop <= 0) return 0.0;
-        long tick = engine.getTickCounter();
-        if (tick == cachedEnergyTick && tick > 0) return cachedEnergyMw;
-
         org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
+        long tick = engine.getTickCounter();
         if (wb != null) {
+            if (tick == cachedEnergyTick && tick >= 0 && cachedEnergyWorldRef != null && cachedEnergyWorldRef.get() == wb) {
+                return cachedEnergyMw;
+            }
             double totalWatts = 0.0;
             float[] popArr = wb.getHumanPopulation();
             int cap = wb.getCapacity();
@@ -75,6 +78,7 @@ public final class ThermodynamicMetricsHelper {
             }
             cachedEnergyMw = totalWatts / 1e6;
             cachedEnergyTick = tick;
+            cachedEnergyWorldRef = new java.lang.ref.WeakReference<>(wb);
             return cachedEnergyMw;
         }
 
@@ -305,10 +309,12 @@ public final class ThermodynamicMetricsHelper {
      * @return total built capital stock in physical units
      */
     public double getBuiltCapitalTotal() {
-        long tick = engine.getTickCounter();
-        if (tick == cachedCapitalTick && tick > 0) return cachedCapitalTotal;
         org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
+        long tick = engine.getTickCounter();
         if (wb != null) {
+            if (tick == cachedCapitalTick && tick >= 0 && cachedCapitalWorldRef != null && cachedCapitalWorldRef.get() == wb) {
+                return cachedCapitalTotal;
+            }
             double total = 0.0;
             float[] capArr = wb.getResourceCapital();
             int cap = wb.getCapacity();
@@ -317,6 +323,7 @@ public final class ThermodynamicMetricsHelper {
             }
             cachedCapitalTotal = total;
             cachedCapitalTick = tick;
+            cachedCapitalWorldRef = new java.lang.ref.WeakReference<>(wb);
             return total;
         }
 

@@ -181,20 +181,7 @@ public class NaturalEarthVectorIngestor {
                 }
             } else if ("geometry".equals(field)) {
                 parser.nextToken();
-                String geomType = null;
-                while (parser.nextToken() != JsonToken.END_OBJECT) {
-                    String gField = parser.currentName();
-                    if ("type".equalsIgnoreCase(gField)) {
-                        parser.nextToken();
-                        geomType = parser.getText();
-                    } else if ("coordinates".equalsIgnoreCase(gField)) {
-                        parser.nextToken();
-                        parseCoordinatesToPaths(parser, geomType, imgW, imgH, paths);
-                    } else {
-                        parser.nextToken();
-                        parser.skipChildren();
-                    }
-                }
+                GeoJsonStreamingGeometryHelper.parseGeometryObject(parser, imgW, imgH, paths);
             } else {
                 parser.nextToken();
                 parser.skipChildren();
@@ -224,56 +211,6 @@ public class NaturalEarthVectorIngestor {
         cf.pathogenStress = NaturalEarthAttributeClassifier.computePathogenStress(cf.isoA3, cf.name, cf.continent);
 
         return cf;
-    }
-
-    private static void parseCoordinatesToPaths(JsonParser parser, String geomType, int imgW, int imgH, List<Path2D> paths) throws Exception {
-        if ("Polygon".equalsIgnoreCase(geomType)) {
-            while (parser.nextToken() != JsonToken.END_ARRAY) {
-                Path2D path = parseLinearRing(parser, imgW, imgH);
-                if (path != null) paths.add(path);
-            }
-        } else if ("MultiPolygon".equalsIgnoreCase(geomType)) {
-            while (parser.nextToken() != JsonToken.END_ARRAY) {
-                while (parser.nextToken() != JsonToken.END_ARRAY) {
-                    Path2D path = parseLinearRing(parser, imgW, imgH);
-                    if (path != null) paths.add(path);
-                }
-            }
-        } else {
-            parser.skipChildren();
-        }
-    }
-
-    private static Path2D parseLinearRing(JsonParser parser, int imgW, int imgH) throws Exception {
-        if (parser.currentToken() != JsonToken.START_ARRAY) return null;
-
-        Path2D path = new Path2D.Double();
-        boolean first = true;
-
-        while (parser.nextToken() != JsonToken.END_ARRAY) {
-            if (parser.currentToken() == JsonToken.START_ARRAY) {
-                parser.nextToken();
-                double lon = parser.getDoubleValue();
-                parser.nextToken();
-                double lat = parser.getDoubleValue();
-                parser.nextToken();
-
-                double px = ((lon + 180.0) / 360.0) * (imgW - 1);
-                double py = ((90.0 - lat) / 180.0) * (imgH - 1);
-
-                if (first) {
-                    path.moveTo(px, py);
-                    first = false;
-                } else {
-                    path.lineTo(px, py);
-                }
-            }
-        }
-        if (!first) {
-            path.closePath();
-            return path;
-        }
-        return null;
     }
 
     private static BufferedImage rasterizeCategoricalMap(int width, int height, java.util.function.Function<CountryFeature, Color> colorFn,

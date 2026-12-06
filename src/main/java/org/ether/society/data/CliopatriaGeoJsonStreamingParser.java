@@ -93,21 +93,8 @@ public final class CliopatriaGeoJsonStreamingParser {
                     else parser.skipChildren();
                 }
             } else if ("geometry".equals(field)) {
-                parser.nextToken(); // START_OBJECT
-                String geomType = null;
-                while (parser.nextToken() != JsonToken.END_OBJECT) {
-                    String gField = parser.currentName();
-                    if ("type".equalsIgnoreCase(gField)) {
-                        parser.nextToken();
-                        geomType = parser.getText();
-                    } else if ("coordinates".equalsIgnoreCase(gField)) {
-                        parser.nextToken();
-                        parseCoordinatesToPaths(parser, geomType, imgW, imgH, paths);
-                    } else {
-                        parser.nextToken();
-                        parser.skipChildren();
-                    }
-                }
+                parser.nextToken();
+                GeoJsonStreamingGeometryHelper.parseGeometryObject(parser, imgW, imgH, paths);
             } else {
                 parser.nextToken();
                 parser.skipChildren();
@@ -126,58 +113,5 @@ public final class CliopatriaGeoJsonStreamingParser {
             f.color = CliopatriaCulturalTaxonomyRegistry.getPolityColor(name, seshatId);
             matched.add(f);
         }
-    }
-
-    private static void parseCoordinatesToPaths(JsonParser parser, String geomType, int imgW, int imgH, List<Path2D> paths) throws Exception {
-        if ("Polygon".equalsIgnoreCase(geomType)) {
-            // Array of linear rings: [ [ [x,y], [x,y]... ], [hole...] ]
-            while (parser.nextToken() != JsonToken.END_ARRAY) {
-                Path2D path = parseLinearRing(parser, imgW, imgH);
-                if (path != null) paths.add(path);
-            }
-        } else if ("MultiPolygon".equalsIgnoreCase(geomType)) {
-            // Array of polygons: [ [ [ [x,y]... ] ] ]
-            while (parser.nextToken() != JsonToken.END_ARRAY) {
-                while (parser.nextToken() != JsonToken.END_ARRAY) {
-                    Path2D path = parseLinearRing(parser, imgW, imgH);
-                    if (path != null) paths.add(path);
-                }
-            }
-        } else {
-            parser.skipChildren();
-        }
-    }
-
-    private static Path2D parseLinearRing(JsonParser parser, int imgW, int imgH) throws Exception {
-        if (parser.currentToken() != JsonToken.START_ARRAY) return null;
-
-        Path2D path = new Path2D.Double();
-        boolean first = true;
-
-        while (parser.nextToken() != JsonToken.END_ARRAY) {
-            if (parser.currentToken() == JsonToken.START_ARRAY) {
-                parser.nextToken();
-                double lon = parser.getDoubleValue();
-                parser.nextToken();
-                double lat = parser.getDoubleValue();
-                parser.nextToken(); // END_ARRAY for point
-
-                // Equirectangular projection mapping
-                double px = ((lon + 180.0) / 360.0) * (imgW - 1);
-                double py = ((90.0 - lat) / 180.0) * (imgH - 1);
-
-                if (first) {
-                    path.moveTo(px, py);
-                    first = false;
-                } else {
-                    path.lineTo(px, py);
-                }
-            }
-        }
-        if (!first) {
-            path.closePath();
-            return path;
-        }
-        return null;
     }
 }
