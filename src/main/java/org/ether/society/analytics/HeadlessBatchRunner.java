@@ -208,6 +208,9 @@ public class HeadlessBatchRunner {
      * @param cancelSupplier     optional cancellation supplier
      * @return simulation run record, or {@code null} on cancellation/failure
      */
+    private static final java.util.concurrent.atomic.AtomicLong RUN_ID_SEQ = new java.util.concurrent.atomic.AtomicLong(0L);
+    private static final java.util.concurrent.atomic.AtomicInteger ACTIVE_WORKERS = new java.util.concurrent.atomic.AtomicInteger(0);
+
     public static SimulationRunRecord executeScenarioWithCells(
             Scenario scenario,
             List<H3Cell> initialCells,
@@ -217,7 +220,11 @@ public class HeadlessBatchRunner {
             java.util.function.BooleanSupplier cancelSupplier) {
         if (scenario == null || initialCells == null || initialCells.isEmpty()) return null;
 
-        org.ether.society.core.SimulationPipeline.resetGlobalSimulationState();
+        boolean firstWorker = ACTIVE_WORKERS.incrementAndGet() == 1;
+        if (firstWorker) {
+            org.ether.society.core.SimulationPipeline.resetGlobalSimulationState();
+        }
+        H3SimulationEngine engine = null;
         try {
             logger.info("⚡ Starting Real Physics Headless Batch Execution for scenario: '{}' (Years {} -> {})",
                 scenario.getName(), scenario.getStartDateYear(), scenario.getEndDateYear());
@@ -225,7 +232,7 @@ public class HeadlessBatchRunner {
             String safeName = scenario.getName() != null
                     ? scenario.getName().replaceAll("[^a-zA-Z0-9]", "-").toUpperCase()
                     : "SCENARIO";
-            String runId = "RUN-" + safeName + "-" + (System.currentTimeMillis() % 10000);
+            String runId = "RUN-" + safeName + "-" + System.currentTimeMillis() + "-" + RUN_ID_SEQ.incrementAndGet();
 
         Map<String, String> parameterMatrix = new LinkedHashMap<>();
         parameterMatrix.put("Population Initiale", String.format("%,d", scenario.getInitialHumanCount()));
@@ -282,7 +289,7 @@ public class HeadlessBatchRunner {
             );
         }
 
-        H3SimulationEngine engine = new H3SimulationEngine(config);
+        engine = new H3SimulationEngine(config);
         SimulationPerformanceConfig perfConfig = scenario.toPerformanceConfig();
         String hwProp = System.getProperty("ether.hardware.mode");
         if (hwProp == null || hwProp.isBlank()) {
@@ -339,7 +346,6 @@ public class HeadlessBatchRunner {
         while (ticksExecuted < totalTicks) {
             if (cancelSupplier != null && cancelSupplier.getAsBoolean()) {
                 logger.info("Batch execution for '{}' cancelled by user at Year {}", scenario.getName(), engine.getCurrentYear());
-                engine.shutdown();
                 return null;
             }
 
@@ -363,15 +369,13 @@ public class HeadlessBatchRunner {
                 }
                 lastSampledYear = currentSimYear;
 
-                // Stream snapshot checkpoint to disk asynchronously in autonomous background worker
+                // Persist intermediate checkpoint synchronously on worker thread to avoid WorldBuffer/chronicle data races
                 if (persistToDisk && engine.getSimulationSaveManager() != null) {
-                    SNAPSHOT_IO_EXECUTOR.submit(() -> {
-                        try {
-                            engine.getSimulationSaveManager().saveSimulation(engine, runId, scenario.getName());
-                        } catch (Exception ex) {
-                            logger.debug("Asynchronous intermediate headless checkpoint failed: {}", ex.getMessage());
-                        }
-                    });
+                    try {
+                        engine.getSimulationSaveManager().saveSimulation(engine, runId, scenario.getName());
+                    } catch (Exception ex) {
+                        logger.debug("Intermediate headless checkpoint failed: {}", ex.getMessage());
+                    }
                 }
             }
 
@@ -394,16 +398,11 @@ public class HeadlessBatchRunner {
         // Persist full simulation state, spatial topology, and intermediate snapshots to saves/RUN-*
         if (persistToDisk && engine.getSimulationSaveManager() != null) {
             try {
-                java.util.concurrent.Future<?> finalSave = SNAPSHOT_IO_EXECUTOR.submit(() -> {
-                    engine.getSimulationSaveManager().saveSimulation(engine, runId, scenario.getName());
-                });
-                finalSave.get(60, java.util.concurrent.TimeUnit.SECONDS);
+                engine.getSimulationSaveManager().saveSimulation(engine, runId, scenario.getName());
             } catch (Exception ex) {
                 logger.warn("Could not persist full headless run to disk: {}", ex.getMessage());
             }
         }
-
-            engine.shutdown();
 
             if (persistToDisk) {
                 SimulationRunRepository.getInstance().registerRun(record);
@@ -415,6 +414,11 @@ public class HeadlessBatchRunner {
         } catch (Exception ex) {
             logger.error("Failed to execute headless scenario '{}': {}", scenario.getName(), ex.getMessage(), ex);
             return null;
+        } finally {
+            if (engine != null) {
+                engine.shutdown();
+            }
+            ACTIVE_WORKERS.decrementAndGet();
         }
     }
 

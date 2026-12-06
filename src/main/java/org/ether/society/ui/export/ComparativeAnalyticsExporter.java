@@ -139,12 +139,16 @@ public final class ComparativeAnalyticsExporter {
 
         if (minYear == Integer.MAX_VALUE) { minYear = -100000; maxYear = 2026; }
 
-        String csv = ComparativeReportGenerator.generateCsvExport(runsToExport, includeGroundTruth, minYear, maxYear);
+        final int exportMinYear = minYear;
+        final int exportMaxYear = maxYear;
+        final boolean exportGroundTruth = includeGroundTruth;
+        final List<SimulationRunRecord> runsSnapshot = new ArrayList<>(runsToExport);
         String timestamp = TIMESTAMP_FORMATTER.format(LocalDateTime.now());
         String fileName = "Data_Comparative_Analysis_" + timestamp + ".csv";
         Path targetFile = EtherPaths.getExportsDir().resolve(fileName);
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             try {
+                String csv = ComparativeReportGenerator.generateCsvExport(runsSnapshot, exportGroundTruth, exportMinYear, exportMaxYear);
                 if (targetFile.getParent() != null) java.nio.file.Files.createDirectories(targetFile.getParent());
                 java.nio.file.Files.writeString(targetFile, csv, StandardCharsets.UTF_8);
                 logger.info("Exported CSV telemetry data to {}", targetFile.toAbsolutePath());

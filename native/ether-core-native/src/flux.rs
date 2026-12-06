@@ -65,7 +65,11 @@ pub unsafe fn process_flux(world: &mut WorldBufferRaw, dt_seconds: f32) {
         let base_conductivity: f32 = 0.05;
         let dt_days = (if dt_seconds > 1000.0 { dt_seconds / crate::constants::SECONDS_PER_DAY } else { dt_seconds }).max(0.0001);
         if let Some(ref mut cf) = comm_flux {
-            cf.fill(0.0);
+            let days_per_year = (crate::constants::SECONDS_PER_JULIAN_YEAR / crate::constants::SECONDS_PER_DAY) as f64;
+            let retain = (-0.5_f64 * (dt_days as f64 / days_per_year)).exp() as f32;
+            for v in cf.iter_mut() {
+                *v *= retain;
+            }
         }
 
         // 2. Symmetric edge flux (6 * 0.15 = 0.90 <= 1.0 guarantees exact mass conservation)

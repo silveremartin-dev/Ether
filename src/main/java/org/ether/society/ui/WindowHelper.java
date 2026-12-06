@@ -452,6 +452,7 @@ public class WindowHelper {
         int w = (int) image.getWidth();
         int h = (int) image.getHeight();
         javafx.scene.image.PixelReader pr = image.getPixelReader();
+        if (w <= 0 || h <= 0 || pr == null) return;
         int[] argb = new int[w * h];
         pr.getPixels(0, 0, w, h, javafx.scene.image.PixelFormat.getIntArgbInstance(), argb, 0, w);
         java.util.concurrent.CompletableFuture.runAsync(() -> {

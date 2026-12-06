@@ -214,6 +214,7 @@ final class PlanetaryBenchmarkAxisExecutors {
         scenario.setStartDateYear(year);
         scenario.setEndDateYear(year + 500);
         scenario.setInitialTechLevel(techLevel);
+        scenario.setTargetCohortSize(org.ether.society.model.AutoEpochScenarioHelper.calibrateDefaultTargetCohortSize("earth", year, initPop));
 
         H3SimulationEngine engine = initEngine(scenario, cells, threads, true);
         engine.stepForward(2);

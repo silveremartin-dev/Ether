@@ -54,6 +54,7 @@ public class ScenarioSpatiotemporalSectionBuilder {
     private Label h3ResolutionHintLabel;
 
     private Spinner<Integer> targetCohortSizeSpinner;
+    private javafx.scene.control.Button autoCohortSizeBtn;
     private Label cohortSizeLabel;
     private Label cohortSizeHintLabel;
 
@@ -147,7 +148,23 @@ public class ScenarioSpatiotemporalSectionBuilder {
                 "• 1–30 : Nomades / Avant-postes | 150 : Dunbar standard | 1k–5k : Régional | 10k–100k+ : Macro-cohortes."));
         cohortSizeHintLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #94a3b8;");
         cohortSizeHintLabel.setWrapText(true);
-        VBox cohortBox = new VBox(2, targetCohortSizeSpinner, cohortSizeHintLabel);
+        autoCohortSizeBtn = new javafx.scene.control.Button(I18n.getOrDefault("scenario.btn.cohort_auto", "Auto"));
+        autoCohortSizeBtn.getStyleClass().add("button-secondary");
+        autoCohortSizeBtn.setTooltip(new Tooltip(I18n.getOrDefault("scenario.tooltip.cohort_auto",
+                "Apply the era-calibrated recommended cohort size for the active planet, start year, and population.")));
+        autoCohortSizeBtn.setOnAction(e -> {
+            String planetKey = (host != null && host.getActivePlanetPreset() != null)
+                    ? host.getActivePlanetPreset().getCanonicalPlanet() : "earth";
+            long startYr = startYearSpinner != null && startYearSpinner.getValue() != null ? startYearSpinner.getValue().longValue() : -8000L;
+            long initPop = host != null ? host.getInitialHumanCount() : 0L;
+            int recommended = org.ether.society.model.AutoEpochScenarioHelper.calibrateDefaultTargetCohortSize(planetKey, startYr, initPop);
+            if (targetCohortSizeSpinner.getValueFactory() != null) {
+                targetCohortSizeSpinner.getValueFactory().setValue(recommended);
+            }
+        });
+        javafx.scene.layout.HBox.setHgrow(targetCohortSizeSpinner, Priority.ALWAYS);
+        javafx.scene.layout.HBox cohortRow = new javafx.scene.layout.HBox(6, targetCohortSizeSpinner, autoCohortSizeBtn);
+        VBox cohortBox = new VBox(2, cohortRow, cohortSizeHintLabel);
 
         // Temporal Resolution (Row 2)
         temporalResolutionLabel = new Label();
@@ -371,6 +388,11 @@ public class ScenarioSpatiotemporalSectionBuilder {
         if (temporalResolutionLabel != null) temporalResolutionLabel.setText(I18n.getOrDefault("scenario.label.temporal_resolution", "Time Step Δt (Temporal Resolution):"));
         if (temporalResolutionHintLabel != null) temporalResolutionHintLabel.setText(I18n.getOrDefault("scenario.temporal.hint", "• 1 Mois : Recommandé par défaut (équilibre saisons/vitesse) | 1 Jour/Sem. : Épidémies & météo | 1 An : Multi-millénaire."));
         if (cohortSizeLabel != null) cohortSizeLabel.setText(I18n.getOrDefault("scenario.label.cohort_size", "Cohort Size:"));
+        if (autoCohortSizeBtn != null) {
+            autoCohortSizeBtn.setText(I18n.getOrDefault("scenario.btn.cohort_auto", "Auto"));
+            autoCohortSizeBtn.setTooltip(new Tooltip(I18n.getOrDefault("scenario.tooltip.cohort_auto",
+                    "Apply the era-calibrated recommended cohort size for the active planet, start year, and population.")));
+        }
         if (cohortSizeHintLabel != null) cohortSizeHintLabel.setText(I18n.getOrDefault("scenario.cohort.hint", "• 1–30 : Nomades / Avant-postes | 150 : Dunbar standard | 1k–5k : Régional | 10k–100k+ : Macro-cohortes."));
         if (referenceModelLabel != null) referenceModelLabel.setText(I18n.getOrDefault("scenario.label.reference_model", "Prospective / Empirical Baseline Model:"));
         if (referenceModelHintLabel != null) referenceModelHintLabel.setText(I18n.getOrDefault("scenario.reference_model.hint", "• < -10k BP: Paléo Sources | -10k to 2024: HYDE 3.4 & Maddison | 2025+: IPCC SSP1-5 or Ether Calibrated."));

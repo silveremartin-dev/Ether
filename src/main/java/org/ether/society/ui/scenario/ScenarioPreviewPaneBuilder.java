@@ -82,7 +82,14 @@ public class ScenarioPreviewPaneBuilder {
     private boolean isAreaSelecting = false;
 
     // Cache & Generation State
-    private static final Map<String, List<H3Cell>> previewMeshCache = new ConcurrentHashMap<>();
+    private static final int MAX_CACHED_MESHES = 6;
+    private static final Map<String, List<H3Cell>> previewMeshCache = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, List<H3Cell>> eldest) {
+                    return size() > MAX_CACHED_MESHES;
+                }
+            });
     private final Map<String, WritableImage> proceduralImageCache = new ConcurrentHashMap<>();
     private final AtomicLong previewSeq = new AtomicLong(0);
     private final AtomicBoolean isPreviewGenerating = new AtomicBoolean(false);

@@ -173,7 +173,6 @@ public final class ComparativeTelemetryDataLoader {
 
         try {
             ObjectMapper mapper = EtherJsonHelper.getMapper();
-            mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
             List<HistorySnapshot> snaps = mapper.readValue(histPath.toFile(),
                 new TypeReference<List<HistorySnapshot>>() {});
             if (snaps != null && !snaps.isEmpty()) {

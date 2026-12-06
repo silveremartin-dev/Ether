@@ -55,7 +55,11 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
     public void reset() {
         if (infectedArray != null) java.util.Arrays.fill(infectedArray, 0.0f);
         if (recoveredArray != null) java.util.Arrays.fill(recoveredArray, 0.0f);
+        hasActiveInfections = false;
+        pendingSeeds.clear();
     }
+
+    private final java.util.Map<Integer, Float> pendingSeeds = new java.util.HashMap<>();
 
     private float[] nextInfectedScratch = null;
     private float[] nextRecoveredScratch = null;
@@ -68,11 +72,12 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
      * @param count     number of initial active infectious cases
      */
     public void seedInfection(int cellIndex, float count) {
-        if (infectedArray != null && cellIndex >= 0 && cellIndex < infectedArray.length) {
+        if (cellIndex < 0 || count <= 0.0f) return;
+        hasActiveInfections = true;
+        if (infectedArray != null && cellIndex < infectedArray.length) {
             infectedArray[cellIndex] = Math.max(infectedArray[cellIndex], count);
-            if (count > 0.0f) {
-                hasActiveInfections = true;
-            }
+        } else {
+            pendingSeeds.merge(cellIndex, count, Math::max);
         }
     }
 
@@ -89,6 +94,16 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
             nextRecoveredScratch = new float[capacity];
             cachedCapacity = capacity;
             hasActiveInfections = false;
+        }
+        if (!pendingSeeds.isEmpty()) {
+            for (var entry : pendingSeeds.entrySet()) {
+                int idx = entry.getKey();
+                if (idx >= 0 && idx < capacity) {
+                    infectedArray[idx] = Math.max(infectedArray[idx], entry.getValue());
+                    hasActiveInfections = true;
+                }
+            }
+            pendingSeeds.clear();
         }
         if (!hasActiveInfections) {
             return;

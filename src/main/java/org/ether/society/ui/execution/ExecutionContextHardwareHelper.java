@@ -31,7 +31,7 @@ public final class ExecutionContextHardwareHelper {
 
     private static final Preferences prefs = Preferences.userNodeForPackage(PreferencesPanel.class);
     private static final String PREF_HARDWARE_MODE_KEY = "ether_hardware_mode";
-    private static String cachedGpuName = null;
+    private static volatile String cachedGpuName = null;
 
     private ExecutionContextHardwareHelper() {
         // Utility class

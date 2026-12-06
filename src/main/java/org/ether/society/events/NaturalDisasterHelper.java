@@ -29,9 +29,10 @@ public final class NaturalDisasterHelper {
     private final EventSystem eventSystem;
     private long baseSeed = 42L;
 
-    private int lastPlagueYear = Integer.MIN_VALUE;
-    private int lastDroughtYear = Integer.MIN_VALUE;
-    private int lastVolcanoYear = Integer.MIN_VALUE;
+    private static final long NO_PRIOR_DISASTER_YEAR = -1_000_000_000L;
+    private long lastPlagueYear = NO_PRIOR_DISASTER_YEAR;
+    private long lastDroughtYear = NO_PRIOR_DISASTER_YEAR;
+    private long lastVolcanoYear = NO_PRIOR_DISASTER_YEAR;
 
     /**
      * Constructs a disaster evaluator bound to the parent event system and PRNG.
@@ -62,9 +63,9 @@ public final class NaturalDisasterHelper {
     }
 
     public void reset() {
-        this.lastPlagueYear = Integer.MIN_VALUE;
-        this.lastDroughtYear = Integer.MIN_VALUE;
-        this.lastVolcanoYear = Integer.MIN_VALUE;
+        this.lastPlagueYear = NO_PRIOR_DISASTER_YEAR;
+        this.lastDroughtYear = NO_PRIOR_DISASTER_YEAR;
+        this.lastVolcanoYear = NO_PRIOR_DISASTER_YEAR;
     }
 
     public H3Cell findBestLandCell(List<H3Cell> cells, double targetLat, double targetLng) {

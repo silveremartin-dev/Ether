@@ -553,14 +553,22 @@ unsafe fn process_mitosis(agents: &mut AgentBufferRaw, capacity: usize, culture_
     let s2 = if !agents.age_stage_45_64.is_null() { std::slice::from_raw_parts_mut(agents.age_stage_45_64, capacity) } else { &mut [] };
     let s3 = if !agents.age_stage_65_plus.is_null() { std::slice::from_raw_parts_mut(agents.age_stage_65_plus, capacity) } else { &mut [] };
 
-    let mut hint = 0;
-    for i in 0..capacity {
+    let mut pre_limit = capacity;
+    while pre_limit > 0 && hex_ids[pre_limit - 1] == -1 {
+        pre_limit -= 1;
+    }
+    let mut hint = pre_limit;
+    for i in 0..pre_limit {
         if hex_ids[i] == -1 {
             continue;
         }
 
         if mass[i] >= target_cohort_size * 1.25 && energy[i] >= 25.0 {
             if let Some(new_slot) = find_free_slot(hex_ids, capacity, &mut hint) {
+                // Skip if free slot lies ahead inside (i, pre_limit) to prevent same-tick cascade mitosis
+                if new_slot > i && new_slot < pre_limit {
+                    continue;
+                }
                 mass[new_slot] = mass[i] / 2.0;
                 energy[new_slot] = energy[i];
                 mass[i] /= 2.0;

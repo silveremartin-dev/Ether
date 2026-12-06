@@ -56,8 +56,13 @@ public final class ClusterWireCodec {
      * @return decrypted plaintext payload
      * @throws IOException if socket read or decryption fails
      */
+    private static final int MAX_FRAME_BYTES = 64 * 1024 * 1024;
+
     public static String readEncryptedFrame(DataInputStream in, EtherSecurityService sec) throws IOException {
         int length = in.readInt();
+        if (length <= 0 || length > MAX_FRAME_BYTES) {
+            throw new IOException("Invalid encrypted frame length: " + length);
+        }
         byte[] bytes = new byte[length];
         in.readFully(bytes);
         String encrypted = new String(bytes, StandardCharsets.UTF_8);

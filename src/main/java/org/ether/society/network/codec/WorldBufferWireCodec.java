@@ -153,48 +153,51 @@ public class WorldBufferWireCodec {
         long tickId = byteBuffer.getLong();
         int start = byteBuffer.getInt();
         int count = byteBuffer.getInt();
+        if (start < 0 || count < 0) {
+            throw new IllegalArgumentException("Invalid chunk bounds: start=" + start + ", count=" + count);
+        }
 
         if (targetBuffer != null && targetBuffer.getCapacity() > 0) {
-            int writeCount = Math.min(count, targetBuffer.getCapacity() - start);
+            int maxCap = targetBuffer.getCapacity();
 
             long[] h3 = targetBuffer.getH3Indexes();
-            for (int i = 0; i < writeCount; i++) {
+            for (int i = 0; i < count; i++) {
                 long val = byteBuffer.getLong();
-                if (h3 != null && start + i < h3.length) h3[start + i] = val;
+                if (h3 != null && start + i < maxCap && start + i < h3.length) h3[start + i] = val;
             }
 
             byte[] biomes = targetBuffer.getBiomes();
-            for (int i = 0; i < writeCount; i++) {
+            for (int i = 0; i < count; i++) {
                 byte val = byteBuffer.get();
-                if (biomes != null && start + i < biomes.length) biomes[start + i] = val;
+                if (biomes != null && start + i < maxCap && start + i < biomes.length) biomes[start + i] = val;
             }
 
-            deserializeFloatSlice(byteBuffer, targetBuffer.getElevation(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getTemperature(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getRainfall(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getFoodResource(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getWaterResource(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getWoodResource(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getMetalResource(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getClayResource(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getHumanPopulation(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getBiomassLivestock(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getBiomassFish(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getBiomassAgriculture(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getBiomassNatural(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getEnergyWind(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getEnergySolar(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getEnergyFire(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getEnergySlaves(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getEnergyFoodConsumed(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getLifespan(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getFertility(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getGiniIndex(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getResourceCapital(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getFluxPressure(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getLocalPrice(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getStorage(), start, writeCount);
-            deserializeFloatSlice(byteBuffer, targetBuffer.getInstitutionalComplexity(), start, writeCount);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getElevation(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getTemperature(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getRainfall(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getFoodResource(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getWaterResource(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getWoodResource(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getMetalResource(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getClayResource(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getHumanPopulation(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getBiomassLivestock(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getBiomassFish(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getBiomassAgriculture(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getBiomassNatural(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getEnergyWind(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getEnergySolar(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getEnergyFire(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getEnergySlaves(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getEnergyFoodConsumed(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getLifespan(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getFertility(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getGiniIndex(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getResourceCapital(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getFluxPressure(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getLocalPrice(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getStorage(), start, count);
+            deserializeFloatSlice(byteBuffer, targetBuffer.getInstitutionalComplexity(), start, count);
         }
 
         return new ChunkPayload(tickId, start, count, data);

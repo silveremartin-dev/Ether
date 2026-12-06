@@ -8,7 +8,7 @@ public class AgentBuffer {
     /** Internal state: capacity (int). */
     private final int capacity;
     /** Active slot high-water mark (exclusive upper bound of occupied cohorts, 0 = unknown/full capacity). */
-    private int activeHighWaterMark = 0;
+    private int activeHighWaterMark = -1;
     
     // Position & Identification
     private final int[] hexIds; // Index into WorldBuffer
@@ -92,7 +92,7 @@ public class AgentBuffer {
      * @return exclusive upper bound in {@code [0, capacity]}
      */
     public int getActiveSlotLimit() {
-        return activeHighWaterMark > 0 ? Math.min(capacity, activeHighWaterMark) : capacity;
+        return activeHighWaterMark >= 0 ? Math.min(capacity, activeHighWaterMark) : capacity;
     }
 
     /**

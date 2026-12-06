@@ -91,8 +91,11 @@ public class FluxKernel {
         }
 
         float dtSafeDays = Math.max(0.0001f, dtDays);
+        // Preserve commercialFluxVolume relaxation state (decay gently rather than zeroing SpatialConstructalNetworkOperator state)
         if (commFlux != null) {
-            java.util.Arrays.fill(commFlux, 0, Math.min(capacity, commFlux.length), 0.0f);
+            float retain = (float) Math.exp(-0.5 * (dtSafeDays / org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR));
+            int lim = Math.min(capacity, commFlux.length);
+            for (int i = 0; i < lim; i++) commFlux[i] *= retain;
         }
 
         // 2. Symmetric edge flux across 6 H3 neighbors (guarantees exact numerical conservation: 6 * 0.15 = 0.90 <= 1.0)

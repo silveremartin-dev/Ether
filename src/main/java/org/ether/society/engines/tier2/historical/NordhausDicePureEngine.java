@@ -30,7 +30,13 @@ public class NordhausDicePureEngine extends AbstractSimulationEngine {
 
     /** Internal state: gdp (double). */
     private double gdp = 100.0;
-    private double temperatureAnomaly = 1.2; // +1.2A°C above pre-industrial baseline
+    private double temperatureAnomaly = 1.2; // +1.2 C above pre-industrial baseline
+
+    @Override
+    public void reset() {
+        this.gdp = 100.0;
+        this.temperatureAnomaly = 1.2;
+    }
 
     /**
      * Process tick.

@@ -184,7 +184,7 @@ public class EtherNetworkServer {
 
     public class ClientHandler implements Runnable {
         private final Socket socket;
-        private DataOutputStream out;
+        private volatile DataOutputStream out;
         private AuthToken authToken = null;
 
         /**

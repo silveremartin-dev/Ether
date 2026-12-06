@@ -125,9 +125,7 @@ public class ScenarioBundleService {
                 EtherScenarioBundle rawBundle = new EtherScenarioBundle("1.0.0-beta.3", planet, eco, scenario);
                 EtherScenarioBundle bundle = EtherBundleSigner.signBundle(rawBundle, "Ether Lead Planner");
 
-                ObjectMapper mapper = EtherJsonHelper.getMapper();
-                mapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
-                mapper.enable(SerializationFeature.INDENT_OUTPUT);
+                ObjectMapper mapper = EtherJsonHelper.getPrettyMapper();
                 mapper.writeValue(file, bundle);
 
                 Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -157,9 +155,6 @@ public class ScenarioBundleService {
         if (file != null) {
             try {
                 ObjectMapper mapper = EtherJsonHelper.getMapper();
-                mapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
-                mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-
                 EtherScenarioBundle bundle = mapper.readValue(file, EtherScenarioBundle.class);
 
                 if (bundle != null) {

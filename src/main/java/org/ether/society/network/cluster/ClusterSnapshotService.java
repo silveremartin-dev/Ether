@@ -62,10 +62,7 @@ public class ClusterSnapshotService {
     public ClusterSnapshotService(Path snapshotDir, int maxRetainedSnapshots) {
         this.snapshotDir = snapshotDir;
         this.maxRetainedSnapshots = Math.max(1, maxRetainedSnapshots);
-        this.objectMapper = org.ether.society.persistence.EtherJsonHelper.getMapper();
-        this.objectMapper.registerModule(new JavaTimeModule());
-        this.objectMapper.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        this.objectMapper.configure(com.fasterxml.jackson.databind.SerializationFeature.FAIL_ON_EMPTY_BEANS, false);
+        this.objectMapper = org.ether.society.persistence.EtherJsonHelper.getPrettyMapper();
 
         try {
             Files.createDirectories(this.snapshotDir);
@@ -138,7 +135,7 @@ public class ClusterSnapshotService {
             String scenarioName = optionalScenario != null ? optionalScenario.getName() : "Cluster Simulation";
             long startYear = optionalScenario != null ? optionalScenario.getStartDateYear() : -100000L;
             long currentYear = startYear + (tickId / 12L);
-            int currentMonth = (int) (tickId % 12L);
+            int currentMonth = (int) (tickId % 12L) + 1;
 
             SaveMetadata meta = new SaveMetadata(
                     snapshotDir.getFileName().toString(),

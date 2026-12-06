@@ -118,7 +118,7 @@ public class PhysicsTransportEngine extends AbstractSimulationEngine {
             double workPerKgKm = calculateTransportWorkJoules(buffer, i);
             double cargoMassKg = pop * 2.0 * dtMonthlyRatio;
             double cellWorkGJ = org.ether.society.model.PhysicalUnitsHelper.joulesToGigajoules(workPerKgKm * cargoMassKg);
-            acc.dFluxPressure += (float) cellWorkGJ;
+            acc.dCommercialFluxVolume += (float) cellWorkGJ;
         }
     }
 
@@ -137,7 +137,7 @@ public class PhysicsTransportEngine extends AbstractSimulationEngine {
         double totalWorkExpendedJoules = 0.0;
         int activeTransportCells = 0;
         float[] bioHuman = buffer.getHumanPopulation();
-        float[] fluxArr = buffer.getFluxPressure();
+        float[] commFluxArr = buffer.getCommercialFluxVolume();
         int n = buffer.getCapacity();
 
         for (int i = 0; i < n; i++) {
@@ -150,7 +150,9 @@ public class PhysicsTransportEngine extends AbstractSimulationEngine {
                 activeTransportCells++;
 
                 double cellWorkGJ = org.ether.society.model.PhysicalUnitsHelper.joulesToGigajoules(cellWorkJoules);
-                fluxArr[i] = (float) Math.max(0.0, fluxArr[i] + cellWorkGJ);
+                if (commFluxArr != null) {
+                    commFluxArr[i] = (float) Math.max(0.0, commFluxArr[i] + cellWorkGJ);
+                }
             }
         }
 

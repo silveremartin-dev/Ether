@@ -148,6 +148,7 @@ final class H3BufferSyncHelper {
         if (worldBuffer.getLifespan() != null) cell.setLifespan((double) worldBuffer.getLifespan()[i]);
         if (worldBuffer.getFertility() != null) cell.setFertility((double) worldBuffer.getFertility()[i]);
         if (worldBuffer.getFluxPressure() != null) cell.setMovementFriction((double) worldBuffer.getFluxPressure()[i]);
+        if (worldBuffer.getCommercialFluxVolume() != null) cell.setFluxPressure((double) worldBuffer.getCommercialFluxVolume()[i]);
         if (worldBuffer.getEnergyFire() != null) cell.setEnergyFire((double) worldBuffer.getEnergyFire()[i]);
         if (worldBuffer.getEnergyWind() != null) cell.setEnergyWind((double) worldBuffer.getEnergyWind()[i]);
         if (worldBuffer.getEnergySolar() != null) cell.setEnergySolar((double) worldBuffer.getEnergySolar()[i]);

@@ -37,6 +37,14 @@ public class HandyNasaPureEngine extends AbstractSimulationEngine {
     /** Internal state: wealth k (double). */
     private double wealthK = 0.0;
 
+    @Override
+    public void reset() {
+        this.commonersX = 100.0;
+        this.elitesY = 1.0;
+        this.natureX = 100.0;
+        this.wealthK = 0.0;
+    }
+
     /**
      * Process tick.
      *

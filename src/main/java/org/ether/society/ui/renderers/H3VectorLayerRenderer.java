@@ -232,18 +232,39 @@ public class H3VectorLayerRenderer {
         gc.setFill(Color.rgb(251, 146, 60, 0.90));
 
         double arrowLength = Math.max(8.0, 14.0 * zoomFactor);
+        double radius = Math.min(canvasWidth, canvasHeight) * 0.45 * zoomFactor;
+        double screenCx = canvasWidth / 2.0;
+        double screenCy = canvasHeight / 2.0;
+        double radRotationY = Math.toRadians(-centerLng);
+        double radTilt = Math.toRadians(centerLat);
 
         for (H3Cell cell : cells) {
             if (cell == null || cell.getH3Index() == null) continue;
             double flux = cell.getFluxPressure();
             if (flux <= 0.001) continue;
 
+            double cellLat = cell.getLatitudeOr(0.0);
+            double cellLng = cell.getLongitudeOr(0.0);
+            double screenX;
+            double screenY;
+            if (viewMode == ViewMode.VIEW_2D) {
+                screenX = (cellLng - minLng) * scale + offsetX;
+                screenY = (maxLat - cellLat) * scale + offsetY;
+                if (screenX < -20 || screenX > canvasWidth + 20 || screenY < -20 || screenY > canvasHeight + 20) continue;
+            } else if (viewMode == ViewMode.VIEW_3D) {
+                ProjectedPoint pt = project3D(cellLat, cellLng, cell.getElevationOr(0.0), radRotationY, radTilt, radius, screenCx, screenCy, 25.0);
+                if (pt == null) continue;
+                screenX = pt.screenX;
+                screenY = pt.screenY;
+            } else {
+                continue;
+            }
+
             List<Long> neighbors = h3Service != null ? h3Service.getNeighbors(cell.getH3Index()) : null;
             if (neighbors == null || neighbors.isEmpty()) continue;
 
             double maxNeighborFlux = flux;
             H3Cell targetNeighbor = null;
-
             for (Long nIdx : neighbors) {
                 H3Cell neighbor = cellMap.get(nIdx);
                 if (neighbor != null && neighbor.getFluxPressure() > maxNeighborFlux) {
@@ -252,45 +273,16 @@ public class H3VectorLayerRenderer {
                 }
             }
 
-            double cellLat = cell.getLatitude() != null ? cell.getLatitude() : 0.0;
-            double cellLng = cell.getLongitude() != null ? cell.getLongitude() : 0.0;
-            double angle;
-            if (targetNeighbor != null && targetNeighbor.getLatitude() != null && targetNeighbor.getLongitude() != null) {
-                double dLat = targetNeighbor.getLatitude() - cellLat;
-                double dLng = targetNeighbor.getLongitude() - cellLng;
-                angle = Math.atan2(-dLat, dLng);
-            } else {
-                angle = Math.toRadians((cell.getH3Index() % 360));
-            }
-
+            double angle = targetNeighbor != null
+                    ? Math.atan2(-(targetNeighbor.getLatitudeOr(0.0) - cellLat), targetNeighbor.getLongitudeOr(0.0) - cellLng)
+                    : Math.toRadians((cell.getH3Index() % 360));
+            double endX = screenX + arrowLength * Math.cos(angle);
+            double endY = screenY + arrowLength * Math.sin(angle);
+            gc.strokeLine(screenX, screenY, endX, endY);
             if (viewMode == ViewMode.VIEW_2D) {
-                double cx = (cellLng - minLng) * scale + offsetX;
-                double cy = (maxLat - cellLat) * scale + offsetY;
-
-                if (cx < -20 || cx > canvasWidth + 20 || cy < -20 || cy > canvasHeight + 20) continue;
-
-                double endX = cx + arrowLength * Math.cos(angle);
-                double endY = cy + arrowLength * Math.sin(angle);
-
-                gc.strokeLine(cx, cy, endX, endY);
-                double headAngle1 = angle + Math.toRadians(150);
-                double headAngle2 = angle - Math.toRadians(150);
                 double headLen = arrowLength * 0.35;
-                gc.strokeLine(endX, endY, endX + headLen * Math.cos(headAngle1), endY + headLen * Math.sin(headAngle1));
-                gc.strokeLine(endX, endY, endX + headLen * Math.cos(headAngle2), endY + headLen * Math.sin(headAngle2));
-            } else if (viewMode == ViewMode.VIEW_3D) {
-                double radius = Math.min(canvasWidth, canvasHeight) * 0.45 * zoomFactor;
-                double screenCx = canvasWidth / 2.0;
-                double screenCy = canvasHeight / 2.0;
-                double radRotationY = Math.toRadians(-centerLng);
-                double radTilt = Math.toRadians(centerLat);
-
-                ProjectedPoint pt = project3D(cellLat, cellLng, cell.getElevation() != null ? cell.getElevation() : 0, radRotationY, radTilt, radius, screenCx, screenCy, 25.0);
-                if (pt != null) {
-                    double endX = pt.screenX + arrowLength * Math.cos(angle);
-                    double endY = pt.screenY + arrowLength * Math.sin(angle);
-                    gc.strokeLine(pt.screenX, pt.screenY, endX, endY);
-                }
+                gc.strokeLine(endX, endY, endX + headLen * Math.cos(angle + Math.toRadians(150)), endY + headLen * Math.sin(angle + Math.toRadians(150)));
+                gc.strokeLine(endX, endY, endX + headLen * Math.cos(angle - Math.toRadians(150)), endY + headLen * Math.sin(angle - Math.toRadians(150)));
             }
         }
     }

@@ -171,12 +171,7 @@ final class H3EngineLifecycleAndTickCoordinator {
         }
     }
 
-    /**
-     * Allocates DOD {@link WorldBuffer} and {@link AgentBuffer} arenas and evaluates baseline telemetry.
-     *
-     * @param engine     owning {@link H3SimulationEngine}
-     * @param cohortSize target Dunbar cohort mass threshold
-     */
+    /** Allocates DOD {@link WorldBuffer} and {@link AgentBuffer} arenas and evaluates baseline telemetry. */
     static void setupBuffersAndInitialStatistics(H3SimulationEngine engine, int cohortSize) {
         long initialPop = engine.currentScenario != null ? engine.currentScenario.getInitialHumanCount() : 1_000_000L;
         int estimatedAgents = (int) Math.max(engine.cells.size(), Math.min(10_000_000L, initialPop / Math.max(1, cohortSize)));
@@ -188,8 +183,11 @@ final class H3EngineLifecycleAndTickCoordinator {
         int agentCapacity = Math.min(10_000_000, Math.max(8192, Math.max(engine.cells.size() * 24, estimatedAgents * 8)));
         engine.agentBuffer = new AgentBuffer(agentCapacity, cDims);
         DODDataGenerator.populateWorldBuffer(engine.cells, engine.worldBuffer);
-        DODDataGenerator.initializeAgentBuffer(engine.worldBuffer, engine.agentBuffer, cohortSize,
+        int appliedCohortSize = DODDataGenerator.initializeAgentBuffer(engine.worldBuffer, engine.agentBuffer, cohortSize,
                 engine.currentScenario != null ? engine.currentScenario.getSeed() : 42L);
+        if (engine.demographicKernel != null && appliedCohortSize != cohortSize) {
+            engine.demographicKernel.setTargetCohortSize(appliedCohortSize);
+        }
 
         engine.initialPopulationBaseline = initialPop;
         double presetCo2 = (engine.currentScenario != null && engine.currentScenario.getPlanetPreset() != null)

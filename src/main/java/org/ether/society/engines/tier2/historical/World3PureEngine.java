@@ -37,6 +37,15 @@ public class World3PureEngine extends AbstractSimulationEngine {
     private double persistentPollution = 2.5e7;
     private double arableLand = 0.9e9; // 0.9 Billion hectares
 
+    @Override
+    public void reset() {
+        this.population = 1.6e9;
+        this.industrialCapital = 2.1e11;
+        this.nonRenewableResources = 1.0e12;
+        this.persistentPollution = 2.5e7;
+        this.arableLand = 0.9e9;
+    }
+
     /**
      * Process tick.
      *

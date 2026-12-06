@@ -55,8 +55,12 @@ public class DODDataGenerator {
 
             long h3Idx = cell.getH3Index() != null ? cell.getH3Index() : 0L;
             buffer.getH3Indexes()[i] = h3Idx;
-            buffer.getLatitudes()[i] = (float) cell.getLatitudeOr(0.0);
-            buffer.getLongitudes()[i] = (float) cell.getLongitudeOr(0.0);
+            double latVal = cell.getLatitudeOr(0.0);
+            double lngVal = cell.getLongitudeOr(0.0);
+            if (latVal != 0.0 || lngVal != 0.0 || h3Idx == 0L) {
+                buffer.getLatitudes()[i] = (float) latVal;
+                buffer.getLongitudes()[i] = (float) lngVal;
+            }
             buffer.getCellAreaKm2Array()[i] = (float) org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(h3Idx, planetRadiusKm);
             buffer.getElevation()[i] = cell.getElevation() != null ? cell.getElevation().floatValue() : 0.0f;
             buffer.getTemperature()[i] = cell.getTemperature() != null ? cell.getTemperature().floatValue() : 15.0f;
@@ -179,15 +183,15 @@ public class DODDataGenerator {
     /**
      * Initializes the {@link AgentBuffer} based on population density in the {@link WorldBuffer}.
      */
-    public static void initializeAgentBuffer(WorldBuffer world, AgentBuffer agents) {
-        initializeAgentBuffer(world, agents, 500);
+    public static int initializeAgentBuffer(WorldBuffer world, AgentBuffer agents) {
+        return initializeAgentBuffer(world, agents, 500);
     }
 
     /**
      * Initializes the {@link AgentBuffer} with custom target cohort size.
      */
-    public static void initializeAgentBuffer(WorldBuffer world, AgentBuffer agents, int targetCohortSize) {
-        initializeAgentBuffer(world, agents, targetCohortSize, 0L);
+    public static int initializeAgentBuffer(WorldBuffer world, AgentBuffer agents, int targetCohortSize) {
+        return initializeAgentBuffer(world, agents, targetCohortSize, 0L);
     }
 
     /**
@@ -198,8 +202,9 @@ public class DODDataGenerator {
      * @param agents           destination demographic cohort buffer
      * @param targetCohortSize target individual mass per cohort
      * @param seed             deterministic scenario seed
+     * @return effective target cohort size applied (equals {@code targetCohortSize} unless OOM-cap safety floor engaged)
      */
-    public static void initializeAgentBuffer(WorldBuffer world, AgentBuffer agents, int targetCohortSize, long seed) {
+    public static int initializeAgentBuffer(WorldBuffer world, AgentBuffer agents, int targetCohortSize, long seed) {
         logger.info("Initializing AgentBuffer from population density (target cohort size: {}, seed: {})...", targetCohortSize, seed);
         int agentIndex = 0;
         int maxCohorts = agents.getCapacity();
@@ -216,7 +221,7 @@ public class DODDataGenerator {
         if (populatedCells > 0 && maxCohorts > populatedCells) {
             double minTargetForCapacity = Math.ceil(totalWorldPop / (double) (maxCohorts - populatedCells));
             if (minTargetForCapacity > effectiveTarget) {
-                logger.info("Auto-scaling cohort mass from {} to {} hab/cohort to conserve full population ({}) within {} AgentBuffer slots.",
+                logger.warn("OOM/capacity safety floor engaged: raising cohort size from {} to {} hab/cohort to conserve full population ({}) within {} AgentBuffer slots. Increase targetCohortSize in scenario setup to avoid safety clamping.",
                         targetCohortSize, (long) minTargetForCapacity, Math.round(totalWorldPop), maxCohorts);
                 effectiveTarget = minTargetForCapacity;
             }
@@ -285,6 +290,7 @@ public class DODDataGenerator {
         }
 
         agents.setActiveHighWaterMark(agentIndex);
-        logger.info("Initialized {} demographic agent cohort nodes.", agentIndex);
+        logger.info("Initialized {} demographic agent cohort nodes (effective target: {} hab/cohort).", agentIndex, (int) Math.round(effectiveTarget));
+        return Math.max(1, (int) Math.round(effectiveTarget));
     }
 }

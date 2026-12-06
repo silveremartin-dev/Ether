@@ -52,6 +52,8 @@ public class EtherSecurityService {
      *
      * @param keyBytes the key bytes parameter (byte[])
      */
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
     public EtherSecurityService(byte[] keyBytes) {
         this.secretKey = new SecretKeySpec(keyBytes, "AES");
     }
@@ -64,7 +66,7 @@ public class EtherSecurityService {
      */
     public String encrypt(String plainText) throws Exception {
         byte[] iv = new byte[IV_LENGTH_BYTES];
-        new SecureRandom().nextBytes(iv);
+        SECURE_RANDOM.nextBytes(iv);
 
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         GCMParameterSpec spec = new GCMParameterSpec(GCM_TAG_LENGTH, iv);

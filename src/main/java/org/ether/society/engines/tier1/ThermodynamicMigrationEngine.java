@@ -57,6 +57,13 @@ import org.slf4j.LoggerFactory;
  * @see DeterministicSpatialAdjacencyTable
  */
 public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
+    private static final class MigrationScratch {
+        int[] cellHead;
+        int[] cohortNext;
+        final int[] freeHint = new int[1];
+    }
+    private static final ThreadLocal<MigrationScratch> SCRATCH = ThreadLocal.withInitial(MigrationScratch::new);
+
     public ThermodynamicMigrationEngine() {
         super("ThermodynamicMigrationEngine", "ThermodynamicMigrationEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
@@ -109,18 +116,21 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
         int[] neighborTable = worldBuffer.getNeighborIndexes();
         if (neighborTable == null) return;
 
-        // Build O(N_agents) cell -> cohort linked-list index once per tick to avoid O(N_cells * N_agents) blowup
+        // Build O(N_agents) cell -> cohort linked-list index once per tick using cached scratch buffers
         int[] cellHead = null;
         int[] cohortNext = null;
         int[] freeHint = null;
         if (agentBuffer != null && agentBuffer.getCapacity() > 0) {
+            MigrationScratch sc = SCRATCH.get();
             int aCap = agentBuffer.getCapacity();
             int aLimit = agentBuffer.getActiveSlotLimit();
             int[] hexIds = agentBuffer.getHexIds();
-            cellHead = new int[n];
-            java.util.Arrays.fill(cellHead, -1);
-            cohortNext = new int[aCap];
-            java.util.Arrays.fill(cohortNext, -1);
+            if (sc.cellHead == null || sc.cellHead.length < n) sc.cellHead = new int[n];
+            cellHead = sc.cellHead;
+            java.util.Arrays.fill(cellHead, 0, n, -1);
+            if (sc.cohortNext == null || sc.cohortNext.length < aCap) sc.cohortNext = new int[aCap];
+            cohortNext = sc.cohortNext;
+            java.util.Arrays.fill(cohortNext, 0, Math.min(aCap, aLimit), -1);
             for (int a = 0; a < aLimit; a++) {
                 int h = hexIds[a];
                 if (h >= 0 && h < n) {
@@ -128,7 +138,8 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
                     cellHead[h] = a;
                 }
             }
-            freeHint = new int[] { 0 };
+            sc.freeHint[0] = 0;
+            freeHint = sc.freeHint;
         }
 
         float[] popBuffer = worldBuffer.getHumanPopulation();
@@ -257,8 +268,23 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
                     }
                     agents.recordActiveSlot(idx);
                     mass[idx] = actuallyTransferred;
-                    agents.getEnergy()[idx] = 80.0f;
-                    agents.getAge()[idx] = 25.0f;
+                    int src = cellHead[originIdx];
+                    agents.getEnergy()[idx] = src != -1 ? agents.getEnergy()[src] : 80.0f;
+                    agents.getAge()[idx] = src != -1 ? agents.getAge()[src] : 25.0f;
+                    agents.getSigmaCost()[idx] = src != -1 ? agents.getSigmaCost()[src] : 0.1f;
+                    agents.getPerceivedImr()[idx] = src != -1 ? agents.getPerceivedImr()[src] : 0.25f;
+                    agents.getAgeStage0_14()[idx] = src != -1 ? agents.getAgeStage0_14()[src] : 0.35f;
+                    agents.getAgeStage15_44()[idx] = src != -1 ? agents.getAgeStage15_44()[src] : 0.45f;
+                    agents.getAgeStage45_64()[idx] = src != -1 ? agents.getAgeStage45_64()[src] : 0.15f;
+                    agents.getAgeStage65Plus()[idx] = src != -1 ? agents.getAgeStage65Plus()[src] : 0.05f;
+                    if (agents.getBirths() != null) agents.getBirths()[idx] = 0.0f;
+                    if (agents.getDeaths() != null) agents.getDeaths()[idx] = 0.0f;
+                    if (src != -1 && agents.getGenetics() != null) {
+                        for (float[] g : agents.getGenetics()) if (g != null && idx < g.length && src < g.length) g[idx] = g[src];
+                    }
+                    if (src != -1 && agents.getCulture() != null) {
+                        for (float[] c : agents.getCulture()) if (c != null && idx < c.length && src < c.length) c[idx] = c[src];
+                    }
                     cohortNext[idx] = cellHead[destIdx];
                     cellHead[destIdx] = idx;
                     freeHint[0] = (idx + 1) % aCap;

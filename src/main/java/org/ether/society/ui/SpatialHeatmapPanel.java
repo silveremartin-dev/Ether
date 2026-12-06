@@ -206,11 +206,10 @@ public class SpatialHeatmapPanel extends VBox {
         transportBar.setAlignment(Pos.CENTER_LEFT);
 
         // 6. Interval / Range Selection & Video Export Bar
-        btnSetStart = createMiniRangeBtn(" Début A", () -> setRangeStart(currentSnapshotIndex));
-        btnSetStart.setTooltip(new Tooltip(I18n.getOrDefault("heatmap.tooltip.set_start", "Définir l'instant actuel comme borne de départ (A)")));
-
-        btnSetEnd = createMiniRangeBtn(" Fin B", () -> setRangeEnd(currentSnapshotIndex));
-        btnSetEnd.setTooltip(new Tooltip(I18n.getOrDefault("heatmap.tooltip.set_end", "Définir l'instant actuel comme borne de fin (B)")));
+        btnSetStart = createMiniRangeBtn(I18n.getOrDefault("heatmap.btn.set_start", "Start A"), () -> setRangeStart(currentSnapshotIndex));
+        btnSetStart.setTooltip(new Tooltip(I18n.getOrDefault("heatmap.tooltip.set_start", "Set start bound (A)")));
+        btnSetEnd = createMiniRangeBtn(I18n.getOrDefault("heatmap.btn.set_end", "End B"), () -> setRangeEnd(currentSnapshotIndex));
+        btnSetEnd.setTooltip(new Tooltip(I18n.getOrDefault("heatmap.tooltip.set_end", "Set end bound (B)")));
 
         btnClearRange = createMiniRangeBtn("✖ " + I18n.getOrDefault("heatmap.btn.clear_range", "Clear"), this::clearRange);
         btnClearRange.setTooltip(new Tooltip(I18n.getOrDefault("heatmap.tooltip.clear_range", "Réinitialiser les bornes pour rejouer tout l'historique")));
@@ -365,20 +364,17 @@ public class SpatialHeatmapPanel extends VBox {
 
         currentSnapshotIndex = Math.clamp(index, 0, keys.size() - 1);
         long stepKey = keys.get(currentSnapshotIndex);
-        this.currentCells = historyManager.getWorldSnapshots().get(stepKey);
-
-        if (!isScrubbing) {
-            timeSlider.setValue(currentSnapshotIndex);
-        }
+        if (!isScrubbing) timeSlider.setValue(currentSnapshotIndex);
         timePositionLabel.setText(String.format(Locale.ROOT, "%d / %d", currentSnapshotIndex + 1, keys.size()));
-
-        if (dateLabel != null) {
-            dateLabel.setText(String.format(Locale.ROOT, "Pas : %,d (%d/%d)", stepKey, currentSnapshotIndex + 1, keys.size()));
-        }
-
-        if (render) {
-            renderMap();
-        }
+        if (dateLabel != null) dateLabel.setText(String.format(Locale.ROOT, "Step %,d (%d/%d)", stepKey, currentSnapshotIndex + 1, keys.size()));
+        final int targetIdx = currentSnapshotIndex;
+        final SimulationHistoryCoordinator hm = historyManager;
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> hm.getWorldSnapshots().get(stepKey))
+                .thenAccept(loaded -> javafx.application.Platform.runLater(() -> {
+                    if (currentSnapshotIndex != targetIdx) return;
+                    this.currentCells = loaded;
+                    if (render) renderMap();
+                }));
 
         if (historyManager != null && historyManager.getHistory() != null && currentSnapshotIndex < historyManager.getHistory().getSnapshots().size()) {
             int snapYear = historyManager.getHistory().getSnapshots().get(currentSnapshotIndex).year();

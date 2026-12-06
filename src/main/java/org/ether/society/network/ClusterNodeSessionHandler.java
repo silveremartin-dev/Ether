@@ -63,10 +63,12 @@ public final class ClusterNodeSessionHandler {
                                              Runnable onTopologyChanged) {
         String clientAddress = socket.getRemoteSocketAddress().toString();
         String registeredWorkerId = null;
+        DataOutputStream outRef = null;
 
         try {
             DataInputStream in = new DataInputStream(socket.getInputStream());
             DataOutputStream out = new DataOutputStream(socket.getOutputStream());
+            outRef = out;
 
             String decryptedMsg = ClusterWireCodec.readEncryptedFrame(in, securityManager);
             if (!decryptedMsg.startsWith("REGISTER_WORKER:")) {
@@ -124,10 +126,11 @@ public final class ClusterNodeSessionHandler {
             logger.info("Worker node disconnected from {}: {}", clientAddress, e.getMessage());
         } finally {
             if (registeredWorkerId != null) {
-                workerSocketsOut.remove(registeredWorkerId);
-                ClusterNodeRecord rec = nodeRegistry.get(registeredWorkerId);
-                if (rec != null) {
-                    rec.setStatus(NodeStatus.DISCONNECTED);
+                if (outRef != null && workerSocketsOut.remove(registeredWorkerId, outRef)) {
+                    ClusterNodeRecord rec = nodeRegistry.get(registeredWorkerId);
+                    if (rec != null) {
+                        rec.setStatus(NodeStatus.DISCONNECTED);
+                    }
                 }
             }
             onTopologyChanged.run();

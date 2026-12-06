@@ -402,11 +402,19 @@ public class ScenarioSanityValidator {
         // =========================================================================
         if (initialPopulation > 0 && targetCohortSize > 0) {
             long estimatedNodes = initialPopulation / Math.max(1, targetCohortSize);
-            if (estimatedNodes > 500_000) {
+            double estimatedRamMb = (estimatedNodes * 220.0) / (1024.0 * 1024.0);
+            if (estimatedNodes > 10_000_000L) {
+                long minSafeCohort = Math.max(1L, (long) Math.ceil(initialPopulation / 9_500_000.0));
+                validationItems.add(String.format(java.util.Locale.ROOT,
+                        I18n.getOrDefault("scenario.warning.cohort_exceeds_cap",
+                                "Cohort count (%,d nodes, ~%.0f MB RAM) exceeds the 10M AgentBuffer limit. Set targetCohortSize >= %,d (or click Auto) to avoid OOM safety clamping."),
+                        estimatedNodes, estimatedRamMb, minSafeCohort));
+                alertCount++;
+            } else if (estimatedNodes > 500_000L) {
                 validationItems.add(String.format(java.util.Locale.FRANCE,
                         I18n.getOrDefault("scenario.warning.cohort_too_dense",
                                 "⚠️ Volume d'agents très élevé (%,d cohortes) : Débit de calcul potentiellement ralenti. Recommandé : augmenter la taille cible des cohortes (ex : 5 000 à 50 000 hab/cohorte)."),
-                        estimatedNodes));
+                        estimatedNodes) + String.format(java.util.Locale.ROOT, " (~%.0f MB RAM)", estimatedRamMb));
                 alertCount++;
             } else if (targetCohortSize > initialPopulation) {
                 validationItems.add(String.format(java.util.Locale.FRANCE,
@@ -418,7 +426,7 @@ public class ScenarioSanityValidator {
                 validationItems.add(String.format(java.util.Locale.FRANCE,
                         I18n.getOrDefault("scenario.diagnostic.cohort_scale_ok",
                                 "✅ Granularité des cohortes optimale (%,d hab/cohorte, ~%,d nœuds agents)"),
-                        targetCohortSize, estimatedNodes));
+                        targetCohortSize, estimatedNodes) + String.format(java.util.Locale.ROOT, " (~%.1f MB RAM)", estimatedRamMb));
             }
         }
 

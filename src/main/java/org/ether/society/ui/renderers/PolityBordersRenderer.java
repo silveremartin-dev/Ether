@@ -60,7 +60,8 @@ public class PolityBordersRenderer {
      */
     public Color getAsabiyyahColor(H3Cell cell) {
         if (cell == null || cell.getOwner() == null) return Color.rgb(40, 40, 50);
-        double asabiyyah = cell.getOwner().getAsabiyyah();
+        double raw = cell.getOwner().getAsabiyyah();
+        double asabiyyah = Double.isFinite(raw) ? Math.clamp(raw, 0.0, 1.0) : 0.5;
         return Color.color(1.0 - asabiyyah, asabiyyah, 0.2);
     }
 
@@ -85,8 +86,8 @@ public class PolityBordersRenderer {
      */
     public Color getEliteDensityColor(H3Cell cell) {
         if (cell == null || cell.getElevation() == null || cell.getElevation() <= 0) return Color.rgb(15, 25, 45);
-        double gini = cell.getGiniIndex() != null ? cell.getGiniIndex() : 0.2;
-        double elite = Math.min(1.0, gini * 1.8);
+        double gini = cell.getGiniIndexOr(0.2);
+        double elite = Double.isFinite(gini) ? Math.clamp(gini * 1.8, 0.0, 1.0) : 0.36;
         return Color.color(0.2 + elite * 0.8, 0.2, 0.5 + elite * 0.5);
     }
 
@@ -98,8 +99,8 @@ public class PolityBordersRenderer {
      */
     public Color getConflictColor(H3Cell cell) {
         if (cell == null || cell.getElevation() == null || cell.getElevation() <= 0) return Color.rgb(15, 25, 45);
-        double gini = cell.getGiniIndex() != null ? cell.getGiniIndex() : 0.3;
-        double conflict = Math.min(1.0, gini * 2.0);
+        double gini = cell.getGiniIndexOr(0.3);
+        double conflict = Double.isFinite(gini) ? Math.clamp(gini * 2.0, 0.0, 1.0) : 0.6;
         return Color.color(conflict, 0.8 * (1.0 - conflict), 0.1);
     }
 }

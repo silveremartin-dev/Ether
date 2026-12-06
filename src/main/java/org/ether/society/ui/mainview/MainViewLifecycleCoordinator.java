@@ -166,9 +166,6 @@ public final class MainViewLifecycleCoordinator {
                 if (scenario != null) {
                     engine.setCurrentScenario(scenario);
                 }
-                if (meta.getYear() != 0) {
-                    engine.getTimeManager().reset((int) meta.getYear());
-                }
 
                 timeline.clear();
                 timeline.addEntry((int) meta.getYear(), "REPRISE_SNAPSHOT",
