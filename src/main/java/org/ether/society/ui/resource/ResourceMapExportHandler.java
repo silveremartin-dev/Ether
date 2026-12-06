@@ -24,27 +24,14 @@ import org.ether.society.ui.export.ResourceDistributionRasterExporter;
  */
 public class ResourceMapExportHandler {
 
-    public interface HostContext {
-        Window getWindow();
-        int getViewModeIndex();
-        PlanetPreset getActivePlanetPreset();
-        Double getSeismicActivityValue();
-        Double getVolcanicActivityValue();
-        ProceduralGenerator getGenerator();
-        ImageMapLoader getMapLoader();
-        ResourceBiomeSectionBuilder getBiomeSectionBuilder();
-        ResourceHydroSectionBuilder getHydroSectionBuilder();
-        ResourceGeologySectionBuilder getGeologySectionBuilder();
-    }
-
-    private final HostContext host;
+    private final ResourceEditorContext host;
 
     /**
      * Constructs the export handler with host context.
      *
      * @param host host callback interface
      */
-    public ResourceMapExportHandler(HostContext host) {
+    public ResourceMapExportHandler(ResourceEditorContext host) {
         this.host = host;
     }
 
@@ -58,7 +45,7 @@ public class ResourceMapExportHandler {
                 host.getActivePlanetPreset(),
                 host.getSeismicActivityValue(),
                 host.getVolcanicActivityValue(),
-                host.getGenerator(),
+                host.getProceduralGenerator(),
                 host.getMapLoader(),
                 (layerIdx, lon, lat, planet) -> host.getGeologySectionBuilder().sampleProceduralGeologyTensor(layerIdx, lon, lat, planet),
                 (layerIdx, val) -> host.getGeologySectionBuilder().getGeologyResourceColor(layerIdx, val)

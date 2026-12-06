@@ -33,14 +33,8 @@ public class ScenarioPlanetSyncService {
     /**
      * Host context contract connecting the planet sync manager to the parent scenario setup panel.
      */
-    public interface HostContext {
-        void notifyParamChange();
-        void generatePreview();
-        void drawPreview();
-        boolean hasPreviewCells();
-    }
 
-    private final HostContext host;
+    private final ScenarioEditorContext host;
 
     private Label planetSectionHeader;
     private ComboBox<PlanetPreset> planetPresetCombo;
@@ -56,7 +50,7 @@ public class ScenarioPlanetSyncService {
      *
      * @param host callback context
      */
-    public ScenarioPlanetSyncService(HostContext host) {
+    public ScenarioPlanetSyncService(ScenarioEditorContext host) {
         this.host = host;
     }
 

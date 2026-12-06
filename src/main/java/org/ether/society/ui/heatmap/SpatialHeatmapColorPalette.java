@@ -87,12 +87,15 @@ public final class SpatialHeatmapColorPalette {
             case ENTROPY_POLLUTION -> c.getPollutionLevel() != null ? c.getPollutionLevel() : 0.0;
             case SOIL_QUALITY -> c.getSoilOrganicCarbon() != null ? c.getSoilOrganicCarbon() : (c.getFoodResource() != null ? c.getFoodResource() / 50.0 : 50.0);
             case BIODIVERSITY -> c.getBiomassNatural() != null ? c.getBiomassNatural() : 50.0;
-            case OCEAN_PH -> 8.1;
+            case OCEAN_PH -> {
+                double pol = c.getPollutionLevel() != null ? Math.max(0.0, c.getPollutionLevel()) : 0.0;
+                yield Math.clamp(8.18 - 0.0015 * Math.min(300.0, pol), 7.50, 8.25);
+            }
             case PERMAFROST -> c.getIceSheetThicknessMeters() != null ? c.getIceSheetThicknessMeters() : 0.0;
             case POPULATION -> c.getPopulation() != null ? c.getPopulation().doubleValue() : 0.0;
             case MIGRATION -> c.getFluxPressure();
             case AGE_PYRAMID -> c.getPopElderly() != null && c.getPopulation() != null && c.getPopulation() > 0 ? ((double) c.getPopElderly() / c.getPopulation()) * 100.0 : 15.0;
-            case EPIDEMIC -> c.getPollutionLevel() != null ? c.getPollutionLevel() * 0.8 : 0.0;
+            case EPIDEMIC -> (double) c.getEpidemicInfectedOr(0);
             case HEALTH_LIFE_EXPECTANCY -> c.getLifespan() != null ? c.getLifespan() : 45.0;
             case EDUCATION_LEVEL -> Math.min(100.0, org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(c) * 12.0);
             case MALTHUSIAN_PRESSURE -> {
@@ -109,17 +112,33 @@ public final class SpatialHeatmapColorPalette {
             case CULTURE -> c.getOwner() != null ? Math.abs(c.getOwner().hashCode() % 100) : 1.0;
             case POLITICAL -> c.getOwner() != null ? 100.0 : 0.0;
             case INEQUALITY -> c.getGiniIndex() != null ? c.getGiniIndex() : 0.35;
-            case ASABIYYAH -> 0.70;
+            case ASABIYYAH -> {
+                double elev = c.getElevation() != null ? Math.max(0.0, c.getElevation()) : 0.0;
+                double gini = c.getGiniIndex() != null ? c.getGiniIndex() : 0.35;
+                yield Math.clamp(0.45 + 0.35 * Math.tanh(elev / 2000.0) - 0.30 * Math.max(0.0, gini - 0.45), 0.05, 1.0);
+            }
             case FLUX -> c.getFluxPressure();
-            case HAPPINESS -> 65.0;
-            case CONFLICT -> c.getOwner() != null ? 75.0 : 5.0;
+            case HAPPINESS -> {
+                double life = c.getLifespan() != null ? c.getLifespan() : 45.0;
+                double gini = c.getGiniIndex() != null ? c.getGiniIndex() : 0.35;
+                yield Math.clamp((life / 85.0) * 80.0 + (1.0 - gini) * 20.0, 0.0, 100.0);
+            }
+            case CONFLICT -> {
+                double gini = c.getGiniIndex() != null ? c.getGiniIndex() : 0.35;
+                double pop = c.getPopulation() != null ? c.getPopulation() : 0.0;
+                yield pop > 0.0 ? Math.clamp(gini * 100.0 * Math.tanh(pop / 5000.0), 0.0, 100.0) : 0.0;
+            }
             case INSTITUTIONAL_MATURITY -> org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(c) * 10.0;
             case GDP_WEALTH -> {
                 double pop = c.getPopulation() != null ? c.getPopulation() : 0.0;
                 double tech = org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(c);
                 yield pop * tech * 15.0;
             }
-            case ELITE_DENSITY -> 2.5;
+            case ELITE_DENSITY -> {
+                double gini = c.getGiniIndex() != null ? c.getGiniIndex() : 0.35;
+                double pop = c.getPopulation() != null ? c.getPopulation() : 0.0;
+                yield pop > 0.0 ? Math.clamp(gini * Math.log1p(pop) * 0.6, 0.0, 15.0) : 0.0;
+            }
             case COLLECTIVE_MEMORY -> Math.pow(org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(c), 2.0) * 100.0;
             case COLLAPSE_RISK -> {
                 double pop = c.getPopulation() != null ? c.getPopulation() : 0.0;
@@ -187,21 +206,47 @@ public final class SpatialHeatmapColorPalette {
      */
     public static double computeMoranI(List<H3Cell> cells, DisplayMode mode) {
         if (cells == null || cells.size() < 4) return 0.0;
-        double sum = 0;
-        for (H3Cell c : cells) sum += getCellValue(c, mode);
-        double mean = sum / cells.size();
-
-        double num = 0, denom = 0;
         int n = cells.size();
-
+        double[] vals = new double[n];
+        double sum = 0.0;
+        java.util.Map<Long, Integer> h3ToIdx = new java.util.HashMap<>(n * 2);
         for (int i = 0; i < n; i++) {
-            double zi = getCellValue(cells.get(i), mode) - mean;
-            denom += zi * zi;
-            for (int j = i + 1; j < Math.min(n, i + 10); j++) {
-                double zj = getCellValue(cells.get(j), mode) - mean;
-                num += zi * zj;
+            H3Cell c = cells.get(i);
+            double v = getCellValue(c, mode);
+            vals[i] = v;
+            sum += v;
+            if (c != null && c.getH3Index() != null) {
+                h3ToIdx.put(c.getH3Index(), i);
             }
         }
-        return denom > 0 ? Math.clamp(num / denom, -1.0, 1.0) : 0.0;
+        double mean = sum / n;
+        double denom = 0.0;
+        for (int i = 0; i < n; i++) {
+            double zi = vals[i] - mean;
+            denom += zi * zi;
+        }
+        if (denom <= 1e-12) return 0.0;
+
+        double num = 0.0;
+        double totalWeight = 0.0;
+        org.ether.society.h3.H3Service h3Service = org.ether.society.h3.H3Service.getInstance();
+        for (int i = 0; i < n; i++) {
+            H3Cell c = cells.get(i);
+            if (c == null || c.getH3Index() == null) continue;
+            double zi = vals[i] - mean;
+            try {
+                for (Long nbH3 : h3Service.getNeighbors(c.getH3Index())) {
+                    Integer j = h3ToIdx.get(nbH3);
+                    if (j != null && j != i) {
+                        num += zi * (vals[j] - mean);
+                        totalWeight += 1.0;
+                    }
+                }
+            } catch (RuntimeException ex) {
+                continue;
+            }
+        }
+        if (totalWeight <= 0.0) return 0.0;
+        return Math.clamp(((double) n / totalWeight) * (num / denom), -1.0, 1.0);
     }
 }

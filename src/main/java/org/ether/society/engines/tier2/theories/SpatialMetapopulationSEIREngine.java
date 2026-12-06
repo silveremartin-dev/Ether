@@ -57,6 +57,10 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         if (recoveredArray != null) java.util.Arrays.fill(recoveredArray, 0.0f);
     }
 
+    private float[] nextInfectedScratch = null;
+    private float[] nextRecoveredScratch = null;
+    private boolean hasActiveInfections = false;
+
     /**
      * Seeds initial infectious cases in a specific buffer cell slot.
      *
@@ -66,6 +70,9 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
     public void seedInfection(int cellIndex, float count) {
         if (infectedArray != null && cellIndex >= 0 && cellIndex < infectedArray.length) {
             infectedArray[cellIndex] = Math.max(infectedArray[cellIndex], count);
+            if (count > 0.0f) {
+                hasActiveInfections = true;
+            }
         }
     }
 
@@ -78,15 +85,24 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         if (infectedArray == null || cachedCapacity != capacity) {
             infectedArray = new float[capacity];
             recoveredArray = new float[capacity];
+            nextInfectedScratch = new float[capacity];
+            nextRecoveredScratch = new float[capacity];
             cachedCapacity = capacity;
+            hasActiveInfections = false;
+        }
+        if (!hasActiveInfections) {
+            return;
         }
 
         double dtDays = Math.max(0.01, org.ether.society.model.PhysicalUnitsHelper.yearsToDays(dtYears));
         float[] popArr = buffer.getHumanPopulation();
-        int[][] neighbors = buffer.getNeighborIndexes();
+        int[] neighbors = buffer.getNeighborIndexes();
 
-        float[] nextInfected = infectedArray.clone();
-        float[] nextRecovered = recoveredArray.clone();
+        float[] nextInfected = nextInfectedScratch;
+        float[] nextRecovered = nextRecoveredScratch;
+        System.arraycopy(infectedArray, 0, nextInfected, 0, capacity);
+        System.arraycopy(recoveredArray, 0, nextRecovered, 0, capacity);
+        boolean anyRemaining = false;
 
         for (int i = 0; i < capacity; i++) {
             float pop = popArr[i];
@@ -115,28 +131,30 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
 
             float netInfected = (float) Math.clamp(inf + newInfectious - totalRemovals, 0.0, pop);
             nextInfected[i] = netInfected;
+            if (netInfected > 0.0f) {
+                anyRemaining = true;
+            }
             nextRecovered[i] = Math.min(Math.max(0.0f, pop - deaths), rec + recoveries);
 
             // Directly remove mortality from somatic human population
             popArr[i] = Math.max(0.0f, pop - deaths);
 
             // Spatial propagation to adjacent topological neighbors
-            if (netInfected > 50.0f && neighbors != null && i < neighbors.length) {
-                int[] nSlots = neighbors[i];
-                if (nSlots != null && nSlots.length > 0) {
-                    float outboundSpread = netInfected * 0.02f;
-                    float perNeighborSpread = outboundSpread / nSlots.length;
-                    if (perNeighborSpread > 0.001f) {
-                        for (int nIdx : nSlots) {
-                            if (nIdx >= 0 && nIdx < capacity && popArr[nIdx] > 0.0f) {
-                                float nPop = popArr[nIdx];
-                                float nInf = nextInfected[nIdx];
-                                float nRec = nextRecovered[nIdx];
-                                float nSus = Math.max(0.0f, nPop - nInf - nRec);
-                                float actualSpread = Math.min(nSus, perNeighborSpread);
-                                if (actualSpread > 0.0f) {
-                                    nextInfected[nIdx] = Math.min(nPop, nInf + actualSpread);
-                                }
+            int nbBase = i * 6;
+            if (netInfected > 50.0f && neighbors != null && nbBase + 6 <= neighbors.length) {
+                float outboundSpread = netInfected * 0.02f;
+                float perNeighborSpread = outboundSpread / 6.0f;
+                if (perNeighborSpread > 0.001f) {
+                    for (int k = 0; k < 6; k++) {
+                        int nIdx = neighbors[nbBase + k];
+                        if (nIdx >= 0 && nIdx < capacity && popArr[nIdx] > 0.0f) {
+                            float nPop = popArr[nIdx];
+                            float nInf = nextInfected[nIdx];
+                            float nRec = nextRecovered[nIdx];
+                            float nSus = Math.max(0.0f, nPop - nInf - nRec);
+                            float actualSpread = Math.min(nSus, perNeighborSpread);
+                            if (actualSpread > 0.0f) {
+                                nextInfected[nIdx] = Math.min(nPop, nInf + actualSpread);
                             }
                         }
                     }
@@ -144,8 +162,14 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
             }
         }
 
-        System.arraycopy(nextInfected, 0, infectedArray, 0, capacity);
-        System.arraycopy(nextRecovered, 0, recoveredArray, 0, capacity);
+        // Ping-pong swap avoids O(N) array copy-back and per-tick allocations
+        float[] prevInf = infectedArray;
+        float[] prevRec = recoveredArray;
+        infectedArray = nextInfected;
+        recoveredArray = nextRecovered;
+        nextInfectedScratch = prevInf;
+        nextRecoveredScratch = prevRec;
+        hasActiveInfections = anyRemaining;
     }
 
     /**

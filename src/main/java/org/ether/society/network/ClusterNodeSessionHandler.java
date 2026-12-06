@@ -96,7 +96,9 @@ public final class ClusterNodeSessionHandler {
                 if (decrypted.startsWith("HEARTBEAT:")) {
                     record.touchHeartbeat();
                     record.setStatus(NodeStatus.ACTIVE);
-                    ClusterWireCodec.writeEncryptedFrame(out, "HEARTBEAT_ACK", securityManager);
+                    synchronized (out) {
+                        ClusterWireCodec.writeEncryptedFrame(out, "HEARTBEAT_ACK", securityManager);
+                    }
                 } else if (decrypted.startsWith("CHUNK_RESULT:")) {
                     String[] resParts = decrypted.split(":", 6);
                     if (resParts.length >= 6) {
@@ -106,7 +108,8 @@ public final class ClusterNodeSessionHandler {
                         WorldBuffer worldBuffer = worldBufferGetter.get();
                         if (worldBuffer != null) {
                             try {
-                                WorldBufferWireCodec.decryptAndDecodeChunk(base64Payload, worldBuffer, securityManager);
+                                // Outer readDecryptedFrame already decrypted AES-256-GCM; decode single-pass payload
+                                WorldBufferWireCodec.decryptAndDecodeChunk(base64Payload, worldBuffer, null);
                             } catch (Exception ex) {
                                 logger.error("Error decoding chunk result from worker {}: {}", wId, ex.getMessage());
                             }
@@ -141,8 +144,8 @@ public final class ClusterNodeSessionHandler {
     public static void runWorkerConnectionLoop(ClusterCoordinator manager, AtomicBoolean running) {
         int retries = 0;
         while (running.get()) {
-            try {
-                Socket socket = new Socket(manager.getMasterHost(), manager.getPort());
+            Thread hbThread = null;
+            try (Socket socket = new Socket(manager.getMasterHost(), manager.getPort())) {
                 manager.setWorkerClientSocket(socket);
                 logger.info("Connected to Master Cluster at {}:{}", manager.getMasterHost(), manager.getPort());
 
@@ -162,7 +165,7 @@ public final class ClusterNodeSessionHandler {
                 logger.info("Cluster Master Response: {}", decryptedResp);
 
                 final int hbSec = manager.getHeartbeatIntervalSec();
-                Thread hbThread = new Thread(() -> {
+                hbThread = new Thread(() -> {
                     while (running.get() && !socket.isClosed()) {
                         try {
                             Thread.sleep(hbSec * 1000L);
@@ -195,14 +198,14 @@ public final class ClusterNodeSessionHandler {
                         }
                         if (!payload.isEmpty()) {
                             try {
-                                WorldBufferWireCodec.decryptAndDecodeChunk(payload, wb, sec);
+                                WorldBufferWireCodec.decryptAndDecodeChunk(payload, wb, null);
                             } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger(ClusterNodeSessionHandler.class).debug("Non-fatal condition in ClusterNodeSessionHandler: {}", ignored.getMessage()); }
                         }
                         Consumer<WorldBuffer> delegate = manager.getWorkerComputeDelegate();
                         if (delegate != null) {
                             delegate.accept(wb);
                         }
-                        String resultBase64 = WorldBufferWireCodec.encodeAndEncryptChunk(wb, start, count, tickId, sec);
+                        String resultBase64 = WorldBufferWireCodec.encodeAndEncryptChunk(wb, start, count, tickId, null);
                         String resMsg = String.format(Locale.ROOT, "CHUNK_RESULT:%s:%d:%d:%d:%s",
                                 workerId, tickId, start, count, resultBase64);
                         synchronized (out) {
@@ -218,6 +221,8 @@ public final class ClusterNodeSessionHandler {
                 try {
                     Thread.sleep(1000L);
                 } catch (InterruptedException ignored) { org.slf4j.LoggerFactory.getLogger(ClusterNodeSessionHandler.class).debug("Non-fatal condition in ClusterNodeSessionHandler: {}", ignored.getMessage()); }
+            } finally {
+                if (hbThread != null) hbThread.interrupt();
             }
         }
     }

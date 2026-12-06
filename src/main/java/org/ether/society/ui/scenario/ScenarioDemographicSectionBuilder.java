@@ -46,24 +46,8 @@ public class ScenarioDemographicSectionBuilder {
     /**
      * Callback interface providing host panel context.
      */
-    public interface HostContext {
-        void notifyParamChange();
-        void drawPreview();
-        void selectPreviewMode(int modeIndex);
-        List<H3Cell> getPreviewCells();
-        void distributeInitialPopulation(List<H3Cell> cells);
-        Scenario getScenario();
-        PlanetPreset getActivePlanetPreset();
-        Window getWindow();
-        boolean isUpdatingFromPreset();
-        long getStartYear();
-        double computeAutoCapitalFromYear(long year);
-        void generatePreview();
-        void updatePreviewTitleText();
-        void updateBottomLegend();
-    }
 
-    private final HostContext context;
+    private final ScenarioEditorContext context;
 
     // Demographic Controls
     private Label popHeader;
@@ -104,7 +88,7 @@ public class ScenarioDemographicSectionBuilder {
     private Label densityFormatHintLabel;
     private Button exportDensityMapBtn;
 
-    public ScenarioDemographicSectionBuilder(HostContext context) {
+    public ScenarioDemographicSectionBuilder(ScenarioEditorContext context) {
         this.context = Objects.requireNonNull(context, "context must not be null");
     }
 

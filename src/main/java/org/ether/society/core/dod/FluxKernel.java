@@ -72,7 +72,7 @@ public class FluxKernel {
         float[] pop = world.getHumanPopulation();
         float[] prices = world.getLocalPrice();
         float[] elev = world.getElevation();
-        int[][] neighbors = world.getNeighborIndexes();
+        int[] neighbors = world.getNeighborIndexes();
         float[] commFlux = world.getCommercialFluxVolume();
 
         if (food == null || prices == null || neighbors == null) return;
@@ -101,11 +101,15 @@ public class FluxKernel {
             float hA = (elev != null && i < elev.length) ? elev[i] : 0.0f;
             float foodA = food[i];
 
-            int[] myNeighbors = neighbors[i];
-            if (myNeighbors == null) continue;
+            int nbBase = i * 6;
+            if (nbBase + 6 > neighbors.length) continue;
 
-            for (int j = 0; j < 6 && j < myNeighbors.length; j++) {
-                int nIdx = myNeighbors[j];
+            float areaScaleEdge = (float) Math.max(1e-4, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
+            // Fick's law spatial scaling: conductance scales inversely with inter-cell distance dx ~ sqrt(A_cell)
+            float baseCondScaled = baseConductivity / (float) Math.sqrt(areaScaleEdge);
+
+            for (int j = 0; j < 6; j++) {
+                int nIdx = neighbors[nbBase + j];
                 // Symmetric edge condition: only process each edge once where i < nIdx
                 if (nIdx < 0 || nIdx >= capacity || i >= nIdx) continue;
 
@@ -115,9 +119,7 @@ public class FluxKernel {
 
                 float gradient = pB - pA;
                 float friction = 1.0f + Math.abs(hB - hA) * 0.1f;
-                float areaScaleEdge = (float) Math.max(1e-4, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
-                // Fick's law spatial scaling: conductance scales inversely with inter-cell distance dx ~ sqrt(A_cell)
-                float conductivity = (baseConductivity / (float) Math.sqrt(areaScaleEdge)) / friction;
+                float conductivity = baseCondScaled / friction;
 
                 float rawFlux = gradient * conductivity * dtSafeDays;
 

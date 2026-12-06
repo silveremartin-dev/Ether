@@ -34,10 +34,7 @@ public class ConfigurationLoader {
      * @return Configured ObjectMapper instance
      */
     private static ObjectMapper createObjectMapper() {
-        ObjectMapper mapper = org.ether.society.persistence.EtherJsonHelper.getMapper();
-        mapper.registerModule(new JavaTimeModule());
-        mapper.enable(SerializationFeature.INDENT_OUTPUT);
-        return mapper;
+        return org.ether.society.persistence.EtherJsonHelper.getPrettyMapper();
     }
 
     /**
@@ -76,9 +73,11 @@ public class ConfigurationLoader {
      */
     public static Configuration load(Path path) throws IOException {
         logger.info("Loading configuration from: {}", path);
-        Configuration config = objectMapper.readValue(Files.newInputStream(path), Configuration.class);
-        logger.info("Configuration loaded successfully");
-        return config;
+        try (InputStream in = Files.newInputStream(path)) {
+            Configuration config = objectMapper.readValue(in, Configuration.class);
+            logger.info("Configuration loaded successfully");
+            return config;
+        }
     }
 
     /**
@@ -90,7 +89,9 @@ public class ConfigurationLoader {
      */
     public static void save(Configuration config, Path path) throws IOException {
         logger.info("Saving configuration to: {}", path);
-        objectMapper.writeValue(Files.newOutputStream(path), config);
+        try (java.io.OutputStream out = Files.newOutputStream(path)) {
+            objectMapper.writeValue(out, config);
+        }
         logger.info("Configuration saved successfully");
     }
 }

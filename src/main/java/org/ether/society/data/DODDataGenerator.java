@@ -118,17 +118,17 @@ public class DODDataGenerator {
             org.ether.society.h3.H3Service h3 = org.ether.society.h3.H3Service.getInstance();
             java.util.concurrent.ConcurrentHashMap<Long, Integer> indexMap = new java.util.concurrent.ConcurrentHashMap<>(cells.size());
             java.util.stream.IntStream.range(0, cells.size()).parallel().forEach(i -> {
-                indexMap.put(cells.get(i).getH3Index(), i);
+                Long h3Idx = cells.get(i).getH3Index();
+                if (h3Idx != null) indexMap.put(h3Idx, i);
             });
 
             java.util.stream.IntStream.range(0, cells.size()).parallel().forEach(i -> {
-                List<Long> neighbors = h3.getNeighbors(cells.get(i).getH3Index());
+                Long h3Idx = cells.get(i).getH3Index();
+                List<Long> neighbors = h3Idx != null ? h3.getNeighbors(h3Idx) : java.util.Collections.emptyList();
+                int[] nbrFlat = buffer.getNeighborIndexes();
+                int base = i * 6;
                 for (int j = 0; j < 6; j++) {
-                    if (j < neighbors.size()) {
-                        buffer.getNeighborIndexes()[i][j] = indexMap.getOrDefault(neighbors.get(j), -1);
-                    } else {
-                        buffer.getNeighborIndexes()[i][j] = -1;
-                    }
+                    nbrFlat[base + j] = (j < neighbors.size()) ? indexMap.getOrDefault(neighbors.get(j), -1) : -1;
                 }
             });
             logger.info("WorldBuffer population complete.");
@@ -260,6 +260,7 @@ public class DODDataGenerator {
             }
         }
 
+        agents.setActiveHighWaterMark(agentIndex);
         logger.info("Initialized {} demographic agent cohort nodes.", agentIndex);
     }
 }

@@ -30,12 +30,6 @@ public class PhysicalLeontiefInputOutputEngine extends AbstractSimulationEngine 
         super("PhysicalLeontiefInputOutputEngine", "PhysicalLeontiefInputOutputEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(PhysicalLeontiefInputOutputEngine.class);
-
-    // Technical Production Coefficients (A_ij: inputs required per unit of output)
-    // Sector 0: Agriculture, Sector 1: Metallurgy, Sector 2: Capital/Infrastructure
-    private static final double A_AGRI_ENERGY = 0.15; // Energy needed per unit of agri output
-    private static final double A_METAL_ENERGY = 0.45; // High energy needed for metallurgy
     private static final double A_CAPITAL_METAL = 0.35; // Metals needed for infrastructure capital
     private static final double A_CAPITAL_ENERGY = 0.25; // Energy needed for infrastructure capital
 

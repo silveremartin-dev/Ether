@@ -50,32 +50,8 @@ public class ScenarioSimulationLauncher {
     /**
      * Host context contract connecting the launcher to the scenario setup panel.
      */
-    public interface HostContext {
-        Window getWindow();
-        Node getContainerNode();
-        boolean validateScenarioSetup();
-        Scenario getScenario();
-        PlanetPreset getActivePlanetPreset();
-        EcologyPreset getActiveEcologyPreset();
-        Integer getH3Resolution();
-        boolean isClippingActive();
-        double getClippingMinLat();
-        double getClippingMaxLat();
-        double getClippingMinLng();
-        double getClippingMaxLng();
-        boolean isResumeFromSnapshotSelected();
-        SaveMetadata getSelectedSnapshotMetadata();
-        boolean isSimulationCurrentlyRunning();
-        boolean isDirty();
-        boolean promptSaveIfDirty(Window owner);
-        void distributeInitialPopulation(List<H3Cell> cells);
-        void onCellsGenerated(List<H3Cell> cells);
-        void markClean();
-        void drawPreview();
-        void setPreviewStatusText(String text);
-    }
 
-    private final HostContext host;
+    private final ScenarioEditorContext host;
     private final ScenarioRepository scenarioRepo;
     private final Consumer<Scenario> onStartSimulation;
 
@@ -99,7 +75,7 @@ public class ScenarioSimulationLauncher {
      * @param scenarioRepo scenario database repository
      * @param onStartSimulation callback triggered when generation finishes and simulation begins
      */
-    public ScenarioSimulationLauncher(HostContext host, ScenarioRepository scenarioRepo, Consumer<Scenario> onStartSimulation) {
+    public ScenarioSimulationLauncher(ScenarioEditorContext host, ScenarioRepository scenarioRepo, Consumer<Scenario> onStartSimulation) {
         this.host = host;
         this.scenarioRepo = scenarioRepo;
         this.onStartSimulation = onStartSimulation;

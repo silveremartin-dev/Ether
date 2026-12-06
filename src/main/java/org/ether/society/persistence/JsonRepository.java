@@ -56,18 +56,16 @@ public abstract class JsonRepository<T> {
         this.types = type;
         this.filePath = customPath;
 
-        this.mapper = org.ether.society.persistence.EtherJsonHelper.getMapper();
-        this.mapper.registerModule(new JavaTimeModule());
-        this.mapper.enable(SerializationFeature.INDENT_OUTPUT);
-        this.mapper.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        this.mapper = org.ether.society.persistence.EtherJsonHelper.getPrettyMapper();
 
         initStorage();
     }
 
     private void initStorage() {
         try {
-            if (!Files.exists(filePath.getParent())) {
-                Files.createDirectories(filePath.getParent());
+            Path parent = filePath.getParent();
+            if (parent != null && !Files.exists(parent)) {
+                Files.createDirectories(parent);
             }
             if (!Files.exists(filePath)) {
                 Files.createFile(filePath);
@@ -120,7 +118,7 @@ public abstract class JsonRepository<T> {
      */
     public void saveAll(List<T> entities) {
         try {
-            mapper.writeValue(filePath.toFile(), entities);
+            org.ether.society.persistence.EtherJsonHelper.writePrettyAtomic(filePath, entities);
         } catch (IOException e) {
             logger.error("Failed to save entities to {}", filePath, e);
         }

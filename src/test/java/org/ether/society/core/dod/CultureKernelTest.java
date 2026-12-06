@@ -73,13 +73,9 @@ public class CultureKernelTest {
 
         // Center hex 0 has culture 1.0, 6 surrounding neighbors have culture 0.0
         // Set neighbor topology: hex 0 neighbors are 1..6
-        int[][] neighbors = world.getNeighborIndexes();
         for (int j = 0; j < 6; j++) {
-            neighbors[0][j] = j + 1;
-            neighbors[j + 1][0] = 0; // Reciprocal link
-            for (int k = 1; k < 6; k++) {
-                neighbors[j + 1][k] = -1;
-            }
+            world.setNeighborIndex(0, j, j + 1);
+            world.setNeighbors(j + 1, 0);
         }
 
         // Assign 1 agent per hex

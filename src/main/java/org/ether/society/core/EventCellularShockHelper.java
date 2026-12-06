@@ -422,7 +422,7 @@ public final class EventCellularShockHelper {
                 double breachBlast = (mag / 10.0) * attenuation;
                 cell.setHabitatIntegrity(0.0);
                 if (prevPop > 0) {
-                    lostPop = (int) Math.round(prevPop * (1.0 - 0.90 * breachBlast));
+                    lostPop = (int) Math.round(prevPop * Math.min(0.99, 0.90 * breachBlast));
                 }
             }
             case ECLSS_FAILURE -> {
@@ -430,7 +430,7 @@ public final class EventCellularShockHelper {
                 double curInteg = cell.getHabitatIntegrity() != null ? cell.getHabitatIntegrity() : 1.0;
                 cell.setHabitatIntegrity(Math.max(0.05, curInteg - 0.70 * eclssBlast));
                 if (prevPop > 0) {
-                    lostPop = (int) Math.round(prevPop * (1.0 - 0.65 * eclssBlast));
+                    lostPop = (int) Math.round(prevPop * Math.min(0.99, 0.65 * eclssBlast));
                 }
             }
             case AEROSTAT_PUNCTURE -> {
@@ -438,14 +438,14 @@ public final class EventCellularShockHelper {
                 cell.setHabitatIntegrity(0.0);
                 cell.setHabitatType(HabitatType.NONE);
                 if (prevPop > 0) {
-                    lostPop = (int) Math.round(prevPop * (1.0 - 0.95 * aeroBlast));
+                    lostPop = (int) Math.round(prevPop * Math.min(0.99, 0.95 * aeroBlast));
                 }
             }
             case LAVA_TUBE_COLLAPSE -> {
                 double collapseBlast = (mag / 10.0) * attenuation;
                 cell.setHabitatIntegrity(0.0);
                 if (prevPop > 0) {
-                    lostPop = (int) Math.round(prevPop * (1.0 - 0.85 * collapseBlast));
+                    lostPop = (int) Math.round(prevPop * Math.min(0.99, 0.85 * collapseBlast));
                 }
             }
 

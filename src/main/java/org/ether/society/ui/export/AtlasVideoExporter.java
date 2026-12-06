@@ -86,7 +86,12 @@ public class AtlasVideoExporter {
             return future;
         }
 
+        final Set<DisplayMode> layersSnapshot = (activeLayers != null && !activeLayers.isEmpty())
+                ? new java.util.LinkedHashSet<>(activeLayers)
+                : java.util.Set.of(DisplayMode.BIOME, DisplayMode.POPULATION);
+
         EXPORT_EXECUTOR.submit(() -> {
+            Set<DisplayMode> activeLayersRef = layersSnapshot;
             try {
                 Path exportDir = Paths.get(EXPORT_DIR);
                 Files.createDirectories(exportDir);

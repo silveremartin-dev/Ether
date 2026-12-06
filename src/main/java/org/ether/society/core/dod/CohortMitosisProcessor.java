@@ -51,15 +51,16 @@ public final class CohortMitosisProcessor {
         float[][] culture = agents.getCulture();
         int genDims = genetics != null ? Math.min(4, genetics.length) : 0;
         int culDims = culture != null ? culture.length : 0;
-        float scaleF = (float) Math.max(0.05, lifespanScale);
         int slotHint = nextFreeSlotHint;
+        int activeLimit = agents.getActiveSlotLimit();
 
-        for (int i = 0; i < agents.getCapacity(); i++) {
+        for (int i = 0; i < activeLimit; i++) {
             if (hexIds[i] == -1) continue;
 
             if (mass[i] >= targetCohortSize * 1.25f && energy[i] >= 25.0f) {
                 int newSlot = findFreeSlot(agents, slotHint);
                 if (newSlot != -1) {
+                    agents.recordActiveSlot(newSlot);
                     slotHint = (newSlot + 1) % agents.getCapacity();
                     mass[newSlot] = mass[i] / 2.0f;
                     energy[newSlot] = energy[i];

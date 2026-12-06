@@ -43,20 +43,8 @@ public class ScenarioCulturalSectionBuilder {
     /**
      * Callback context interface providing access to host panel state.
      */
-    public interface HostContext {
-        void notifyParamChange();
-        void drawPreview();
-        void updatePreviewModesCombo();
-        Scenario getScenario();
-        long getStartYear();
-        PlanetPreset getActivePlanetPreset();
-        Window getWindow();
-        boolean isUpdatingFromPreset();
-        void selectPreviewMode(int modeIndex);
-        String getScenarioDescription();
-    }
 
-    private final HostContext context;
+    private final ScenarioEditorContext context;
     private final ScenarioCulturalSubBlockBuilder subBlockBuilder;
 
     // Controls
@@ -91,7 +79,7 @@ public class ScenarioCulturalSectionBuilder {
     private final Map<Integer, Label> tensorParam3ValueLabels = new HashMap<>();
     private final Map<Integer, Button> tensorGenSingleBtns = new HashMap<>();
 
-    public ScenarioCulturalSectionBuilder(HostContext context) {
+    public ScenarioCulturalSectionBuilder(ScenarioEditorContext context) {
         this.context = context;
         this.subBlockBuilder = new ScenarioCulturalSubBlockBuilder(
                 this, context, customTensorImages, customTensorNames,

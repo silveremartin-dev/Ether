@@ -90,9 +90,11 @@ public class NonRivalInformationOperator extends AbstractSimulationEngine {
         // 1. Effective social network size N_eff including Ring-1 neighbor contact (Henrich 2004)
         double neighborPop = 0.0;
         double neighborInfoWeighted = 0.0;
-        int[][] neighbors = buffer.getNeighborIndexes();
-        if (neighbors != null && i < neighbors.length && neighbors[i] != null) {
-            for (int nb : neighbors[i]) {
+        int[] neighbors = buffer.getNeighborIndexes();
+        int nbBase = i * 6;
+        if (neighbors != null && nbBase + 6 <= neighbors.length) {
+            for (int k = 0; k < 6; k++) {
+                int nb = neighbors[nbBase + k];
                 if (nb >= 0 && nb < buffer.getCapacity()) {
                     double nbPop = Math.max(0.0, buffer.getHumanPopulation()[nb]);
                     if (nbPop > 0.001) {

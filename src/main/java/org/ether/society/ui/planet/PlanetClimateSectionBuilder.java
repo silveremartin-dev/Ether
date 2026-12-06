@@ -49,18 +49,7 @@ public class PlanetClimateSectionBuilder {
     public static final String CLIMATE_SRC_SEASON_MERCURY = "⚪ Mercure — 3:2 Spin-Orbit Thermal Variance Model [Planétaire (Mercure), Résonance 3:2]";
     public static final String CLIMATE_SRC_SEASON_WMS = "🌐 NASA MODIS LST Amplitude (WMS Satellite) [Global, 2002 AD à Actuel]";
 
-    public interface HostContext {
-        void notifyParamChange();
-        void updatePreview();
-        boolean isUpdatingFromPreset();
-        void calculateStellarIrradiance();
-        void selectViewMode(int modeIndex);
-        void exportProceduralClimateMap(String type);
-        void fetchOnlineClimateData();
-        Window getWindow();
-    }
-
-    private final HostContext context;
+    private final PlanetEditorContext context;
 
     private Slider tempGradSlider;
     private Slider oxygenSlider;
@@ -80,7 +69,7 @@ public class PlanetClimateSectionBuilder {
     private PlanetClimateSubBlock precipBlock;
     private PlanetClimateSubBlock seasonBlock;
 
-    public PlanetClimateSectionBuilder(HostContext context) {
+    public PlanetClimateSectionBuilder(PlanetEditorContext context) {
         this.context = context;
     }
 

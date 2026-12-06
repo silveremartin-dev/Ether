@@ -71,10 +71,18 @@ public final class SimulationSaveIOHelper {
      * @throws IOException on I/O failure
      */
     public static void writeGzipBytes(Path path, byte[] data) throws IOException {
-        try (OutputStream fos = Files.newOutputStream(path);
+        Path parent = path.getParent();
+        if (parent != null) Files.createDirectories(parent);
+        Path tmp = path.resolveSibling(path.getFileName() + ".tmp");
+        try (OutputStream fos = Files.newOutputStream(tmp);
              GZIPOutputStream gzos = new GZIPOutputStream(fos)) {
             gzos.write(data);
             gzos.finish();
+        }
+        try {
+            Files.move(tmp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        } catch (java.nio.file.AtomicMoveNotSupportedException ex) {
+            Files.move(tmp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -93,8 +101,8 @@ public final class SimulationSaveIOHelper {
             Path snapPath = snapDir.resolve(snapFileName);
 
             if (!Files.exists(snapPath)) {
-                // Fallback to searching matching tick in filename
-                File[] files = snapDir.toFile().listFiles((d, n) -> n.contains(String.valueOf(targetTick)) && (n.endsWith(".bin.gz") || n.endsWith(".gz")));
+                String exactPattern = ".*_(?:0*)" + targetTick + "\\.(?:bin\\.)?gz";
+                File[] files = snapDir.toFile().listFiles((d, n) -> n.matches(exactPattern));
                 if (files != null && files.length > 0) {
                     snapPath = files[0].toPath();
                 } else {

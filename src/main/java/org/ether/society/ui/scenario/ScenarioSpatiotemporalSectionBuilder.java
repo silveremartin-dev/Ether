@@ -40,13 +40,8 @@ public class ScenarioSpatiotemporalSectionBuilder {
     /**
      * Host context contract connecting the spatiotemporal builder to the scenario setup panel.
      */
-    public interface HostContext {
-        void notifyParamChange();
-        void loadEarthHistoricalEvents();
-        <T> void attachDefaultValueHandling(Control control, T defaultValue, Runnable resetAction);
-    }
 
-    private final HostContext host;
+    private final ScenarioEditorContext host;
 
     private Label title1;
     private Spinner<Integer> startYearSpinner;
@@ -75,7 +70,7 @@ public class ScenarioSpatiotemporalSectionBuilder {
      *
      * @param host callback context
      */
-    public ScenarioSpatiotemporalSectionBuilder(HostContext host) {
+    public ScenarioSpatiotemporalSectionBuilder(ScenarioEditorContext host) {
         this.host = host;
     }
 

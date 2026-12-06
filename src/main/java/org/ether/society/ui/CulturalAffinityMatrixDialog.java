@@ -102,11 +102,11 @@ public class CulturalAffinityMatrixDialog extends Stage {
         root.setPadding(new Insets(16));
         root.getStyleClass().add("glass-panel");
 
-        titleLabel.setText(I18n.getOrDefault("cultural.matrix.header_title", "¸ Matrice d'Affinité Culturelle Cliodynamique (N Ã— N)"));
+        titleLabel.setText(I18n.getOrDefault("cultural.matrix.header_title", "¸ Matrice d'Affinité Culturelle Cliodynamique (N × N)"));
         titleLabel.getStyleClass().add("panel-header");
         titleLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #38bdf8;");
 
-        subtitleLabel.setText(I18n.getOrDefault("cultural.matrix.header_desc", "Inspecter et éditer la matrice NÃ—N des distances de Mahalanobis, continuités linguistiques et coefficients d'assimilation."));
+        subtitleLabel.setText(I18n.getOrDefault("cultural.matrix.header_desc", "Inspecter et éditer la matrice N×N des distances de Mahalanobis, continuités linguistiques et coefficients d'assimilation."));
         subtitleLabel.getStyleClass().add("card-description-muted");
         subtitleLabel.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #94a3b8;");
 
@@ -161,8 +161,8 @@ public class CulturalAffinityMatrixDialog extends Stage {
         setupQuickEditorPanel();
         matrixTabRoot.getChildren().addAll(proceduralToolbar, matrixScroll, quickEditorCard);
 
-        Tab tabMatrix = new Tab(I18n.getOrDefault("cultural.matrix.tab_heatmap", "📊 Carte Thermique d'Affinité (N Ã— N)"), matrixTabRoot);
-        tabMatrix.setTooltip(new Tooltip(I18n.getOrDefault("cultural.matrix.tooltip.tab_heatmap", "Matrice NÃ—N des coefficients d'affinité symétriques éditables en direct.")));
+        Tab tabMatrix = new Tab(I18n.getOrDefault("cultural.matrix.tab_heatmap", "📊 Carte Thermique d'Affinité (N × N)"), matrixTabRoot);
+        tabMatrix.setTooltip(new Tooltip(I18n.getOrDefault("cultural.matrix.tooltip.tab_heatmap", "Matrice N×N des coefficients d'affinité symétriques éditables en direct.")));
 
         ScrollPane entitiesScroll = new ScrollPane(entitiesBox);
         entitiesScroll.setFitToWidth(true);
@@ -178,7 +178,9 @@ public class CulturalAffinityMatrixDialog extends Stage {
         Scene scene = new Scene(root, 960, 720);
         setScene(scene);
         Theme.applyCurrentTheme(scene);
-        Theme.themeProperty().addListener((obs, oldV, newV) -> Theme.applyCurrentTheme(scene));
+        javafx.beans.value.ChangeListener<Theme> themeListener = (obs, oldV, newV) -> Theme.applyCurrentTheme(scene);
+        Theme.themeProperty().addListener(themeListener);
+        setOnHidden(e -> Theme.themeProperty().removeListener(themeListener));
         WindowHelper.applyWindowIcon(this);
 
         loadEpochRegistry(epochSelector.getValue());
@@ -234,7 +236,7 @@ public class CulturalAffinityMatrixDialog extends Stage {
 
         btnExportCsv.setText(I18n.getOrDefault("cultural.matrix.btn_export_csv", " Exporter Matrice (CSV)"));
         btnExportCsv.getStyleClass().add("button-secondary");
-        btnExportCsv.setTooltip(new Tooltip(I18n.getOrDefault("cultural.matrix.tooltip.export_csv", "Exporter la matrice complète d'affinité culturelle NÃ—N sous format CSV standard.")));
+        btnExportCsv.setTooltip(new Tooltip(I18n.getOrDefault("cultural.matrix.tooltip.export_csv", "Exporter la matrice complète d'affinité culturelle N×N sous format CSV standard.")));
         btnExportCsv.setOnAction(e -> CulturalAffinityMatrixExporter.exportMatrixCsv(this, currentEpoch, activeEntities, this::getAffinity));
 
         btnExportJson.setText(I18n.getOrDefault("cultural.matrix.btn_export_json", "📄 Exporter Matrice (JSON)"));

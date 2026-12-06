@@ -19,7 +19,7 @@ import org.ether.society.core.ISimulationEngine;
 import org.ether.society.i18n.I18n;
 import org.ether.society.ui.H3MapCanvas;
 import org.ether.society.ui.NotificationOverlay;
-import org.ether.society.ui.export.VideoExportService;
+import org.ether.society.ui.export.AtlasVideoExporter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -45,8 +45,6 @@ public class ControlPanelCaptureSection {
     private final Button hdScreenshotBtn;
     private final Button recordVideoBtn;
     private final CheckBox autoRecordCheck;
-    private final VideoExportService videoExportService = new VideoExportService();
-
     private boolean isRecordingVideo = false;
 
     /**
@@ -139,22 +137,34 @@ public class ControlPanelCaptureSection {
 
             String filename = "Ether_Capture_HD_" + System.currentTimeMillis() + ".png";
             File outputFile = new File(dir, filename);
-            ImageIO.write(bufferedImage, "png", outputFile);
-
-            logger.info("Saved HD screenshot to {}", outputFile.getAbsolutePath());
-            if (notificationOverlay != null) {
-                notificationOverlay.showNotification("📸 Capture Photo HD Sauvegardée !\n" + outputFile.getName(), "#38bdf8");
-            }
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try {
+                    ImageIO.write(bufferedImage, "png", outputFile);
+                    logger.info("Saved HD screenshot to {}", outputFile.getAbsolutePath());
+                    javafx.application.Platform.runLater(() -> {
+                        if (notificationOverlay != null) {
+                            notificationOverlay.showNotification(I18n.getOrDefault("sim.toast.screenshot_ok", "📸 HD Screenshot Saved!\n") + outputFile.getName(), "#38bdf8");
+                        }
+                    });
+                } catch (Exception writeEx) {
+                    logger.error("Failed to save HD screenshot", writeEx);
+                    javafx.application.Platform.runLater(() -> {
+                        if (notificationOverlay != null) {
+                            notificationOverlay.showNotification(I18n.getOrDefault("sim.toast.screenshot_err", "❌ HD Screenshot Error"), "#ef4444");
+                        }
+                    });
+                }
+            });
         } catch (Exception ex) {
             logger.error("Failed to take HD screenshot", ex);
             if (notificationOverlay != null) {
-                notificationOverlay.showNotification("❌ Erreur de Capture Photo HD", "#ef4444");
+                notificationOverlay.showNotification(I18n.getOrDefault("sim.toast.screenshot_err", "❌ HD Screenshot Error"), "#ef4444");
             }
         }
     }
 
     /**
-     * Toggles asynchronous video recording and MP4 pipeline export.
+     * Triggers asynchronous animated atlas video/GIF export from recorded snapshots.
      *
      * @param engine simulation engine
      * @param mapCanvas active H3 map canvas
@@ -168,23 +178,27 @@ public class ControlPanelCaptureSection {
         }
 
         if (engine instanceof H3SimulationEngine h3Engine) {
+            isRecordingVideo = true;
             if (notificationOverlay != null) {
-                notificationOverlay.showNotification("🎬 Lancement de l'Export Vidéo MP4 (Arrière-plan)...", "#38bdf8");
+                notificationOverlay.showNotification(I18n.getOrDefault("sim.toast.video_start", "🎬 Exporting Atlas Video (Background)..."), "#38bdf8");
             }
 
             String scenarioName = (mapCanvas != null && mapCanvas.getScenarioName() != null) ? mapCanvas.getScenarioName() : "Simulation";
-            videoExportService.exportSimulationVideoAsync(h3Engine, scenarioName)
-                    .thenAccept(outputDir -> {
-                        javafx.application.Platform.runLater(() -> {
-                            if (notificationOverlay != null) {
-                                notificationOverlay.showNotification("✅ Export Vidéo Réussi !\nFichiers dans saves/exports/", "#10b981");
-                            }
-                        });
-                    })
+            java.util.Set<org.ether.society.ui.DisplayMode> layers = (mapCanvas != null && mapCanvas.getDisplayMode() != null)
+                    ? java.util.Set.of(mapCanvas.getDisplayMode())
+                    : java.util.Set.of(org.ether.society.ui.DisplayMode.BIOME, org.ether.society.ui.DisplayMode.POPULATION);
+            AtlasVideoExporter.exportVideoAsync(h3Engine.getHistoryManager(), layers, 0, Integer.MAX_VALUE, 150, null, scenarioName, null)
+                    .thenAccept(outputFile -> javafx.application.Platform.runLater(() -> {
+                        isRecordingVideo = false;
+                        if (notificationOverlay != null) {
+                            notificationOverlay.showNotification(I18n.getOrDefault("sim.toast.video_ok", "✅ Video Export Complete!\n") + outputFile.getName(), "#10b981");
+                        }
+                    }))
                     .exceptionally(ex -> {
                         javafx.application.Platform.runLater(() -> {
+                            isRecordingVideo = false;
                             if (notificationOverlay != null) {
-                                notificationOverlay.showNotification("❌ Erreur Export Vidéo: " + ex.getMessage(), "#ef4444");
+                                notificationOverlay.showNotification(I18n.getOrDefault("sim.toast.video_err", "❌ Video Export Error: ") + ex.getMessage(), "#ef4444");
                             }
                         });
                         return null;

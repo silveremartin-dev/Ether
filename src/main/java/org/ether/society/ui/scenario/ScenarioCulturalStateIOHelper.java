@@ -108,7 +108,7 @@ final class ScenarioCulturalStateIOHelper {
     static void deleteCulturalTensor(
             int indexToDelete,
             ScenarioCulturalSectionBuilder builder,
-            ScenarioCulturalSectionBuilder.HostContext context,
+            ScenarioEditorContext context,
             Map<Integer, Label> tensorSubTitles,
             Map<Integer, Label> tensorSourceLabels,
             Map<Integer, Label> tensorFileLabels,
@@ -305,7 +305,7 @@ final class ScenarioCulturalStateIOHelper {
      */
     static void generateProceduralCulturalTensors(
             ScenarioCulturalSectionBuilder builder,
-            ScenarioCulturalSectionBuilder.HostContext context,
+            ScenarioEditorContext context,
             Button btnRegen,
             Map<Integer, Label> tensorFileLabels) {
         for (RadioButton rb : builder.getTensorProcRadios().values()) {

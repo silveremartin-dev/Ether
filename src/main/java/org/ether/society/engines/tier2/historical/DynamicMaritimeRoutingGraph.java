@@ -54,8 +54,10 @@ public class DynamicMaritimeRoutingGraph extends AbstractSimulationEngine {
     private static double cachedAvgCapital = -1.0;
     /** Cached maritime node count for graph invalidation checks. */
     private static int cachedNodeCount = -1;
+    /** Flat zero-boxing per-cell navigable maritime neighbor count [0..6]. */
+    private static byte[] maritimeNeighborCount = new byte[0];
 
-    /** Adjacency graph: Node H3 cell ID -> Map of (Neighbor H3 cell ID -> Path Cost in hours). */
+    /** Adjacency graph (populated lazily only when diagnostics request {@link #getRoutingGraph()}). */
     private static final Map<Long, Map<Long, Double>> routingGraph = new ConcurrentHashMap<>();
 
     /**
@@ -96,7 +98,7 @@ public class DynamicMaritimeRoutingGraph extends AbstractSimulationEngine {
         boolean capitalShift = cachedAvgCapital > 0.0 && Math.abs(currentAvgCapital - cachedAvgCapital) / cachedAvgCapital > 0.15;
         boolean topologyShift = Math.abs(nodeCount - cachedNodeCount) > 25;
 
-        if (capitalShift || topologyShift || routingGraph.isEmpty()) {
+        if (capitalShift || topologyShift || maritimeNeighborCount.length != n) {
             cachedAvgCapital = currentAvgCapital;
             cachedNodeCount = nodeCount;
             return true;
@@ -123,8 +125,12 @@ public class DynamicMaritimeRoutingGraph extends AbstractSimulationEngine {
 
         routingGraph.clear();
         int n = buffer.getCapacity();
-        long[] h3Arr = buffer.getH3Indexes();
-        int[][] neighbors = buffer.getNeighborIndexes();
+        if (maritimeNeighborCount.length != n) {
+            maritimeNeighborCount = new byte[n];
+        } else {
+            java.util.Arrays.fill(maritimeNeighborCount, (byte) 0);
+        }
+        int[] neighbors = buffer.getNeighborIndexes();
         byte[] biomeArr = buffer.getBiomes();
         float[] elevArr = buffer.getElevation();
         float[] tempArr = buffer.getTemperature();
@@ -132,28 +138,27 @@ public class DynamicMaritimeRoutingGraph extends AbstractSimulationEngine {
 
         for (int i = 0; i < n; i++) {
             if (!isMaritimeCell(biomeArr, elevArr, i)) continue;
-            long srcId = (h3Arr != null && h3Arr[i] != 0L) ? h3Arr[i] : (long) i + 1L;
-            Map<Long, Double> neighborCosts = new HashMap<>();
-
-            int[] ring = (neighbors != null && i < neighbors.length) ? neighbors[i] : null;
-            if (ring != null) {
-                for (int nb : ring) {
-                    if (nb < 0 || nb >= n || nb == i) continue;
-                    if (!isMaritimeCell(biomeArr, elevArr, nb)) continue;
-                    long dstId = (h3Arr != null && h3Arr[nb] != 0L) ? h3Arr[nb] : (long) nb + 1L;
-                    double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-                    double avgTemp = tempArr != null ? 0.5 * (tempArr[i] + tempArr[nb]) : 15.0;
-                    double avgCapNormalized = (capArr != null ? 0.5 * (capArr[i] + capArr[nb]) : 100.0 * areaScale) / areaScale;
-                    double edgeDistKm = Math.sqrt(Math.max(1e-4, buffer.getCellAreaKm2(i))) * 1.07457;
-                    double cost = computeHydrodynamicEdgeCost(avgCapNormalized, avgTemp, edgeDistKm);
-                    if (Double.isFinite(cost)) {
-                        neighborCosts.put(dstId, cost);
+            int nbBase = i * 6;
+            if (neighbors == null || nbBase + 6 > neighbors.length) continue;
+            double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+            double edgeDistKm = Math.sqrt(Math.max(1e-4, buffer.getCellAreaKm2(i))) * 1.07457;
+            byte navigable = 0;
+            for (int k = 0; k < 6; k++) {
+                int nb = neighbors[nbBase + k];
+                if (nb < 0 || nb >= n || nb == i) continue;
+                if (!isMaritimeCell(biomeArr, elevArr, nb)) continue;
+                double avgTemp = tempArr != null ? 0.5 * (tempArr[i] + tempArr[nb]) : 15.0;
+                double avgCapNormalized = (capArr != null ? 0.5 * (capArr[i] + capArr[nb]) : 100.0 * areaScale) / areaScale;
+                double cost = computeHydrodynamicEdgeCost(avgCapNormalized, avgTemp, edgeDistKm);
+                if (Double.isFinite(cost)) {
+                    navigable++;
+                    if (n <= 256 && buffer.getH3Indexes() != null) {
+                        routingGraph.computeIfAbsent(buffer.getH3Indexes()[i], key -> new HashMap<>())
+                                .put(buffer.getH3Indexes()[nb], cost);
                     }
                 }
             }
-            if (!neighborCosts.isEmpty()) {
-                routingGraph.put(srcId, neighborCosts);
-            }
+            maritimeNeighborCount[i] = navigable;
         }
     }
 
@@ -168,17 +173,16 @@ public class DynamicMaritimeRoutingGraph extends AbstractSimulationEngine {
      * Applies dynamic maritime commercial flux facilitation over active sea lanes without phantom capital minting.
      */
     private static void applyRoutingGraphEffects(WorldBuffer buffer, double timeStepDays) {
-        int n = buffer.getCapacity();
-        long[] h3Arr = buffer.getH3Indexes();
+        int n = Math.min(buffer.getCapacity(), maritimeNeighborCount.length);
         float[] fluxArr = buffer.getCommercialFluxVolume();
+        if (fluxArr == null) return;
         float[] capArr = buffer.getResourceCapital();
         double dtYears = PhysicalUnitsHelper.daysToYears(timeStepDays);
 
         for (int i = 0; i < n; i++) {
-            long cellId = (h3Arr != null && h3Arr[i] != 0L) ? h3Arr[i] : (long) i + 1L;
-            Map<Long, Double> routes = routingGraph.get(cellId);
-            if (routes != null && !routes.isEmpty() && fluxArr != null) {
-                double connectivity = Math.min(2.0, 1.0 + 0.05 * routes.size());
+            int routes = maritimeNeighborCount[i] & 0xFF;
+            if (routes > 0) {
+                double connectivity = Math.min(2.0, 1.0 + 0.05 * routes);
                 double baseCap = capArr != null ? Math.max(0.0, capArr[i]) : 0.0;
                 fluxArr[i] += (float) (0.01 * connectivity * baseCap * dtYears);
             }
@@ -233,6 +237,7 @@ public class DynamicMaritimeRoutingGraph extends AbstractSimulationEngine {
      */
     public static void clearCache() {
         routingGraph.clear();
+        maritimeNeighborCount = new byte[0];
         cachedAvgCapital = -1.0;
         cachedNodeCount = -1;
     }

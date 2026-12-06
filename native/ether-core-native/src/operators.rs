@@ -1,5 +1,6 @@
 use crate::buffers::WorldBufferRaw;
 use rayon::prelude::*;
+use std::cell::RefCell;
 use std::ffi::c_float;
 
 /// C-ABI extension struct supplying Stratum 2 Collective Law tensors & cross-taxa organism parameters
@@ -44,6 +45,44 @@ fn softplus(x: f64, sharpness: f64) -> f64 {
 }
 
 #[inline(always)]
+fn softmax(a: f64, b: f64, sharpness: f64) -> f64 {
+    let k = sharpness.max(1.0e-6);
+    let hi = a.max(b);
+    let lo = a.min(b);
+    let diff = k * (hi - lo);
+    if diff > 40.0 { hi } else { hi + (1.0 + (-diff).exp()).ln() / k }
+}
+
+#[derive(Default, Clone, Copy)]
+struct CellDelta {
+    d_info: f32,
+    d_cap: f32,
+    d_metal_res: f32,
+    d_wood_res: f32,
+    d_clay_res: f32,
+    d_metal_flux: f32,
+    d_gini: f32,
+    d_comm_flux: f32,
+    d_bio_nat: f32,
+    d_bio_agr: f32,
+    d_pol: f32,
+    d_water: f32,
+    d_pop: f32,
+}
+
+#[derive(Default)]
+struct Stratum2Scratch {
+    pop_snap: Vec<f32>,
+    info_snap: Vec<f32>,
+    pol_snap: Vec<f32>,
+    deltas: Vec<CellDelta>,
+}
+
+thread_local! {
+    static STRATUM2_SCRATCH: RefCell<Stratum2Scratch> = RefCell::new(Stratum2Scratch::default());
+}
+
+#[inline(always)]
 fn watts_to_gj_per_year(watts: f64) -> f64 {
     watts * 31_557_600.0 * 1.0e-9
 }
@@ -80,85 +119,88 @@ pub fn process_stratum2_operators(
         }
     };
 
-    // Snapshot read-only neighbor-coupled fields before parallel per-cell updates (strict determinism)
-    let pop_snap: Vec<f32> = unsafe {
-        if world.human_population.is_null() { return; }
-        std::slice::from_raw_parts(world.human_population, n).to_vec()
-    };
-    let info_snap: Vec<f32> = unsafe {
-        if !s2.information_bits.is_null() {
-            std::slice::from_raw_parts(s2.information_bits, n).to_vec()
-        } else {
-            vec![0.0; n]
-        }
-    };
-    let pol_snap: Vec<f32> = unsafe {
-        if !s2.pollution_level.is_null() {
-            std::slice::from_raw_parts(s2.pollution_level, n).to_vec()
-        } else {
-            vec![0.0; n]
-        }
-    };
-
-    // Compute per-cell deltas in parallel, then apply cleanly
-    struct CellDelta {
-        d_info: f32,
-        d_cap: f32,
-        d_metal_flux: f32,
-        d_gini: f32,
-        d_comm_flux: f32,
-        d_bio_nat: f32,
-        d_bio_agr: f32,
-        d_pol: f32,
-        d_water: f32,
-        d_pop: f32,
+    if world.human_population.is_null() {
+        return;
     }
 
-    let mask = s2.enable_mask;
-    let world_addr = world as *const WorldBufferRaw as usize;
+    STRATUM2_SCRATCH.with(|cell| {
+        let mut sc = cell.borrow_mut();
+        sc.pop_snap.clear();
+        unsafe { sc.pop_snap.extend_from_slice(std::slice::from_raw_parts(world.human_population, n)); }
+        sc.info_snap.clear();
+        if !s2.information_bits.is_null() {
+            unsafe { sc.info_snap.extend_from_slice(std::slice::from_raw_parts(s2.information_bits, n)); }
+        } else {
+            sc.info_snap.resize(n, 0.0);
+        }
+        sc.pol_snap.clear();
+        if !s2.pollution_level.is_null() {
+            unsafe { sc.pol_snap.extend_from_slice(std::slice::from_raw_parts(s2.pollution_level, n)); }
+        } else {
+            sc.pol_snap.resize(n, 0.0);
+        }
+        sc.deltas.resize(n, CellDelta::default());
 
-    let deltas: Vec<CellDelta> = (0..n)
-        .into_par_iter()
-        .map(|i| {
-            let w = unsafe { &*(world_addr as *const WorldBufferRaw) };
-            let mut d = CellDelta {
-                d_info: 0.0,
-                d_cap: 0.0,
-                d_metal_flux: 0.0,
-                d_gini: 0.0,
-                d_comm_flux: 0.0,
-                d_bio_nat: 0.0,
-                d_bio_agr: 0.0,
-                d_pol: 0.0,
-                d_water: 0.0,
-                d_pop: 0.0,
-            };
+        let Stratum2Scratch { pop_snap, info_snap, pol_snap, deltas } = &mut *sc;
+        let pop_snap: &[f32] = pop_snap;
+        let info_snap: &[f32] = info_snap;
+        let pol_snap: &[f32] = pol_snap;
 
-            let pop = pop_snap[i].max(0.0) as f64;
-            let info_cur = info_snap[i].max(0.0) as f64;
-            let pol_cur = pol_snap[i].max(0.0) as f64;
+        let mask = s2.enable_mask;
+        let world_addr = world as *const WorldBufferRaw as usize;
+        const EMBODIED_ENERGY_GJ_PER_KG: f64 = 0.015;
+        const MAX_MARGINAL_EXERGY_SHARE: f64 = 0.12;
+        const GARRETT_CAPITAL_MAINTENANCE_W_PER_UNIT: f64 = 0.005;
+        let somatic_and_hearth_w_per_ind = basal_power_w * 3.5876288659793816;
+        let hs_basal_w = 4.24_f64 * 65.0_f64.powf(0.75);
+        let power_scale = basal_power_w / hs_basal_w;
+        let dt_clamped = dt.clamp(0.0001, 1.0);
 
-            if pop <= 0.001 {
-                if (mask & 1) != 0 && info_cur > 0.0 {
-                    d.d_info -= (info_cur * (1.0 - (-0.20 * dt).exp())) as f32;
-                }
-                if (mask & 8) != 0 && !w.commercial_flux_volume.is_null() {
-                    let cf = unsafe { (*w.commercial_flux_volume.add(i)).max(0.0) as f64 };
-                    if cf > 0.0 {
-                        d.d_comm_flux -= (cf * (1.0 - (-0.5 * dt).exp())) as f32;
+        deltas
+            .par_iter_mut()
+            .enumerate()
+            .with_min_len(256)
+            .for_each(|(i, d_out)| {
+                let w = unsafe { &*(world_addr as *const WorldBufferRaw) };
+                let mut d = CellDelta::default();
+
+                let pop = pop_snap[i].max(0.0) as f64;
+                let info_cur = info_snap[i].max(0.0) as f64;
+                let pol_cur = pol_snap[i].max(0.0) as f64;
+
+                if pop <= 0.001 {
+                    if (mask & 1) != 0 && info_cur > 0.0 {
+                        d.d_info -= (info_cur * (1.0 - (-0.20 * dt).exp())) as f32;
                     }
+                    if (mask & 8) != 0 && !w.commercial_flux_volume.is_null() {
+                        let cf = unsafe { (*w.commercial_flux_volume.add(i)).max(0.0) as f64 };
+                        if cf > 0.0 {
+                            d.d_comm_flux -= (cf * (1.0 - (-0.5 * dt).exp())) as f32;
+                        }
+                    }
+                    *d_out = d;
+                    return;
                 }
-                return d;
-            }
 
-            let cap = unsafe { if !w.resource_capital.is_null() { (*w.resource_capital.add(i)).max(0.0) as f64 } else { 0.0 } };
-            let pi_k = cap / (pop * body_mass_kg);
+                let cap = unsafe { if !w.resource_capital.is_null() { (*w.resource_capital.add(i)).max(0.0) as f64 } else { 0.0 } };
+                let pi_k = cap / (pop * body_mass_kg);
 
-            let energy_fire = unsafe { if !w.energy_fire.is_null() { (*w.energy_fire.add(i)).max(0.0) as f64 } else { 0.0 } };
-            let energy_solar = unsafe { if !w.energy_solar.is_null() { (*w.energy_solar.add(i)).max(0.0) as f64 } else { 0.0 } };
-            let energy_wind = unsafe { if !w.energy_wind.is_null() { (*w.energy_wind.add(i)).max(0.0) as f64 } else { 0.0 } };
-            let power_w = basal_power_w + gj_per_year_to_watts(energy_fire + energy_solar + energy_wind) / pop;
-            let pi_p = (power_w / basal_power_w).max(1.0);
+                let energy_fire = unsafe { if !w.energy_fire.is_null() { (*w.energy_fire.add(i)).max(0.0) as f64 } else { 0.0 } };
+                let energy_solar = unsafe { if !w.energy_solar.is_null() { (*w.energy_solar.add(i)).max(0.0) as f64 } else { 0.0 } };
+                let energy_wind = unsafe { if !w.energy_wind.is_null() { (*w.energy_wind.add(i)).max(0.0) as f64 } else { 0.0 } };
+                let bio_nat_raw = unsafe { if !w.biomass_natural.is_null() { (*w.biomass_natural.add(i)).max(0.0) as f64 } else { 0.0 } };
+                let wood_raw = unsafe { if !w.wood_resource.is_null() { (*w.wood_resource.add(i)).max(0.0) as f64 } else { 0.0 } };
+                let live_per_cap_t = unsafe { if !w.biomass_livestock.is_null() { ((*w.biomass_livestock.add(i)).max(0.0) as f64) / pop } else { 0.0 } };
+                let wood_biomass_kg = (bio_nat_raw + wood_raw) * 1000.0;
+                let wood_thermal_w = (212.0 * power_scale) * ((wood_biomass_kg + 50.0) / 50.0).tanh();
+                let draft_animal_w = (65.0 * power_scale) * (live_per_cap_t / 0.25).tanh() * sigmoid(pi_k, 0.384615, 0.184615);
+                let draft_tool_w = (25.0 * power_scale) * (softplus(pi_k - 1.230769, 3.25) / 2.769231).tanh();
+                let organic_exosomatic_w = wood_thermal_w + draft_animal_w + draft_tool_w
+                    + (25.0 * power_scale) * (softplus(pi_k - 4.923077, 3.25) / 6.461538).tanh();
+                let active_fire_w = gj_per_year_to_watts(energy_fire) / pop;
+                let explicit_wind_solar_w = gj_per_year_to_watts(energy_wind + energy_solar) / pop;
+                let power_w = basal_power_w + 39.0 * power_scale + softmax(active_fire_w, organic_exosomatic_w, 0.05) + explicit_wind_solar_w;
+                let pi_p = (power_w / basal_power_w).max(1.0);
 
             let cell_area_km2 = unsafe { w.resolve_cell_area_km2(i, 1770.49).max(1.0e-3) };
             let area_scale = unsafe { w.resolve_area_scale(i, 1.0).max(1.0e-5) };
@@ -217,6 +259,9 @@ pub fn process_stratum2_operators(
             let pi_i = info_cur / basal_bits;
             let log_pi_i = (1.0 + pi_i).ln();
 
+            let mut max_pos_cap = 0.0_f64;
+            let mut min_neg_cap = 0.0_f64;
+
             // --- Operator 2 (bit 1): CollectiveExergyCapitalOperator ---
             if (mask & 2) != 0 {
                 let useful_eff = 0.08 + 0.34 * (pi_k / 35.0 + 0.08 * log_pi_i).tanh();
@@ -235,7 +280,9 @@ pub fn process_stratum2_operators(
                     let res_avail = energy_avail.min(mat_avail);
                     let surplus_gj = watts_to_gj_per_year(pop * basal_power_w * exergy_surplus) * dt;
                     cap_deep_kg = (0.08 * useful_eff * (1.0 + 0.18 * log_pi_i) * res_avail * surplus_gj) / 0.015;
-                    d.d_cap += cap_deep_kg as f32;
+                    if cap_deep_kg > max_pos_cap {
+                        max_pos_cap = cap_deep_kg;
+                    }
                 }
                 let metal_stock = unsafe { if !w.metal_resource.is_null() { (*w.metal_resource.add(i)).max(0.0) as f64 } else { 0.0 } };
                 let smelt_gate = sigmoid(pi_k, 0.46, 0.15) * (metal_stock / (metal_stock + 1.0));
@@ -260,7 +307,10 @@ pub fn process_stratum2_operators(
                     * sigmoid(complexity, 0.55, 0.15)
                     * (1.0 - self_dom).max(0.5);
                 if elite_fric > 1.0e-4 && pi_p > 1.2 {
-                    d.d_cap -= (cap * 0.012 * elite_fric * (1.0 - r_kin) * dt) as f32;
+                    let drag_neg = -(cap * 0.012 * elite_fric * (1.0 - r_kin) * dt);
+                    if drag_neg < min_neg_cap {
+                        min_neg_cap = drag_neg;
+                    }
                 }
             }
 
@@ -330,7 +380,10 @@ pub fn process_stratum2_operators(
                     let flood = (1.0 - elev_m / 5.0) * sigmoid(temp_c, 17.0, 2.5);
                     let dike = sigmoid(pi_k, 20.0, 6.0);
                     let drag = 0.004 * flood * (1.0 - 0.85 * dike);
-                    d.d_cap -= (cap * (1.0 - (-drag * dt).exp())) as f32;
+                    let flood_neg = -(cap * (1.0 - (-drag * dt).exp()));
+                    if flood_neg < min_neg_cap {
+                        min_neg_cap = flood_neg;
+                    }
                 }
                 let tot_mort = water_mort + ecotox + corridor;
                 if tot_mort > 1.0e-6 {
@@ -338,13 +391,61 @@ pub fn process_stratum2_operators(
                 }
             }
 
-            d
-        })
-        .collect();
+            // Lavoisier mass & Carnot exergy conservation closure (AGENTS.md §4; non-diluting upper/lower envelope)
+            if max_pos_cap > 0.0 || min_neg_cap < 0.0 {
+                let mut actual_pos_k = 0.0_f64;
+                if max_pos_cap > 0.0 {
+                    let energy_food = unsafe { if !w.energy_food_consumed.is_null() { (*w.energy_food_consumed.add(i)).max(0.0) as f64 } else { 0.0 } };
+                    let cell_energy_gj_yr = (energy_fire + energy_wind + energy_solar + energy_food)
+                        .max(watts_to_gj_per_year(power_w * pop));
+                    let domestic_and_somatic_gj_yr = watts_to_gj_per_year(pop * somatic_and_hearth_w_per_ind);
+                    let maint_gj_yr = watts_to_gj_per_year(cap * GARRETT_CAPITAL_MAINTENANCE_W_PER_UNIT);
+                    let phase1_replacement_gj_yr = (cap * 0.04) * EMBODIED_ENERGY_GJ_PER_KG;
+                    let net_exergy_surplus_gj = (cell_energy_gj_yr - domestic_and_somatic_gj_yr - maint_gj_yr - phase1_replacement_gj_yr).max(0.0)
+                        * dt.max(0.0001);
+                    let carnot_max_delta_kg = (MAX_MARGINAL_EXERGY_SHARE * net_exergy_surplus_gj) / EMBODIED_ENERGY_GJ_PER_KG;
 
-    // Apply deltas to contiguous buffers with positivity & bounds invariants
-    unsafe {
-        for (i, d) in deltas.iter().enumerate() {
+                    let wood_t = unsafe { if !w.wood_resource.is_null() { (*w.wood_resource.add(i)).max(0.0) as f64 } else { 0.0 } };
+                    let bio_nat_t = unsafe { if !w.biomass_natural.is_null() { (*w.biomass_natural.add(i)).max(0.0) as f64 } else { 0.0 } };
+                    let metal_t = unsafe { if !w.metal_resource.is_null() { (*w.metal_resource.add(i)).max(0.0) as f64 } else { 0.0 } };
+                    let clay_t = unsafe { if !w.clay_resource.is_null() { (*w.clay_resource.add(i)).max(0.0) as f64 } else { 0.0 } };
+                    let is_land = !w.elevation.is_null() && elev_m >= 0.0;
+
+                    actual_pos_k = max_pos_cap.min(carnot_max_delta_kg);
+                    if !is_land {
+                        let lavoisier_ocean_max_kg = (wood_t + metal_t + clay_t) * 0.05 * dt.max(0.0001) * 1000.0;
+                        actual_pos_k = actual_pos_k.min(lavoisier_ocean_max_kg);
+                    }
+                    let consumed_tonnes = actual_pos_k * 1.0e-3;
+                    if consumed_tonnes > 0.0 {
+                        let metal_debit = (metal_t * 0.05 * dt_clamped).min(consumed_tonnes * 0.05);
+                        if metal_debit > 0.0 {
+                            d.d_metal_res -= metal_debit as f32;
+                        }
+                        let timber_need = consumed_tonnes * 0.07;
+                        let wood_debit = (wood_t * 0.05 * dt_clamped).min(timber_need);
+                        if wood_debit > 0.0 {
+                            d.d_wood_res -= wood_debit as f32;
+                        }
+                        let forest_debit = (bio_nat_t * 0.02 * dt_clamped).min((timber_need - wood_debit).max(0.0));
+                        if forest_debit > 0.0 {
+                            d.d_bio_nat -= forest_debit as f32;
+                        }
+                        let clay_debit = (clay_t * 0.05 * dt_clamped).min(consumed_tonnes * 0.10);
+                        if clay_debit > 0.0 {
+                            d.d_clay_res -= clay_debit as f32;
+                        }
+                    }
+                }
+                d.d_cap = (actual_pos_k + min_neg_cap) as f32;
+            }
+
+                *d_out = d;
+            });
+
+        // Apply deltas to contiguous buffers with positivity & bounds invariants
+        unsafe {
+            for (i, d) in deltas.iter().enumerate() {
             if !s2.information_bits.is_null() && d.d_info != 0.0 {
                 let p = s2.information_bits.add(i);
                 *p = (*p + d.d_info).max(0.0);
@@ -353,7 +454,19 @@ pub fn process_stratum2_operators(
                 let p = world.resource_capital.add(i);
                 *p = (*p + d.d_cap).max(0.0);
             }
-            if !s2.metal_extraction_flux.is_null() && d.d_metal_flux != 0.0 {
+            if !world.metal_resource.is_null() && d.d_metal_res != 0.0 {
+                let p = world.metal_resource.add(i);
+                *p = (*p + d.d_metal_res).max(0.0);
+            }
+            if !world.wood_resource.is_null() && d.d_wood_res != 0.0 {
+                let p = world.wood_resource.add(i);
+                *p = (*p + d.d_wood_res).max(0.0);
+            }
+            if !world.clay_resource.is_null() && d.d_clay_res != 0.0 {
+                let p = world.clay_resource.add(i);
+                *p = (*p + d.d_clay_res).max(0.0);
+            }
+            if !s2.metal_extraction_flux.is_null() && (mask & 2) != 0 {
                 let p = s2.metal_extraction_flux.add(i);
                 *p = (*p * (-2.0 * dt).exp() as f32 + d.d_metal_flux).max(0.0);
             }
@@ -381,12 +494,13 @@ pub fn process_stratum2_operators(
                 let p = world.water_resource.add(i);
                 *p = (*p + d.d_water).max(0.0);
             }
-            if !world.human_population.is_null() && d.d_pop != 0.0 {
-                let p = world.human_population.add(i);
-                *p = (*p + d.d_pop).max(0.0);
+                if !world.human_population.is_null() && d.d_pop != 0.0 {
+                    let p = world.human_population.add(i);
+                    *p = (*p + d.d_pop).max(0.0);
+                }
             }
         }
-    }
+    });
 }
 
 #[cfg(test)]
@@ -413,6 +527,9 @@ mod tests {
             min_primiparity_years: 18.0,
             gestation_energy_gj: 0.35,
             lifespan_scale: 1.0,
+            adult_body_mass_kg: 65.0,
+            basal_info_bits: 1000.0,
+            mean_kin_relatedness: 0.08,
         };
         let mut world: WorldBufferRaw = unsafe { std::mem::zeroed() };
         world.capacity = 2;

@@ -92,9 +92,11 @@ public class SpatialConstructalNetworkOperator extends AbstractSimulationEngine 
 
         // 2. Inter-cell Tinbergen gravity gradient across Ring-1 neighbors
         double neighborMassSum = 0.0;
-        int[][] neighbors = buffer.getNeighborIndexes();
-        if (neighbors != null && i < neighbors.length && neighbors[i] != null) {
-            for (int nb : neighbors[i]) {
+        int[] neighbors = buffer.getNeighborIndexes();
+        int nbBase = i * 6;
+        if (neighbors != null && nbBase + 6 <= neighbors.length) {
+            for (int k = 0; k < 6; k++) {
+                int nb = neighbors[nbBase + k];
                 if (nb >= 0 && nb < buffer.getCapacity()) {
                     neighborMassSum += Math.max(0.0, buffer.getHumanPopulation()[nb]);
                 }

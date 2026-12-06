@@ -105,12 +105,7 @@ public final class H3RasterAggregator {
             int w = (int) img.getWidth();
             int h = (int) img.getHeight();
             int[] pixels = new int[w * h];
-            for (int y = 0; y < h; y++) {
-                int off = y * w;
-                for (int x = 0; x < w; x++) {
-                    pixels[off + x] = reader.getArgb(x, y);
-                }
-            }
+            reader.getPixels(0, 0, w, h, javafx.scene.image.PixelFormat.getIntArgbInstance(), pixels, 0, w);
             return new RasterArgbBuffer(w, h, pixels);
         }
 
@@ -180,6 +175,31 @@ public final class H3RasterAggregator {
      */
     public static double[] aggregateDensityMeans(BufferedImage densityImg, List<H3Cell> cells) {
         return aggregateDensityInternal(densityImg, cells, true);
+    }
+
+    /**
+     * Aggregates any normalized 8-bit or 16-bit grayscale channel raster onto H3 cells as mean values in {@code [0, 1]}
+     * (without HYDE population density decoding).
+     *
+     * @param channelImg scalar grayscale raster
+     * @param cells      target list of simulation cells
+     * @return mean normalized scalar per cell in {@code [0, 1]}
+     */
+    public static double[] aggregateNormalizedScalarMeans(BufferedImage channelImg, List<H3Cell> cells) {
+        if (cells == null || cells.isEmpty()) return new double[0];
+        double[] out = new double[cells.size()];
+        RasterArgbBuffer buf = RasterArgbBuffer.fromBufferedImage(channelImg);
+        if (buf == null) return out;
+        H3RasterBinningCoordinator.GridTopology topo = H3RasterBinningCoordinator.analyzeTopology(cells, buf.width(), buf.height());
+        int res = Math.clamp(topo.h3Res() >= 0 ? topo.h3Res() : 4, 0, 15);
+        for (int i = 0; i < cells.size(); i++) {
+            H3Cell c = cells.get(i);
+            if (c != null && c.getLatitude() != null && c.getLongitude() != null) {
+                out[i] = evaluateScalarCubature(buf, c.getLatitude(), c.getLongitude(), res,
+                        H3RasterBinningCoordinator::argbToGrayNorm);
+            }
+        }
+        return out;
     }
 
     private static double[] aggregateDensityInternal(BufferedImage densityImg, List<H3Cell> cells, boolean returnMean) {
@@ -297,129 +317,62 @@ public final class H3RasterAggregator {
         H3RasterBinningCoordinator.GridTopology topo = H3RasterBinningCoordinator.analyzeTopology(cells, refW, refH);
         int n = cells.size();
 
+        double[] sumElev = null, areaElev = null, sumR = null, sumG = null, sumB = null, areaRes = null;
+        double[] sumTemp = null, areaClim = null, sumClimRain = null, sumRain = null, areaRain = null, sumSeas = null, areaSeas = null;
+        double[][] biomeAreas = null;
         if (topo.usePixelBinning()) {
-            double[] sumElev = elevBuf != null ? new double[n] : null, areaElev = elevBuf != null ? new double[n] : null;
-            double[][] biomeAreas = biomeBuf != null ? new double[n][Biome.VALUES.length] : null;
-            double[] sumR = resBuf != null ? new double[n] : null, sumG = resBuf != null ? new double[n] : null;
-            double[] sumB = resBuf != null ? new double[n] : null, areaRes = resBuf != null ? new double[n] : null;
-            double[] sumTemp = climateBuf != null ? new double[n] : null, areaClim = climateBuf != null ? new double[n] : null;
-            double[] sumClimRain = (climateBuf != null && rainBuf == null) ? new double[n] : null;
-            double[] sumRain = rainBuf != null ? new double[n] : null, areaRain = rainBuf != null ? new double[n] : null;
-            double[] sumSeas = seasonBuf != null ? new double[n] : null, areaSeas = seasonBuf != null ? new double[n] : null;
-
-            H3RasterBinningCoordinator.binAllLayersToCells(topo, refW, refH,
-                    elevBuf, minAlt, maxAlt, sumElev, areaElev,
-                    biomeBuf, biomeAreas,
-                    resBuf, sumR, sumG, sumB, areaRes,
-                    climateBuf, sumTemp, sumClimRain, areaClim,
-                    rainBuf, sumRain, areaRain,
-                    seasonBuf, sumSeas, areaSeas);
-
-            int fallbackRes = Math.max(0, Math.min(10, topo.h3Res()));
-            for (int i = 0; i < n; i++) {
-                H3Cell cell = cells.get(i);
-                if (cell == null || cell.getLatitude() == null || cell.getLongitude() == null) continue;
-                double lat = cell.getLatitude();
-                double lng = cell.getLongitude();
-
-                if (elevBuf != null) {
-                    double elev = (areaElev[i] > 0.0)
-                            ? (sumElev[i] / areaElev[i])
-                            : evaluateScalarCubature(elevBuf, lat, lng, fallbackRes,
-                            argb -> PlanetPreset.waterLevelToMeters(argbToMaxChannelNorm(argb), minAlt, maxAlt));
-                    cell.setElevation(elev);
-                }
-
-                if (biomeBuf != null) {
-                    Biome modal = selectModalBiome(biomeAreas[i]);
-                    cell.setBiome(modal != null ? modal : evaluateBiomeCubature(biomeBuf, lat, lng, fallbackRes));
-                } else if (elevBuf != null) {
-                    applyElevationDerivedBiome(cell, maxAlt);
-                }
-
-                if (resBuf != null) {
-                    double rNorm = (areaRes[i] > 0.0) ? (sumR[i] / areaRes[i])
-                            : evaluateScalarCubature(resBuf, lat, lng, fallbackRes, argb -> ((argb >> 16) & 0xFF) / 255.0);
-                    double gNorm = (areaRes[i] > 0.0) ? (sumG[i] / areaRes[i])
-                            : evaluateScalarCubature(resBuf, lat, lng, fallbackRes, argb -> ((argb >> 8) & 0xFF) / 255.0);
-                    double bNorm = (areaRes[i] > 0.0) ? (sumB[i] / areaRes[i])
-                            : evaluateScalarCubature(resBuf, lat, lng, fallbackRes, argb -> (argb & 0xFF) / 255.0);
-                    applyResourceNorms(cell, rNorm, gNorm, bNorm);
-                }
-
-                if (climateBuf != null) {
-                    double temp = (areaClim[i] > 0.0) ? (sumTemp[i] / areaClim[i])
-                            : evaluateScalarCubature(climateBuf, lat, lng, fallbackRes, argb -> -50.0 + H3RasterBinningCoordinator.argbToRedOrGrayNorm(argb) * 100.0);
-                    cell.setTemperature(temp);
-                    if (rainBuf == null) {
-                        double cRain = (areaClim[i] > 0.0) ? (sumClimRain[i] / areaClim[i])
-                                : evaluateScalarCubature(climateBuf, lat, lng, fallbackRes, argb -> (((argb >> 8) & 0xFF) / 255.0) * 3000.0);
-                        cell.setRainfall(cRain);
-                    }
-                }
-
-                if (rainBuf != null) {
-                    double rain = (areaRain[i] > 0.0) ? (sumRain[i] / areaRain[i])
-                            : evaluateScalarCubature(rainBuf, lat, lng, fallbackRes, argb -> argbToMaxChannelNorm(argb) * 3000.0);
-                    cell.setRainfall(rain);
-                }
-
-                if (seasonBuf != null) {
-                    double seasonalDelta = (areaSeas[i] > 0.0) ? (sumSeas[i] / areaSeas[i])
-                            : evaluateScalarCubature(seasonBuf, lat, lng, fallbackRes, argb -> argbToMaxChannelNorm(argb) * 50.0);
-                    double baseT = cell.getTemperature() != null ? cell.getTemperature() : 15.0;
-                    cell.setTemperature(baseT + (Math.sin(Math.toRadians(lat)) * seasonalDelta * 0.5));
-                }
-            }
-            return;
+            sumElev = elevBuf != null ? new double[n] : null; areaElev = elevBuf != null ? new double[n] : null;
+            biomeAreas = biomeBuf != null ? new double[n][Biome.VALUES.length] : null;
+            sumR = resBuf != null ? new double[n] : null; sumG = resBuf != null ? new double[n] : null;
+            sumB = resBuf != null ? new double[n] : null; areaRes = resBuf != null ? new double[n] : null;
+            sumTemp = climateBuf != null ? new double[n] : null; areaClim = climateBuf != null ? new double[n] : null;
+            sumClimRain = (climateBuf != null && rainBuf == null) ? new double[n] : null;
+            sumRain = rainBuf != null ? new double[n] : null; areaRain = rainBuf != null ? new double[n] : null;
+            sumSeas = seasonBuf != null ? new double[n] : null; areaSeas = seasonBuf != null ? new double[n] : null;
+            H3RasterBinningCoordinator.binAllLayersToCells(topo, refW, refH, elevBuf, minAlt, maxAlt, sumElev, areaElev,
+                    biomeBuf, biomeAreas, resBuf, sumR, sumG, sumB, areaRes,
+                    climateBuf, sumTemp, sumClimRain, areaClim, rainBuf, sumRain, areaRain, seasonBuf, sumSeas, areaSeas);
         }
 
-        // Fine resolution / small raster cubature path
-        int res = Math.max(0, Math.min(10, topo.h3Res() >= 0 ? topo.h3Res() : 4));
-        for (H3Cell cell : cells) {
+        int res = Math.clamp(topo.h3Res() >= 0 ? topo.h3Res() : 4, 0, 10);
+        for (int i = 0; i < n; i++) {
+            H3Cell cell = cells.get(i);
             if (cell == null || cell.getLatitude() == null || cell.getLongitude() == null) continue;
-            double lat = cell.getLatitude();
-            double lng = cell.getLongitude();
+            double lat = cell.getLatitude(), lng = cell.getLongitude();
 
             if (elevBuf != null) {
-                double elev = evaluateScalarCubature(elevBuf, lat, lng, res,
-                        argb -> PlanetPreset.waterLevelToMeters(argbToMaxChannelNorm(argb), minAlt, maxAlt));
-                cell.setElevation(elev);
+                cell.setElevation((areaElev != null && areaElev[i] > 0.0) ? (sumElev[i] / areaElev[i])
+                        : evaluateScalarCubature(elevBuf, lat, lng, res, argb -> PlanetPreset.waterLevelToMeters(argbToMaxChannelNorm(argb), minAlt, maxAlt)));
             }
-
             if (biomeBuf != null) {
-                cell.setBiome(evaluateBiomeCubature(biomeBuf, lat, lng, res));
+                Biome modal = biomeAreas != null ? selectModalBiome(biomeAreas[i]) : null;
+                cell.setBiome(modal != null ? modal : evaluateBiomeCubature(biomeBuf, lat, lng, res));
             } else if (elevBuf != null) {
                 applyElevationDerivedBiome(cell, maxAlt);
             }
-
             if (resBuf != null) {
-                double rNorm = evaluateScalarCubature(resBuf, lat, lng, res, argb -> ((argb >> 16) & 0xFF) / 255.0);
-                double gNorm = evaluateScalarCubature(resBuf, lat, lng, res, argb -> ((argb >> 8) & 0xFF) / 255.0);
-                double bNorm = evaluateScalarCubature(resBuf, lat, lng, res, argb -> (argb & 0xFF) / 255.0);
+                boolean binned = areaRes != null && areaRes[i] > 0.0;
+                double rNorm = binned ? (sumR[i] / areaRes[i]) : evaluateScalarCubature(resBuf, lat, lng, res, argb -> ((argb >> 16) & 0xFF) / 255.0);
+                double gNorm = binned ? (sumG[i] / areaRes[i]) : evaluateScalarCubature(resBuf, lat, lng, res, argb -> ((argb >> 8) & 0xFF) / 255.0);
+                double bNorm = binned ? (sumB[i] / areaRes[i]) : evaluateScalarCubature(resBuf, lat, lng, res, argb -> (argb & 0xFF) / 255.0);
                 applyResourceNorms(cell, rNorm, gNorm, bNorm);
             }
-
             if (climateBuf != null) {
-                double temp = evaluateScalarCubature(climateBuf, lat, lng, res,
-                        argb -> -50.0 + H3RasterBinningCoordinator.argbToRedOrGrayNorm(argb) * 100.0);
-                cell.setTemperature(temp);
+                boolean binned = areaClim != null && areaClim[i] > 0.0;
+                cell.setTemperature(binned ? (sumTemp[i] / areaClim[i])
+                        : evaluateScalarCubature(climateBuf, lat, lng, res, argb -> -50.0 + H3RasterBinningCoordinator.argbToRedOrGrayNorm(argb) * 100.0));
                 if (rainBuf == null) {
-                    double rain = evaluateScalarCubature(climateBuf, lat, lng, res,
-                            argb -> (((argb >> 8) & 0xFF) / 255.0) * 3000.0);
-                    cell.setRainfall(rain);
+                    cell.setRainfall(binned ? (sumClimRain[i] / areaClim[i])
+                            : evaluateScalarCubature(climateBuf, lat, lng, res, argb -> (((argb >> 8) & 0xFF) / 255.0) * 3000.0));
                 }
             }
-
             if (rainBuf != null) {
-                double rain = evaluateScalarCubature(rainBuf, lat, lng, res,
-                        argb -> argbToMaxChannelNorm(argb) * 3000.0);
-                cell.setRainfall(rain);
+                cell.setRainfall((areaRain != null && areaRain[i] > 0.0) ? (sumRain[i] / areaRain[i])
+                        : evaluateScalarCubature(rainBuf, lat, lng, res, argb -> argbToMaxChannelNorm(argb) * 3000.0));
             }
-
             if (seasonBuf != null) {
-                double seasonalDelta = evaluateScalarCubature(seasonBuf, lat, lng, res,
-                        argb -> argbToMaxChannelNorm(argb) * 50.0);
+                double seasonalDelta = (areaSeas != null && areaSeas[i] > 0.0) ? (sumSeas[i] / areaSeas[i])
+                        : evaluateScalarCubature(seasonBuf, lat, lng, res, argb -> argbToMaxChannelNorm(argb) * 50.0);
                 double baseT = cell.getTemperature() != null ? cell.getTemperature() : 15.0;
                 cell.setTemperature(baseT + (Math.sin(Math.toRadians(lat)) * seasonalDelta * 0.5));
             }

@@ -331,9 +331,9 @@ public final class GodModeInterventionCoordinator {
                         String d = entry.details();
                         if (d.contains("Lat:") && d.contains("Lng:")) {
                             int latStart = d.indexOf("Lat:") + 4;
-                            int latEnd = d.indexOf("Â°", latStart);
+                            int latEnd = d.indexOf("°", latStart);
                             int lngStart = d.indexOf("Lng:") + 4;
-                            int lngEnd = d.indexOf("Â°", lngStart);
+                            int lngEnd = d.indexOf("°", lngStart);
                             if (latStart > 3 && latEnd > latStart && lngStart > 3 && lngEnd > lngStart) {
                                 lat = Double.parseDouble(d.substring(latStart, latEnd).trim());
                                 lng = Double.parseDouble(d.substring(lngStart, lngEnd).trim());

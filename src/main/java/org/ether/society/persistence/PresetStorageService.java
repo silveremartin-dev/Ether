@@ -63,35 +63,36 @@ public final class PresetStorageService {
                 .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
                 .toLowerCase();
         
-        // Custom name mapping overrides
-        if (normalized.contains("terran") || normalized.contains("terre (terran)")) return "earth_modern";
-        if (normalized.contains("-1 000") || normalized.contains("iron")) return "earth_iron_1000bp";
-        if (normalized.contains("-1 900") || normalized.contains("bronze")) return "earth_bronze_1900bp";
-        if (normalized.contains("-3 000") || normalized.contains("lh")) return "earth_lh_3000bp";
-        if (normalized.contains("-6 000") || normalized.contains("sahara")) return "earth_mh_6000bp";
-        if (normalized.contains("-10 000") || normalized.contains("eh")) return "earth_eh_10000bp";
-        if (normalized.contains("-20 000") || normalized.contains("lgm")) return "earth_lgm_20000bp";
-        if (normalized.contains("-25 000") || normalized.contains("beringie")) return "earth_lgm_onset_25000bp";
-        if (normalized.contains("-50 000") || normalized.contains("sahul")) return "earth_mis3_50000bp";
-        if (normalized.contains("-100 000") || normalized.contains("interglaciaire")) return "earth_lig_100000bp";
-        if (normalized.contains("mars")) return "mars";
-        if (normalized.contains("venus")) return "venus";
-        if (normalized.contains("lune") || normalized.contains("moon")) return "moon";
-        if (normalized.contains("mercure") || normalized.contains("mercury")) return "mercury";
-        if (normalized.contains("titan")) return "titan";
-        if (normalized.contains("super-terre") || normalized.contains("super_earth")) return "super_earth";
-        if (normalized.contains("synchrone") || normalized.contains("eyeball")) return "eyeball_world";
-        if (normalized.contains("ocean") || normalized.contains("oceania")) return "oceania";
-        if (normalized.contains("glaciaire") || normalized.contains("boreas")) return "boreas";
-        if (normalized.contains("archipel")) return "archipelago";
+        // Built-in planetary preset slug mappings (strictly anchored to avoid colliding with custom names)
+        String trimmed = normalized.trim();
+        if (trimmed.equals("terran") || trimmed.equals("earth") || trimmed.contains("terre (terran)")) return "earth_modern";
+        if (trimmed.contains("-1 000") || trimmed.equals("earth_iron_1000bp")) return "earth_iron_1000bp";
+        if (trimmed.contains("-1 900") || trimmed.equals("earth_bronze_1900bp")) return "earth_bronze_1900bp";
+        if (trimmed.contains("-3 000") || trimmed.equals("earth_lh_3000bp")) return "earth_lh_3000bp";
+        if (trimmed.contains("-6 000") || trimmed.contains("sahara vert")) return "earth_mh_6000bp";
+        if (trimmed.contains("-10 000") || trimmed.equals("earth_eh_10000bp")) return "earth_eh_10000bp";
+        if (trimmed.contains("-20 000") || trimmed.equals("earth_lgm_20000bp")) return "earth_lgm_20000bp";
+        if (trimmed.contains("-25 000") || trimmed.contains("beringie")) return "earth_lgm_onset_25000bp";
+        if (trimmed.contains("-50 000") || trimmed.contains("sahul")) return "earth_mis3_50000bp";
+        if (trimmed.contains("-100 000") || trimmed.contains("interglaciaire")) return "earth_lig_100000bp";
+        if (trimmed.equals("mars") || trimmed.startsWith("mars (")) return "mars";
+        if (trimmed.equals("venus") || trimmed.startsWith("venus (")) return "venus";
+        if (trimmed.equals("lune") || trimmed.equals("moon") || trimmed.startsWith("moon (") || trimmed.startsWith("lune (")) return "moon";
+        if (trimmed.equals("mercure") || trimmed.equals("mercury") || trimmed.startsWith("mercury (")) return "mercury";
+        if (trimmed.equals("titan") || trimmed.startsWith("titan (")) return "titan";
+        if (trimmed.equals("super-terre") || trimmed.equals("super_earth")) return "super_earth";
+        if (trimmed.equals("eyeball") || trimmed.equals("eyeball_world")) return "eyeball_world";
+        if (trimmed.equals("oceania") || trimmed.equals("ocean world")) return "oceania";
+        if (trimmed.equals("boreas") || trimmed.equals("glaciaire")) return "boreas";
+        if (trimmed.equals("archipel") || trimmed.equals("archipelago")) return "archipelago";
 
-        String slug = normalized.replaceAll("[^a-z0-9\\-_]", "_")
+        String slug = trimmed.replaceAll("[^a-z0-9\\-_]", "_")
                 .replaceAll("_+", "_")
                 .replaceAll("^_|_$", "");
         return slug.isBlank() ? "preset_" + Math.abs(name.hashCode()) : slug;
     }
 
-    // a”€a”€ Planetary Presets a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€
+    // --- Planetary Presets ---
 
     /**
      * Load all planet presets.

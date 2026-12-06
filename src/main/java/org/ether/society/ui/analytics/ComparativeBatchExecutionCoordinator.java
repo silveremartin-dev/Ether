@@ -83,9 +83,9 @@ public final class ComparativeBatchExecutionCoordinator {
             String hwName = ExecutionContextPanel.getActiveHardwareMode().name();
 
             if (unexecutedCount == 1) {
-                warningLabel.setText(String.format(I18n.getOrDefault("analytics.warning.unexecuted_single_est", "âš ï¸ 1 scénario sélectionné non simulé | %,d ans | â±ï¸ Temps estimé : %s (%s)"), totalUnexecutedYears, durStr, hwName));
+                warningLabel.setText(String.format(I18n.getOrDefault("analytics.warning.unexecuted_single_est", "⚠️ 1 scénario sélectionné non simulé | %,d ans | ⏱️ Temps estimé : %s (%s)"), totalUnexecutedYears, durStr, hwName));
             } else {
-                warningLabel.setText(String.format(I18n.getOrDefault("analytics.warning.unexecuted_plural_est", "âš ï¸ %d scénarios sélectionnés non simulés | Horizon total : %,d ans | â±ï¸ Temps estimé : %s (%s)"), unexecutedCount, totalUnexecutedYears, durStr, hwName));
+                warningLabel.setText(String.format(I18n.getOrDefault("analytics.warning.unexecuted_plural_est", "⚠️ %d scénarios sélectionnés non simulés | Horizon total : %,d ans | ⏱️ Temps estimé : %s (%s)"), unexecutedCount, totalUnexecutedYears, durStr, hwName));
             }
             warningLabel.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #f59e0b; -fx-padding: 0; -fx-background-color: transparent; -fx-border-color: transparent; -fx-cursor: default;");
             
@@ -99,7 +99,7 @@ public final class ComparativeBatchExecutionCoordinator {
                 cancelBatchBtn.setManaged(false);
             }
         } else {
-            warningLabel.setText(String.format(I18n.getOrDefault("analytics.warning.ready", "âœ… Tous les scénarios sélectionnés (%d) sont prêts pour l'audit et la comparaison."), selected.size()));
+            warningLabel.setText(String.format(I18n.getOrDefault("analytics.warning.ready", "✅ Tous les scénarios sélectionnés (%d) sont prêts pour l'audit et la comparaison."), selected.size()));
             warningLabel.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #10b981; -fx-padding: 0; -fx-background-color: transparent; -fx-border-color: transparent; -fx-cursor: default;");
             long simulatedCount = selected.stream().filter(i -> !i.isExternalBaseline()).count();
             if (!isBatchRunning.get()) {
@@ -262,7 +262,7 @@ public final class ComparativeBatchExecutionCoordinator {
         };
 
         executeMissingBtn.setDisable(true);
-        executeMissingBtn.setText(I18n.getOrDefault("analytics.btn.executing", "â³ Processing Batch Queue..."));
+        executeMissingBtn.setText(I18n.getOrDefault("analytics.btn.executing", "⏳ Processing Batch Queue..."));
         cancelBatchBtn.setVisible(true);
         cancelBatchBtn.setManaged(true);
         cancelBatchBtn.setDisable(false);
@@ -271,7 +271,7 @@ public final class ComparativeBatchExecutionCoordinator {
         batchProgressBar.setProgress(0.0);
         batchProgressBar.setVisible(true);
         batchProgressBar.setManaged(true);
-        etaLabel.setText(I18n.getOrDefault("analytics.eta_calculating", "â±ï¸ Calculating..."));
+        etaLabel.setText(I18n.getOrDefault("analytics.eta_calculating", "⏱️ Calculating..."));
         etaLabel.setVisible(true);
         etaLabel.setManaged(true);
 
@@ -344,6 +344,13 @@ public final class ComparativeBatchExecutionCoordinator {
                 }
             } catch (Exception ex) {
                 logger.warn("Batch thread pool interrupted: {}", ex.getMessage());
+                pool.shutdownNow();
+            } finally {
+                try {
+                    pool.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                }
             }
 
             long totalElapsedSec = Math.max(1, (System.currentTimeMillis() - startTimeMs) / 1000);
@@ -352,7 +359,7 @@ public final class ComparativeBatchExecutionCoordinator {
                 isBatchRunning.set(false);
                 batchProgressBar.setVisible(false);
                 batchProgressBar.setManaged(false);
-                etaLabel.setText(String.format(I18n.getOrDefault("analytics.status.batch_completed_fmt", "âœ… Completed in %ds (%d scenarios)"), totalElapsedSec, finishedCount.get()));
+                etaLabel.setText(String.format(I18n.getOrDefault("analytics.status.batch_completed_fmt", "✅ Completed in %ds (%d scenarios)"), totalElapsedSec, finishedCount.get()));
                 scenarioTable.refresh();
                 if (onBatchCompletedCallback != null) {
                     onBatchCompletedCallback.run();
@@ -380,7 +387,7 @@ public final class ComparativeBatchExecutionCoordinator {
             long remainingMs = Math.max(0, totalEstMs - elapsedMs);
             String elapsedStr = ExecutionContextPanel.formatDuration(elapsedMs / 1000.0);
             String remainingStr = ExecutionContextPanel.formatDuration(remainingMs / 1000.0);
-            etaLabel.setText(String.format("â±ï¸ %s | %s: %s (%.0f%%)", elapsedStr, I18n.getOrDefault("analytics.label.remaining", "Remaining"), remainingStr, overallProgress * 100.0));
+            etaLabel.setText(String.format("⏱️ %s | %s: %s (%.0f%%)", elapsedStr, I18n.getOrDefault("analytics.label.remaining", "Remaining"), remainingStr, overallProgress * 100.0));
         }
     }
 }

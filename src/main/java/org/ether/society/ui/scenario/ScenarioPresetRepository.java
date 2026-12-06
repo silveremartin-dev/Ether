@@ -37,19 +37,8 @@ public class ScenarioPresetRepository {
     /**
      * Host context contract connecting the preset manager to the parent setup panel.
      */
-    public interface HostContext {
-        Window getWindow();
-        boolean validateScenarioSetup();
-        Scenario getScenario();
-        void applyScenarioToUI(Scenario s);
-        void selectPreviewMode(int modeIndex);
-        void refreshSnapshotList();
-        void refreshSnapshotListForScenario(Scenario s);
-        void updateStartButtonLabel();
-        void notifyParamChange();
-    }
 
-    private final HostContext host;
+    private final ScenarioEditorContext host;
     private final ScenarioRepository scenarioRepo;
 
     private PresetControlBar<Scenario> scenarioPresetBar;
@@ -64,7 +53,7 @@ public class ScenarioPresetRepository {
      * @param host callback context
      * @param scenarioRepo scenario database repository
      */
-    public ScenarioPresetRepository(HostContext host, ScenarioRepository scenarioRepo) {
+    public ScenarioPresetRepository(ScenarioEditorContext host, ScenarioRepository scenarioRepo) {
         this.host = host;
         this.scenarioRepo = scenarioRepo;
         initPresetBar();

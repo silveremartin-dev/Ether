@@ -45,7 +45,7 @@ final class ScenarioPreviewCellColorHelper {
             H3Cell c,
             int idx,
             String mode,
-            ScenarioPreviewPaneBuilder.HostContext context) {
+            ScenarioEditorContext context) {
         if (c == null) return Color.BLACK;
 
         double lat = c.getLatitude() != null ? c.getLatitude() : 0.0;
@@ -165,7 +165,7 @@ final class ScenarioPreviewCellColorHelper {
             int idx,
             String mode,
             boolean isReliefActive,
-            ScenarioPreviewPaneBuilder.HostContext context) {
+            ScenarioEditorContext context) {
         double minLat = -90, maxLat = 90;
         double minLng = -180, maxLng = 180;
 
@@ -240,7 +240,7 @@ final class ScenarioPreviewCellColorHelper {
             List<H3Cell> currentPreviewCells,
             int curSel,
             String layerName,
-            ScenarioPreviewPaneBuilder.HostContext context) {
+            ScenarioEditorContext context) {
         if (previewStatusLabel == null || currentPreviewCells == null || currentPreviewCells.isEmpty()) return;
 
         int dims = context.getCultureVectorDimensions();

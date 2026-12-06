@@ -5,7 +5,7 @@ import org.ether.society.core.H3SimulationEngine;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.database.DatabaseConfig;
 import org.ether.society.database.H3Cell;
-import org.ether.society.database.H3CellRepository;
+import org.ether.society.database.H3CellJdbcExporter;
 import org.ether.society.network.codec.CellTopologyWireCodec;
 import org.ether.society.network.codec.WorldBufferWireCodec;
 import org.slf4j.Logger;
@@ -53,7 +53,7 @@ public class SimulationPersistenceService {
     /** Internal state: snapshots dir (String). */
     private static final String SNAPSHOTS_DIR = "snapshots";
 
-    private final H3CellRepository cellRepository;
+    private final H3CellJdbcExporter cellExporter;
     private final ObjectMapper objectMapper;
     private final Path customSaveDir;
 
@@ -79,7 +79,7 @@ public class SimulationPersistenceService {
 
     public SimulationPersistenceService(Path customSaveDir) {
         this.customSaveDir = customSaveDir;
-        this.cellRepository = new H3CellRepository(DatabaseConfig.getEntityManagerFactory());
+        this.cellExporter = new H3CellJdbcExporter(DatabaseConfig.getDataSource());
         this.objectMapper = EtherJsonHelper.getPrettyMapper();
 
         try {
@@ -215,10 +215,10 @@ public class SimulationPersistenceService {
             // 6. Optional Database persistence
             if (DatabaseConfig.isDatabaseAvailable()) {
                 logger.info("Persisting {} cells to database...", cells.size());
-                cellRepository.saveAll(cells);
+                cellExporter.exportCells(saveName, currentTick, cells);
             }
 
-            logger.info("âœ… Simulation saved successfully: '{}' [{}] ({} cells, Tick {})",
+            logger.info("✅ Simulation saved successfully: '{}' [{}] ({} cells, Tick {})",
                     saveName, saveId, cells.size(), currentTick);
 
         } catch (Exception e) {
@@ -315,7 +315,7 @@ public class SimulationPersistenceService {
             // 3. Fallback to database if topology file is missing
             if (cells == null || cells.isEmpty()) {
                 logger.warn("No topology.bin.gz found, falling back to database...");
-                cells = cellRepository.findAll();
+                cells = cellExporter.loadCells(saveId);
             }
 
             if (cells.isEmpty()) {
@@ -398,10 +398,12 @@ public class SimulationPersistenceService {
             return;
         }
 
-        final List<H3Cell> snapshotCells = new ArrayList<>(engine.getCells());
+        final List<H3Cell> snapshotCells = engine.getCells().stream().map(H3Cell::snapshot).toList();
         asyncDbExecutor.submit(() -> {
             try {
-                cellRepository.saveAll(snapshotCells);
+                String runLabel = engine.getCurrentScenario() != null && engine.getCurrentScenario().getName() != null
+                        ? engine.getCurrentScenario().getName() : "autosave";
+                cellExporter.exportCells(runLabel, tickCounter, snapshotCells);
             } catch (Exception ex) {
                 logger.error("Failed to save periodic DB checkpoint asynchronously", ex);
             }

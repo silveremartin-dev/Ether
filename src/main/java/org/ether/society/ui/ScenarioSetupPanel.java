@@ -74,13 +74,14 @@ public class ScenarioSetupPanel extends BorderPane {
     boolean isUpdatingFromPreset = false;
 
     // Delegated Section Builders and Managers
-    final ScenarioPlanetSyncService planetSyncManager = new ScenarioPlanetSyncService(ScenarioHostContextFactory.createPlanetSyncHostContext(this));
-    final ScenarioSpatiotemporalSectionBuilder spatiotemporalSectionBuilder = new ScenarioSpatiotemporalSectionBuilder(ScenarioHostContextFactory.createSpatiotemporalHostContext(this));
-    final ScenarioSpatialBoundsSectionBuilder spatialBoundsBuilder = new ScenarioSpatialBoundsSectionBuilder(ScenarioHostContextFactory.createSpatialBoundsHostContext(this));
-    final ScenarioBundleService bundleManager = new ScenarioBundleService(ScenarioHostContextFactory.createBundleHostContext(this));
-    final ScenarioDemographicSectionBuilder demographicSectionBuilder = new ScenarioDemographicSectionBuilder(ScenarioHostContextFactory.createDemographicHostContext(this));
-    final ScenarioCulturalSectionBuilder culturalSectionBuilder = new ScenarioCulturalSectionBuilder(ScenarioHostContextFactory.createCulturalHostContext(this));
-    final ScenarioPreviewPaneBuilder previewPaneBuilder = new ScenarioPreviewPaneBuilder(ScenarioHostContextFactory.createPreviewPaneHostContext(this));
+    final org.ether.society.ui.scenario.ScenarioEditorContext editorContext = ScenarioHostContextFactory.createContext(this);
+    final ScenarioPlanetSyncService planetSyncManager = new ScenarioPlanetSyncService(editorContext);
+    final ScenarioSpatiotemporalSectionBuilder spatiotemporalSectionBuilder = new ScenarioSpatiotemporalSectionBuilder(editorContext);
+    final ScenarioSpatialBoundsSectionBuilder spatialBoundsBuilder = new ScenarioSpatialBoundsSectionBuilder(editorContext);
+    final ScenarioBundleService bundleManager = new ScenarioBundleService(editorContext);
+    final ScenarioDemographicSectionBuilder demographicSectionBuilder = new ScenarioDemographicSectionBuilder(editorContext);
+    final ScenarioCulturalSectionBuilder culturalSectionBuilder = new ScenarioCulturalSectionBuilder(editorContext);
+    final ScenarioPreviewPaneBuilder previewPaneBuilder = new ScenarioPreviewPaneBuilder(editorContext);
     ScenarioEngineConfigSectionBuilder engineConfigSectionBuilder;
     final ScenarioSimulationLauncher simulationLauncher;
     final ScenarioPresetRepository presetManager;

@@ -53,7 +53,8 @@ public class NativeRustBridge {
     static MethodHandle cultureTickHandle = null;
     static MethodHandle cultureTickFullHandle = null;
     static MethodHandle stratum2TickHandle = null;
-    private static Stratum2NativeArena cachedStratum2Arena = null;
+    static MethodHandle phase1TickHandle = null;
+    private static final ThreadLocal<Stratum2NativeArena> THREAD_STRATUM2_ARENA = new ThreadLocal<>();
 
     static {
         try {
@@ -146,6 +147,17 @@ public class NativeRustBridge {
                     logger.debug("ether_stratum2_operators_tick bound successfully.");
                 });
 
+                // 7. ether_phase1_tick(...) single-downcall Phase 1 pipeline
+                lookup.find("ether_phase1_tick").ifPresent(addr -> {
+                    phase1TickHandle = linker.downcallHandle(addr, FunctionDescriptor.ofVoid(
+                            ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+                            ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT,
+                            ValueLayout.JAVA_LONG,
+                            ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT,
+                            ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG));
+                    logger.debug("ether_phase1_tick bound successfully.");
+                });
+
                 nativeAvailable = (envTickHandle != null && urbanTickHandle != null && fluxTickHandle != null
                         && demogTickHandle != null && cultureTickHandle != null);
 
@@ -190,7 +202,7 @@ public class NativeRustBridge {
      * @param dtYears    elapsed time step in Julian years
      * @return {@code true} if executed natively in Rust; {@code false} to fall back to Java
      */
-    public static synchronized boolean executeStratum2Native(WorldBuffer buffer, int enableMask, double dtYears) {
+    public static boolean executeStratum2Native(WorldBuffer buffer, int enableMask, double dtYears) {
         if (!isStratum2NativeAvailable() || buffer == null || dtYears <= 0.0 || enableMask == 0) {
             return false;
         }
@@ -199,13 +211,15 @@ public class NativeRustBridge {
             return false;
         }
         try {
-            if (cachedStratum2Arena == null || cachedStratum2Arena.getCapacity() != n) {
-                if (cachedStratum2Arena != null) {
-                    cachedStratum2Arena.close();
+            Stratum2NativeArena arena = THREAD_STRATUM2_ARENA.get();
+            if (arena == null || arena.getCapacity() != n) {
+                if (arena != null) {
+                    arena.close();
                 }
-                cachedStratum2Arena = new Stratum2NativeArena(n);
+                arena = new Stratum2NativeArena(n);
+                THREAD_STRATUM2_ARENA.set(arena);
             }
-            cachedStratum2Arena.execute(buffer, enableMask, (float) dtYears);
+            arena.execute(buffer, enableMask, (float) dtYears);
             return true;
         } catch (Throwable t) {
             logger.warn("Native Rust Stratum 2 execution failed, falling back to JVM: {}", t.getMessage());
@@ -220,22 +234,5 @@ public class NativeRustBridge {
      */
     public static Path getLoadedBinaryPath() {
         return loadedBinaryPath;
-    }
-
-    /**
-     * Zero-Copy Native Off-Heap Arena managing direct unmanaged memory segments for a
-     * {@link WorldBuffer} and {@link AgentBuffer} across high-frequency simulation ticks.
-     */
-    /**
-     * Backward-compatible delegation subclass for {@link NativeWorldArena}.
-     */
-    public static class NativeWorldArena extends org.ether.society.core.dod.NativeWorldArena {
-        public NativeWorldArena(int capacity) {
-            super(capacity);
-        }
-
-        public NativeWorldArena(int worldCapacity, int agentCapacity) {
-            super(worldCapacity, agentCapacity);
-        }
     }
 }

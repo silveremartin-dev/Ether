@@ -46,18 +46,8 @@ public class ResourceGeologySectionBuilder {
     /**
      * Interface providing host context properties and callbacks to {@code ResourceDistributionPanel}.
      */
-    public interface HostContext {
-        void notifyParamChange();
-        void updatePreviewCanvas();
-        int getGeologyViewComboIndex(int layerIdx);
-        void selectViewMode(int viewModeIndex);
-        PlanetPreset getActivePlanetPreset();
-        Window getWindow();
-        boolean isUpdatingFromPreset();
-        long getEpochYear();
-    }
 
-    final HostContext host;
+    final ResourceEditorContext host;
 
     final Map<Integer, Image> customGeologyLayerImages = new HashMap<>();
     final Map<Integer, RadioButton> geologyProcRadios = new HashMap<>();
@@ -89,7 +79,7 @@ public class ResourceGeologySectionBuilder {
     private final Map<Integer, Slider> geologyParam3Sliders = new HashMap<>();
     private final Map<Integer, Slider> geologyParam4Sliders = new HashMap<>();
 
-    public ResourceGeologySectionBuilder(HostContext host) {
+    public ResourceGeologySectionBuilder(ResourceEditorContext host) {
         this.host = Objects.requireNonNull(host, "host context must not be null");
     }
 

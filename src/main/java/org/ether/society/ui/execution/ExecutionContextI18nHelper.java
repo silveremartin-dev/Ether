@@ -34,8 +34,7 @@ public final class ExecutionContextI18nHelper {
     public static void updateDatabaseStatus(Label dbStatusLabel) {
         if (dbStatusLabel == null) return;
         try {
-            var emf = DatabaseConfig.getEntityManagerFactory();
-            if (emf != null && emf.isOpen()) {
+            if (DatabaseConfig.isDatabaseAvailable()) {
                 dbStatusLabel.setText(I18n.getOrDefault("exec.topology.db_status_ok",
                         "🟢 Base de données : Connectée & Opérationnelle (Persistance active)"));
                 dbStatusLabel.setStyle("-fx-text-fill: #10b981; -fx-font-weight: bold;");

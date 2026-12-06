@@ -10,13 +10,6 @@ const LUT_CO2_STEP_SIZE: i32 = 25;
 const LUT_CO2_STEPS: usize = 35;
 const PET_LUT_MIN: i32 = -5;
 
-pub(crate) const H3_AVG_AREA_KM2: [f64; 16] = [
-    4357449.416078381, 609788.441794133, 86801.780398997, 12393.434655088,
-    1770.347654491, 252.903858182, 36.129062164, 5.161293360,
-    0.737327598, 0.105332513, 0.015047502, 0.002149643,
-    0.000307092, 0.000043870, 0.000006267, 0.000000895,
-];
-
 #[inline(always)]
 pub(crate) fn sigmoid(x: f64, x0: f64, scale: f64) -> f64 {
     let z = -((x - x0) / scale.max(1e-12));
@@ -185,16 +178,7 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
         &[]
     };
 
-    let mut fallback_area_scale = 1.0_f32;
-    if !world.h3_indexes.is_null() {
-        let first_h3 = *world.h3_indexes as u64;
-        if first_h3 != 0 {
-            let res = ((first_h3 >> 52) & 0x0F) as usize;
-            if res <= 15 {
-                fallback_area_scale = ((H3_AVG_AREA_KM2[res] / 1770.49).clamp(1.0e-5, 20.0)) as f32;
-            }
-        }
-    }
+    let fallback_area_scale = world.resolve_fallback_area_scale(1.0e-5) as f32;
     let cell_areas = if !world.cell_area_km2.is_null() {
         std::slice::from_raw_parts(world.cell_area_km2, n)
     } else {
@@ -205,8 +189,11 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
     let bio_nat_ptr = world.biomass_natural as usize;
     let bio_agri_ptr = world.biomass_agriculture as usize;
     let baseline_co2 = 280.0_f32;
+    // Force LazyLock initialization once before entering parallel loop
+    let _ = &*FVCB_LUT;
+    let _ = &*PET_LUT;
 
-    (0..n).into_par_iter().for_each(|i| {
+    (0..n).into_par_iter().with_min_len(256).for_each(|i| {
         let area_scale = if i < cell_areas.len() && cell_areas[i].is_finite() && cell_areas[i] > 0.0 {
             ((cell_areas[i] as f64 / 1770.49).clamp(1.0e-5, 20.0)) as f32
         } else {

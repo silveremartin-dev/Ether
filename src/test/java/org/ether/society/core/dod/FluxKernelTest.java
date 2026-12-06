@@ -30,7 +30,6 @@ public class FluxKernelTest {
         float[] food = world.getFoodResource();
         float[] pop = world.getHumanPopulation();
         float[] elev = world.getElevation();
-        int[][] neighbors = world.getNeighborIndexes();
 
         // Setup asymmetric initial conditions
         food[0] = 1000.0f; // High food exporter
@@ -43,9 +42,9 @@ public class FluxKernelTest {
         }
 
         // Establish symmetric adjacency topology: cell 0 is connected to 1..6, and each 1..6 is connected back to 0
-        neighbors[0] = new int[] {1, 2, 3, 4, 5, 6};
+        world.setNeighbors(0, 1, 2, 3, 4, 5, 6);
         for (int i = 1; i < capacity; i++) {
-            neighbors[i] = new int[] {0, -1, -1, -1, -1, -1};
+            world.setNeighbors(i, 0);
         }
 
         float initialTotalFood = 0.0f;
@@ -87,8 +86,8 @@ public class FluxKernelTest {
         flatWorld.getFoodResource()[1] = 100.0f;
         flatWorld.getHumanPopulation()[0] = 10.0f;
         flatWorld.getHumanPopulation()[1] = 500.0f;
-        flatWorld.getNeighborIndexes()[0] = new int[] {1, -1, -1, -1, -1, -1};
-        flatWorld.getNeighborIndexes()[1] = new int[] {0, -1, -1, -1, -1, -1};
+        flatWorld.setNeighbors(0, 1);
+        flatWorld.setNeighbors(1, 0);
 
         // Mountain world: massive elevation gradient Delta h = 3000m between 0 and 1
         mountainWorld.getFoodResource()[0] = 1000.0f;
@@ -97,8 +96,8 @@ public class FluxKernelTest {
         mountainWorld.getHumanPopulation()[1] = 500.0f;
         mountainWorld.getElevation()[0] = 0.0f;
         mountainWorld.getElevation()[1] = 3000.0f;
-        mountainWorld.getNeighborIndexes()[0] = new int[] {1, -1, -1, -1, -1, -1};
-        mountainWorld.getNeighborIndexes()[1] = new int[] {0, -1, -1, -1, -1, -1};
+        mountainWorld.setNeighbors(0, 1);
+        mountainWorld.setNeighbors(1, 0);
 
         FluxKernel kernel = new FluxKernel(0.05f);
 

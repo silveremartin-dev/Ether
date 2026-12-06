@@ -147,12 +147,13 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
         double sumSY = sYi + 1.0;
         int nodeCount = 2;
 
-        int[][] neighborIndexes = buffer.getNeighborIndexes();
-        int[] ring = (neighborIndexes != null && i < neighborIndexes.length) ? neighborIndexes[i] : null;
+        int[] neighborIndexes = buffer.getNeighborIndexes();
+        int nbBase = i * 6;
         int cap = buffer.getCapacity();
 
-        if (ring != null) {
-            for (int nIdx : ring) {
+        if (neighborIndexes != null && nbBase + 6 <= neighborIndexes.length) {
+            for (int k = 0; k < 6; k++) {
+                int nIdx = neighborIndexes[nbBase + k];
                 if (nIdx < 0 || nIdx >= cap || popArr[nIdx] <= 1.0f) continue;
                 double areaJ = Math.max(0.01, buffer.getCellAreaKm2(nIdx));
                 double capJ = capArr != null ? Math.max(0.0, capArr[nIdx]) : 0.0;
@@ -178,8 +179,9 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
         priceSumSym += uniformShare * phiRoW;
 
         // 3. Contiguous H3 Ring-1 neighbors
-        if (ring != null) {
-            for (int nIdx : ring) {
+        if (neighborIndexes != null && nbBase + 6 <= neighborIndexes.length) {
+            for (int k = 0; k < 6; k++) {
+                int nIdx = neighborIndexes[nbBase + k];
                 if (nIdx < 0 || nIdx >= cap || popArr[nIdx] <= 1.0f) continue;
                 double areaJ = Math.max(0.01, buffer.getCellAreaKm2(nIdx));
                 double capJ = capArr != null ? Math.max(0.0, capArr[nIdx]) : 0.0;
@@ -201,8 +203,9 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
         double wageSumActual = (sYi * invSumSY) * gFactorSelf + (1.0 * invSumSY) * phiRoW;
         double wageSumSym = uniformShare + uniformShare * phiRoW;
 
-        if (ring != null) {
-            for (int nIdx : ring) {
+        if (neighborIndexes != null && nbBase + 6 <= neighborIndexes.length) {
+            for (int k = 0; k < 6; k++) {
+                int nIdx = neighborIndexes[nbBase + k];
                 if (nIdx < 0 || nIdx >= cap || popArr[nIdx] <= 1.0f) continue;
                 double areaJ = Math.max(0.01, buffer.getCellAreaKm2(nIdx));
                 double capJ = capArr != null ? Math.max(0.0, capArr[nIdx]) : 0.0;

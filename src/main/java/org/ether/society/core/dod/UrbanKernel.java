@@ -46,10 +46,13 @@ public class UrbanKernel {
     }
 
     private void tickWithDtYears(WorldBuffer world, float dtYears) {
-        float[] prices = world.getLocalPrice();
         float[] capital = world.getResourceCapital();
         float[] pop = world.getHumanPopulation();
         float[] complexity = world.getInstitutionalComplexity();
+        float[] agri = world.getBiomassAgriculture();
+        float[] metalArr = world.getMetalResource();
+        float[] woodArr = world.getWoodResource();
+        float[] clayArr = world.getClayResource();
 
         float dtInYears = dtYears;
         float decayCapital = (float) Math.pow(0.95, dtInYears);
@@ -95,7 +98,8 @@ public class UrbanKernel {
             // 2. Institutional Maintenance Overhead (Tainter Law of Diminishing Marginal Returns):
             double cappedComp = SmoothMath.softmin(5.0, newComp, 4.0);
             double baselineTurnover = 0.04;
-            double complexityOverhead = 0.0008 * Math.pow(Math.max(0.0, cappedComp), 1.5);
+            double cappedCompPos = Math.max(0.0, cappedComp);
+            double complexityOverhead = 0.0008 * cappedCompPos * Math.sqrt(cappedCompPos);
             double effectiveDepreciationRate = SmoothMath.softmin(0.075, baselineTurnover + complexityOverhead, 40.0);
 
             // 3. Dimensionless Extended-Phenotype Steady-State Convergence (Solow 1956; Garrett 2011; Krausmann 2017; Turner 2000):
@@ -117,7 +121,6 @@ public class UrbanKernel {
             piKStar = piK0 * (1.0 - bandConstraint) + piKStar * bandConstraint;
 
             // Sedentary infrastructure (masonry/granaries/mounds/dams) requires cultivated/stored biomass or high exosomatic power
-            float[] agri = world.getBiomassAgriculture();
             float cellAgri = (agri != null && i < agri.length) ? agri[i] : 0.0f;
             double agriDensityEq = cellAgri / areaScale;
             double agriActivation = SmoothMath.sigmoid(agriDensityEq, 150.0, 25.0);
@@ -140,15 +143,12 @@ public class UrbanKernel {
             if (netAddedKg > 0.0) {
                 double consumedTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(netAddedKg);
                 double dtClamped = Math.min(1.0, Math.max(0.0001, dtInYears));
-                float[] metalArr = world.getMetalResource();
                 if (metalArr != null && i < metalArr.length && metalArr[i] > 0.0f) {
                     metalArr[i] = (float) Math.max(0.0, metalArr[i] - Math.min(metalArr[i] * 0.05 * dtClamped, consumedTonnes * 0.05));
                 }
-                float[] woodArr = world.getWoodResource();
                 if (woodArr != null && i < woodArr.length && woodArr[i] > 0.0f) {
                     woodArr[i] = (float) Math.max(0.0, woodArr[i] - Math.min(woodArr[i] * 0.05 * dtClamped, consumedTonnes * 0.07));
                 }
-                float[] clayArr = world.getClayResource();
                 if (clayArr != null && i < clayArr.length && clayArr[i] > 0.0f) {
                     clayArr[i] = (float) Math.max(0.0, clayArr[i] - Math.min(clayArr[i] * 0.05 * dtClamped, consumedTonnes * 0.10));
                 }

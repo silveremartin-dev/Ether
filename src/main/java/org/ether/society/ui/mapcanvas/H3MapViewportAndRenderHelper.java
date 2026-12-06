@@ -82,7 +82,7 @@ public class H3MapViewportAndRenderHelper {
                         double deltaSeconds = Math.min(0.1, (now - lastNow) / 1_000_000_000.0);
                         lastNow = now;
                         double deg = canvas.getAutoRotationSpeed() * 60.0 * deltaSeconds;
-                        double nextLng = (canvas.getCenterLng() + deg + 180.0) % 360.0 - 180.0;
+                        double nextLng = (((canvas.getCenterLng() + deg + 180.0) % 360.0) + 360.0) % 360.0 - 180.0;
                         canvas.setCenterLng(nextLng);
                         canvas.draw();
                         onMiniMapNotify.run();
@@ -130,16 +130,17 @@ public class H3MapViewportAndRenderHelper {
         while (dLng < -180.0) dLng += 360.0;
         final double finalTargetLng = startLng + dLng;
 
-        final long startNs = System.nanoTime();
         final long durationNs = 1_000_000_000L;
 
         activeFlyTimer = new AnimationTimer() {
+            private long firstNow = -1L;
             @Override
             public void handle(long now) {
-                double elapsed = (now - startNs) / (double) durationNs;
+                if (firstNow < 0L) firstNow = now;
+                double elapsed = (now - firstNow) / (double) durationNs;
                 if (elapsed >= 1.0) {
                     canvas.setCenterLat(targetLat);
-                    canvas.setCenterLng(((finalTargetLng + 180.0) % 360.0) - 180.0);
+                    canvas.setCenterLng((((finalTargetLng + 180.0) % 360.0) + 360.0) % 360.0 - 180.0);
                     canvas.setZoomFactor(finalTargetZoom);
                     canvas.draw();
                     onMiniMapNotify.run();
@@ -149,7 +150,7 @@ public class H3MapViewportAndRenderHelper {
                     double t = 0.5 - 0.5 * Math.cos(elapsed * Math.PI);
                     canvas.setCenterLat(startLat + t * (targetLat - startLat));
                     double currentLng = startLng + t * (finalTargetLng - startLng);
-                    canvas.setCenterLng(((currentLng + 180.0) % 360.0) - 180.0);
+                    canvas.setCenterLng((((currentLng + 180.0) % 360.0) + 360.0) % 360.0 - 180.0);
                     canvas.setZoomFactor(startZoom + t * (finalTargetZoom - startZoom));
                     canvas.draw();
                     onMiniMapNotify.run();
@@ -157,6 +158,12 @@ public class H3MapViewportAndRenderHelper {
             }
         };
         activeFlyTimer.start();
+    }
+
+    /** Stops any active auto-rotation or camera flight timers on teardown. */
+    public void dispose() {
+        if (autoRotateTimer != null) { autoRotateTimer.stop(); autoRotateTimer = null; }
+        if (activeFlyTimer != null) { activeFlyTimer.stop(); activeFlyTimer = null; }
     }
 
     /**

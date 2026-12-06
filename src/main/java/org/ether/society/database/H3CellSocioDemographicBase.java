@@ -1,114 +1,68 @@
 /*
  * MIT License
  *
- * Copyright (c) 2024 Silvere Martin-Michiellot
+ * Copyright (c) 2024-2026 Silvere Martin-Michiellot
  */
 package org.ether.society.database;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.MappedSuperclass;
 import org.ether.society.model.HabitatType;
 
 /**
- * Mapped JPA superclass encapsulating cryospheric surface dynamics, coastal engineering flags,
+ * Superclass encapsulating cryospheric surface dynamics, coastal engineering flags,
  * extraterrestrial pressurized habitat infrastructure, 7-cohort demographic age pyramids,
  * epidemiological SEIR compartments, and linguistic diffusion state for {@link H3Cell}.
  *
- * <p>All persistent fields in this {@link MappedSuperclass} map directly onto the
- * {@code h3_cells_l8} relational table while keeping {@link H3Cell} concise and modular.</p>
+ * <p>All numeric and boolean fields are stored as unboxed primitives to eliminate heap
+ * object-header overhead across planetary hexagonal meshes.</p>
  *
  * @author Silvere Martin-Michiellot
- * @version 1.0.0-beta.3
+ * @version 1.0.0-beta.7
  * @see H3Cell
- */
-@MappedSuperclass
-/**
- * H3CellSocioDemographicBase.
- * <p>
- * Component for the Ether planetary simulation platform.
- * Adheres to the zero-defect code excellence standards and 500-line limit.
- * </p>
- *
- * @author Ether Architectural Working Group
- * @see org.ether.society.core.engine.SimulationEngineModule
  */
 public abstract class H3CellSocioDemographicBase {
 
     // --- Dynamic Climate, Cryosphere & Coastal Surface Physics ---
-    /** Dynamic surface broadband albedo $\alpha \in [0.06, 0.85]$ (dimensionless). */
-    @Column(nullable = false) private Double dynamicAlbedo = 0.30;
-    /** Continental or marine ice sheet thickness in meters ($\text{m}$). */
-    @Column(nullable = false) private Double iceSheetThicknessMeters = 0.0;
-    /** Glacial isostatic crustal deflection in meters ($\text{m}$). */
-    @Column(nullable = false) private Double crustalDeflectionMeters = 0.0;
-    /** Eustatic and regional sea-level offset in meters ($\text{m}$). */
-    @Column(nullable = false) private Double seaLevelOffsetMeters = 0.0;
-    /** Whether this hexagon borders a marine coastline. */
-    @Column(nullable = false) private Boolean isCoastal = false;
-    /** Intertidal and shelf marine carrying capacity resource ($\text{GJ}$). */
-    @Column(nullable = false) private Double coastalMarineResource = 0.0;
-    /** Whether coastal land reclamation (polderization) is active. */
-    @Column(nullable = false) private Boolean isPolder = false;
-    /** Whether major hydraulic dam/reservoir infrastructure is installed. */
-    @Column(nullable = false) private Boolean hasDam = false;
-    /** Whether floating seasteading / aerostat infrastructure is deployed. */
-    @Column(nullable = false) private Boolean hasFloatingInfrastructure = false;
+    private double dynamicAlbedo = 0.30;
+    private double iceSheetThicknessMeters = 0.0;
+    private double crustalDeflectionMeters = 0.0;
+    private double seaLevelOffsetMeters = 0.0;
+    private boolean isCoastal = false;
+    private double coastalMarineResource = 0.0;
+    private boolean isPolder = false;
+    private boolean hasDam = false;
+    private boolean hasFloatingInfrastructure = false;
 
     // --- Extraterrestrial Pressurized Habitats & Infrastructure ---
-    /** Pressurized habitat architecture classification for hostile planetary environments. */
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
     private HabitatType habitatType = HabitatType.NONE;
-    /** Engineering technological tier of the pressurized habitat ($0\dots 5$). */
-    @Column(nullable = false) private Integer habitatTier = 0;
-    /** Maximum life-support population capacity of the habitat (inhabitants). */
-    @Column(nullable = false) private Double habitatCapacity = 0.0;
-    /** Structural pressure-vessel integrity fraction $\in [0.0, 1.0]$. */
-    @Column(nullable = false) private Double habitatIntegrity = 1.0;
-    /** Continuous life-support electrical/thermal power draw in kilowatts ($\text{kW}$). */
-    @Column(nullable = false) private Double habitatEnergyKw = 0.0;
-    /** Cumulative operational age of habitat structure in Julian years. */
-    @Column(nullable = false) private Double habitatAgeYears = 0.0;
+    private int habitatTier = 0;
+    private double habitatCapacity = 0.0;
+    private double habitatIntegrity = 1.0;
+    private double habitatEnergyKw = 0.0;
+    private double habitatAgeYears = 0.0;
 
     // --- Detailed Demographic Age Pyramid (7 Fine-Grained Cohorts) ---
-    /** Infant and early-childhood population cohort (ages 0 to 4). */
-    @Column(nullable = false) protected Integer pop0to4 = 0;
-    /** Juvenile population cohort (ages 5 to 14). */
-    @Column(nullable = false) protected Integer pop5to14 = 0;
-    /** Young adult population cohort (ages 15 to 24). */
-    @Column(nullable = false) protected Integer pop15to24 = 0;
-    /** Prime working-age adult population cohort (ages 25 to 49). */
-    @Column(nullable = false) protected Integer pop25to49 = 0;
-    /** Mature working-age adult population cohort (ages 50 to 64). */
-    @Column(nullable = false) protected Integer pop50to64 = 0;
-    /** Senior population cohort (ages 65 to 79). */
-    @Column(nullable = false) protected Integer pop65to79 = 0;
-    /** Octogenarian and older population cohort (ages 80+). */
-    @Column(nullable = false) protected Integer pop80Plus = 0;
+    protected boolean agePyramidDirty = true;
+    protected int pop0to4 = 0;
+    protected int pop5to14 = 0;
+    protected int pop15to24 = 0;
+    protected int pop25to49 = 0;
+    protected int pop50to64 = 0;
+    protected int pop65to79 = 0;
+    protected int pop80Plus = 0;
 
     // --- Demographic Cohort Aggregations ---
-    /** Aggregated youth cohort count (ages 0 to 14). */
-    @Column(nullable = false) protected Integer popYouth = 0;
-    /** Aggregated working-age adult cohort count (ages 15 to 64). */
-    @Column(nullable = false) protected Integer popAdult = 0;
-    /** Aggregated elderly cohort count (ages 65+). */
-    @Column(nullable = false) protected Integer popElderly = 0;
+    protected int popYouth = 0;
+    protected int popAdult = 0;
+    protected int popElderly = 0;
 
     // --- Epidemiological SEIR Model State ---
-    /** Actively infected headcount in the local SEIR compartment ($I$). */
-    @Column(nullable = false) private Integer epidemicInfected = 0;
-    /** Recovered/immune headcount in the local SEIR compartment ($R$). */
-    @Column(nullable = false) private Integer epidemicRecovered = 0;
-    /** Identifier of the dominant circulating pathogen strain, or {@code null} if none. */
-    @Column(length = 50) private String activePathogenName = null;
+    private int epidemicInfected = 0;
+    private int epidemicRecovered = 0;
+    private String activePathogenName = null;
 
     // --- Linguistic & Cultural Diffusion ---
-    /** Macro-family linguistic clade or isogloss group identifier. */
-    @Column(length = 50) private String languageGroup = "Proto-Human";
-    /** Cumulative phonological/lexical drift index relative to ancestral root. */
-    @Column(nullable = false) private Double linguisticDrift = 0.0;
+    private String languageGroup = "Proto-Human";
+    private double linguisticDrift = 0.0;
 
     /**
      * Hook invoked when age-cohort subdivisions are lazily queried after a total population update.
@@ -122,88 +76,109 @@ public abstract class H3CellSocioDemographicBase {
      * @return 7-element array containing population counts for each age cohort
      */
     public int[] getAgePyramid() {
-        if (pop0to4 == null) {
+        if (agePyramidDirty) {
             ensureAgePyramidInitialized();
+            agePyramidDirty = false;
         }
         return new int[] {
-            getPop0to4Or(0), getPop5to14Or(0), getPop15to24Or(0),
-            getPop25to49Or(0), getPop50to64Or(0), getPop65to79Or(0), getPop80PlusOr(0)
+            pop0to4, pop5to14, pop15to24, pop25to49, pop50to64, pop65to79, pop80Plus
         };
     }
 
-    /** @return youth population count (ages 0â€“14) */
+    /** @return youth population count (ages 0-14) */
     public Integer getPopYouth() {
-        if (popYouth == null) ensureAgePyramidInitialized();
+        if (agePyramidDirty) {
+            ensureAgePyramidInitialized();
+            agePyramidDirty = false;
+        }
         return popYouth;
     }
-    /** @param popYouth youth population count (ages 0â€“14) */
-    public void setPopYouth(Integer popYouth) { this.popYouth = popYouth; }
 
-    /** @return adult population count (ages 15â€“64) */
+    /** @param popYouth youth population count (ages 0-14) */
+    public void setPopYouth(Integer popYouth) {
+        this.popYouth = popYouth != null ? popYouth : 0;
+        this.agePyramidDirty = false;
+    }
+
+    /** @return adult population count (ages 15-64) */
     public Integer getPopAdult() {
-        if (popAdult == null) ensureAgePyramidInitialized();
+        if (agePyramidDirty) {
+            ensureAgePyramidInitialized();
+            agePyramidDirty = false;
+        }
         return popAdult;
     }
-    /** @param popAdult adult population count (ages 15â€“64) */
-    public void setPopAdult(Integer popAdult) { this.popAdult = popAdult; }
+
+    /** @param popAdult adult population count (ages 15-64) */
+    public void setPopAdult(Integer popAdult) {
+        this.popAdult = popAdult != null ? popAdult : 0;
+        this.agePyramidDirty = false;
+    }
 
     /** @return elderly population count (ages 65+) */
     public Integer getPopElderly() {
-        if (popElderly == null) ensureAgePyramidInitialized();
+        if (agePyramidDirty) {
+            ensureAgePyramidInitialized();
+            agePyramidDirty = false;
+        }
         return popElderly;
     }
+
     /** @param popElderly elderly population count (ages 65+) */
-    public void setPopElderly(Integer popElderly) { this.popElderly = popElderly; }
+    public void setPopElderly(Integer popElderly) {
+        this.popElderly = popElderly != null ? popElderly : 0;
+        this.agePyramidDirty = false;
+    }
 
     /** @return dynamic surface albedo $\alpha \in [0.06, 0.85]$ */
     public Double getDynamicAlbedo() { return dynamicAlbedo; }
     /** @param dynamicAlbedo dynamic surface albedo */
-    public void setDynamicAlbedo(Double dynamicAlbedo) { this.dynamicAlbedo = dynamicAlbedo; }
+    public void setDynamicAlbedo(Double dynamicAlbedo) { this.dynamicAlbedo = dynamicAlbedo != null ? dynamicAlbedo : 0.30; }
 
-    /** @return cohort 0â€“4 headcount */
+    /** @return cohort 0-4 headcount */
     public Integer getPop0to4() { return pop0to4; }
-    /** @param val cohort 0â€“4 headcount */
-    public void setPop0to4(Integer val) { this.pop0to4 = val; }
+    /** @param val cohort 0-4 headcount */
+    public void setPop0to4(Integer val) { this.pop0to4 = val != null ? val : 0; this.agePyramidDirty = false; }
 
-    /** @return cohort 5â€“14 headcount */
+    /** @return cohort 5-14 headcount */
     public Integer getPop5to14() { return pop5to14; }
-    /** @param val cohort 5â€“14 headcount */
-    public void setPop5to14(Integer val) { this.pop5to14 = val; }
+    /** @param val cohort 5-14 headcount */
+    public void setPop5to14(Integer val) { this.pop5to14 = val != null ? val : 0; }
 
-    /** @return cohort 15â€“24 headcount */
+    /** @return cohort 15-24 headcount */
     public Integer getPop15to24() { return pop15to24; }
-    /** @param val cohort 15â€“24 headcount */
-    public void setPop15to24(Integer val) { this.pop15to24 = val; }
+    /** @param val cohort 15-24 headcount */
+    public void setPop15to24(Integer val) { this.pop15to24 = val != null ? val : 0; }
 
-    /** @return cohort 25â€“49 headcount */
+    /** @return cohort 25-49 headcount */
     public Integer getPop25to49() { return pop25to49; }
-    /** @param val cohort 25â€“49 headcount */
-    public void setPop25to49(Integer val) { this.pop25to49 = val; }
+    /** @param val cohort 25-49 headcount */
+    public void setPop25to49(Integer val) { this.pop25to49 = val != null ? val : 0; }
 
-    /** @return cohort 50â€“64 headcount */
+    /** @return cohort 50-64 headcount */
     public Integer getPop50to64() { return pop50to64; }
-    /** @param val cohort 50â€“64 headcount */
-    public void setPop50to64(Integer val) { this.pop50to64 = val; }
+    /** @param val cohort 50-64 headcount */
+    public void setPop50to64(Integer val) { this.pop50to64 = val != null ? val : 0; }
 
-    /** @return cohort 65â€“79 headcount */
+    /** @return cohort 65-79 headcount */
     public Integer getPop65to79() { return pop65to79; }
-    /** @param val cohort 65â€“79 headcount */
-    public void setPop65to79(Integer val) { this.pop65to79 = val; }
+    /** @param val cohort 65-79 headcount */
+    public void setPop65to79(Integer val) { this.pop65to79 = val != null ? val : 0; }
 
     /** @return cohort 80+ headcount */
     public Integer getPop80Plus() { return pop80Plus; }
     /** @param val cohort 80+ headcount */
-    public void setPop80Plus(Integer val) { this.pop80Plus = val; }
+    public void setPop80Plus(Integer val) { this.pop80Plus = val != null ? val : 0; }
 
     /** @return SEIR infected headcount */
     public Integer getEpidemicInfected() { return epidemicInfected; }
     /** @param val SEIR infected headcount */
-    public void setEpidemicInfected(Integer val) { this.epidemicInfected = val; }
+    public void setEpidemicInfected(Integer val) { this.epidemicInfected = val != null ? val : 0; }
 
     /** @return SEIR recovered headcount */
     public Integer getEpidemicRecovered() { return epidemicRecovered; }
     /** @param val SEIR recovered headcount */
-    public void setEpidemicRecovered(Integer val) { this.epidemicRecovered = val; }
+    public void setEpidemicRecovered(Integer val) { this.epidemicRecovered = val != null ? val : 0; }
 
     /** @return active pathogen name or {@code null} */
     public String getActivePathogenName() { return activePathogenName; }
@@ -218,123 +193,120 @@ public abstract class H3CellSocioDemographicBase {
     /** @return cumulative linguistic drift index */
     public Double getLinguisticDrift() { return linguisticDrift; }
     /** @param drift cumulative linguistic drift index */
-    public void setLinguisticDrift(Double drift) { this.linguisticDrift = drift; }
+    public void setLinguisticDrift(Double drift) { this.linguisticDrift = drift != null ? drift : 0.0; }
 
     /** @return ice sheet thickness in meters */
-    public Double getIceSheetThicknessMeters() { return iceSheetThicknessMeters != null ? iceSheetThicknessMeters : 0.0; }
+    public Double getIceSheetThicknessMeters() { return iceSheetThicknessMeters; }
     /** @param iceSheetThicknessMeters ice sheet thickness in meters */
-    public void setIceSheetThicknessMeters(Double iceSheetThicknessMeters) { this.iceSheetThicknessMeters = iceSheetThicknessMeters; }
+    public void setIceSheetThicknessMeters(Double iceSheetThicknessMeters) {
+        this.iceSheetThicknessMeters = iceSheetThicknessMeters != null ? iceSheetThicknessMeters : 0.0;
+    }
 
     /** @return crustal isostatic deflection in meters */
-    public Double getCrustalDeflectionMeters() { return crustalDeflectionMeters != null ? crustalDeflectionMeters : 0.0; }
-    /** @param crustalDeflectionMeters crustal deflection in meters */
-    public void setCrustalDeflectionMeters(Double crustalDeflectionMeters) { this.crustalDeflectionMeters = crustalDeflectionMeters; }
+    public Double getCrustalDeflectionMeters() { return crustalDeflectionMeters; }
+    /** @param crustalDeflectionMeters crustal isostatic deflection in meters */
+    public void setCrustalDeflectionMeters(Double crustalDeflectionMeters) {
+        this.crustalDeflectionMeters = crustalDeflectionMeters != null ? crustalDeflectionMeters : 0.0;
+    }
 
     /** @return sea level offset in meters */
-    public Double getSeaLevelOffsetMeters() { return seaLevelOffsetMeters != null ? seaLevelOffsetMeters : 0.0; }
+    public Double getSeaLevelOffsetMeters() { return seaLevelOffsetMeters; }
     /** @param seaLevelOffsetMeters sea level offset in meters */
-    public void setSeaLevelOffsetMeters(Double seaLevelOffsetMeters) { this.seaLevelOffsetMeters = seaLevelOffsetMeters; }
+    public void setSeaLevelOffsetMeters(Double seaLevelOffsetMeters) {
+        this.seaLevelOffsetMeters = seaLevelOffsetMeters != null ? seaLevelOffsetMeters : 0.0;
+    }
 
     /** @return {@code true} if cell is coastal */
-    public Boolean getIsCoastal() { return isCoastal != null ? isCoastal : false; }
+    public Boolean getIsCoastal() { return isCoastal; }
     /** @param isCoastal whether cell is coastal */
-    public void setIsCoastal(Boolean isCoastal) { this.isCoastal = isCoastal; }
+    public void setIsCoastal(Boolean isCoastal) { this.isCoastal = Boolean.TRUE.equals(isCoastal); }
 
     /** @return coastal marine resource stock ($\text{GJ}$) */
-    public Double getCoastalMarineResource() { return coastalMarineResource != null ? coastalMarineResource : 0.0; }
+    public Double getCoastalMarineResource() { return coastalMarineResource; }
     /** @param coastalMarineResource coastal marine resource stock */
-    public void setCoastalMarineResource(Double coastalMarineResource) { this.coastalMarineResource = coastalMarineResource; }
+    public void setCoastalMarineResource(Double coastalMarineResource) {
+        this.coastalMarineResource = coastalMarineResource != null ? coastalMarineResource : 0.0;
+    }
 
     /** @return {@code true} if reclaimed polder */
-    public Boolean getIsPolder() { return isPolder != null ? isPolder : false; }
+    public Boolean getIsPolder() { return isPolder; }
     /** @param isPolder whether cell is reclaimed polder */
-    public void setIsPolder(Boolean isPolder) { this.isPolder = isPolder; }
+    public void setIsPolder(Boolean isPolder) { this.isPolder = Boolean.TRUE.equals(isPolder); }
 
     /** @return {@code true} if hydraulic dam is present */
-    public Boolean getHasDam() { return hasDam != null ? hasDam : false; }
+    public Boolean getHasDam() { return hasDam; }
     /** @param hasDam whether hydraulic dam is present */
-    public void setHasDam(Boolean hasDam) { this.hasDam = hasDam; }
+    public void setHasDam(Boolean hasDam) { this.hasDam = Boolean.TRUE.equals(hasDam); }
 
     /** @return {@code true} if floating infrastructure is present */
-    public Boolean getHasFloatingInfrastructure() { return hasFloatingInfrastructure != null ? hasFloatingInfrastructure : false; }
+    public Boolean getHasFloatingInfrastructure() { return hasFloatingInfrastructure; }
     /** @param hasFloatingInfrastructure whether floating infrastructure is present */
-    public void setHasFloatingInfrastructure(Boolean hasFloatingInfrastructure) { this.hasFloatingInfrastructure = hasFloatingInfrastructure; }
+    public void setHasFloatingInfrastructure(Boolean hasFloatingInfrastructure) {
+        this.hasFloatingInfrastructure = Boolean.TRUE.equals(hasFloatingInfrastructure);
+    }
 
     /** @return pressurized habitat type */
     public HabitatType getHabitatType() { return habitatType != null ? habitatType : HabitatType.NONE; }
     /** @param habitatType pressurized habitat type */
-    public void setHabitatType(HabitatType habitatType) { this.habitatType = habitatType != null ? habitatType : HabitatType.NONE; }
+    public void setHabitatType(HabitatType habitatType) {
+        this.habitatType = habitatType != null ? habitatType : HabitatType.NONE;
+    }
 
     /** @return habitat engineering tier */
-    public Integer getHabitatTier() { return habitatTier != null ? habitatTier : 0; }
+    public Integer getHabitatTier() { return habitatTier; }
     /** @param habitatTier habitat engineering tier */
     public void setHabitatTier(Integer habitatTier) { this.habitatTier = habitatTier != null ? habitatTier : 0; }
 
     /** @return habitat population capacity */
-    public Double getHabitatCapacity() { return habitatCapacity != null ? habitatCapacity : 0.0; }
+    public Double getHabitatCapacity() { return habitatCapacity; }
     /** @param habitatCapacity habitat population capacity */
-    public void setHabitatCapacity(Double habitatCapacity) { this.habitatCapacity = habitatCapacity != null ? Math.max(0.0, habitatCapacity) : 0.0; }
+    public void setHabitatCapacity(Double habitatCapacity) {
+        this.habitatCapacity = habitatCapacity != null ? Math.max(0.0, habitatCapacity) : 0.0;
+    }
 
     /** @return habitat structural integrity $\in [0.0, 1.0]$ */
-    public Double getHabitatIntegrity() { return habitatIntegrity != null ? habitatIntegrity : 1.0; }
+    public Double getHabitatIntegrity() { return habitatIntegrity; }
     /** @param habitatIntegrity habitat structural integrity */
-    public void setHabitatIntegrity(Double habitatIntegrity) { this.habitatIntegrity = habitatIntegrity != null ? Math.clamp(habitatIntegrity, 0.0, 1.0) : 1.0; }
+    public void setHabitatIntegrity(Double habitatIntegrity) {
+        this.habitatIntegrity = habitatIntegrity != null ? Math.clamp(habitatIntegrity, 0.0, 1.0) : 1.0;
+    }
 
     /** @return habitat power consumption in $\text{kW}$ */
-    public Double getHabitatEnergyKw() { return habitatEnergyKw != null ? habitatEnergyKw : 0.0; }
+    public Double getHabitatEnergyKw() { return habitatEnergyKw; }
     /** @param habitatEnergyKw habitat power consumption in $\text{kW}$ */
-    public void setHabitatEnergyKw(Double habitatEnergyKw) { this.habitatEnergyKw = habitatEnergyKw != null ? Math.max(0.0, habitatEnergyKw) : 0.0; }
+    public void setHabitatEnergyKw(Double habitatEnergyKw) {
+        this.habitatEnergyKw = habitatEnergyKw != null ? Math.max(0.0, habitatEnergyKw) : 0.0;
+    }
 
     /** @return habitat age in Julian years */
-    public Double getHabitatAgeYears() { return habitatAgeYears != null ? habitatAgeYears : 0.0; }
+    public Double getHabitatAgeYears() { return habitatAgeYears; }
     /** @param habitatAgeYears habitat age in Julian years */
-    public void setHabitatAgeYears(Double habitatAgeYears) { this.habitatAgeYears = habitatAgeYears != null ? Math.max(0.0, habitatAgeYears) : 0.0; }
+    public void setHabitatAgeYears(Double habitatAgeYears) {
+        this.habitatAgeYears = habitatAgeYears != null ? Math.max(0.0, habitatAgeYears) : 0.0;
+    }
 
-    // --- Primitive-Safe Unboxing Accessors for Socio-Demographic & Surface Substate ---
-    /** @param defaultValue fallback albedo @return unboxed albedo */
-    public double getDynamicAlbedoOr(double defaultValue) { return dynamicAlbedo != null ? dynamicAlbedo : defaultValue; }
-    /** @param defaultValue fallback thickness @return unboxed ice sheet thickness ($\text{m}$) */
-    public double getIceSheetThicknessMetersOr(double defaultValue) { return iceSheetThicknessMeters != null ? iceSheetThicknessMeters : defaultValue; }
-    /** @param defaultValue fallback deflection @return unboxed crustal deflection ($\text{m}$) */
-    public double getCrustalDeflectionMetersOr(double defaultValue) { return crustalDeflectionMeters != null ? crustalDeflectionMeters : defaultValue; }
-    /** @param defaultValue fallback offset @return unboxed sea level offset ($\text{m}$) */
-    public double getSeaLevelOffsetMetersOr(double defaultValue) { return seaLevelOffsetMeters != null ? seaLevelOffsetMeters : defaultValue; }
-    /** @param defaultValue fallback marine resource @return unboxed coastal marine resource */
-    public double getCoastalMarineResourceOr(double defaultValue) { return coastalMarineResource != null ? coastalMarineResource : defaultValue; }
-    /** @param defaultValue fallback capacity @return unboxed habitat capacity */
-    public double getHabitatCapacityOr(double defaultValue) { return habitatCapacity != null ? habitatCapacity : defaultValue; }
-    /** @param defaultValue fallback integrity @return unboxed habitat integrity */
-    public double getHabitatIntegrityOr(double defaultValue) { return habitatIntegrity != null ? habitatIntegrity : defaultValue; }
-    /** @param defaultValue fallback power @return unboxed habitat energy ($\text{kW}$) */
-    public double getHabitatEnergyKwOr(double defaultValue) { return habitatEnergyKw != null ? habitatEnergyKw : defaultValue; }
-    /** @param defaultValue fallback age @return unboxed habitat age (years) */
-    public double getHabitatAgeYearsOr(double defaultValue) { return habitatAgeYears != null ? habitatAgeYears : defaultValue; }
-    /** @param defaultValue fallback drift @return unboxed linguistic drift */
-    public double getLinguisticDriftOr(double defaultValue) { return linguisticDrift != null ? linguisticDrift : defaultValue; }
-    /** @param defaultValue fallback tier @return unboxed habitat tier */
-    public int getHabitatTierOr(int defaultValue) { return habitatTier != null ? habitatTier : defaultValue; }
-    /** @param defaultValue fallback count @return unboxed cohort 0â€“4 count */
-    public int getPop0to4Or(int defaultValue) { return pop0to4 != null ? pop0to4 : defaultValue; }
-    /** @param defaultValue fallback count @return unboxed cohort 5â€“14 count */
-    public int getPop5to14Or(int defaultValue) { return pop5to14 != null ? pop5to14 : defaultValue; }
-    /** @param defaultValue fallback count @return unboxed cohort 15â€“24 count */
-    public int getPop15to24Or(int defaultValue) { return pop15to24 != null ? pop15to24 : defaultValue; }
-    /** @param defaultValue fallback count @return unboxed cohort 25â€“49 count */
-    public int getPop25to49Or(int defaultValue) { return pop25to49 != null ? pop25to49 : defaultValue; }
-    /** @param defaultValue fallback count @return unboxed cohort 50â€“64 count */
-    public int getPop50to64Or(int defaultValue) { return pop50to64 != null ? pop50to64 : defaultValue; }
-    /** @param defaultValue fallback count @return unboxed cohort 65â€“79 count */
-    public int getPop65to79Or(int defaultValue) { return pop65to79 != null ? pop65to79 : defaultValue; }
-    /** @param defaultValue fallback count @return unboxed cohort 80+ count */
-    public int getPop80PlusOr(int defaultValue) { return pop80Plus != null ? pop80Plus : defaultValue; }
-    /** @param defaultValue fallback count @return unboxed youth population count */
-    public int getPopYouthOr(int defaultValue) { return popYouth != null ? popYouth : defaultValue; }
-    /** @param defaultValue fallback count @return unboxed adult population count */
-    public int getPopAdultOr(int defaultValue) { return popAdult != null ? popAdult : defaultValue; }
-    /** @param defaultValue fallback count @return unboxed elderly population count */
-    public int getPopElderlyOr(int defaultValue) { return popElderly != null ? popElderly : defaultValue; }
-    /** @param defaultValue fallback count @return unboxed infected count */
-    public int getEpidemicInfectedOr(int defaultValue) { return epidemicInfected != null ? epidemicInfected : defaultValue; }
-    /** @param defaultValue fallback count @return unboxed recovered count */
-    public int getEpidemicRecoveredOr(int defaultValue) { return epidemicRecovered != null ? epidemicRecovered : defaultValue; }
+    // --- Zero-Overhead Unboxed Accessors ---
+    public double getDynamicAlbedoOr(double defaultValue) { return dynamicAlbedo; }
+    public double getIceSheetThicknessMetersOr(double defaultValue) { return iceSheetThicknessMeters; }
+    public double getCrustalDeflectionMetersOr(double defaultValue) { return crustalDeflectionMeters; }
+    public double getSeaLevelOffsetMetersOr(double defaultValue) { return seaLevelOffsetMeters; }
+    public double getCoastalMarineResourceOr(double defaultValue) { return coastalMarineResource; }
+    public double getHabitatCapacityOr(double defaultValue) { return habitatCapacity; }
+    public double getHabitatIntegrityOr(double defaultValue) { return habitatIntegrity; }
+    public double getHabitatEnergyKwOr(double defaultValue) { return habitatEnergyKw; }
+    public double getHabitatAgeYearsOr(double defaultValue) { return habitatAgeYears; }
+    public double getLinguisticDriftOr(double defaultValue) { return linguisticDrift; }
+    public int getHabitatTierOr(int defaultValue) { return habitatTier; }
+    public int getPop0to4Or(int defaultValue) { return pop0to4; }
+    public int getPop5to14Or(int defaultValue) { return pop5to14; }
+    public int getPop15to24Or(int defaultValue) { return pop15to24; }
+    public int getPop25to49Or(int defaultValue) { return pop25to49; }
+    public int getPop50to64Or(int defaultValue) { return pop50to64; }
+    public int getPop65to79Or(int defaultValue) { return pop65to79; }
+    public int getPop80PlusOr(int defaultValue) { return pop80Plus; }
+    public int getPopYouthOr(int defaultValue) { return popYouth; }
+    public int getPopAdultOr(int defaultValue) { return popAdult; }
+    public int getPopElderlyOr(int defaultValue) { return popElderly; }
+    public int getEpidemicInfectedOr(int defaultValue) { return epidemicInfected; }
+    public int getEpidemicRecoveredOr(int defaultValue) { return epidemicRecovered; }
 }

@@ -30,9 +30,9 @@ public class TemporalTensorRepository {
      * Data resolution & fallback strategy when exact empirical measurements for a target date are missing.
      */
     public enum DataFallbackStrategy {
-        CONTINUOUS_INTERPOLATION("scenario.fallback.interpolation", "-Å¸”â€ž Interpolation temporelle continue (Fondu barycentrique)"),
-        PREVIOUS_EARLIER_EPOCH("scenario.fallback.earlier_epoch", "-ÂÂ®-Â¸Â Repli conservateur sur l'ÃƒÂ©poque antÃƒÂ©rieure connue (Ãƒâ€°vite tout anachronisme)"),
-        CLOSEST_ANCHOR_EPOCH("scenario.fallback.closest_anchor", "-Å¸Å½Â¯ Jalon ÃƒÂ©talonnÃƒÂ© le plus proche (Distance chronologique minimale)");
+        CONTINUOUS_INTERPOLATION("scenario.fallback.interpolation", "🔄 Continuous temporal interpolation (barycentric blend)"),
+        PREVIOUS_EARLIER_EPOCH("scenario.fallback.earlier_epoch", "⏮️ Conservative fallback to earlier known epoch (avoids anachronism)"),
+        CLOSEST_ANCHOR_EPOCH("scenario.fallback.closest_anchor", "🎯 Closest calibrated anchor epoch (minimum chronological distance)");
 
         /** Internal state: i18n key (String). */
         private final String i18nKey;
@@ -99,8 +99,21 @@ public class TemporalTensorRepository {
         2060L     // Post-Transition Stable State
     };
 
-    private static final Map<String, Image> memoryCache = new HashMap<>();
-    private static final Map<String, BufferedImage> bufferedMemoryCache = new HashMap<>();
+    private static final int MAX_RASTER_CACHE_ENTRIES = 64;
+    private static final Map<String, Image> memoryCache = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(32, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Image> eldest) {
+                    return size() > MAX_RASTER_CACHE_ENTRIES;
+                }
+            });
+    private static final Map<String, BufferedImage> bufferedMemoryCache = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(32, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> eldest) {
+                    return size() > MAX_RASTER_CACHE_ENTRIES;
+                }
+            });
 
     /**
      * Immutable resolution record representing either a direct epoch target or an interpolation bracket.
@@ -380,107 +393,58 @@ public class TemporalTensorRepository {
         return interpolated;
     }
 
-    /**
-     * Loads an exact epoch image with multi-pattern fallback as a JavaFX {@link Image}.
-     *
-     * @param planet the planet identifier
-     * @param epoch the target epoch year
-     * @param layerTag the canonical layer tag
-     * @param cacheKey the optional cache key (or null)
-     * @return the loaded JavaFX Image, or null if not found on disk
-     */
-    public static Image loadExactEpochImage(String planet, long epoch, String layerTag, String cacheKey) {
-        String p = normalizePlanet(planet);
-        String tag = canonicalLayerTag(layerTag);
-        File epochDir = org.ether.society.config.EtherPaths.getEtherDir().resolve(p).resolve(String.valueOf(epoch)).toFile(); if (!epochDir.exists()) epochDir = new File("data/maps/ether/" + p + "/" + epoch); String dirPath = epochDir.getAbsolutePath() + File.separator;
-
-        String[] candidateNames = {
-            p + "_" + epoch + "_" + tag + ".png",
-            p + "_" + tag + ".png",
-            tag + ".png"
-        };
-
-        for (String cName : candidateNames) {
-            File f = new File(dirPath + cName);
-            if (f.exists() && f.isFile()) {
-                try {
-                    BufferedImage bImg = loadExactEpochBufferedImage(p, epoch, tag, null);
-                    if (bImg != null && (bImg.getType() == BufferedImage.TYPE_USHORT_GRAY
-                            || (bImg.getRaster().getNumBands() == 1 && bImg.getSampleModel().getSampleSize(0) == 16))) {
-                        int w = bImg.getWidth();
-                        int h = bImg.getHeight();
-                        javafx.scene.image.WritableImage wImg = new javafx.scene.image.WritableImage(w, h);
-                        javafx.scene.image.PixelWriter pw = wImg.getPixelWriter();
-                        var raster = bImg.getRaster();
-                        for (int y = 0; y < h; y++) {
-                            for (int x = 0; x < w; x++) {
-                                int g8 = (raster.getSample(x, y, 0) & 0xFFFF) >>> 8;
-                                pw.setArgb(x, y, (0xFF << 24) | (g8 << 16) | (g8 << 8) | g8);
-                            }
-                        }
-                        if (cacheKey != null) {
-                            synchronized (memoryCache) {
-                                memoryCache.put(cacheKey, wImg);
-                            }
-                        }
-                        return wImg;
-                    }
-                    try (InputStream is = new FileInputStream(f)) {
-                        Image img = new Image(is);
-                        if (cacheKey != null) {
-                            synchronized (memoryCache) {
-                                memoryCache.put(cacheKey, img);
-                            }
-                        }
-                        return img;
-                    }
-                } catch (Exception e) {
-                    logger.warn("Could not read epoch file: {}", f.getAbsolutePath());
-                }
-            }
+    private static File resolveEpochLayerFile(String planet, long epoch, String layerTag) {
+        String p = normalizePlanet(planet), tag = canonicalLayerTag(layerTag);
+        File epochDir = org.ether.society.config.EtherPaths.getEtherDir().resolve(p).resolve(String.valueOf(epoch)).toFile();
+        if (!epochDir.exists()) epochDir = new File("data/maps/ether/" + p + "/" + epoch);
+        String[] candidates = { p + "_" + epoch + "_" + tag + ".png", p + "_" + tag + ".png", tag + ".png" };
+        for (String cName : candidates) {
+            File f = new File(epochDir, cName);
+            if (f.exists() && f.isFile()) return f;
         }
         return null;
     }
 
-    /**
-     * Loads an exact epoch image with multi-pattern fallback as a standard headless {@link BufferedImage}.
-     *
-     * @param planet the planet identifier
-     * @param epoch the target epoch year
-     * @param layerTag the canonical layer tag
-     * @param cacheKey the optional cache key (or null)
-     * @return the loaded BufferedImage, or null if not found on disk
-     */
-    public static BufferedImage loadExactEpochBufferedImage(String planet, long epoch, String layerTag, String cacheKey) {
-        String p = normalizePlanet(planet);
-        String tag = canonicalLayerTag(layerTag);
-        File epochDir = org.ether.society.config.EtherPaths.getEtherDir().resolve(p).resolve(String.valueOf(epoch)).toFile(); if (!epochDir.exists()) epochDir = new File("data/maps/ether/" + p + "/" + epoch); String dirPath = epochDir.getAbsolutePath() + File.separator;
-
-        String[] candidateNames = {
-            p + "_" + epoch + "_" + tag + ".png",
-            p + "_" + tag + ".png",
-            tag + ".png"
-        };
-
-        for (String cName : candidateNames) {
-            File f = new File(dirPath + cName);
-            if (f.exists() && f.isFile()) {
-                try {
-                    BufferedImage img = ImageIO.read(f);
-                    if (img != null) {
-                        if (cacheKey != null) {
-                            synchronized (bufferedMemoryCache) {
-                                bufferedMemoryCache.put(cacheKey, img);
-                            }
-                        }
-                        return img;
-                    }
-                } catch (Exception e) {
-                    logger.warn("Could not read epoch BufferedImage file: {}", f.getAbsolutePath());
+    public static Image loadExactEpochImage(String planet, long epoch, String layerTag, String cacheKey) {
+        BufferedImage bImg = loadExactEpochBufferedImage(planet, epoch, layerTag, null);
+        if (bImg == null) return null;
+        Image img;
+        if (bImg.getType() == BufferedImage.TYPE_USHORT_GRAY
+                || (bImg.getRaster().getNumBands() == 1 && bImg.getSampleModel().getSampleSize(0) == 16)) {
+            int w = bImg.getWidth(), h = bImg.getHeight();
+            javafx.scene.image.WritableImage wImg = new javafx.scene.image.WritableImage(w, h);
+            int[] argb = new int[w * h];
+            var raster = bImg.getRaster();
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int g8 = (raster.getSample(x, y, 0) & 0xFFFF) >>> 8;
+                    argb[y * w + x] = (0xFF << 24) | (g8 << 16) | (g8 << 8) | g8;
                 }
             }
+            wImg.getPixelWriter().setPixels(0, 0, w, h, javafx.scene.image.PixelFormat.getIntArgbInstance(), argb, 0, w);
+            img = wImg;
+        } else {
+            img = javafx.embed.swing.SwingFXUtils.toFXImage(bImg, null);
         }
-        return null;
+        if (cacheKey != null) {
+            synchronized (memoryCache) { memoryCache.put(cacheKey, img); }
+        }
+        return img;
+    }
+
+    public static BufferedImage loadExactEpochBufferedImage(String planet, long epoch, String layerTag, String cacheKey) {
+        File f = resolveEpochLayerFile(planet, epoch, layerTag);
+        if (f == null) return null;
+        try {
+            BufferedImage img = ImageIO.read(f);
+            if (img != null && cacheKey != null) {
+                synchronized (bufferedMemoryCache) { bufferedMemoryCache.put(cacheKey, img); }
+            }
+            return img;
+        } catch (Exception e) {
+            logger.warn("Could not read epoch BufferedImage file: {}", f.getAbsolutePath());
+            return null;
+        }
     }
 
     /**

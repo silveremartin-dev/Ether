@@ -52,9 +52,15 @@ public final class SpatialTensorDiskRegistry {
     }
 
     /**
-     * High-performance concurrent cache for 2D cartographic rasters.
+     * Bounded LRU cache for 2D cartographic rasters (prevents unbounded heap growth during scrubbing).
      */
-    public static final Map<String, BufferedImage> RASTER_IMAGE_CACHE = new ConcurrentHashMap<>();
+    public static final Map<String, BufferedImage> RASTER_IMAGE_CACHE = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> eldest) {
+                    return size() > 64;
+                }
+            });
 
     private SpatialTensorDiskRegistry() {
         // Utility class
@@ -82,21 +88,21 @@ public final class SpatialTensorDiskRegistry {
             }
         }
         String chLower = ch.toLowerCase(Locale.ROOT);
-        if (chLower.contains("technolog") || chLower.contains("outillage") || chLower.contains("çÂ§â€˜-Å â‚¬")) return "technology";
-        if (chLower.contains("tempÃƒÂ©rat") || chLower.contains("temperat") || chLower.contains("climat") || chLower.contains("-Â°”-Â¸Â©")) return "temperature";
-        if (chLower.contains("aquif") || chLower.contains("eau") || chLower.contains("water") || chLower.contains("-ÂÂ«-Â°Â´-Â±â€š")) return "aquifers";
-        if (chLower.contains("biom") || chLower.contains("agricul") || chLower.contains("biomass") || chLower.contains("-â€ Å“-Â¸Å¡")) return "biomes";
-        if (chLower.contains("souverain") || chLower.contains("sovereign") || chLower.contains("politi") || chLower.contains("fronti") || chLower.contains("border") || chLower.contains("-Â¸Â»-ÂÆ’")) return "sovereignty";
-        if (chLower.contains("isogloss") || chLower.contains("linguist") || chLower.contains("lang") || chLower.contains("èÂ¯Â­èÂ¨â‚¬")) return "isogloss";
-        if (chLower.contains("parent") || chLower.contains("kinship") || chLower.contains("famill") || chLower.contains("-ÂºÂ²-Â±Å¾")) return "kinship";
-        if (chLower.contains("rituel") || chLower.contains("ritual") || chLower.contains("croyan") || chLower.contains("belief") || chLower.contains("-Â¿Â¡-Â»Â°")) return "rituals";
-        if (chLower.contains("commerc") || chLower.contains("trade") || chLower.contains("route") || chLower.contains("èÂ´Â¸-Ëœ“")) return "tradenetwork";
-        if (chLower.contains("institut") || chLower.contains("seshat") || chLower.contains("-Ë†Â¶-ÂºÂ¦")) return "institutional";
-        if (chLower.contains("ÃƒÂ©colog") || chLower.contains("ecolog") || chLower.contains("empreint") || chLower.contains("footprint") || chLower.contains("ç”Å¸-â‚¬Â")) return "ecological";
-        if (chLower.contains("pathog") || chLower.contains("sanit") || chLower.contains("immunit") || chLower.contains("health") || chLower.contains("zoonot") || chLower.contains("ç—…-Å½Å¸")) return "pathogen";
-        if (chLower.contains("prÃƒÂ©cipit") || chLower.contains("precipit") || chLower.contains("pluie") || chLower.contains("rainfall") || chLower.contains("é™Â-Â°Â´")) return "precipitation";
-        if (chLower.contains("ÃƒÂ©lÃƒÂ©vat") || chLower.contains("elevat") || chLower.contains("altitude") || chLower.contains("relief") || chLower.contains("-ÂµÂ·-â€¹”")) return "elevation";
-        if (chLower.contains("saison") || chLower.contains("season") || chLower.contains("-Â­Â£èÅ â€š")) return "seasonality";
+        if (chLower.contains("technolog") || chLower.contains("outillage") || chLower.contains("科技")) return "technology";
+        if (chLower.contains("températ") || chLower.contains("temperat") || chLower.contains("climat") || chLower.contains("气温")) return "temperature";
+        if (chLower.contains("aquif") || chLower.contains("eau") || chLower.contains("water") || chLower.contains("含水层")) return "aquifers";
+        if (chLower.contains("biom") || chLower.contains("agricul") || chLower.contains("biomass") || chLower.contains("生物")) return "biomes";
+        if (chLower.contains("souverain") || chLower.contains("sovereign") || chLower.contains("politi") || chLower.contains("fronti") || chLower.contains("border") || chLower.contains("主权")) return "sovereignty";
+        if (chLower.contains("isogloss") || chLower.contains("linguist") || chLower.contains("lang") || chLower.contains("语言")) return "isogloss";
+        if (chLower.contains("parent") || chLower.contains("kinship") || chLower.contains("famill") || chLower.contains("亲属")) return "kinship";
+        if (chLower.contains("rituel") || chLower.contains("ritual") || chLower.contains("croyan") || chLower.contains("belief") || chLower.contains("信仰")) return "rituals";
+        if (chLower.contains("commerc") || chLower.contains("trade") || chLower.contains("route") || chLower.contains("贸易")) return "tradenetwork";
+        if (chLower.contains("institut") || chLower.contains("seshat") || chLower.contains("制度")) return "institutional";
+        if (chLower.contains("écolog") || chLower.contains("ecolog") || chLower.contains("empreint") || chLower.contains("footprint") || chLower.contains("生态")) return "ecological";
+        if (chLower.contains("pathog") || chLower.contains("sanit") || chLower.contains("immunit") || chLower.contains("health") || chLower.contains("zoonot") || chLower.contains("病原")) return "pathogen";
+        if (chLower.contains("précipit") || chLower.contains("precipit") || chLower.contains("pluie") || chLower.contains("rainfall") || chLower.contains("降水")) return "precipitation";
+        if (chLower.contains("élévat") || chLower.contains("elevat") || chLower.contains("altitude") || chLower.contains("relief") || chLower.contains("海拔")) return "elevation";
+        if (chLower.contains("saison") || chLower.contains("season") || chLower.contains("季节")) return "seasonality";
 
         String customSlug = chLower.replaceAll("[^a-z0-9_]+", "_").replaceAll("^_+|_+$", "");
         return customSlug.isBlank() ? "density" : customSlug;
@@ -170,15 +176,15 @@ public final class SpatialTensorDiskRegistry {
     public static String extractChannelBase64(Scenario sc, String channel) {
         if (sc == null || channel == null) return null;
         String chLower = channel.toLowerCase(Locale.ROOT);
-        if (chLower.contains("souverainetÃƒÂ©") || chLower.contains("sovereignty")) return sc.getCustomTensorMapBase64(3);
+        if (chLower.contains("souveraineté") || chLower.contains("sovereignty")) return sc.getCustomTensorMapBase64(3);
         if (chLower.contains("isoglosses") || chLower.contains("linguistique") || chLower.contains("linguistic") || chLower.contains("langues")) return sc.getCustomTensorMapBase64(0);
-        if (chLower.contains("parentÃƒÂ©") || chLower.contains("kinship")) return sc.getCustomTensorMapBase64(1);
+        if (chLower.contains("parenté") || chLower.contains("kinship")) return sc.getCustomTensorMapBase64(1);
         if (chLower.contains("rituels") || chLower.contains("rituals") || chLower.contains("croyances")) return sc.getCustomTensorMapBase64(2);
         if (chLower.contains("technologie") || chLower.contains("technology") || chLower.contains("artefacts") || chLower.contains("outillage")) return sc.getCustomTensorMapBase64(4);
         if (chLower.contains("commerce") || chLower.contains("trade") || chLower.contains("corridors")) return sc.getCustomTensorMapBase64(5);
         if (chLower.contains("institution") || chLower.contains("institutional") || chLower.contains("seshat")) return sc.getCustomTensorMapBase64(6);
-        if (chLower.contains("ÃƒÂ©cologique") || chLower.contains("ecological") || chLower.contains("empreinte")) return sc.getCustomTensorMapBase64(7);
-        if (chLower.contains("pathogÃƒÂ¨ne") || chLower.contains("pathogen") || chLower.contains("immunitÃƒÂ©") || chLower.contains("santÃƒÂ©")) return sc.getCustomTensorMapBase64(8);
+        if (chLower.contains("écologique") || chLower.contains("ecological") || chLower.contains("empreinte")) return sc.getCustomTensorMapBase64(7);
+        if (chLower.contains("pathogène") || chLower.contains("pathogen") || chLower.contains("immunité") || chLower.contains("santé")) return sc.getCustomTensorMapBase64(8);
         return sc.getCustomDensityBase64();
     }
 

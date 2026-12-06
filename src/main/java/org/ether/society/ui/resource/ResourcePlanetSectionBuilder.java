@@ -35,33 +35,7 @@ public class ResourcePlanetSectionBuilder {
 
     private static final Logger logger = LoggerFactory.getLogger(ResourcePlanetSectionBuilder.class);
 
-    public interface HostContext {
-        PlanetPreset getActivePlanetPreset();
-        void setActivePlanetPreset(PlanetPreset preset);
-        boolean isUpdatingFromPreset();
-        void setUpdatingFromPreset(boolean updating);
-        ResourceBiomeSectionBuilder getBiomeSectionBuilder();
-        ResourceHydroSectionBuilder getHydroSectionBuilder();
-        ResourceClimateSectionBuilder getClimateSectionBuilder();
-        ResourceGeologySectionBuilder getGeologySectionBuilder();
-        Slider getCrustalMetalSlider();
-        Slider getPreciousMetalSlider();
-        Slider getMantleHeatSlider();
-        Slider getSeismicActivitySlider();
-        Slider getVolcanicActivitySlider();
-        Label getEcoCompatibilityLabel();
-        Label getResourceFileLabel();
-        PresetControlBar<EcologyPreset> getEcologyPresetBar();
-        void updateSummary();
-        void updatePreviewCanvas();
-        void updateLegend();
-        int getActiveCellCount();
-        String getGeologySourceDisplayName(String body);
-        void prepopulateGeologyTensors(String body);
-        Supplier<PlanetPreset> getPlanetPresetSupplier();
-    }
-
-    private final HostContext host;
+    private final ResourceEditorContext host;
     private Label planetSectionHeader;
     private ComboBox<PlanetPreset> planetPresetCombo;
     private Label planetContextLabel;
@@ -75,7 +49,7 @@ public class ResourcePlanetSectionBuilder {
      *
      * @param host host callback interface
      */
-    public ResourcePlanetSectionBuilder(HostContext host) {
+    public ResourcePlanetSectionBuilder(ResourceEditorContext host) {
         this.host = host;
     }
 

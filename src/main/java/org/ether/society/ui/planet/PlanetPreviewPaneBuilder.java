@@ -40,24 +40,7 @@ import org.ether.society.i18n.I18n;
 public class PlanetPreviewPaneBuilder {
 
     /** Callback interface defining interaction with the parent panel */
-    public interface HostContext {
-        PlanetPreset buildPresetFromUI();
-        ProceduralGenerator getGenerator();
-        Image getCustomElevationImage();
-        boolean isElevationImportActive();
-        Image getCustomClimateImage();
-        boolean isTempImportActive();
-        Image getCustomRainfallImage();
-        boolean isPrecipImportActive();
-        Image getCustomSeasonalityImage();
-        boolean isSeasonImportActive();
-        long getTempSeed(long baseSeed);
-        long getPrecipSeed(long baseSeed);
-        long getSeasonSeed(long baseSeed);
-        void setBusyCursor(boolean busy);
-    }
-
-    private final HostContext context;
+    private final PlanetEditorContext context;
 
     // View Mode & Canvas Controls
     private Label previewTitle;
@@ -74,7 +57,7 @@ public class PlanetPreviewPaneBuilder {
     private double dragStartX;
     private double dragStartY;
 
-    public PlanetPreviewPaneBuilder(HostContext context) {
+    public PlanetPreviewPaneBuilder(PlanetEditorContext context) {
         this.context = context;
     }
 

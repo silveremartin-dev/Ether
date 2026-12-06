@@ -79,7 +79,7 @@ public class AutoEpochScenarioDialog extends Stage {
         setMinHeight(580);
         setWidth(850);
         setHeight(750);
-        setTitle(I18n.getOrDefault("scenario.autodialog.title", "âœ¨ Assistant de Scénario Temporel & Époques Historiques"));
+        setTitle(I18n.getOrDefault("scenario.autodialog.title", "✨ Assistant de Scénario Temporel & Époques Historiques"));
 
         BorderPane root = new BorderPane();
         root.getStyleClass().add("glass-panel");
@@ -158,7 +158,7 @@ public class AutoEpochScenarioDialog extends Stage {
         yearSpinner.setTooltip(new Tooltip(I18n.getOrDefault("scenario.autodialog.tooltip.year_spinner", "Entrez l'année de départ numérique (valeurs négatives pour BP / avant J.-C., positives pour AD / après J.-C.).")));
 
         milestoneTitleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #38bdf8;");
-        milestoneTitleLabel.setTooltip(new Tooltip(I18n.getOrDefault("scenario.autodialog.tooltip.preview_milestone", "Ãˆre chronologique et contexte géophysique/historique clé pour l'année ciblée.")));
+        milestoneTitleLabel.setTooltip(new Tooltip(I18n.getOrDefault("scenario.autodialog.tooltip.preview_milestone", "Ère chronologique et contexte géophysique/historique clé pour l'année ciblée.")));
         spinnerRow.getChildren().addAll(lblYear, yearSpinner, milestoneTitleLabel);
 
         yearSlider.setShowTickMarks(true);
@@ -188,7 +188,7 @@ public class AutoEpochScenarioDialog extends Stage {
             }
         });
 
-        Label quickLabel = new Label(I18n.getOrDefault("scenario.autodialog.quick_milestones", "âš¡ Jalons & Époques Clés :"));
+        Label quickLabel = new Label(I18n.getOrDefault("scenario.autodialog.quick_milestones", "⚡ Jalons & Époques Clés :"));
         quickLabel.getStyleClass().add("card-description-muted");
         quickLabel.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
 
@@ -200,7 +200,7 @@ public class AutoEpochScenarioDialog extends Stage {
         VBox strategySectionBox = new VBox(8);
         strategySectionBox.getStyleClass().add("card-section");
 
-        Label strategySectionHeader = new Label(I18n.getOrDefault("scenario.autodialog.strategy_section_header", "âš™ï¸ STRATÉGIE DE RÉSOLUTION TEMPORELLE & SYNTHÃˆSE CARTOGRAPHIQUE"));
+        Label strategySectionHeader = new Label(I18n.getOrDefault("scenario.autodialog.strategy_section_header", "⚙️ STRATÉGIE DE RÉSOLUTION TEMPORELLE & SYNTHÈSE CARTOGRAPHIQUE"));
         strategySectionHeader.getStyleClass().add("label-section-header");
         strategySectionHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 11px;");
 
@@ -284,7 +284,7 @@ public class AutoEpochScenarioDialog extends Stage {
         warningCard.getStyleClass().add("card-section");
         warningCard.setStyle("-fx-padding: 8 10; -fx-border-color: rgba(245, 158, 11, 0.4); -fx-border-radius: 6;");
 
-        Label warningHeader = new Label(I18n.getOrDefault("scenario.autodialog.warning_header", "âš ï¸ NOTE ÉPISTÉMIQUE & FIDÉLITÉ PHYSIQUE :"));
+        Label warningHeader = new Label(I18n.getOrDefault("scenario.autodialog.warning_header", "⚠️ NOTE ÉPISTÉMIQUE & FIDÉLITÉ PHYSIQUE :"));
         warningHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 10px; -fx-text-fill: #d97706;");
 
         Label warningBody = new Label(I18n.getOrDefault("scenario.autodialog.warning_body", 
@@ -326,7 +326,7 @@ public class AutoEpochScenarioDialog extends Stage {
         btnCancel.setTooltip(new Tooltip(I18n.getOrDefault("scenario.autodialog.tooltip.cancel", "Fermer l'assistant sans modifier le scénario actuel.")));
         btnCancel.setOnAction(e -> close());
 
-        btnApply.setText(I18n.getOrDefault("scenario.autodialog.btn_apply", "âš¡ Créer & Appliquer le Scénario Complet"));
+        btnApply.setText(I18n.getOrDefault("scenario.autodialog.btn_apply", "⚡ Créer & Appliquer le Scénario Complet"));
         btnApply.getStyleClass().add("button-primary");
         btnApply.setStyle("-fx-font-weight: bold;");
         btnApply.setTooltip(new Tooltip(I18n.getOrDefault("scenario.autodialog.tooltip.apply", "Génère le scénario complet, applique les cartes dans les onglets 1 et 2, calibre la démographie et active les moteurs compatibles.")));
@@ -339,7 +339,9 @@ public class AutoEpochScenarioDialog extends Stage {
         Scene scene = new Scene(root);
         setScene(scene);
         Theme.applyCurrentTheme(scene);
-        Theme.themeProperty().addListener((obs, oldV, newV) -> Theme.applyCurrentTheme(scene));
+        javafx.beans.value.ChangeListener<Theme> themeListener = (obs, oldV, newV) -> Theme.applyCurrentTheme(scene);
+        Theme.themeProperty().addListener(themeListener);
+        setOnHidden(e -> Theme.themeProperty().removeListener(themeListener));
         WindowHelper.applyWindowIcon(this);
 
         planetSelector.setOnAction(e -> {
@@ -469,7 +471,7 @@ public class AutoEpochScenarioDialog extends Stage {
         double k0 = AutoEpochScenarioGenerator.estimateCapitalPerCapita(planet, year);
         double e0 = AutoEpochScenarioGenerator.estimateEnergyPerCapita(planet, year);
         String demoFormat = I18n.getOrDefault("scenario.autodialog.demo_preview", 
-                "👥 Onglet 3 (Démographie & Tenseurs) : Nâ‚€ = %,d hab. | Capital Kâ‚€ = %.1f kg/hab. | Énergie Eâ‚€ = %.1f MJ/hab. | Horizon recommandé : %d ans");
+                "👥 Onglet 3 (Démographie & Tenseurs) : N₀ = %,d hab. | Capital K₀ = %.1f kg/hab. | Énergie E₀ = %.1f MJ/hab. | Horizon recommandé : %d ans");
         long horizon = Math.abs(AutoEpochScenarioGenerator.computeRecommendedEndYear(year) - year);
         demoPreviewLabel.setText(String.format(Locale.ROOT, demoFormat, pop, k0, e0, horizon));
 
@@ -478,7 +480,7 @@ public class AutoEpochScenarioDialog extends Stage {
         String activeLabel = I18n.getOrDefault("scenario.autodialog.state.active", "ACTIF");
         String disabledLabel = I18n.getOrDefault("scenario.autodialog.state.disabled", "Désactivé");
         String enginesFormat = I18n.getOrDefault("scenario.autodialog.engines_preview", 
-                "âš™ï¸ Onglet 3 (Modules Type B) : %d moteurs activés sur %d (Paléo: %s | Dynasties/SDT: %s | Industriel/IA: %s).");
+                "⚙️ Onglet 3 (Modules Type B) : %d moteurs activés sur %d (Paléo: %s | Dynasties/SDT: %s | Industriel/IA: %s).");
         enginesPreviewLabel.setText(String.format(Locale.ROOT, enginesFormat,
                 activeCount, engines.size(),
                 (isEarth && year <= -10000) ? activeLabel : disabledLabel,

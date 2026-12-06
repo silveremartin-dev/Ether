@@ -91,7 +91,7 @@ public class Cycle9BiophysicalEquationsTest {
         WorldBuffer world = new WorldBuffer(2);
         // Non-adjacent cells (neighbors = -1) to isolate non-local Constructal trade from local Fickian diffusion
         for (int i = 0; i < 2; i++) {
-            Arrays.fill(world.getNeighborIndexes()[i], -1);
+            world.setNeighbors(i);
             world.getCellAreaKm2Array()[i] = 1770.49f;
             world.getWaterResource()[i] = 50.0f;
         }
@@ -173,7 +173,7 @@ public class Cycle9BiophysicalEquationsTest {
     public void testFluxKernelMultiCommodityZeroSumAdvection() {
         WorldBuffer world = new WorldBuffer(2);
         for (int i = 0; i < 2; i++) {
-            Arrays.fill(world.getNeighborIndexes()[i], -1);
+            world.setNeighbors(i);
             world.getCellAreaKm2Array()[i] = 1770.49f;
             world.getWaterResource()[i] = 50.0f;
             world.getHumanPopulation()[i] = 100_000.0f;

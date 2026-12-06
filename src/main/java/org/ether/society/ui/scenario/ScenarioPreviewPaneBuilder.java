@@ -55,47 +55,8 @@ public class ScenarioPreviewPaneBuilder {
     /**
      * Interface providing host context properties and callbacks.
      */
-    public interface HostContext {
-        Scenario getScenario();
-        PlanetPreset getActivePlanetPreset();
-        long getStartYear();
-        int getCultureVectorDimensions();
-        double getCulturalDiffusionRate();
-        double getCulturalMutationRate();
-        Image getCustomTensorImage(int index);
-        boolean isTensorImportActive(int index);
-        double getTensorParam1(int index);
-        double getTensorParam2(int index);
-        double getTensorParam3(int index);
-        long getTensorSeed(int index);
-        Color evaluateProceduralTensorColor(int tIdx, double lat, double lon, double elev, double p1, double p2, double p3, long seed);
-        String getCulturalTensorTitle(int index);
-        String getCulturalTensorPreviewName(int index);
-        Image getCustomDensityImage();
-        boolean isDensityImportActive();
-        long getInitialHumanCount();
-        String getDensityPattern();
-        String getDemoSeed();
-        String getCultSeed();
-        int getH3Resolution();
-        boolean isUpdatingFromPreset();
-        double computeAutoCapitalFromYear(long year);
-        Window getWindow();
-        void notifyParamChange();
-        void applySpatialClippingBounds(double minLat, double maxLat, double minLon, double maxLon);
-        boolean isGraphicSelectActive();
-        void setGraphicSelectActive(boolean active);
-        double getClippingMinLat();
-        double getClippingMaxLat();
-        double getClippingMinLng();
-        double getClippingMaxLng();
-        boolean isClippingEnabled();
-        Image getElevationImageForPreset(PlanetPreset preset);
-        void applyPresetMapToCells(List<H3Cell> cells, PlanetPreset cfg);
-        default void onPreviewCellsGenerated(List<H3Cell> cells) {}
-    }
 
-    private final HostContext context;
+    private final ScenarioEditorContext context;
 
     // UI Controls
     private Label previewTitleLabel;
@@ -127,7 +88,7 @@ public class ScenarioPreviewPaneBuilder {
     private final AtomicBoolean isPreviewGenerating = new AtomicBoolean(false);
     private List<H3Cell> currentPreviewCells = new ArrayList<>();
 
-    public ScenarioPreviewPaneBuilder(HostContext context) {
+    public ScenarioPreviewPaneBuilder(ScenarioEditorContext context) {
         this.context = Objects.requireNonNull(context, "context must not be null");
     }
 

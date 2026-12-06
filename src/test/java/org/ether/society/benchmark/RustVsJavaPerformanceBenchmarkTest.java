@@ -106,7 +106,7 @@ public class RustVsJavaPerformanceBenchmarkTest {
 
             // 2. Benchmark Native Rust Core (if available)
             if (nativeAvailable) {
-                try (NativeRustBridge.NativeWorldArena arena = new NativeRustBridge.NativeWorldArena(cells)) {
+                try (org.ether.society.core.dod.NativeWorldArena arena = new org.ether.society.core.dod.NativeWorldArena(cells)) {
                     arena.syncFromJavaBuffers(world, agents);
 
                     // Warmup

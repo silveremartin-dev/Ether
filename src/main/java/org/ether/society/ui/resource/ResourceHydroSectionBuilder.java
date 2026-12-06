@@ -54,19 +54,8 @@ public class ResourceHydroSectionBuilder {
     /**
      * Host callback context required by the hydro builder to decouple from the parent panel.
      */
-    public interface HostContext {
-        void notifyParamChange();
-        void updatePreviewCanvas();
-        void selectViewMode(int viewModeIndex);
-        PlanetPreset getActivePlanetPreset();
-        Window getWindow();
-        boolean isUpdatingFromPreset();
-        OnlineMapService getOnlineMapService();
-        String getMapSourceComboValue();
-        void setMapStatus(String status);
-    }
 
-    private final HostContext host;
+    private final ResourceEditorContext host;
     private final ProceduralGenerator generator = new ProceduralGenerator();
 
     // UI State & Controls
@@ -93,7 +82,7 @@ public class ResourceHydroSectionBuilder {
      *
      * @param host host panel callback interface
      */
-    public ResourceHydroSectionBuilder(HostContext host) {
+    public ResourceHydroSectionBuilder(ResourceEditorContext host) {
         this.host = host;
     }
 

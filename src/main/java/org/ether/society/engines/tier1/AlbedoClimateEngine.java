@@ -52,8 +52,6 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
         byte[] biomes = buf.getBiomes();
         float[] rainArr = buf.getRainfall();
         float[] tempArr = buf.getTemperature();
-        float[] capArr = buf.getResourceCapital();
-        float[] waterArr = buf.getWaterResource();
         float[] bioNatArr = buf.getBiomassNatural();
 
         byte oceanOrd = (byte) Biome.OCEAN.ordinal();

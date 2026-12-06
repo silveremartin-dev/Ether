@@ -67,7 +67,7 @@ public final class CellularMapComparisonMetrics {
                 || (groundTruthRaster.getRaster().getNumBands() == 1
                 && groundTruthRaster.getSampleModel().getSampleSize(0) == 16);
 
-        double[] obsMeans = org.ether.society.data.H3RasterAggregator.aggregateDensityMeans(groundTruthRaster, cells);
+        double[] obsMeans = org.ether.society.data.H3RasterAggregator.aggregateNormalizedScalarMeans(groundTruthRaster, cells);
         double maxSimLog = 0.1;
         double maxObsLog = 0.1;
         double maxObsVal = 0.0;
@@ -147,59 +147,11 @@ public final class CellularMapComparisonMetrics {
             return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No valid cells in domain");
         }
 
-        double rmse = Math.sqrt(sumSqErr / validCount);
-        double jaccardIndex = (unionCount > 0) ? (double) matchCount / unionCount : 1.0;
-        double diceCoeff = (unionCount > 0) ? (2.0 * matchCount) / (matchCount + unionCount) : 1.0;
-
-        // Pearson R
-        double meanA = calculateMean(gridA, validCount);
-        double meanB = calculateMean(gridB, validCount);
-
-        double num = 0.0, denA = 0.0, denB = 0.0;
-        for (int i = 0; i < validCount; i++) {
-            double dA = gridA[i] - meanA;
-            double dB = gridB[i] - meanB;
-            num += dA * dB;
-            denA += dA * dA;
-            denB += dB * dB;
-        }
-        double pearsonR = (denA > 1e-9 && denB > 1e-9)
-                ? (num / (Math.sqrt(denA) * Math.sqrt(denB)))
-                : ((denA <= 1e-9 && denB <= 1e-9) ? 1.0 : 0.0);
-
-        // SSIM
-        double varA = denA / validCount;
-        double varB = denB / validCount;
-        double covAB = num / validCount;
-        double c1 = 0.01 * 0.01 * 255.0 * 255.0;
-        double c2 = 0.03 * 0.03 * 255.0 * 255.0;
-        double ssim = ((2.0 * meanA * meanB + c1) * (2.0 * covAB + c2)) /
-                ((meanA * meanA + meanB * meanB + c1) * (varA + varB + c2));
-        ssim = Math.max(-1.0, Math.min(1.0, ssim));
-
-        // KL Divergence
-        double sumA = 0.0, sumB = 0.0;
-        for (int i = 0; i < validCount; i++) {
-            sumA += Math.max(1e-6, gridA[i]);
-            sumB += Math.max(1e-6, gridB[i]);
-        }
-        double klDiv = 0.0;
-        for (int i = 0; i < validCount; i++) {
-            double p = Math.max(1e-6, gridA[i]) / sumA;
-            double q = Math.max(1e-6, gridB[i]) / sumB;
-            klDiv += p * Math.log(p / q);
-        }
-
-        String summary;
-        if (rmse < 25.0 && pearsonR > 0.60 && jaccardIndex > 0.50) {
-            summary = "HIGH CARTOGRAPHIC FIDELITY - Direct cellular mesh accurately aligns with empirical ground truth.";
-        } else if (pearsonR > 0.40) {
-            summary = "MODERATE CELLULAR FIDELITY - General regional structure aligned, localized demographic gradients exist.";
-        } else {
-            summary = "HIGH DIVERGENCE - Significant spatial distortion detected.";
-        }
-
-        return new MapComparisonMetrics.MapComparisonResult(rmse, pearsonR, ssim, jaccardIndex, diceCoeff, klDiv, maxDelta, maxDeltaLng, maxDeltaLat, summary);
+        return computeGridMetrics(gridA, gridB, validCount, sumSqErr, matchCount, unionCount,
+                -1.0, -1.0, maxDelta, maxDeltaLng, maxDeltaLat,
+                "HIGH CARTOGRAPHIC FIDELITY - Direct cellular mesh accurately aligns with empirical ground truth.",
+                "MODERATE CELLULAR FIDELITY - General regional structure aligned, localized demographic gradients exist.",
+                "HIGH DIVERGENCE - Significant spatial distortion detected.");
     }
 
     /**
@@ -220,122 +172,63 @@ public final class CellularMapComparisonMetrics {
             return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty cellular inputs");
         }
 
-        int count = Math.min(cellsA.size(), cellsB.size());
         String chLower = channelKey != null ? channelKey.toLowerCase(Locale.ROOT) : "";
-
-        double maxA = 1.0;
-        double maxB = 1.0;
-        for (int i = 0; i < count; i++) {
-            H3Cell ca = cellsA.get(i);
-            H3Cell cb = cellsB.get(i);
-            if (ca == null || cb == null) continue;
-            double va = extractCellValue(ca, chLower);
-            double vb = extractCellValue(cb, chLower);
-            if (va > maxA) maxA = va;
-            if (vb > maxB) maxB = vb;
+        java.util.Map<Long, H3Cell> mapB = new java.util.HashMap<>(cellsB.size() * 2);
+        for (H3Cell cb : cellsB) {
+            if (cb != null && cb.getH3Index() != null) mapB.put(cb.getH3Index(), cb);
         }
 
-        double[] gridA = new double[count];
-        double[] gridB = new double[count];
-        int validCount = 0;
-        double sumSqErr = 0.0;
-        double maxDelta = 0.0;
-        double maxDeltaLng = 0.0;
-        double maxDeltaLat = 0.0;
-        int matchCount = 0;
-        int unionCount = 0;
-
-        for (int i = 0; i < count; i++) {
+        double sharedMin = Double.POSITIVE_INFINITY, sharedMax = Double.NEGATIVE_INFINITY;
+        int maxPairs = cellsA.size();
+        double[] rawA = new double[maxPairs], rawB = new double[maxPairs];
+        H3Cell[] pairedA = new H3Cell[maxPairs];
+        int pairCount = 0;
+        for (int i = 0; i < cellsA.size(); i++) {
             H3Cell ca = cellsA.get(i);
-            H3Cell cb = cellsB.get(i);
-            if (ca == null || cb == null) continue;
+            if (ca == null) continue;
+            H3Cell cb = (ca.getH3Index() != null && !mapB.isEmpty()) ? mapB.get(ca.getH3Index()) : (i < cellsB.size() ? cellsB.get(i) : null);
+            if (cb == null) continue;
+            double va = extractCellValue(ca, chLower), vb = extractCellValue(cb, chLower);
+            rawA[pairCount] = va; rawB[pairCount] = vb; pairedA[pairCount] = ca;
+            if (va < sharedMin) sharedMin = va;
+            if (vb < sharedMin) sharedMin = vb;
+            if (va > sharedMax) sharedMax = va;
+            if (vb > sharedMax) sharedMax = vb;
+            pairCount++;
+        }
+        if (pairCount == 0) {
+            return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No valid cells in domain");
+        }
+        double range = Math.max(1e-9, sharedMax - sharedMin);
 
-            double va = extractCellValue(ca, chLower);
-            double vb = extractCellValue(cb, chLower);
+        double[] gridA = new double[pairCount], gridB = new double[pairCount];
+        double sumSqErr = 0.0, maxDelta = 0.0, maxDeltaLng = 0.0, maxDeltaLat = 0.0;
+        int matchCount = 0, unionCount = 0;
 
-            double normA = Math.clamp(va / maxA * 255.0, 0.0, 255.0);
-            double normB = Math.clamp(vb / maxB * 255.0, 0.0, 255.0);
-
-            boolean activeA = (va > 0.001);
-            boolean activeB = (vb > 0.001);
-
+        for (int i = 0; i < pairCount; i++) {
+            double va = rawA[i], vb = rawB[i];
+            double normA = Math.clamp(((va - sharedMin) / range) * 255.0, 0.0, 255.0);
+            double normB = Math.clamp(((vb - sharedMin) / range) * 255.0, 0.0, 255.0);
+            boolean activeA = (va > sharedMin + 0.001 * range), activeB = (vb > sharedMin + 0.001 * range);
             if (activeA || activeB) {
                 unionCount++;
-                if (activeA && activeB) {
-                    matchCount++;
-                }
+                if (activeA && activeB) matchCount++;
             }
-
-            gridA[validCount] = normA;
-            gridB[validCount] = normB;
-
+            gridA[i] = normA; gridB[i] = normB;
             double diff = Math.abs(normA - normB);
             sumSqErr += diff * diff;
             if (diff > maxDelta) {
                 maxDelta = diff;
-                if (ca.getLongitude() != null) maxDeltaLng = ca.getLongitude();
-                if (ca.getLatitude() != null) maxDeltaLat = ca.getLatitude();
+                if (pairedA[i].getLongitude() != null) maxDeltaLng = pairedA[i].getLongitude();
+                if (pairedA[i].getLatitude() != null) maxDeltaLat = pairedA[i].getLatitude();
             }
-            validCount++;
         }
 
-        if (validCount == 0) {
-            return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No valid cells in domain");
-        }
-
-        double rmse = Math.sqrt(sumSqErr / validCount);
-        double jaccardIndex = (unionCount > 0) ? (double) matchCount / unionCount : 1.0;
-        double diceCoeff = (unionCount > 0) ? (2.0 * matchCount) / (matchCount + unionCount) : 1.0;
-
-        // Pearson R
-        double meanA = calculateMean(gridA, validCount);
-        double meanB = calculateMean(gridB, validCount);
-
-        double num = 0.0, denA = 0.0, denB = 0.0;
-        for (int i = 0; i < validCount; i++) {
-            double dA = gridA[i] - meanA;
-            double dB = gridB[i] - meanB;
-            num += dA * dB;
-            denA += dA * dA;
-            denB += dB * dB;
-        }
-        double pearsonR = (denA > 1e-9 && denB > 1e-9)
-                ? (num / (Math.sqrt(denA) * Math.sqrt(denB)))
-                : ((denA <= 1e-9 && denB <= 1e-9) ? 1.0 : 0.0);
-
-        // SSIM
-        double varA = denA / validCount;
-        double varB = denB / validCount;
-        double covAB = num / validCount;
-        double c1 = 0.01 * 0.01 * 255.0 * 255.0;
-        double c2 = 0.03 * 0.03 * 255.0 * 255.0;
-        double ssim = ((2.0 * meanA * meanB + c1) * (2.0 * covAB + c2)) /
-                ((meanA * meanA + meanB * meanB + c1) * (varA + varB + c2));
-        ssim = Math.max(-1.0, Math.min(1.0, ssim));
-
-        // KL Divergence
-        double sumA = 0.0, sumB = 0.0;
-        for (int i = 0; i < validCount; i++) {
-            sumA += Math.max(1e-6, gridA[i]);
-            sumB += Math.max(1e-6, gridB[i]);
-        }
-        double klDiv = 0.0;
-        for (int i = 0; i < validCount; i++) {
-            double p = Math.max(1e-6, gridA[i]) / sumA;
-            double q = Math.max(1e-6, gridB[i]) / sumB;
-            klDiv += p * Math.log(p / q);
-        }
-
-        String summary;
-        if (rmse < 25.0 && pearsonR > 0.60 && jaccardIndex > 0.50) {
-            summary = "HIGH CELLULAR CONCORDANCE - Trajectories closely aligned across cellular mesh.";
-        } else if (pearsonR > 0.40) {
-            summary = "MODERATE CELLULAR CONCORDANCE - Shared regional macro-structures with localized divergences.";
-        } else {
-            summary = "HIGH SCENARIO DIVERGENCE - Trajectories have diverged significantly.";
-        }
-
-        return new MapComparisonMetrics.MapComparisonResult(rmse, pearsonR, ssim, jaccardIndex, diceCoeff, klDiv, maxDelta, maxDeltaLng, maxDeltaLat, summary);
+        return computeGridMetrics(gridA, gridB, pairCount, sumSqErr, matchCount, unionCount,
+                -1.0, -1.0, maxDelta, maxDeltaLng, maxDeltaLat,
+                "HIGH CELLULAR CONCORDANCE - Trajectories closely aligned across cellular mesh.",
+                "MODERATE CELLULAR CONCORDANCE - Shared regional macro-structures with localized divergences.",
+                "HIGH SCENARIO DIVERGENCE - Trajectories have diverged significantly.");
     }
 
     private static double extractCellValue(H3Cell c, String channelKey) {
@@ -400,7 +293,7 @@ public final class CellularMapComparisonMetrics {
         int matchCount = 0;
         int unionCount = 0;
 
-        double[] obsMeans = org.ether.society.data.H3RasterAggregator.aggregateDensityMeans(groundTruthRaster, cells);
+        double[] obsMeans = org.ether.society.data.H3RasterAggregator.aggregateNormalizedScalarMeans(groundTruthRaster, cells);
 
         for (int idx = 0; idx < n; idx++) {
             H3Cell c = cells.get(idx);
@@ -442,65 +335,57 @@ public final class CellularMapComparisonMetrics {
             return new MapComparisonMetrics.MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No valid cells in domain");
         }
 
-        double rmse = Math.sqrt(sumSqErr / validCount);
-        double jaccardIndex = (unionCount > 0) ? (double) matchCount / unionCount : 1.0;
-        double diceCoeff = (unionCount > 0) ? (2.0 * matchCount) / (matchCount + unionCount) : 1.0;
+        double softJaccard = -1.0, softDice = -1.0;
         if (CellularSpatialProximityHelper.isSporadicChannel(chLower)) {
             double[] softOverlap = CellularSpatialProximityHelper.computeSoftSpatialProximityOverlap(
                     cells, windowed, minLat, maxLat, minLng, maxLng, chLower, groundTruthRaster,
                     CellularSpatialProximityHelper::extractCulturalCellValue);
-            jaccardIndex = Math.max(jaccardIndex, softOverlap[0]);
-            diceCoeff = Math.max(diceCoeff, softOverlap[1]);
+            softJaccard = softOverlap[0];
+            softDice = softOverlap[1];
         }
+        return computeGridMetrics(gridA, gridB, validCount, sumSqErr, matchCount, unionCount,
+                softJaccard, softDice, maxDelta, maxDeltaLng, maxDeltaLat,
+                "HIGH CELLULAR FIDELITY - Robust alignment with empirical cultural raster.",
+                "MODERATE CELLULAR FIDELITY - General regional structure aligned.",
+                "HIGH DIVERGENCE - Significant tensor drift detected.");
+    }
 
-        // Pearson R
-        double meanA = calculateMean(gridA, validCount);
-        double meanB = calculateMean(gridB, validCount);
+    private static MapComparisonMetrics.MapComparisonResult computeGridMetrics(
+            double[] gridA, double[] gridB, int validCount, double sumSqErr, int matchCount, int unionCount,
+            double minJaccard, double minDice, double maxDelta, double maxDeltaLng, double maxDeltaLat,
+            String highSummary, String modSummary, String lowSummary) {
+        double rmse = Math.sqrt(sumSqErr / validCount);
+        double jaccardIndex = (unionCount > 0) ? (double) matchCount / unionCount : 1.0;
+        double diceCoeff = (unionCount > 0) ? (2.0 * matchCount) / (matchCount + unionCount) : 1.0;
+        if (minJaccard >= 0.0) jaccardIndex = Math.max(jaccardIndex, minJaccard);
+        if (minDice >= 0.0) diceCoeff = Math.max(diceCoeff, minDice);
 
+        double meanA = calculateMean(gridA, validCount), meanB = calculateMean(gridB, validCount);
         double num = 0.0, denA = 0.0, denB = 0.0;
         for (int i = 0; i < validCount; i++) {
-            double dA = gridA[i] - meanA;
-            double dB = gridB[i] - meanB;
-            num += dA * dB;
-            denA += dA * dA;
-            denB += dB * dB;
+            double dA = gridA[i] - meanA, dB = gridB[i] - meanB;
+            num += dA * dB; denA += dA * dA; denB += dB * dB;
         }
         double pearsonR = (denA > 1e-9 && denB > 1e-9)
                 ? (num / (Math.sqrt(denA) * Math.sqrt(denB)))
                 : ((denA <= 1e-9 && denB <= 1e-9) ? 1.0 : 0.0);
 
-        // SSIM
-        double varA = denA / validCount;
-        double varB = denB / validCount;
-        double covAB = num / validCount;
-        double c1 = 0.01 * 0.01 * 255.0 * 255.0;
-        double c2 = 0.03 * 0.03 * 255.0 * 255.0;
-        double ssim = ((2.0 * meanA * meanB + c1) * (2.0 * covAB + c2)) /
-                ((meanA * meanA + meanB * meanB + c1) * (varA + varB + c2));
-        ssim = Math.max(-1.0, Math.min(1.0, ssim));
+        double varA = denA / validCount, varB = denB / validCount, covAB = num / validCount;
+        double c1 = 0.01 * 0.01 * 255.0 * 255.0, c2 = 0.03 * 0.03 * 255.0 * 255.0;
+        double ssim = Math.clamp(((2.0 * meanA * meanB + c1) * (2.0 * covAB + c2))
+                / ((meanA * meanA + meanB * meanB + c1) * (varA + varB + c2)), -1.0, 1.0);
 
-        // KL Divergence
         double sumA = 0.0, sumB = 0.0;
         for (int i = 0; i < validCount; i++) {
-            sumA += Math.max(1e-6, gridA[i]);
-            sumB += Math.max(1e-6, gridB[i]);
+            sumA += Math.max(1e-6, gridA[i]); sumB += Math.max(1e-6, gridB[i]);
         }
         double klDiv = 0.0;
         for (int i = 0; i < validCount; i++) {
-            double p = Math.max(1e-6, gridA[i]) / sumA;
-            double q = Math.max(1e-6, gridB[i]) / sumB;
+            double p = Math.max(1e-6, gridA[i]) / sumA, q = Math.max(1e-6, gridB[i]) / sumB;
             klDiv += p * Math.log(p / q);
         }
-
-        String summary;
-        if (rmse < 25.0 && pearsonR > 0.60 && jaccardIndex > 0.50) {
-            summary = "HIGH CELLULAR FIDELITY - Robust alignment with empirical cultural raster.";
-        } else if (pearsonR > 0.40) {
-            summary = "MODERATE CELLULAR FIDELITY - General regional structure aligned.";
-        } else {
-            summary = "HIGH DIVERGENCE - Significant tensor drift detected.";
-        }
-
+        String summary = (rmse < 25.0 && pearsonR > 0.60 && jaccardIndex > 0.50) ? highSummary
+                : (pearsonR > 0.40 ? modSummary : lowSummary);
         return new MapComparisonMetrics.MapComparisonResult(rmse, pearsonR, ssim, jaccardIndex, diceCoeff, klDiv, maxDelta, maxDeltaLng, maxDeltaLat, summary);
     }
 

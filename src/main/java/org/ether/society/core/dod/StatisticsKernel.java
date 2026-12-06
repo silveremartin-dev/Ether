@@ -308,7 +308,6 @@ public class StatisticsKernel {
         float[] pop = world.getHumanPopulation();
         float[] cap = world.getResourceCapital();
         float[] water = world.getWaterResource();
-        float[] cellLifespan = world.getLifespan();
         int n = world.getCapacity();
 
         double weightedLifespan = 0.0;

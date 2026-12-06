@@ -42,8 +42,10 @@ public class SimulationHistoryCoordinator {
     /** Maximum full-world snapshots kept simultaneously in JVM heap RAM (LRU eviction) */
     private int maxRamCacheSnapshots = 2;
 
-    /** Directory where world snapshots are streamed to disk as compressed .bin.gz archives */
-    private Path snapshotsDiskDir = Paths.get("saves/runtime_snapshots").toAbsolutePath();
+    /** Isolated per-instance directory for compressed .bin.gz snapshots (prevents parallel batch collisions) */
+    private static final java.util.concurrent.atomic.AtomicLong INSTANCE_SEQ = new java.util.concurrent.atomic.AtomicLong(0);
+    private Path snapshotsDiskDir = Paths.get("saves/runtime_snapshots/run_" + INSTANCE_SEQ.incrementAndGet()).toAbsolutePath();
+    private final java.util.concurrent.atomic.AtomicLong resetGeneration = new java.util.concurrent.atomic.AtomicLong(0);
 
     /** In-memory LRU cache: tickIndex -> List<H3Cell> */
     private final Map<Long, List<H3Cell>> ramSnapshotCache = Collections.synchronizedMap(
@@ -181,7 +183,6 @@ public class SimulationHistoryCoordinator {
     public synchronized void purgeMemoryCache() {
         int cleared = ramSnapshotCache.size();
         ramSnapshotCache.clear();
-        System.gc();
         logger.info("⚡ Snapshot RAM cache purged: {} entries evicted from heap. Retained {} snapshots on disk at: {}",
                 cleared, diskSnapshotIndex.size(), snapshotsDiskDir);
     }
@@ -237,55 +238,35 @@ public class SimulationHistoryCoordinator {
      */
     public void captureSnapshot(H3SimulationEngine engine, TelemetryEvaluationResult result) {
         if (engine == null || result == null || result.isEmpty()) return;
-        int year = engine.getTimeManager().getCurrentYear();
-        int month = engine.getTimeManager().getCurrentMonth();
+        int year = engine.getTimeManager().getCurrentYear(), month = engine.getTimeManager().getCurrentMonth();
         Map<String, Double> m = result.getMetrics();
 
         long totalPop = m.containsKey("population") ? Math.round(m.get("population")) : result.getTotalPopulation();
-        double totalFood = result.getTotalFood();
+        double totalFood = result.getTotalFood(), safePop = Math.max(1.0, (double) totalPop);
         double totalWealth = m.getOrDefault("builtCapital", result.getBuiltCapitalTotal());
         double avgLifespan = m.getOrDefault("lifeExpectancy", m.getOrDefault("lifeExpectancyAtBirth", (double) result.getLifeExpectancy()));
         double globalGini = m.getOrDefault("gini", m.getOrDefault("giniIndex", (double) result.getGini()));
         double avgTech = m.getOrDefault("avgTechLevel", m.getOrDefault("technology", result.getAvgTech()));
-        // Strictly store captured power in MW (never mix EJ/yr primaryEnergy into energyCaptured)
         double energyCaptured = m.getOrDefault("energyCaptured", result.getEnergyCapturedMw());
-        double safePop = Math.max(1.0, (double) totalPop);
-        double powerWattsPerCapita = Math.max(80.0, (energyCaptured * 1.0e6) / safePop);
-        double kardashevScale = m.containsKey("kardashevScale")
-                ? m.get("kardashevScale")
-                : CliodynamicFormulasRegistry.computeKardashevScale(powerWattsPerCapita, totalPop);
+        double powerW = Math.max(80.0, (energyCaptured * 1.0e6) / safePop);
+        double kardashevScale = m.containsKey("kardashevScale") ? m.get("kardashevScale") : CliodynamicFormulasRegistry.computeKardashevScale(powerW, totalPop);
         double potableWater = m.getOrDefault("potableWater", result.getPotableWater());
         double foodPerCapita = m.getOrDefault("foodPerCapita", totalFood / safePop);
-        double happinessIndex = m.containsKey("happiness")
-                ? m.get("happiness")
+        double happinessIndex = m.containsKey("happiness") ? m.get("happiness")
                 : Math.clamp(Math.min(60.0, foodPerCapita * 30.0) + Math.min(40.0, (potableWater / safePop) * 2.0), 10.0, 100.0);
         double conflictLevel = m.containsKey("conflict") ? m.get("conflict") : engine.getConflictLevel();
-        // Strictly store total GDP in International Dollars (scaling GWP billions by 1e9 when needed)
-        double gdpTotal = m.containsKey("gdp")
-                ? m.get("gdp")
-                : (m.containsKey("grossWorldProduct")
-                        ? m.get("grossWorldProduct") * 1.0e9
-                        : (result.getGdp() > 0.0f
-                                ? (double) result.getGdp()
-                                : CliodynamicFormulasRegistry.computeGrossWorldProduct(totalPop, avgTech) * 1.0e9));
+        double gdpTotal = m.containsKey("gdp") ? m.get("gdp")
+                : (m.containsKey("grossWorldProduct") ? m.get("grossWorldProduct") * 1.0e9
+                : (result.getGdp() > 0.0f ? (double) result.getGdp() : CliodynamicFormulasRegistry.computeGrossWorldProduct(totalPop, avgTech) * 1.0e9));
         double divisionLabor = m.containsKey("divisionLabor") ? m.get("divisionLabor") : engine.getDivisionOfLaborIndex();
         double systemComplexity = m.containsKey("systemComplexity") ? m.get("systemComplexity") : engine.getSystemComplexityIndex();
         double collectiveMemory = m.containsKey("collectiveMemory") ? m.get("collectiveMemory") : engine.getCollectiveMemoryStock();
-        double fossilShareFraction = m.containsKey("fossilSharePrimaryEnergy")
-                ? (m.get("fossilSharePrimaryEnergy") / 100.0)
-                : (CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(avgTech) / 100.0);
-        // Strictly store anthropogenic fossil carbon flux index (unit-consistent with EnvironmentalMetricsHelper)
-        double carbonFootprint = m.containsKey("carbonFootprint")
-                ? m.get("carbonFootprint")
-                : Math.max(engine.getCarbonFootprint(), (energyCaptured * fossilShareFraction) / 1000.0);
+        double fossilFrac = (m.containsKey("fossilSharePrimaryEnergy") ? m.get("fossilSharePrimaryEnergy") : CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(avgTech)) / 100.0;
+        double carbonFootprint = m.containsKey("carbonFootprint") ? m.get("carbonFootprint") : Math.max(engine.getCarbonFootprint(), (energyCaptured * fossilFrac) / 1000.0);
         double psi = m.getOrDefault("politicalStressIndex", conflictLevel);
-        double asab = m.containsKey("asabiyyah")
-                ? m.get("asabiyyah")
-                : m.getOrDefault("asabiyyahSocialCohesion", 0.70) * 100.0;
-        double collapseVulnerability = m.containsKey("collapseRisk")
-                ? m.get("collapseRisk")
+        double asab = m.containsKey("asabiyyah") ? m.get("asabiyyah") : m.getOrDefault("asabiyyahSocialCohesion", 0.70) * 100.0;
+        double collapseVulnerability = m.containsKey("collapseRisk") ? m.get("collapseRisk")
                 : m.getOrDefault("collapseVulnerability", Math.clamp(psi * 0.65 + (100.0 - asab) * 0.35, 0.0, 100.0));
-        double tps = engine.getCurrentTPS();
         double resourceDepletion = m.getOrDefault("resourceDepletion", engine.getResourceDepletionRate());
         double naturalBiomass = m.getOrDefault("biomassNatural", result.getNaturalBiomass());
         double fertilityRate = m.getOrDefault("fertilityRate", (double) result.getFertility());
@@ -295,7 +276,7 @@ public class SimulationHistoryCoordinator {
         history.addSnapshot(new HistorySnapshot(
                 year, month, totalPop, totalFood, totalWealth, avgLifespan, globalGini, avgTech,
                 energyCaptured, kardashevScale, happinessIndex, conflictLevel, gdpTotal, divisionLabor,
-                systemComplexity, collectiveMemory, carbonFootprint, collapseVulnerability, tps,
+                systemComplexity, collectiveMemory, carbonFootprint, collapseVulnerability, engine.getCurrentTPS(),
                 resourceDepletion, naturalBiomass, potableWater, fertilityRate, cityStates, eliteOverproduction,
                 m != null ? new java.util.LinkedHashMap<>(m) : java.util.Collections.emptyMap()
         ));
@@ -352,11 +333,14 @@ public class SimulationHistoryCoordinator {
                 || (tickIndex % 240 == 0); // ~20 years in monthly ticks
 
         if (shouldPersistToDisk) {
+            final long taskGen = resetGeneration.get();
             asyncDiskWriter.submit(() -> {
+                if (resetGeneration.get() != taskGen) return;
                 try {
                     ensureSnapshotDirectory();
                     Path snapFile = snapshotsDiskDir.resolve(String.format("snapshot_tick_%010d.bin.gz", tickIndex));
                     CellTopologyWireCodec.saveToFile(snapFile, snapshot);
+                    if (resetGeneration.get() != taskGen) { Files.deleteIfExists(snapFile); return; }
                     diskSnapshotIndex.put(tickIndex, snapFile);
 
                     // Decimate timeline if exceeding resolved snapshot policy cap
@@ -493,16 +477,23 @@ public class SimulationHistoryCoordinator {
         }
     }
 
-    public synchronized void reset() {
-        history.clear();
-        ramSnapshotCache.clear();
-        for (Path p : diskSnapshotIndex.values()) {
-            try {
-                Files.deleteIfExists(p);
-            } catch (Exception e) {
-                logger.debug("Failed deleting snapshot file {}", p, e);
+    public void reset() {
+        resetGeneration.incrementAndGet();
+        flushSnapshots();
+        synchronized (this) {
+            history.clear();
+            ramSnapshotCache.clear();
+            for (Path p : diskSnapshotIndex.values()) {
+                try { Files.deleteIfExists(p); } catch (Exception e) { logger.debug("Failed deleting snapshot file {}", p, e); }
             }
+            diskSnapshotIndex.clear();
         }
-        diskSnapshotIndex.clear();
+    }
+
+    /** Flushes pending disk writes and shuts down the background snapshot writer thread. */
+    public void shutdown() {
+        resetGeneration.incrementAndGet();
+        flushSnapshots();
+        asyncDiskWriter.shutdownNow();
     }
 }

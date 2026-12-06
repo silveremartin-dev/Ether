@@ -33,7 +33,8 @@ public class MiniMap extends Canvas {
     /** Internal state: viewport center lat (double). */
     private double viewportCenterLat, viewportCenterLng;
     /** Internal state: viewport zoom (double). */
-    private double viewportZoom;
+    private double viewportZoom = 1.0;
+    private javafx.scene.image.WritableImage cachedOverviewImage;
 
     /** Internal state: width (double). */
     private static final double WIDTH = 200;
@@ -64,6 +65,7 @@ public class MiniMap extends Canvas {
     public void setCells(List<H3Cell> cells) {
         this.cells = cells;
         computeBounds();
+        rebuildOverviewCache();
         renderOverview();
     }
 
@@ -105,43 +107,36 @@ public class MiniMap extends Canvas {
      * Render the overview map with all cells and viewport indicator.
      */
     private void renderOverview() {
-        if (cells == null || cells.isEmpty()) {
-            return;
-        }
-
+        if (cells == null || cells.isEmpty()) return;
         GraphicsContext gc = getGraphicsContext2D();
-
-        // Clear background
-        gc.setFill(Color.rgb(30, 30, 30, 0.9));
-        gc.fillRect(0, 0, WIDTH, HEIGHT);
-
-        // Draw all cells as dots (simplified)
-        drawCells(gc);
-
-        // Draw viewport indicator
+        if (cachedOverviewImage != null) {
+            gc.drawImage(cachedOverviewImage, 0, 0);
+        } else {
+            gc.setFill(Color.rgb(30, 30, 30, 0.9));
+            gc.fillRect(0, 0, WIDTH, HEIGHT);
+        }
         drawViewportIndicator(gc);
     }
 
-    /**
-     * Draw all cells as colored dots.
-     */
-    private void drawCells(GraphicsContext gc) {
-        double latRange = maxLat - minLat;
-        double lngRange = maxLng - minLng;
-
-        if (latRange == 0 || lngRange == 0)
-            return;
-
-        for (H3Cell cell : cells) {
-            // Map lat/lng to canvas coordinates
-            double x = ((cell.getLongitude() - minLng) / lngRange) * (WIDTH - 10) + 5;
-            double y = HEIGHT - ((cell.getLatitude() - minLat) / latRange) * (HEIGHT - 10) - 5;
-
-            // Get biome color (simplified)
-            Color color = getBiomeColor(cell.getBiome());
-            gc.setFill(color);
-            gc.fillOval(x - 0.5, y - 0.5, 1, 1); // 1px dot
+    private void rebuildOverviewCache() {
+        int w = (int) WIDTH, h = (int) HEIGHT;
+        javafx.scene.image.WritableImage img = new javafx.scene.image.WritableImage(w, h);
+        javafx.scene.image.PixelWriter pw = img.getPixelWriter();
+        int bg = (230 << 24) | (30 << 16) | (30 << 8) | 30;
+        int[] pixels = new int[w * h];
+        java.util.Arrays.fill(pixels, bg);
+        double latRange = maxLat - minLat, lngRange = maxLng - minLng;
+        if (cells != null && latRange > 0 && lngRange > 0) {
+            for (H3Cell cell : cells) {
+                if (cell == null || cell.getLatitude() == null || cell.getLongitude() == null) continue;
+                int px = Math.clamp((int) Math.round(((cell.getLongitude() - minLng) / lngRange) * (w - 10) + 5), 0, w - 1);
+                int py = Math.clamp((int) Math.round(h - ((cell.getLatitude() - minLat) / latRange) * (h - 10) - 5), 0, h - 1);
+                Color c = getBiomeColor(cell.getBiome());
+                pixels[py * w + px] = (255 << 24) | ((int) (c.getRed() * 255) << 16) | ((int) (c.getGreen() * 255) << 8) | (int) (c.getBlue() * 255);
+            }
         }
+        pw.setPixels(0, 0, w, h, javafx.scene.image.PixelFormat.getIntArgbInstance(), pixels, 0, w);
+        this.cachedOverviewImage = img;
     }
 
     /**
@@ -153,8 +148,9 @@ public class MiniMap extends Canvas {
 
         // Calculate viewport bounds based on zoom and center
         // This is an approximation - actual viewport depends on canvas size
-        double viewportWidth = (maxLng - minLng) / viewportZoom;
-        double viewportHeight = (maxLat - minLat) / viewportZoom;
+        double safeZoom = Math.max(0.1, viewportZoom);
+        double viewportWidth = (maxLng - minLng) / safeZoom;
+        double viewportHeight = (maxLat - minLat) / safeZoom;
 
         double viewMinLng = viewportCenterLng - viewportWidth / 2;
         double viewMaxLng = viewportCenterLng + viewportWidth / 2;
@@ -200,23 +196,26 @@ public class MiniMap extends Canvas {
     /**
      * Get simplified biome color.
      */
+    private static final java.util.EnumMap<Biome, Color> BIOME_COLORS = new java.util.EnumMap<>(Biome.class);
+    static {
+        BIOME_COLORS.put(Biome.OCEAN, Color.rgb(41, 128, 185));
+        BIOME_COLORS.put(Biome.DEEP_OCEAN, Color.rgb(21, 67, 96));
+        BIOME_COLORS.put(Biome.BEACH, Color.rgb(241, 196, 15));
+        BIOME_COLORS.put(Biome.DESERT, Color.rgb(230, 126, 34));
+        BIOME_COLORS.put(Biome.PLAINS, Color.rgb(39, 174, 96));
+        BIOME_COLORS.put(Biome.SAVANNAH, Color.rgb(180, 200, 70));
+        BIOME_COLORS.put(Biome.FOREST, Color.rgb(22, 160, 133));
+        BIOME_COLORS.put(Biome.JUNGLE, Color.rgb(0, 128, 0));
+        BIOME_COLORS.put(Biome.MOUNTAINS, Color.rgb(149, 165, 166));
+        BIOME_COLORS.put(Biome.HILLS, Color.rgb(127, 140, 141));
+        BIOME_COLORS.put(Biome.TUNDRA, Color.rgb(189, 195, 199));
+        BIOME_COLORS.put(Biome.SNOW, Color.rgb(236, 240, 241));
+        BIOME_COLORS.put(Biome.GLACIER, Color.rgb(220, 240, 255));
+        BIOME_COLORS.put(Biome.LAKE, Color.rgb(41, 128, 185));
+    }
+
     private Color getBiomeColor(Biome biome) {
-        return switch (biome) {
-            case OCEAN -> Color.rgb(41, 128, 185);
-            case DEEP_OCEAN -> Color.rgb(21, 67, 96);
-            case BEACH -> Color.rgb(241, 196, 15);
-            case DESERT -> Color.rgb(230, 126, 34);
-            case PLAINS -> Color.rgb(39, 174, 96);
-            case SAVANNAH -> Color.rgb(180, 200, 70);
-            case FOREST -> Color.rgb(22, 160, 133);
-            case JUNGLE -> Color.rgb(0, 128, 0);
-            case MOUNTAINS -> Color.rgb(149, 165, 166);
-            case HILLS -> Color.rgb(127, 140, 141);
-            case TUNDRA -> Color.rgb(189, 195, 199);
-            case SNOW -> Color.rgb(236, 240, 241);
-            case GLACIER -> Color.rgb(220, 240, 255);
-            case LAKE -> Color.rgb(41, 128, 185);
-        };
+        return biome != null ? BIOME_COLORS.getOrDefault(biome, Color.GRAY) : Color.GRAY;
     }
 }
 

@@ -25,6 +25,24 @@ public final class H3SmoothMapRasterizer {
 
     private H3SmoothMapRasterizer() {}
 
+    private static final class RasterScratch {
+        float[] rLand, gLand, bLand, wLand, rWater, gWater, bWater, wWater;
+        int[] argb;
+        void ensureAndZero(int n) {
+            if (rLand == null || rLand.length < n) {
+                rLand = new float[n]; gLand = new float[n]; bLand = new float[n]; wLand = new float[n];
+                rWater = new float[n]; gWater = new float[n]; bWater = new float[n]; wWater = new float[n];
+                argb = new int[n];
+            } else {
+                java.util.Arrays.fill(rLand, 0, n, 0f); java.util.Arrays.fill(gLand, 0, n, 0f);
+                java.util.Arrays.fill(bLand, 0, n, 0f); java.util.Arrays.fill(wLand, 0, n, 0f);
+                java.util.Arrays.fill(rWater, 0, n, 0f); java.util.Arrays.fill(gWater, 0, n, 0f);
+                java.util.Arrays.fill(bWater, 0, n, 0f); java.util.Arrays.fill(wWater, 0, n, 0f);
+            }
+        }
+    }
+    private static final ThreadLocal<RasterScratch> SCRATCH = ThreadLocal.withInitial(RasterScratch::new);
+
     /**
      * Rasterizes a continuous smooth 2D equirectangular texture from discrete H3 cells.
      */
@@ -35,18 +53,14 @@ public final class H3SmoothMapRasterizer {
 
         int width = cells.size() > 100000 ? 1440 : 720;
         int height = cells.size() > 100000 ? 720 : 360;
+        int pixelCount = width * height;
         WritableImage img = new WritableImage(width, height);
         PixelWriter pw = img.getPixelWriter();
 
-        float[][] rLand = new float[height][width];
-        float[][] gLand = new float[height][width];
-        float[][] bLand = new float[height][width];
-        float[][] wLand = new float[height][width];
-
-        float[][] rWater = new float[height][width];
-        float[][] gWater = new float[height][width];
-        float[][] bWater = new float[height][width];
-        float[][] wWater = new float[height][width];
+        RasterScratch sc = SCRATCH.get();
+        sc.ensureAndZero(pixelCount);
+        float[] rLand = sc.rLand, gLand = sc.gLand, bLand = sc.bLand, wLand = sc.wLand;
+        float[] rWater = sc.rWater, gWater = sc.gWater, bWater = sc.bWater, wWater = sc.wWater;
 
         double spanLng = maxLng - minLng;
         double spanLat = maxLat - minLat;
@@ -54,6 +68,8 @@ public final class H3SmoothMapRasterizer {
         if (spanLat <= 0) spanLat = 180.0;
 
         double kernelRadiusPx = Math.max(2.5, ((double) width / Math.sqrt(cells.size())) * 1.5);
+        double kernelRadiusSq = kernelRadiusPx * kernelRadiusPx;
+        double invKernelRadius = 1.0 / kernelRadiusPx;
         int rInt = (int) Math.ceil(kernelRadiusPx);
 
         for (int i = 0; i < cells.size(); i++) {
@@ -69,20 +85,15 @@ public final class H3SmoothMapRasterizer {
             boolean isWater = (biome == Biome.OCEAN || biome == Biome.DEEP_OCEAN || (cell.getElevation() != null && cell.getElevation() <= 0));
 
             Color col = colorResolver.getBufferOrCellColor(cell);
+            double f = 1.0;
             if (showHillshading || showSolarTerminator) {
-                double f = (showHillshading ? colorResolver.computeHillshadeFactor(cell) : 1.0)
-                         * (showSolarTerminator ? colorResolver.computeSolarTerminatorFactor(cell) : 1.0);
-                col = Color.color(
-                        Math.clamp(col.getRed() * f, 0.0, 1.0),
-                        Math.clamp(col.getGreen() * f, 0.0, 1.0),
-                        Math.clamp(col.getBlue() * f, 0.0, 1.0),
-                        col.getOpacity()
-                );
+                f = (showHillshading ? colorResolver.computeHillshadeFactor(cell) : 1.0)
+                        * (showSolarTerminator ? colorResolver.computeSolarTerminatorFactor(cell) : 1.0);
             }
 
-            float r = (float) col.getRed();
-            float g = (float) col.getGreen();
-            float b = (float) col.getBlue();
+            float r = (float) Math.clamp(col.getRed() * f, 0.0, 1.0);
+            float g = (float) Math.clamp(col.getGreen() * f, 0.0, 1.0);
+            float b = (float) Math.clamp(col.getBlue() * f, 0.0, 1.0);
 
             int minX = Math.max(0, cx - rInt);
             int maxX = Math.min(width - 1, cx + rInt);
@@ -91,51 +102,56 @@ public final class H3SmoothMapRasterizer {
 
             for (int py = minY; py <= maxY; py++) {
                 double dy = py - cy;
+                double dy2 = dy * dy;
+                int rowOffset = py * width;
                 for (int px = minX; px <= maxX; px++) {
                     double dx = px - cx;
-                    double dist = Math.sqrt(dx * dx + dy * dy);
-                    if (dist <= kernelRadiusPx) {
-                        float w = (float) Math.pow(1.0 - (dist / kernelRadiusPx), 2.0);
+                    double distSq = dx * dx + dy2;
+                    if (distSq <= kernelRadiusSq) {
+                        float t = (float) (1.0 - Math.sqrt(distSq) * invKernelRadius);
+                        float w = t * t;
+                        int idx = rowOffset + px;
                         if (isWater) {
-                            rWater[py][px] += r * w;
-                            gWater[py][px] += g * w;
-                            bWater[py][px] += b * w;
-                            wWater[py][px] += w;
+                            rWater[idx] += r * w;
+                            gWater[idx] += g * w;
+                            bWater[idx] += b * w;
+                            wWater[idx] += w;
                         } else {
-                            rLand[py][px] += r * w;
-                            gLand[py][px] += g * w;
-                            bLand[py][px] += b * w;
-                            wLand[py][px] += w;
+                            rLand[idx] += r * w;
+                            gLand[idx] += g * w;
+                            bLand[idx] += b * w;
+                            wLand[idx] += w;
                         }
                     }
                 }
             }
         }
 
-        for (int py = 0; py < height; py++) {
-            for (int px = 0; px < width; px++) {
-                float wl = wLand[py][px];
-                float ww = wWater[py][px];
-                if (ww > wl && ww > 0.0001f) {
-                    float r = Math.clamp(rWater[py][px] / ww, 0.0f, 1.0f);
-                    float g = Math.clamp(gWater[py][px] / ww, 0.0f, 1.0f);
-                    float b = Math.clamp(bWater[py][px] / ww, 0.0f, 1.0f);
-                    pw.setColor(px, py, Color.color(r, g, b, 1.0));
-                } else if (wl > 0.0001f) {
-                    float r = Math.clamp(rLand[py][px] / wl, 0.0f, 1.0f);
-                    float g = Math.clamp(gLand[py][px] / wl, 0.0f, 1.0f);
-                    float b = Math.clamp(bLand[py][px] / wl, 0.0f, 1.0f);
-                    pw.setColor(px, py, Color.color(r, g, b, 1.0));
-                } else if (ww > 0.0001f) {
-                    float r = Math.clamp(rWater[py][px] / ww, 0.0f, 1.0f);
-                    float g = Math.clamp(gWater[py][px] / ww, 0.0f, 1.0f);
-                    float b = Math.clamp(bWater[py][px] / ww, 0.0f, 1.0f);
-                    pw.setColor(px, py, Color.color(r, g, b, 1.0));
-                } else {
-                    pw.setColor(px, py, Color.rgb(15, 23, 42));
-                }
+        int[] argb = sc.argb;
+        final int bgColor = 0xFF0F172A; // rgb(15, 23, 42)
+        for (int idx = 0; idx < pixelCount; idx++) {
+            float wl = wLand[idx];
+            float ww = wWater[idx];
+            if (ww > wl && ww > 0.0001f) {
+                int ri = Math.clamp((int) ((rWater[idx] / ww) * 255.0f + 0.5f), 0, 255);
+                int gi = Math.clamp((int) ((gWater[idx] / ww) * 255.0f + 0.5f), 0, 255);
+                int bi = Math.clamp((int) ((bWater[idx] / ww) * 255.0f + 0.5f), 0, 255);
+                argb[idx] = 0xFF000000 | (ri << 16) | (gi << 8) | bi;
+            } else if (wl > 0.0001f) {
+                int ri = Math.clamp((int) ((rLand[idx] / wl) * 255.0f + 0.5f), 0, 255);
+                int gi = Math.clamp((int) ((gLand[idx] / wl) * 255.0f + 0.5f), 0, 255);
+                int bi = Math.clamp((int) ((bLand[idx] / wl) * 255.0f + 0.5f), 0, 255);
+                argb[idx] = 0xFF000000 | (ri << 16) | (gi << 8) | bi;
+            } else if (ww > 0.0001f) {
+                int ri = Math.clamp((int) ((rWater[idx] / ww) * 255.0f + 0.5f), 0, 255);
+                int gi = Math.clamp((int) ((gWater[idx] / ww) * 255.0f + 0.5f), 0, 255);
+                int bi = Math.clamp((int) ((bWater[idx] / ww) * 255.0f + 0.5f), 0, 255);
+                argb[idx] = 0xFF000000 | (ri << 16) | (gi << 8) | bi;
+            } else {
+                argb[idx] = bgColor;
             }
         }
+        pw.setPixels(0, 0, width, height, javafx.scene.image.PixelFormat.getIntArgbInstance(), argb, 0, width);
 
         return img;
     }

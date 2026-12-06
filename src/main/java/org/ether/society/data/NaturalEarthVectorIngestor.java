@@ -102,14 +102,18 @@ public class NaturalEarthVectorIngestor {
     }
 
     private static List<CountryFeature> CACHED_COUNTRIES = null;
+    private static int CACHED_IMG_W = -1;
+    private static int CACHED_IMG_H = -1;
 
     /**
      * Loads all country features from Natural Earth GeoJSON with full attribute mapping.
      */
     public static synchronized List<CountryFeature> getCountries(int imgW, int imgH) {
-        if (CACHED_COUNTRIES != null && !CACHED_COUNTRIES.isEmpty()) {
+        if (CACHED_COUNTRIES != null && !CACHED_COUNTRIES.isEmpty() && CACHED_IMG_W == imgW && CACHED_IMG_H == imgH) {
             return CACHED_COUNTRIES;
         }
+        CACHED_IMG_W = imgW;
+        CACHED_IMG_H = imgH;
 
         File file = org.ether.society.config.EtherPaths.resolveSourceFile("naturalearth/ne_50m_admin_0_countries.geojson");
         if (!file.exists()) {
@@ -272,159 +276,81 @@ public class NaturalEarthVectorIngestor {
         return null;
     }
 
-    public static BufferedImage rasterizeModernSovereigntyMap(long year, int width, int height, BufferedImage elevationMask) {
+    private static BufferedImage rasterizeCategoricalMap(int width, int height, java.util.function.Function<CountryFeature, Color> colorFn,
+                                                       double[][] subnationalCenters, BufferedImage elevationMask) {
         List<CountryFeature> countries = getCountries(width, height);
         if (countries.isEmpty()) return null;
-
         BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         g.setColor(Color.BLACK);
         g.fillRect(0, 0, width, height);
-
         for (CountryFeature c : countries) {
-            Color col = NaturalEarthAttributeClassifier.computeSovereignColorForYear(c, year);
-            g.setColor(col);
-            for (Path2D p : c.paths) {
-                g.fill(p);
-            }
+            g.setColor(colorFn.apply(c));
+            for (Path2D p : c.paths) g.fill(p);
         }
+        g.dispose();
+        if (subnationalCenters != null) {
+            NaturalEarthSubnationalLayerHelper.applySubnationalCenters(img, subnationalCenters, width, height, elevationMask);
+        }
+        return applyElevationMask(img, elevationMask);
+    }
 
+    public static BufferedImage rasterizeModernSovereigntyMap(long year, int width, int height, BufferedImage elevationMask) {
+        List<CountryFeature> countries = getCountries(width, height);
+        if (countries.isEmpty()) return null;
+        BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        g.setColor(Color.BLACK);
+        g.fillRect(0, 0, width, height);
+        for (CountryFeature c : countries) {
+            g.setColor(NaturalEarthAttributeClassifier.computeSovereignColorForYear(c, year));
+            for (Path2D p : c.paths) g.fill(p);
+        }
         if (year >= 1886 && year <= 2019) {
-            List<CShapesVectorIngestor.CShapesFeature> cshapesFeatures = CShapesVectorIngestor.getFeaturesForYear(year, width, height);
-            for (CShapesVectorIngestor.CShapesFeature cs : cshapesFeatures) {
+            for (CShapesVectorIngestor.CShapesFeature cs : CShapesVectorIngestor.getFeaturesForYear(year, width, height)) {
                 g.setColor(cs.sovereignColor);
-                for (Path2D p : cs.paths) {
-                    g.fill(p);
-                }
+                for (Path2D p : cs.paths) g.fill(p);
             }
         }
-
         g.dispose();
         return applyElevationMask(img, elevationMask);
     }
 
     public static BufferedImage rasterizeModernIsoglossMap(long year, int width, int height, BufferedImage elevationMask) {
-        List<CountryFeature> countries = getCountries(width, height);
-        if (countries.isEmpty()) return null;
-
-        BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-        g.setColor(Color.BLACK);
-        g.fillRect(0, 0, width, height);
-
-        for (CountryFeature c : countries) {
-            g.setColor(c.isoglossColor);
-            for (Path2D p : c.paths) {
-                g.fill(p);
-            }
-        }
-        g.dispose();
-
         double[][] subnationalIsoglosses = {
-            {2.17, 41.38, 0xBE185D, 3.2},
-            {-2.93, 43.26, 0xF59E0B, 2.0},
-            {-8.61, 42.87, 0x9D174D, 2.8},
-            {1.44, 43.60, 0xF43F5E, 4.0},
-            {-2.75, 48.10, 0x10B981, 2.2},
-            {9.01, 42.04, 0xE879F9, 1.8},
-            {-3.90, 52.41, 0x10B981, 2.2},
-            {-4.25, 57.47, 0x059669, 2.5},
-            {8.54, 47.37, 0x3B82F6, 2.2},
-            {6.63, 46.52, 0xEC4899, 1.8},
-            {8.96, 46.19, 0xE879F9, 1.5},
-            {4.35, 50.85, 0x60A5FA, 2.0},
-            {11.25, 43.77, 0xE879F9, 3.0},
-            {14.26, 40.85, 0xC084FC, 3.5},
-            {14.01, 37.59, 0xC084FC, 2.8},
-            {-71.21, 46.81, 0xEC4899, 6.0},
-            {-95.00, 65.00, 0x607D8B, 15.0},
-            {113.26, 23.13, 0xFB7185, 4.5},
-            {121.47, 31.23, 0xF43F5E, 3.5},
-            {91.14, 29.65, 0xDC2626, 8.0},
-            {87.62, 43.82, 0x0EA5E9, 8.0},
-            {111.77, 40.84, 0x2ECC71, 7.0},
-            {80.27, 13.08, 0xB45309, 4.5},
-            {78.48, 17.38, 0xB45309, 4.5},
-            {76.50, 14.00, 0xB45309, 4.0},
-            {76.27, 9.93, 0xB45309, 3.0},
-            {88.36, 22.57, 0xF59E0B, 4.5},
-            {72.88, 19.07, 0xF59E0B, 4.5},
-            {44.00, 36.00, 0xD97706, 3.5},
-            {4.00, 36.50, 0x047857, 2.5},
+            {2.17, 41.38, 0xBE185D, 3.2}, {-2.93, 43.26, 0xF59E0B, 2.0}, {-8.61, 42.87, 0x9D174D, 2.8},
+            {1.44, 43.60, 0xF43F5E, 4.0}, {-2.75, 48.10, 0x10B981, 2.2}, {9.01, 42.04, 0xE879F9, 1.8},
+            {-3.90, 52.41, 0x10B981, 2.2}, {-4.25, 57.47, 0x059669, 2.5}, {8.54, 47.37, 0x3B82F6, 2.2},
+            {6.63, 46.52, 0xEC4899, 1.8}, {8.96, 46.19, 0xE879F9, 1.5}, {4.35, 50.85, 0x60A5FA, 2.0},
+            {11.25, 43.77, 0xE879F9, 3.0}, {14.26, 40.85, 0xC084FC, 3.5}, {14.01, 37.59, 0xC084FC, 2.8},
+            {-71.21, 46.81, 0xEC4899, 6.0}, {-95.00, 65.00, 0x607D8B, 15.0}, {113.26, 23.13, 0xFB7185, 4.5},
+            {121.47, 31.23, 0xF43F5E, 3.5}, {91.14, 29.65, 0xDC2626, 8.0}, {87.62, 43.82, 0x0EA5E9, 8.0},
+            {111.77, 40.84, 0x2ECC71, 7.0}, {80.27, 13.08, 0xB45309, 4.5}, {78.48, 17.38, 0xB45309, 4.5},
+            {76.50, 14.00, 0xB45309, 4.0}, {76.27, 9.93, 0xB45309, 3.0}, {88.36, 22.57, 0xF59E0B, 4.5},
+            {72.88, 19.07, 0xF59E0B, 4.5}, {44.00, 36.00, 0xD97706, 3.5}, {4.00, 36.50, 0x047857, 2.5},
             {-7.00, 31.00, 0x047857, 3.5}
         };
-
-        NaturalEarthSubnationalLayerHelper.applySubnationalCenters(img, subnationalIsoglosses, width, height, elevationMask);
-        return applyElevationMask(img, elevationMask);
+        return rasterizeCategoricalMap(width, height, c -> c.isoglossColor, subnationalIsoglosses, elevationMask);
     }
 
     public static BufferedImage rasterizeModernKinshipMap(long year, int width, int height, BufferedImage elevationMask) {
-        List<CountryFeature> countries = getCountries(width, height);
-        if (countries.isEmpty()) return null;
-
-        BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-        g.setColor(Color.BLACK);
-        g.fillRect(0, 0, width, height);
-
-        for (CountryFeature c : countries) {
-            g.setColor(c.kinshipColor);
-            for (Path2D p : c.paths) {
-                g.fill(p);
-            }
-        }
-        g.dispose();
-
         double[][] subnationalKinship = {
-            {1.44, 43.60, 0x8B5CF6, 3.5},
-            {-2.93, 43.26, 0x8B5CF6, 2.0},
-            {2.17, 41.38, 0x8B5CF6, 3.0},
-            {9.19, 45.46, 0x8B5CF6, 3.5},
-            {76.27, 9.93, 0xF43F5E, 2.8},
-            {100.5, -0.50, 0xF43F5E, 3.0},
-            {-76.0, 43.0, 0xF43F5E, 3.0},
-            {133.5, -24.0, 0xE91E63, 7.0}
+            {1.44, 43.60, 0x8B5CF6, 3.5}, {-2.93, 43.26, 0x8B5CF6, 2.0}, {2.17, 41.38, 0x8B5CF6, 3.0},
+            {9.19, 45.46, 0x8B5CF6, 3.5}, {76.27, 9.93, 0xF43F5E, 2.8}, {100.5, -0.50, 0xF43F5E, 3.0},
+            {-76.0, 43.0, 0xF43F5E, 3.0}, {133.5, -24.0, 0xE91E63, 7.0}
         };
-
-        NaturalEarthSubnationalLayerHelper.applySubnationalCenters(img, subnationalKinship, width, height, elevationMask);
-        return applyElevationMask(img, elevationMask);
+        return rasterizeCategoricalMap(width, height, c -> c.kinshipColor, subnationalKinship, elevationMask);
     }
 
     public static BufferedImage rasterizeModernRitualsMap(long year, int width, int height, BufferedImage elevationMask) {
-        List<CountryFeature> countries = getCountries(width, height);
-        if (countries.isEmpty()) return null;
-
-        BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-        g.setColor(Color.BLACK);
-        g.fillRect(0, 0, width, height);
-
-        for (CountryFeature c : countries) {
-            g.setColor(c.ritualColor);
-            for (Path2D p : c.paths) {
-                g.fill(p);
-            }
-        }
-        g.dispose();
-
         double[][] subnationalRituals = {
-            {51.39, 35.69, 0x0D9488, 6.0},
-            {44.36, 32.00, 0x0D9488, 3.5},
-            {49.86, 40.40, 0x0D9488, 3.0},
-            {91.14, 29.65, 0xD97706, 7.0},
-            {106.9, 47.92, 0xD97706, 6.0},
-            {115.1, -8.34, 0xF59E0B, 2.0},
-            {35.21, 31.77, 0x2563EB, 1.5},
-            {39.82, 21.42, 0x10B981, 2.0},
-            {12.45, 41.90, 0xEC4899, 1.5}
+            {51.39, 35.69, 0x0D9488, 6.0}, {44.36, 32.00, 0x0D9488, 3.5}, {49.86, 40.40, 0x0D9488, 3.0},
+            {91.14, 29.65, 0xD97706, 7.0}, {106.9, 47.92, 0xD97706, 6.0}, {115.1, -8.34, 0xF59E0B, 2.0},
+            {35.21, 31.77, 0x2563EB, 1.5}, {39.82, 21.42, 0x10B981, 2.0}, {12.45, 41.90, 0xEC4899, 1.5}
         };
-
-        NaturalEarthSubnationalLayerHelper.applySubnationalCenters(img, subnationalRituals, width, height, elevationMask);
-        return applyElevationMask(img, elevationMask);
+        return rasterizeCategoricalMap(width, height, c -> c.ritualColor, subnationalRituals, elevationMask);
     }
 
     private static BufferedImage rasterizeScalarMap(java.util.function.ToIntFunction<CountryFeature> levelFunc, int width, int height, BufferedImage elevationMask) {

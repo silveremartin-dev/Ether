@@ -65,7 +65,7 @@ public final class ScenarioPreviewRasterRenderer {
      */
     public static void drawInstant2DDensityPreview(
             GraphicsContext gc, double w, double h, double scale, double offX, double offY,
-            ScenarioPreviewPaneBuilder.HostContext context,
+            ScenarioEditorContext context,
             int idx, String mode, boolean isReliefOverlay,
             Map<String, WritableImage> proceduralImageCache) {
 

@@ -242,6 +242,62 @@ final class H3BufferSyncHelper {
         }
     }
 
+    private static void reconcileAgentBufferCohorts(
+            WorldBuffer worldBuffer,
+            AgentBuffer agentBuffer,
+            float[] pop,
+            int limit,
+            boolean[] cellPopModified) {
+        int agentCap = agentBuffer.getCapacity();
+        int activeLimit = agentBuffer.getActiveSlotLimit();
+        int[] hexIds = agentBuffer.getHexIds();
+        float[] mass = agentBuffer.getMass();
+
+        float[] currentCohortSum = new float[limit];
+        for (int a = 0; a < activeLimit; a++) {
+            int h = hexIds[a];
+            if (h >= 0 && h < limit && mass[a] > 0.0f) {
+                currentCohortSum[h] += mass[a];
+            }
+        }
+        for (int a = 0; a < activeLimit; a++) {
+            int h = hexIds[a];
+            if (h >= 0 && h < limit && cellPopModified[h]) {
+                float sum = currentCohortSum[h];
+                if (pop[h] <= 0.001f) {
+                    mass[a] = 0.0f;
+                    hexIds[a] = -1;
+                } else if (sum > 0.001f && Math.abs(pop[h] - sum) > 0.01f) {
+                    mass[a] *= Math.max(0.0f, pop[h] / sum);
+                }
+            }
+        }
+        int freeSearchStart = 0;
+        long[] worldH3 = worldBuffer.getH3Indexes();
+        long[] agentH3 = agentBuffer.getH3Indexes();
+        float[] agentEnergy = agentBuffer.getEnergy();
+        float[] agentAge = agentBuffer.getAge();
+        for (int h = 0; h < limit; h++) {
+            if (cellPopModified[h] && currentCohortSum[h] <= 0.001f && pop[h] > 0.001f) {
+                while (freeSearchStart < agentCap && hexIds[freeSearchStart] != -1) {
+                    freeSearchStart++;
+                }
+                if (freeSearchStart < agentCap) {
+                    hexIds[freeSearchStart] = h;
+                    agentBuffer.recordActiveSlot(freeSearchStart);
+                    if (worldH3 != null && h < worldH3.length) {
+                        agentH3[freeSearchStart] = worldH3[h];
+                    }
+                    mass[freeSearchStart] = pop[h];
+                    agentEnergy[freeSearchStart] = 85.0f;
+                    agentAge[freeSearchStart] = 24.5f;
+                    currentCohortSum[h] = pop[h];
+                    freeSearchStart++;
+                }
+            }
+        }
+    }
+
     /**
      * Propagates cellular demographic deltas applied to {@link WorldBuffer#getHumanPopulation()} during
      * Tier 1 and Tier 2 engine passes back onto {@link AgentBuffer#getMass()} cohorts, ensuring that
@@ -277,79 +333,81 @@ final class H3BufferSyncHelper {
             }
         }
         int agentCap = agentBuffer.getCapacity();
+        int activeLimit = agentBuffer.getActiveSlotLimit();
         int[] hexIds = agentBuffer.getHexIds();
         float[] mass = agentBuffer.getMass();
         float[] deaths = agentBuffer.getDeaths();
         float[] births = agentBuffer.getBirths();
-        for (int a = 0; a < agentCap; a++) {
+        float[] currentCohortSum = new float[n];
+        // Fused pass 1: scale modified cell cohorts AND accumulate post-scaling cohort sum in a single sweep
+        for (int a = 0; a < activeLimit; a++) {
             int h = hexIds[a];
-            if (h >= 0 && h < n && modified[h] && mass[a] > 0.0f) {
+            if (h < 0 || h >= n) continue;
+            float m = mass[a];
+            if (m <= 0.0f) continue;
+            if (modified[h]) {
                 float before = popBeforeEngines[h];
                 float after = popAfter[h];
                 if (after <= 0.001f) {
-                    deaths[a] += mass[a];
+                    deaths[a] += m;
                     mass[a] = 0.0f;
                     hexIds[a] = -1;
+                    continue;
                 } else if (before > 0.001f) {
-                    float oldM = mass[a];
-                    float newM = Math.max(0.0f, oldM * (after / before));
+                    float newM = Math.max(0.0f, m * (after / before));
                     mass[a] = newM;
-                    if (newM < oldM) {
-                        deaths[a] += (oldM - newM);
-                    } else if (newM > oldM) {
-                        births[a] += (newM - oldM);
+                    if (newM < m) {
+                        deaths[a] += (m - newM);
+                    } else if (newM > m) {
+                        births[a] += (newM - m);
+                    }
+                    m = newM;
+                }
+            }
+            currentCohortSum[h] += m;
+        }
+        // Check whether any modified cell still needs residual normalization or cohort spawning
+        boolean needsResidualPass = false;
+        for (int h = 0; h < n; h++) {
+            if (modified[h] && currentCohortSum[h] > 0.001f && Math.abs(popAfter[h] - currentCohortSum[h]) > 0.01f) {
+                needsResidualPass = true;
+                break;
+            }
+        }
+        if (needsResidualPass) {
+            for (int a = 0; a < activeLimit; a++) {
+                int h = hexIds[a];
+                if (h >= 0 && h < n && modified[h]) {
+                    float sum = currentCohortSum[h];
+                    if (popAfter[h] <= 0.001f) {
+                        mass[a] = 0.0f;
+                        hexIds[a] = -1;
+                    } else if (sum > 0.001f && Math.abs(popAfter[h] - sum) > 0.01f) {
+                        mass[a] *= Math.max(0.0f, popAfter[h] / sum);
                     }
                 }
             }
         }
-        reconcileAgentBufferCohorts(worldBuffer, agentBuffer, popAfter, n, modified);
-    }
-
-    private static void reconcileAgentBufferCohorts(
-            WorldBuffer worldBuffer,
-            AgentBuffer agentBuffer,
-            float[] pop,
-            int limit,
-            boolean[] cellPopModified) {
-        int agentCap = agentBuffer.getCapacity();
-        int[] hexIds = agentBuffer.getHexIds();
-        float[] mass = agentBuffer.getMass();
-
-        float[] currentCohortSum = new float[limit];
-        for (int a = 0; a < agentCap; a++) {
-            int h = hexIds[a];
-            if (h >= 0 && h < limit && mass[a] > 0.0f) {
-                currentCohortSum[h] += mass[a];
-            }
-        }
-        for (int a = 0; a < agentCap; a++) {
-            int h = hexIds[a];
-            if (h >= 0 && h < limit && cellPopModified[h]) {
-                float sum = currentCohortSum[h];
-                if (pop[h] <= 0.001f) {
-                    mass[a] = 0.0f;
-                    hexIds[a] = -1;
-                } else if (sum > 0.001f && Math.abs(pop[h] - sum) > 0.01f) {
-                    float ratio = Math.max(0.0f, pop[h] / sum);
-                    mass[a] *= ratio;
-                }
-            }
-        }
         int freeSearchStart = 0;
-        for (int h = 0; h < limit; h++) {
-            if (cellPopModified[h] && currentCohortSum[h] <= 0.001f && pop[h] > 0.001f) {
+        long[] worldH3 = worldBuffer.getH3Indexes();
+        long[] agentH3 = agentBuffer.getH3Indexes();
+        float[] agentEnergy = agentBuffer.getEnergy();
+        float[] agentAge = agentBuffer.getAge();
+        for (int h = 0; h < n; h++) {
+            if (modified[h] && currentCohortSum[h] <= 0.001f && popAfter[h] > 0.001f) {
                 while (freeSearchStart < agentCap && hexIds[freeSearchStart] != -1) {
                     freeSearchStart++;
                 }
                 if (freeSearchStart < agentCap) {
                     hexIds[freeSearchStart] = h;
-                    if (worldBuffer.getH3Indexes() != null && h < worldBuffer.getH3Indexes().length) {
-                        agentBuffer.getH3Indexes()[freeSearchStart] = worldBuffer.getH3Indexes()[h];
+                    agentBuffer.recordActiveSlot(freeSearchStart);
+                    if (worldH3 != null && h < worldH3.length) {
+                        agentH3[freeSearchStart] = worldH3[h];
                     }
-                    mass[freeSearchStart] = pop[h];
-                    agentBuffer.getEnergy()[freeSearchStart] = 85.0f;
-                    agentBuffer.getAge()[freeSearchStart] = 24.5f;
-                    currentCohortSum[h] = pop[h];
+                    mass[freeSearchStart] = popAfter[h];
+                    agentEnergy[freeSearchStart] = 85.0f;
+                    agentAge[freeSearchStart] = 24.5f;
+                    currentCohortSum[h] = popAfter[h];
                     freeSearchStart++;
                 }
             }

@@ -40,7 +40,6 @@ import java.util.*;
 public final class UsgsMineralsSummaryIngestor {
 
     private static final Logger logger = LoggerFactory.getLogger(UsgsMineralsSummaryIngestor.class);
-    private static final ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
 
     public record CommodityStats(
         String commodity,

@@ -55,18 +55,8 @@ public class ResourceClimateSectionBuilder {
     /**
      * Host context interface decoupling the climate builder from {@code ResourceDistributionPanel}.
      */
-    public interface HostContext {
-        void notifyParamChange();
-        void updatePreviewCanvas();
-        PlanetPreset getActivePlanetPreset();
-        Window getWindow();
-        boolean isUpdatingFromPreset();
-        OnlineMapService getOnlineMapService();
-        String getMapSourceComboValue();
-        void setMapStatus(String status);
-    }
 
-    private final HostContext host;
+    private final ResourceEditorContext host;
 
     // Climate Map Rasters
     private Image customClimateImage;     // Temperature / Combined RGB
@@ -102,7 +92,7 @@ public class ResourceClimateSectionBuilder {
      *
      * @param host host panel callback interface
      */
-    public ResourceClimateSectionBuilder(HostContext host) {
+    public ResourceClimateSectionBuilder(ResourceEditorContext host) {
         this.host = host;
     }
 

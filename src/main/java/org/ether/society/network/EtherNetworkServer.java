@@ -39,7 +39,7 @@ public class EtherNetworkServer {
     private final String serverSecretKey;
     public static final String DEFAULT_SERVER_SECRET = "EtherSecureClusterKey_2026";
     private ServerSocket serverSocket;
-    private boolean running = false;
+    private volatile boolean running = false;
     private final Set<ClientHandler> clients = Collections.synchronizedSet(new HashSet<>());
     private final ExecutorService threadPool = Executors.newCachedThreadPool(r -> {
         Thread t = new Thread(r, "EtherNetworkServer-Thread");
@@ -158,6 +158,12 @@ public class EtherNetworkServer {
         running = false;
         try {
             if (serverSocket != null) serverSocket.close();
+            synchronized (clients) {
+                for (ClientHandler client : clients) {
+                    try { client.socket.close(); } catch (IOException ignored) { logger.debug("Client socket close error: {}", ignored.getMessage()); }
+                }
+                clients.clear();
+            }
             threadPool.shutdownNow();
             logger.info("Ether Co-Governance Network Server stopped.");
         } catch (IOException e) {
@@ -332,8 +338,10 @@ public class EtherNetworkServer {
                             logger.warn("Failed to encrypt message for client", e);
                         }
                     }
-                    out.writeUTF(toSend);
-                    out.flush();
+                    synchronized (out) {
+                        out.writeUTF(toSend);
+                        out.flush();
+                    }
                 }
             } catch (IOException e) {
                 logger.error("Error sending message to client: {}", e.getMessage());

@@ -108,6 +108,16 @@ public interface SimulationEngineModule {
     }
 
     /**
+     * Returns {@code true} if this engine only operates when {@link WorldBuffer#isDemographicKernelManaged()}
+     * is {@code false} (i.e. standalone fallback demographic models bypassed when {@code DemographicKernel} is active).
+     *
+     * @return {@code true} to skip this engine at tick level whenever {@code DemographicKernel} owns demographics
+     */
+    default boolean requiresUnmanagedDemographics() {
+        return false;
+    }
+
+    /**
      * Optional pre-tick preparation hook for computing global aggregates before fused cellular passes.
      *
      * @param buffer  contiguous world buffer

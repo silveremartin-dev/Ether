@@ -161,30 +161,30 @@ public class SpatialHeatmapPanel extends VBox {
         sliderBox.setAlignment(Pos.CENTER_LEFT);
 
         // 5. Transport Toolbar
-        btnJumpStart = createTransportBtn("â®", "heatmap.tooltip.jump_start", "Aller au premier instant (ou début de plage)");
+        btnJumpStart = createTransportBtn("⏮", "heatmap.tooltip.jump_start", "Jump to first snapshot (or range start)");
         btnJumpStart.setOnAction(e -> {
             pauseAnimation();
             jumpToSnapshotIndex(getEffectiveStartIndex(), true);
         });
 
-        btnStepBack = createTransportBtn("â´", "heatmap.tooltip.step_back", "Reculer d'un instant");
+        btnStepBack = createTransportBtn("⏪", "heatmap.tooltip.step_back", "Step backward one snapshot");
         btnStepBack.setOnAction(e -> {
             pauseAnimation();
             stepSnapshot(-1);
         });
 
-        playPauseBtn = new Button("â–¶");
+        playPauseBtn = new Button("▶");
         playPauseBtn.setMinSize(36, 28);
         playPauseBtn.setStyle("-fx-background-color: #0284c7; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 6; -fx-cursor: hand;");
         playPauseBtn.setOnAction(e -> toggleAnimation());
 
-        btnStepForward = createTransportBtn("âµ", "heatmap.tooltip.step_forward", "Avancer d'un instant");
+        btnStepForward = createTransportBtn("⏩", "heatmap.tooltip.step_forward", "Step forward one snapshot");
         btnStepForward.setOnAction(e -> {
             pauseAnimation();
             stepSnapshot(1);
         });
 
-        btnJumpEnd = createTransportBtn("â­", "heatmap.tooltip.jump_end", "Aller au dernier instant (ou fin de plage)");
+        btnJumpEnd = createTransportBtn("⏭", "heatmap.tooltip.jump_end", "Jump to last snapshot (or range end)");
         btnJumpEnd.setOnAction(e -> {
             pauseAnimation();
             jumpToSnapshotIndex(getEffectiveEndIndex(), true);
@@ -212,7 +212,7 @@ public class SpatialHeatmapPanel extends VBox {
         btnSetEnd = createMiniRangeBtn(" Fin B", () -> setRangeEnd(currentSnapshotIndex));
         btnSetEnd.setTooltip(new Tooltip(I18n.getOrDefault("heatmap.tooltip.set_end", "Définir l'instant actuel comme borne de fin (B)")));
 
-        btnClearRange = createMiniRangeBtn("âœ– Bornes", this::clearRange);
+        btnClearRange = createMiniRangeBtn("✖ " + I18n.getOrDefault("heatmap.btn.clear_range", "Clear"), this::clearRange);
         btnClearRange.setTooltip(new Tooltip(I18n.getOrDefault("heatmap.tooltip.clear_range", "Réinitialiser les bornes pour rejouer tout l'historique")));
 
         btnExportVideo = new Button(" " + I18n.getOrDefault("heatmap.btn.export_video", "Export"));
@@ -287,15 +287,15 @@ public class SpatialHeatmapPanel extends VBox {
      * Updates all localized UI texts and layer menus.
      */
     public void updateTexts() {
-        titleLabel.setText(I18n.getOrDefault("heatmap.title", "¸ Atlas Dynamique des Territoires (Toutes Couches)"));
+        titleLabel.setText(I18n.getOrDefault("heatmap.title", "Dynamic Territory Atlas (All Layers)"));
         buildLayerMenu();
 
         if (isPlayingAnimation) {
-            playPauseBtn.setText("â¸");
+            playPauseBtn.setText("⏸");
             playPauseBtn.setStyle("-fx-background-color: #dc2626; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 6;");
             playPauseBtn.setTooltip(new Tooltip(I18n.getOrDefault("heatmap.tooltip.pause", "Mettre en pause")));
         } else {
-            playPauseBtn.setText("â–¶");
+            playPauseBtn.setText("▶");
             playPauseBtn.setStyle("-fx-background-color: #0284c7; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 6;");
             playPauseBtn.setTooltip(new Tooltip(I18n.getOrDefault("heatmap.tooltip.play", "Lancer la séquence temporelle (2D+1D)")));
         }
@@ -403,7 +403,7 @@ public class SpatialHeatmapPanel extends VBox {
         SpatialHeatmapExporter.exportVideo(
                 getScene() != null ? getScene().getWindow() : null,
                 historyManager, activeLayers, getEffectiveStartIndex(), getEffectiveEndIndex(), playbackDelayMs,
-                () -> { btnExportVideo.setDisable(true); btnExportVideo.setText("â³ " + I18n.getOrDefault("heatmap.export.exporting", "Export en cours...")); },
+                () -> { btnExportVideo.setDisable(true); btnExportVideo.setText("⏳ " + I18n.getOrDefault("heatmap.export.exporting", "Exporting...")); },
                 () -> { btnExportVideo.setDisable(false); btnExportVideo.setText(" " + I18n.getOrDefault("heatmap.btn.export_video", "Exporter Vidéo")); }
         );
     }
@@ -433,7 +433,7 @@ public class SpatialHeatmapPanel extends VBox {
         } else {
             int start = getEffectiveStartIndex() + 1;
             int end = getEffectiveEndIndex() + 1;
-            rangeInfoLabel.setText(String.format(Locale.ROOT, "Plage [%d âž” %d]", start, end));
+            rangeInfoLabel.setText(String.format(Locale.ROOT, "Range [%d → %d]", start, end));
         }
     }
 
@@ -474,7 +474,7 @@ public class SpatialHeatmapPanel extends VBox {
         if (!isPlayingAnimation) return;
         animationTimeline.pause();
         isPlayingAnimation = false;
-        playPauseBtn.setText("â–¶");
+        playPauseBtn.setText("▶");
         playPauseBtn.setStyle("-fx-background-color: #0284c7; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 6;");
         playPauseBtn.setTooltip(new Tooltip(I18n.getOrDefault("heatmap.tooltip.play", "Lancer la séquence temporelle (2D+1D)")));
     }
@@ -493,7 +493,7 @@ public class SpatialHeatmapPanel extends VBox {
         }
         animationTimeline.play();
         isPlayingAnimation = true;
-        playPauseBtn.setText("â¸");
+        playPauseBtn.setText("⏸");
         playPauseBtn.setStyle("-fx-background-color: #dc2626; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; -fx-background-radius: 6;");
         playPauseBtn.setTooltip(new Tooltip(I18n.getOrDefault("heatmap.tooltip.pause", "Mettre en pause")));
     }

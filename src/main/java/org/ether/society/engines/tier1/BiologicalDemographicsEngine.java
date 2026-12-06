@@ -54,6 +54,11 @@ public class BiologicalDemographicsEngine extends AbstractSimulationEngine {
     }
 
     @Override
+    public boolean requiresUnmanagedDemographics() {
+        return true;
+    }
+
+    @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         if (dtYears <= 0.0 || buffer.isDemographicKernelManaged()) return;
         double humanPopulation = buffer.getHumanPopulation()[i];

@@ -125,9 +125,11 @@ public class VonThunenAgriculturalRingsEngine extends AbstractSimulationEngine {
         if (water != null && i < water.length && water[i] >= 400.0f) {
             return true;
         }
-        int[][] neighbors = buffer.getNeighborIndexes();
-        if (neighbors != null && i < neighbors.length && neighbors[i] != null) {
-            for (int nIdx : neighbors[i]) {
+        int[] neighbors = buffer.getNeighborIndexes();
+        int nbBase = i * 6;
+        if (neighbors != null && nbBase + 6 <= neighbors.length) {
+            for (int k = 0; k < 6; k++) {
+                int nIdx = neighbors[nbBase + k];
                 if (nIdx < 0 || nIdx >= buffer.getCapacity()) continue;
                 if (elev != null && nIdx < elev.length && elev[nIdx] < 0.0f) {
                     return true;

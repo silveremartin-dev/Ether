@@ -58,7 +58,7 @@ public class NativeRustBridgeTest {
             }
         }
 
-        try (NativeRustBridge.NativeWorldArena arena = new NativeRustBridge.NativeWorldArena(capacity)) {
+        try (NativeWorldArena arena = new NativeWorldArena(capacity)) {
             arena.syncFromJavaBuffers(world, agents);
 
             // Execute 5 unified cycles

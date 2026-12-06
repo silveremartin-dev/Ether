@@ -378,7 +378,6 @@ public final class MainViewLifecycleCoordinator {
 
             engine.setOnTickCallback(() -> {
                 long now = System.nanoTime();
-                boolean isRecording = mapCanvas != null && mapCanvas.isRecordingVideo();
                 long currentTick = engine.getTickCounter();
 
                 double resDays = engine.getCurrentScenario() != null ? engine.getCurrentScenario().getTemporalResolutionDays() : 1.0;
@@ -400,10 +399,6 @@ public final class MainViewLifecycleCoordinator {
                             }
                         });
                     }
-                }
-
-                if (isRecording && mapCanvas != null) {
-                    mapCanvas.setCurrentDateStr(dateStr);
                 }
 
                 long updateInterval = isHeadless ? 100_000_000L : 33_000_000L;
@@ -434,49 +429,43 @@ public final class MainViewLifecycleCoordinator {
             });
         }
 
-        AnimationTimer eventLoop = new AnimationTimer() {
-            private long lastUpdate = 0;
+        if (activeEventLoop != null) activeEventLoop.stop();
+        activeEventLoop = new AnimationTimer() {
+            private long lastUpdate = 0, lastObservedTick = -1;
 
             @Override
             public void handle(long now) {
-                if (now - lastUpdate >= 250_000_000 && engine != null) {
-                    List<String> events = engine.getEventSystem().flushEvents();
-                    if (!events.isEmpty()) {
-                        long curPas = engine.getTickCounter();
-                        for (String event : events) {
-                            logger.info("📢 [Pas {}] {}", curPas, event);
-                        }
-                    }
+                if (now - lastUpdate < 250_000_000 || engine == null) return;
+                lastUpdate = now;
+                long curTick = engine.getTickCounter();
+                if (!engine.isRunning() && curTick == lastObservedTick) return;
+                lastObservedTick = curTick;
 
-                    if (controlPanel != null) {
-                        controlPanel.updateRecentEvents(engine.getEventSystem().getRecentEventsHistory());
-                    }
+                for (String event : engine.getEventSystem().flushEvents()) {
+                    logger.info("📢 [Tick {}] {}", curTick, event);
+                }
 
-                    boolean isHeadless = executionContextPanel != null
-                            && executionContextPanel.getRenderingMode() == ExecutionContextPanel.RenderingMode.HEADLESS;
-                    if (!isHeadless && mapCanvas != null && mapCanvas.getEventSystem() != null
-                            && !mapCanvas.getEventSystem().getActiveEvents().isEmpty()) {
-                        mapCanvas.draw();
-                    }
-
-                    if (controlPanel != null) {
-                        controlPanel.updateAge(resolveAgeName(engine.getAverageTechnology()));
-                        controlPanel.updateStats(
-                                engine.getTotalPopulation(),
-                                engine.getTotalFood(),
-                                engine.getPopulatedCellCount(),
-                                engine.getCurrentTPS()
-                        );
-                        if (statsPanel != null && statsPanel.isVisible()) {
-                            statsPanel.update();
-                        }
-                        controlPanel.updateSeason(engine.getTimeManager().getCurrentMonth());
-                    }
-                    lastUpdate = now;
+                if (controlPanel != null) controlPanel.updateRecentEvents(engine.getEventSystem().getRecentEventsHistory());
+                boolean isHeadless = executionContextPanel != null && executionContextPanel.getRenderingMode() == ExecutionContextPanel.RenderingMode.HEADLESS;
+                if (!isHeadless && mapCanvas != null && mapCanvas.getEventSystem() != null && !mapCanvas.getEventSystem().getActiveEvents().isEmpty()) {
+                    mapCanvas.draw();
+                }
+                if (controlPanel != null) {
+                    controlPanel.updateAge(resolveAgeName(engine.getAverageTechnology()));
+                    controlPanel.updateStats(engine.getTotalPopulation(), engine.getTotalFood(), engine.getPopulatedCellCount(), engine.getCurrentTPS());
+                    if (statsPanel != null && statsPanel.isVisible()) statsPanel.update();
+                    controlPanel.updateSeason(engine.getTimeManager().getCurrentMonth());
                 }
             }
         };
-        eventLoop.start();
+        activeEventLoop.start();
+    }
+
+    private static AnimationTimer activeEventLoop;
+
+    /** Stops the active UI telemetry event loop on application teardown. */
+    public static void dispose() {
+        if (activeEventLoop != null) { activeEventLoop.stop(); activeEventLoop = null; }
     }
 
     /**

@@ -79,12 +79,14 @@ public class PhysicalCapitalDiffusionEngine extends AbstractSimulationEngine {
 
         // 1. Nelson & Phelps (1966) contiguous H3 neighbor frontier catch-up
         double kNeighborMax = kSelf;
-        int[][] neighbors = buffer.getNeighborIndexes();
-        if (neighbors != null && i < neighbors.length && neighbors[i] != null) {
+        int[] neighbors = buffer.getNeighborIndexes();
+        int nbBase = i * 6;
+        if (neighbors != null && nbBase + 6 <= neighbors.length) {
             float[] popArr = buffer.getHumanPopulation();
             float[] capArr = buffer.getResourceCapital();
             int cap = buffer.getCapacity();
-            for (int nIdx : neighbors[i]) {
+            for (int k = 0; k < 6; k++) {
+                int nIdx = neighbors[nbBase + k];
                 if (nIdx >= 0 && nIdx < cap && popArr[nIdx] > 1.0f) {
                     double kNbr = capArr[nIdx] / popArr[nIdx];
                     if (kNbr > kNeighborMax) {

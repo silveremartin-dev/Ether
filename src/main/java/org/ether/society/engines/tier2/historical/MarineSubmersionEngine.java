@@ -48,7 +48,7 @@ public class MarineSubmersionEngine extends AbstractSimulationEngine {
         float[] capArr = buf.getResourceCapital();
         float[] popArr = buf.getHumanPopulation();
         byte[] biomes = buf.getBiomes();
-        int[][] neighbors = buf.getNeighborIndexes();
+        int[] neighbors = buf.getNeighborIndexes();
 
         byte oceanOrd = (byte) Biome.OCEAN.ordinal();
         byte deepOceanOrd = (byte) Biome.DEEP_OCEAN.ordinal();
@@ -67,10 +67,11 @@ public class MarineSubmersionEngine extends AbstractSimulationEngine {
                 float evacuatedPop = (float) (pop * evacuationRatio);
                 float remainingPop = pop - evacuatedPop;
 
-                int[] nbrs = neighbors != null && i < neighbors.length ? neighbors[i] : null;
+                int nbBase = i * 6;
                 int safeCount = 0;
-                if (nbrs != null) {
-                    for (int nb : nbrs) {
+                if (neighbors != null && nbBase + 6 <= neighbors.length) {
+                    for (int k = 0; k < 6; k++) {
+                        int nb = neighbors[nbBase + k];
                         if (nb >= 0 && nb < n && elevArr[nb] > 0.0f && biomes[nb] != oceanOrd && biomes[nb] != deepOceanOrd) {
                             safeCount++;
                         }
@@ -79,7 +80,8 @@ public class MarineSubmersionEngine extends AbstractSimulationEngine {
                 if (safeCount > 0 && evacuatedPop > 0.0f) {
                     float popPerNeighbor = evacuatedPop / safeCount;
                     float capPerNeighbor = (capital * 0.50f) / safeCount;
-                    for (int nb : nbrs) {
+                    for (int k = 0; k < 6; k++) {
+                        int nb = neighbors[nbBase + k];
                         if (nb >= 0 && nb < n && elevArr[nb] > 0.0f && biomes[nb] != oceanOrd && biomes[nb] != deepOceanOrd) {
                             popArr[nb] += popPerNeighbor;
                             capArr[nb] += capPerNeighbor;

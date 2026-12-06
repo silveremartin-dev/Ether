@@ -9,7 +9,6 @@ import org.ether.society.core.engine.DerivativeAccumulator;
 import org.ether.society.core.engine.SimulationEngineModule;
 import org.ether.society.core.engine.SimulationEngineRegistry;
 
-import org.ether.society.engines.compiler.*;
 import org.ether.society.engines.tier1.*;
 import org.ether.society.engines.tier2.historical.*;
 import org.ether.society.engines.tier2.theories.*;
@@ -132,15 +131,31 @@ public final class TypeBEnginePassRunner {
         SimulationEngineRegistry.getInstance().resetAll();
     }
 
+    private final DerivativeAccumulator reusableAcc = new DerivativeAccumulator();
+    private Scenario cachedPartitionScenario = null;
+    private int cachedEngineStatesHash = 0;
+    private final java.util.EnumMap<org.ether.society.core.engine.EngineTier, SimulationEngineModule[]> cachedCellularByTier =
+            new java.util.EnumMap<>(org.ether.society.core.engine.EngineTier.class);
+    private final java.util.EnumMap<org.ether.society.core.engine.EngineTier, SimulationEngineModule[]> cachedCellularManagedByTier =
+            new java.util.EnumMap<>(org.ether.society.core.engine.EngineTier.class);
+    private final java.util.EnumMap<org.ether.society.core.engine.EngineTier, SimulationEngineModule[]> cachedBufferByTier =
+            new java.util.EnumMap<>(org.ether.society.core.engine.EngineTier.class);
+    private SimulationEngineModule[] cachedStratum2CustomCellular = new SimulationEngineModule[0];
+    private int cachedStratum2Mask = 0;
+
     /**
-     * Anchors deterministic seeds on stateful Tier 2 engines and compiles active symbolic Type B
-     * theories into a fused {@link CompiledEngineKernel}.
+     * Configures active scenario theories, seeds stochastic engines, and invalidates cached tier partitions.
      *
      * @param scenario active scenario configuration
      * @param seed     deterministic base seed
-     * @return compiled JIT kernel, or {@code null} if no symbolic theories are active
      */
-    public CompiledEngineKernel configureAndCompile(Scenario scenario, long seed) {
+    public void configure(Scenario scenario, long seed) {
+        cachedPartitionScenario = null;
+        cachedCellularByTier.clear();
+        cachedCellularManagedByTier.clear();
+        cachedBufferByTier.clear();
+        cachedStratum2CustomCellular = new SimulationEngineModule[0];
+        cachedStratum2Mask = 0;
         SimulationEngineModule sde = SimulationEngineRegistry.getInstance().getEngine("StructuralDemographicBifurcationEngine");
         if (sde instanceof StructuralDemographicBifurcationEngine sdb) {
             sdb.setSeed(seed);
@@ -157,55 +172,82 @@ public final class TypeBEnginePassRunner {
         }
 
         if (scenario == null || scenario.getTypeBEngineStates() == null || scenario.getTypeBEngineStates().isEmpty()) {
-            return null;
+            return;
         }
 
         List<SimulationEngineModule> activeTier2 = SimulationEngineRegistry.getInstance().getActiveTier2Engines(scenario);
-        if (activeTier2.isEmpty()) {
-            return null;
+        if (!activeTier2.isEmpty()) {
+            logger.info("Fused Tier 2 Cliodynamic Kernel active for '{}' with {} enabled theories.",
+                    scenario.getName(), activeTier2.size());
         }
+    }
 
-        logger.info("Fused Tier 2 Cliodynamic Kernel active for '{}' with {} enabled theories.",
-                scenario.getName(), activeTier2.size());
-        return new CompiledEngineKernel();
+    private void ensureTierPartitionsCached(Scenario scenario) {
+        int statesHash = (scenario != null && scenario.getTypeBEngineStates() != null)
+                ? scenario.getTypeBEngineStates().hashCode() : 0;
+        if (scenario == cachedPartitionScenario && statesHash == cachedEngineStatesHash && !cachedCellularByTier.isEmpty()) {
+            return;
+        }
+        cachedCellularByTier.clear();
+        cachedCellularManagedByTier.clear();
+        cachedBufferByTier.clear();
+        cachedStratum2CustomCellular = new SimulationEngineModule[0];
+        cachedStratum2Mask = 0;
+        SimulationEngineRegistry registry = SimulationEngineRegistry.getInstance();
+        for (org.ether.society.core.engine.EngineTier t : org.ether.society.core.engine.EngineTier.values()) {
+            List<SimulationEngineModule> active = registry.getActiveEngines(t, scenario);
+            boolean checkSupersede = (t != org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS);
+            List<SimulationEngineModule> cel = new java.util.ArrayList<>(active.size());
+            List<SimulationEngineModule> celManaged = new java.util.ArrayList<>(active.size());
+            List<SimulationEngineModule> customS2 = new java.util.ArrayList<>();
+            List<SimulationEngineModule> buf = new java.util.ArrayList<>(active.size());
+            for (SimulationEngineModule engine : active) {
+                if (checkSupersede && isSupersededByActiveStratum2(engine.id(), scenario)) {
+                    continue;
+                }
+                boolean isNativeS2 = false;
+                if (t == org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS) {
+                    switch (engine.id()) {
+                        case "NonRivalInformationOperator" -> { cachedStratum2Mask |= 1; isNativeS2 = true; }
+                        case "CollectiveExergyCapitalOperator" -> { cachedStratum2Mask |= 2; isNativeS2 = true; }
+                        case "CollectiveCooperationHierarchyOperator" -> { cachedStratum2Mask |= 4; isNativeS2 = true; }
+                        case "SpatialConstructalNetworkOperator" -> { cachedStratum2Mask |= 8; isNativeS2 = true; }
+                        case "CollectiveEcologyAndSanitationOperator" -> { cachedStratum2Mask |= 16; isNativeS2 = true; }
+                        default -> { /* custom Stratum 2 operator handled in JVM */ }
+                    }
+                }
+                if (engine.supportsCellularDerivatives()) {
+                    cel.add(engine);
+                    if (!engine.requiresUnmanagedDemographics()) celManaged.add(engine);
+                    if (t == org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS && !isNativeS2) customS2.add(engine);
+                } else {
+                    buf.add(engine);
+                }
+            }
+            cachedCellularByTier.put(t, cel.toArray(new SimulationEngineModule[0]));
+            cachedCellularManagedByTier.put(t, celManaged.toArray(new SimulationEngineModule[0]));
+            cachedBufferByTier.put(t, buf.toArray(new SimulationEngineModule[0]));
+            if (t == org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS) {
+                cachedStratum2CustomCellular = customS2.toArray(new SimulationEngineModule[0]);
+            }
+        }
+        cachedPartitionScenario = scenario;
+        cachedEngineStatesHash = statesHash;
     }
 
     /**
      * Executes active Tier 2 cliodynamic theories directly over the Data-Oriented WorldBuffer
      * using Single-Pass Cellular Kernel Fusion for maximal CPU cache locality.
      *
-     * @param worldBuffer    contiguous world buffer
-     * @param dtYears        time step in Julian years
-     * @param dtMonthly      monthly-scaled year fraction
-     * @param scenario       active scenario configuration
-     * @param compiledKernel optional JIT-compiled symbolic kernel
+     * @param worldBuffer contiguous world buffer
+     * @param dtYears     time step in Julian years
+     * @param dtMonthly   monthly-scaled year fraction
+     * @param scenario    active scenario configuration
      */
     public void executeActiveTypeBEngines(WorldBuffer worldBuffer,
                                           double dtYears,
                                           double dtMonthly,
-                                          Scenario scenario,
-                                          CompiledEngineKernel compiledKernel) {
-        executeActiveEngines(org.ether.society.core.engine.EngineTier.TIER_2_CLIODYNAMIC,
-                worldBuffer, dtYears, dtMonthly, scenario);
-    }
-
-    /**
-     * Executes active Tier 2 cliodynamic theories directly over the Data-Oriented WorldBuffer
-     * using Single-Pass Cellular Kernel Fusion for maximal CPU cache locality.
-     *
-     * @param worldBuffer    contiguous world buffer
-     * @param cells          unused legacy parameter retained for signature compatibility
-     * @param dtYears        time step in Julian years
-     * @param dtMonthly      monthly-scaled year fraction
-     * @param scenario       active scenario configuration
-     * @param compiledKernel optional JIT-compiled symbolic kernel
-     */
-    public void executeActiveTypeBEngines(WorldBuffer worldBuffer,
-                                          List<org.ether.society.database.H3Cell> cells,
-                                          double dtYears,
-                                          double dtMonthly,
-                                          Scenario scenario,
-                                          CompiledEngineKernel compiledKernel) {
+                                          Scenario scenario) {
         executeActiveEngines(org.ether.society.core.engine.EngineTier.TIER_2_CLIODYNAMIC,
                 worldBuffer, dtYears, dtMonthly, scenario);
     }
@@ -223,21 +265,25 @@ public final class TypeBEnginePassRunner {
                                                     double dtYears,
                                                     double dtMonthly,
                                                     Scenario scenario) {
-        if (worldBuffer != null && worldBuffer.getCapacity() >= 256
+        executeActiveCollectiveLawOperators(worldBuffer, dtYears, dtMonthly, scenario, false);
+    }
+
+    public void executeActiveCollectiveLawOperators(WorldBuffer worldBuffer,
+                                                    double dtYears,
+                                                    double dtMonthly,
+                                                    Scenario scenario,
+                                                    boolean useRustNative) {
+        if (useRustNative && worldBuffer != null && worldBuffer.getCapacity() >= 256
                 && org.ether.society.core.dod.NativeRustBridge.isStratum2NativeAvailable()) {
-            int mask = 0;
-            for (SimulationEngineModule op : SimulationEngineRegistry.getInstance().getActiveEngines(
-                    org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS, scenario)) {
-                switch (op.id()) {
-                    case "NonRivalInformationOperator" -> mask |= 1;
-                    case "CollectiveExergyCapitalOperator" -> mask |= 2;
-                    case "CollectiveCooperationHierarchyOperator" -> mask |= 4;
-                    case "SpatialConstructalNetworkOperator" -> mask |= 8;
-                    case "CollectiveEcologyAndSanitationOperator" -> mask |= 16;
-                    default -> { /* custom Stratum 2 operator handled in JVM */ }
+            ensureTierPartitionsCached(scenario);
+            if (cachedStratum2Mask != 0
+                    && org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(worldBuffer, cachedStratum2Mask, dtYears)) {
+                SimulationEngineModule[] customBuf = cachedBufferByTier.get(org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS);
+                if (cachedStratum2CustomCellular.length == 0 && (customBuf == null || customBuf.length == 0)) {
+                    return;
                 }
-            }
-            if (mask != 0 && org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(worldBuffer, mask, dtYears)) {
+                executeActiveEngines(org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS,
+                        worldBuffer, dtYears, dtMonthly, scenario, cachedStratum2CustomCellular, customBuf);
                 return;
             }
         }
@@ -281,48 +327,58 @@ public final class TypeBEnginePassRunner {
                                      Scenario scenario) {
         if (worldBuffer == null || tier == null) return;
 
-        List<SimulationEngineModule> activeEngines = SimulationEngineRegistry.getInstance().getActiveEngines(tier, scenario);
-        if (activeEngines.isEmpty()) return;
+        ensureTierPartitionsCached(scenario);
+        SimulationEngineModule[] cellularEngines = worldBuffer.isDemographicKernelManaged()
+                ? cachedCellularManagedByTier.get(tier) : cachedCellularByTier.get(tier);
+        SimulationEngineModule[] bufferEngines = cachedBufferByTier.get(tier);
+        executeActiveEngines(tier, worldBuffer, dtYears, dtMonthly, scenario, cellularEngines, bufferEngines);
+    }
 
-        // Partition active engines: fused cellular derivative engines vs whole-buffer / stencil engines
-        // Skip redundant Stratum 3 engines whose mechanism is already owned by an active Stratum 2 operator
-        boolean isStratum3 = (tier == org.ether.society.core.engine.EngineTier.TIER_2_CLIODYNAMIC);
-        List<SimulationEngineModule> cellularEngines = new java.util.ArrayList<>();
-        List<SimulationEngineModule> bufferEngines = new java.util.ArrayList<>();
-
-        for (SimulationEngineModule engine : activeEngines) {
-            if (isStratum3 && isSupersededByActiveStratum2(engine.id(), scenario)) {
-                continue;
-            }
-            if (engine.supportsCellularDerivatives()) {
-                cellularEngines.add(engine);
-            } else {
-                bufferEngines.add(engine);
-            }
+    private void executeActiveEngines(org.ether.society.core.engine.EngineTier tier,
+                                      WorldBuffer worldBuffer,
+                                      double dtYears,
+                                      double dtMonthly,
+                                      Scenario scenario,
+                                      SimulationEngineModule[] cellularEngines,
+                                      SimulationEngineModule[] bufferEngines) {
+        if ((cellularEngines == null || cellularEngines.length == 0)
+                && (bufferEngines == null || bufferEngines.length == 0)) {
+            return;
         }
 
         // --- SINGLE-PASS KERNEL FUSION FOR CELLULAR DERIVATIVES ---
-        if (!cellularEngines.isEmpty()) {
+        if (cellularEngines != null && cellularEngines.length > 0) {
             int capacity = worldBuffer.getCapacity();
-            for (SimulationEngineModule e : cellularEngines) {
-                e.prepareTick(worldBuffer, dtYears);
-                if (e instanceof KurzweilAcceleratingReturnsEngine k) {
+            SimulationEngineModule[] activeCellular = cellularEngines;
+            int engineCount = cellularEngines.length;
+            for (int e = 0; e < engineCount; e++) {
+                SimulationEngineModule eng = activeCellular[e];
+                eng.prepareTick(worldBuffer, dtYears);
+                if (eng instanceof KurzweilAcceleratingReturnsEngine k) {
                     k.prepareTick(dtYears);
                 }
             }
 
-            DerivativeAccumulator acc = new DerivativeAccumulator();
-            int engineCount = cellularEngines.size();
-
-            /** Specific embodied energy of built physical capital (15 MJ/kg = 0.015 GJ/kg; Smil 2017, Krausmann et al. 2017). */
+            DerivativeAccumulator acc = reusableAcc;
             final double embodiedEnergyGjPerKg = org.ether.society.model.PhysicalUnitsHelper.megajoulesToGigajoules(15.0);
-            /** Marginal exergy investment ceiling for Stratum 2/3 capital deepening above Phase 1 base turnover. */
             final double maxMarginalExergyInvestmentShare = 0.12;
             final boolean isEnvelopeTier = (tier == org.ether.society.core.engine.EngineTier.TIER_2_CLIODYNAMIC
                     || tier == org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS);
             final org.ether.society.model.OrganismBiophysicalProfile organism = worldBuffer.getOrganismProfile();
-            // Dimensionless somatic + domestic hearth baseline: 3.588 * B_basal(M_b) (348 W for 65 kg Homo sapiens, scales allometrically across taxa)
             final double somaticAndHearthWattsPerInd = organism.powerWattsForRatio(3.5876288659793816);
+
+            // Hoist contiguous WorldBuffer array references out of the per-cell hot loop
+            final float[] popArr = worldBuffer.getHumanPopulation();
+            final float[] capArr = worldBuffer.getResourceCapital();
+            final float[] fireArr = worldBuffer.getEnergyFire();
+            final float[] windArr = worldBuffer.getEnergyWind();
+            final float[] solarArr = worldBuffer.getEnergySolar();
+            final float[] foodEnergyArr = worldBuffer.getEnergyFoodConsumed();
+            final float[] woodArr = worldBuffer.getWoodResource();
+            final float[] bioNatArr = worldBuffer.getBiomassNatural();
+            final float[] metalArr = worldBuffer.getMetalResource();
+            final float[] clayArr = worldBuffer.getClayResource();
+            final float[] elevArr = worldBuffer.getElevation();
 
             for (int i = 0; i < capacity; i++) {
                 acc.clear();
@@ -333,7 +389,7 @@ public final class TypeBEnginePassRunner {
                 for (int e = 0; e < engineCount; e++) {
                     float beforeCap = acc.dResourceCapital;
                     float beforeNat = acc.dBiomassNatural;
-                    cellularEngines.get(e).accumulateCellularDerivatives(worldBuffer, i, dtYears, dtMonthly, acc);
+                    activeCellular[e].accumulateCellularDerivatives(worldBuffer, i, dtYears, dtMonthly, acc);
                     if (isEnvelopeTier) {
                         double contrib = acc.dResourceCapital - beforeCap;
                         if (contrib > maxPosCap) {
@@ -350,24 +406,19 @@ public final class TypeBEnginePassRunner {
                     }
                 }
                 if (isEnvelopeTier && (maxPosNatBio > 0.0 || minNegNatBio < 0.0)) {
-                    // Non-diluting envelope for natural biomass extraction (prevents M-fold deforestation stacking)
                     acc.dBiomassNatural = (float) (maxPosNatBio + minNegNatBio);
                 }
-                // Lavoisier mass & Carnot exergy conservation closure (Smil 2017; Garrett 2011; Krausmann et al. 2017):
                 if (isEnvelopeTier && (maxPosCap > 0.0 || minNegCap < 0.0)) {
                     double consensusPosK = maxPosCap;
                     double consensusNegK = minNegCap;
-                    double pop = worldBuffer.getHumanPopulation()[i];
-                    double curCap = worldBuffer.getResourceCapital()[i];
+                    double pop = popArr[i];
+                    double curCap = capArr[i];
 
-                    // Available annual energy flux in GJ/yr: max of explicit energy buffers and prime-mover cell power
-                    double cellEnergyGjYr = worldBuffer.getEnergyFire()[i] + worldBuffer.getEnergyWind()[i]
-                            + worldBuffer.getEnergySolar()[i] + worldBuffer.getEnergyFoodConsumed()[i];
+                    double cellEnergyGjYr = fireArr[i] + windArr[i] + solarArr[i] + foodEnergyArr[i];
                     if (pop > 0.0) {
                         double cellWatts = org.ether.society.core.dod.WorldBufferComponentAdapter.computeCellPowerWattsPerCapita(worldBuffer, i) * pop;
                         cellEnergyGjYr = Math.max(cellEnergyGjYr, org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(cellWatts));
                     }
-                    // Deduct taxon-scaled somatic metabolism + domestic hearth baseline (Carnot 1824; Ayres & Warr 2009)
                     double domesticAndSomaticGjYr = org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(pop * somaticAndHearthWattsPerInd);
                     double maintGjYr = org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(
                             curCap * org.ether.society.database.H3CellPhysicsAndStateHelper.GARRETT_CAPITAL_MAINTENANCE_WATTS_PER_UNIT);
@@ -376,20 +427,14 @@ public final class TypeBEnginePassRunner {
                             * Math.max(0.0001, dtYears);
                     double carnotMaxDeltaKg = (maxMarginalExergyInvestmentShare * netExergySurplusGj) / embodiedEnergyGjPerKg;
 
-                    // Krausmann et al. (2017, PNAS 114:1880) physical capital material stoichiometry:
-                    // Built capital mass comprises ~5% metals, ~7% timber, and ~88% mineral aggregates (stone, concrete,
-                    // brick, sand, gravel, clay). Continental land cells (elevation >= 0) supply local crustal aggregates
-                    // (stone/sand/limestone) not stored in a separate buffer, while wood/biomass, metal, and clay stocks
-                    // are explicitly debited proportionally to their mobilized shares under Lavoisier mass conservation.
-                    double woodT = Math.max(0.0, worldBuffer.getWoodResource()[i]);
-                    double bioNatT = worldBuffer.getBiomassNatural() != null ? Math.max(0.0, worldBuffer.getBiomassNatural()[i]) : 0.0;
-                    double metalT = Math.max(0.0, worldBuffer.getMetalResource()[i]);
-                    double clayT = worldBuffer.getClayResource() != null ? Math.max(0.0, worldBuffer.getClayResource()[i]) : 0.0;
-                    boolean isLand = worldBuffer.getElevation() != null && worldBuffer.getElevation()[i] >= 0.0f;
+                    double woodT = Math.max(0.0, woodArr[i]);
+                    double bioNatT = bioNatArr != null ? Math.max(0.0, bioNatArr[i]) : 0.0;
+                    double metalT = Math.max(0.0, metalArr[i]);
+                    double clayT = clayArr != null ? Math.max(0.0, clayArr[i]) : 0.0;
+                    boolean isLand = elevArr != null && elevArr[i] >= 0.0f;
 
                     double actualPosK = Math.min(consensusPosK, carnotMaxDeltaKg);
                     if (!isLand) {
-                        // Open ocean cells have no crustal stone/aggregates: strictly bounded by explicit stocks
                         double explicitRawTonnes = woodT + metalT + clayT;
                         double lavoisierOceanMaxKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(
                                 explicitRawTonnes * 0.05 * Math.max(0.0001, dtYears));
@@ -398,12 +443,10 @@ public final class TypeBEnginePassRunner {
                     double consumedTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(actualPosK);
                     if (consumedTonnes > 0.0) {
                         double dtClamped = Math.min(1.0, Math.max(0.0001, dtYears));
-                        // 1) Metal share (~5% of built capital mass) debited from metalResource
                         double metalDebit = Math.min(metalT * 0.05 * dtClamped, consumedTonnes * 0.05);
                         if (metalDebit > 0.0) {
                             acc.dMetalResource -= (float) metalDebit;
                         }
-                        // 2) Timber share (~7% of built capital mass) debited from woodResource, then standing forest biomass
                         double timberNeed = consumedTonnes * 0.07;
                         double woodDebit = Math.min(woodT * 0.05 * dtClamped, timberNeed);
                         if (woodDebit > 0.0) {
@@ -413,10 +456,9 @@ public final class TypeBEnginePassRunner {
                         if (forestDebit > 0.0) {
                             acc.dBiomassNatural -= (float) forestDebit;
                         }
-                        // 3) Clay/brick share (~10% of built capital mass) debited from clayResource (remaining ~78% is crustal stone/sand/concrete on land)
                         double clayDebit = Math.min(clayT * 0.05 * dtClamped, consumedTonnes * 0.10);
-                        if (clayDebit > 0.0 && worldBuffer.getClayResource() != null) {
-                            worldBuffer.getClayResource()[i] = (float) Math.max(0.0, worldBuffer.getClayResource()[i] - clayDebit);
+                        if (clayDebit > 0.0 && clayArr != null) {
+                            clayArr[i] = (float) Math.max(0.0, clayArr[i] - clayDebit);
                         }
                     }
                     acc.dResourceCapital = (float) (actualPosK + consensusNegK);
@@ -428,8 +470,10 @@ public final class TypeBEnginePassRunner {
         }
 
         // --- WHOLE BUFFER / STENCIL PASSES (DIFFUSION, WATER GRID, ETC.) ---
-        for (SimulationEngineModule engine : bufferEngines) {
-            engine.tick(worldBuffer, dtYears, dtMonthly);
+        if (bufferEngines != null) {
+            for (SimulationEngineModule engine : bufferEngines) {
+                engine.tick(worldBuffer, dtYears, dtMonthly);
+            }
         }
     }
 }

@@ -44,7 +44,7 @@ public class PlanetClimateSubBlock {
     private final long defaultSeedOffset;
     private final String iconPrefix;
     private final List<String> sourceItems;
-    private final PlanetClimateSectionBuilder.HostContext context;
+    private final PlanetEditorContext context;
 
     private RadioButton radioProc;
     private RadioButton radioImport;
@@ -74,7 +74,7 @@ public class PlanetClimateSubBlock {
             long defaultSeedOffset,
             String iconPrefix,
             List<String> sourceItems,
-            PlanetClimateSectionBuilder.HostContext context) {
+            PlanetEditorContext context) {
         this.mapType = mapType;
         this.viewMode = viewMode;
         this.accentRgba = accentRgba;

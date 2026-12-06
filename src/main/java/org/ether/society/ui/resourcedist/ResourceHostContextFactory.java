@@ -24,17 +24,14 @@ import org.ether.society.ui.PresetControlBar;
 import org.ether.society.ui.ResourceDistributionPanel;
 import org.ether.society.ui.resource.ResourceBiomeSectionBuilder;
 import org.ether.society.ui.resource.ResourceClimateSectionBuilder;
+import org.ether.society.ui.resource.ResourceEditorContext;
 import org.ether.society.ui.resource.ResourceGeologySectionBuilder;
 import org.ether.society.ui.resource.ResourceHydroSectionBuilder;
-import org.ether.society.ui.resource.ResourceMapExportHandler;
-import org.ether.society.ui.resource.ResourcePlanetSectionBuilder;
 import org.ether.society.ui.resource.ResourcePresetRepository;
-import org.ether.society.ui.resource.ResourcePreviewCanvasBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -64,145 +61,55 @@ public final class ResourceHostContextFactory {
     }
 
     /**
-     * Creates the {@link ResourceGeologySectionBuilder.HostContext} bridge.
-     *
-     * @param panel             host panel
-     * @param notifyParamChange callback marking preset dirty on user edits
-     * @param effectivePreset   supplier resolving active {@link PlanetPreset}
-     * @param isUpdating        supplier indicating preset batch update state
-     * @param epochSupplier     supplier resolving current historical epoch year
-     * @return configured geology host context
+     * Creates the unified {@link ResourceEditorContext} bridge for all Tab 2 section builders.
      */
-    public static ResourceGeologySectionBuilder.HostContext createGeologyContext(
-            ResourceDistributionPanel panel,
-            Runnable notifyParamChange,
-            Supplier<PlanetPreset> effectivePreset,
-            BooleanSupplier isUpdating,
-            LongSupplier epochSupplier) {
-        return new ResourceGeologySectionBuilder.HostContext() {
-            @Override public void notifyParamChange() { notifyParamChange.run(); }
-            @Override public void updatePreviewCanvas() { panel.updatePreviewCanvas(); }
-            @Override public int getGeologyViewComboIndex(int layerIdx) { return panel.getGeologyViewComboIndex(layerIdx); }
-            @Override public void selectViewMode(int viewModeIndex) { panel.selectViewMode(viewModeIndex); }
-            @Override public PlanetPreset getActivePlanetPreset() { return effectivePreset.get(); }
-            @Override public Window getWindow() { return panel.getScene() != null ? panel.getScene().getWindow() : null; }
-            @Override public boolean isUpdatingFromPreset() { return isUpdating.getAsBoolean(); }
-            @Override public long getEpochYear() { return epochSupplier.getAsLong(); }
-        };
-    }
-
-    /**
-     * Creates the {@link ResourceHydroSectionBuilder.HostContext} bridge.
-     *
-     * @param panel             host panel
-     * @param notifyParamChange callback marking preset dirty on user edits
-     * @param effectivePreset   supplier resolving active {@link PlanetPreset}
-     * @param isUpdating        supplier indicating preset batch update state
-     * @param onlineMapService  WMS map fetching service
-     * @return configured hydrography host context
-     */
-    public static ResourceHydroSectionBuilder.HostContext createHydroContext(
-            ResourceDistributionPanel panel,
-            Runnable notifyParamChange,
-            Supplier<PlanetPreset> effectivePreset,
-            BooleanSupplier isUpdating,
-            OnlineMapService onlineMapService) {
-        return new ResourceHydroSectionBuilder.HostContext() {
-            @Override public void notifyParamChange() { notifyParamChange.run(); }
-            @Override public void updatePreviewCanvas() { panel.updatePreviewCanvas(); }
-            @Override public void selectViewMode(int viewModeIndex) { panel.selectViewMode(viewModeIndex); }
-            @Override public PlanetPreset getActivePlanetPreset() { return effectivePreset.get(); }
-            @Override public Window getWindow() { return panel.getScene() != null ? panel.getScene().getWindow() : null; }
-            @Override public boolean isUpdatingFromPreset() { return isUpdating.getAsBoolean(); }
-            @Override public OnlineMapService getOnlineMapService() { return onlineMapService; }
-            @Override public String getMapSourceComboValue() { return "earth"; }
-            @Override public void setMapStatus(String status) {}
-        };
-    }
-
-    /**
-     * Creates the {@link ResourceBiomeSectionBuilder.HostContext} bridge.
-     *
-     * @param panel             host panel
-     * @param notifyParamChange callback marking preset dirty on user edits
-     * @param updateSummary     callback refreshing ecological summary metrics
-     * @param effectivePreset   supplier resolving active {@link PlanetPreset}
-     * @param isUpdating        supplier indicating preset batch update state
-     * @param onlineMapService  WMS map fetching service
-     * @return configured biome host context
-     */
-    public static ResourceBiomeSectionBuilder.HostContext createBiomeContext(
+    public static ResourceEditorContext createEditorContext(
             ResourceDistributionPanel panel,
             Runnable notifyParamChange,
             Runnable updateSummary,
             Supplier<PlanetPreset> effectivePreset,
+            Consumer<PlanetPreset> rawPresetSetter,
             BooleanSupplier isUpdating,
-            OnlineMapService onlineMapService) {
-        return new ResourceBiomeSectionBuilder.HostContext() {
+            LongSupplier epochSupplier,
+            OnlineMapService onlineMapService,
+            ProceduralGenerator generator,
+            ImageMapLoader mapLoader,
+            Supplier<ResourcePresetRepository> presetManager,
+            Supplier<ResourceGeologySectionBuilder> geologySupplier,
+            Supplier<Supplier<PlanetPreset>> planetPresetSupplier,
+            Supplier<Consumer<PlanetPreset>> planetPresetApplyCallback,
+            Supplier<Slider> crustalSlider,
+            Supplier<Slider> preciousSlider,
+            Supplier<Slider> mantleSlider,
+            Supplier<Slider> seismicSlider,
+            Supplier<Slider> volcanicSlider,
+            Supplier<TextField> seedFieldSupplier,
+            Supplier<Label> ecoCompatLabel,
+            Supplier<Label> resFileLabel,
+            Supplier<PresetControlBar<EcologyPreset>> ecoBarSupplier,
+            Supplier<Image> customResImgGetter,
+            Consumer<Image> customResImgSetter,
+            Consumer<String> resFileLabelSetter,
+            IntSupplier activeCellCount) {
+        return new ResourceEditorContext() {
             @Override public void notifyParamChange() { notifyParamChange.run(); }
             @Override public void updatePreviewCanvas() { panel.updatePreviewCanvas(); }
             @Override public void updateSummary() { updateSummary.run(); }
+            @Override public void updateLegend() { panel.updateLegend(); }
+            @Override public int getGeologyViewComboIndex(int layerIdx) { return panel.getGeologyViewComboIndex(layerIdx); }
+            @Override public int getViewModeIndex() { return panel.getViewModeIndex(); }
             @Override public void selectViewMode(int viewModeIndex) { panel.selectViewMode(viewModeIndex); }
             @Override public PlanetPreset getActivePlanetPreset() { return effectivePreset.get(); }
+            @Override public void setActivePlanetPreset(PlanetPreset p) { rawPresetSetter.accept(p); }
             @Override public Window getWindow() { return panel.getScene() != null ? panel.getScene().getWindow() : null; }
+            @Override public Node getHostNode() { return panel; }
             @Override public boolean isUpdatingFromPreset() { return isUpdating.getAsBoolean(); }
+            @Override public void setUpdatingFromPreset(boolean updating) { presetManager.get().setUpdatingFromPreset(updating); }
+            @Override public long getEpochYear() { return epochSupplier.getAsLong(); }
             @Override public OnlineMapService getOnlineMapService() { return onlineMapService; }
             @Override public String getMapSourceComboValue() { return "earth"; }
             @Override public void setMapStatus(String status) {}
             @Override public void applyPresetMapSource(String sourceKey) { panel.getPlanetSectionBuilder().applyPresetMapSource(sourceKey); }
-        };
-    }
-
-    /**
-     * Creates the {@link ResourceClimateSectionBuilder.HostContext} bridge.
-     *
-     * @param panel             host panel
-     * @param notifyParamChange callback marking preset dirty on user edits
-     * @param effectivePreset   supplier resolving active {@link PlanetPreset}
-     * @param isUpdating        supplier indicating preset batch update state
-     * @param onlineMapService  WMS map fetching service
-     * @return configured climate host context
-     */
-    public static ResourceClimateSectionBuilder.HostContext createClimateContext(
-            ResourceDistributionPanel panel,
-            Runnable notifyParamChange,
-            Supplier<PlanetPreset> effectivePreset,
-            BooleanSupplier isUpdating,
-            OnlineMapService onlineMapService) {
-        return new ResourceClimateSectionBuilder.HostContext() {
-            @Override public void notifyParamChange() { notifyParamChange.run(); }
-            @Override public void updatePreviewCanvas() { panel.updatePreviewCanvas(); }
-            @Override public PlanetPreset getActivePlanetPreset() { return effectivePreset.get(); }
-            @Override public Window getWindow() { return panel.getScene() != null ? panel.getScene().getWindow() : null; }
-            @Override public boolean isUpdatingFromPreset() { return isUpdating.getAsBoolean(); }
-            @Override public OnlineMapService getOnlineMapService() { return onlineMapService; }
-            @Override public String getMapSourceComboValue() { return "earth"; }
-            @Override public void setMapStatus(String status) {}
-        };
-    }
-
-    /**
-     * Creates the {@link ResourcePreviewCanvasBuilder.HostContext} bridge.
-     *
-     * @param panel           host panel
-     * @param effectivePreset supplier resolving active {@link PlanetPreset}
-     * @param seismicSlider   supplier for seismic activity slider
-     * @param volcanicSlider  supplier for volcanic activity slider
-     * @param geologySupplier supplier for geology section builder
-     * @param generator       procedural terrain generator
-     * @param mapLoader       image raster loader
-     * @return configured preview canvas host context
-     */
-    public static ResourcePreviewCanvasBuilder.HostContext createPreviewCanvasContext(
-            ResourceDistributionPanel panel,
-            Supplier<PlanetPreset> effectivePreset,
-            Supplier<Slider> seismicSlider,
-            Supplier<Slider> volcanicSlider,
-            Supplier<ResourceGeologySectionBuilder> geologySupplier,
-            ProceduralGenerator generator,
-            ImageMapLoader mapLoader) {
-        return new ResourcePreviewCanvasBuilder.HostContext() {
-            @Override public PlanetPreset getActivePlanetPreset() { return effectivePreset.get(); }
             @Override public double getSeismicActivityValue() { Slider s = seismicSlider.get(); return s != null ? s.getValue() : 4.5; }
             @Override public double getVolcanicActivityValue() { Slider s = volcanicSlider.get(); return s != null ? s.getValue() : 2.0; }
             @Override public boolean isRadioImportBiomeSelected() { return panel.isRadioImportBiomeSelected(); }
@@ -210,166 +117,31 @@ public final class ResourceHostContextFactory {
             @Override public boolean isRadioImportHydroSelected() { return panel.isRadioImportHydroSelected(); }
             @Override public Image getCustomHydroImage() { return panel.getCustomHydroImage(); }
             @Override public ResourceGeologySectionBuilder getGeologySectionBuilder() { return geologySupplier.get(); }
+            @Override public ResourceBiomeSectionBuilder getBiomeSectionBuilder() { return panel.getBiomeSectionBuilder(); }
+            @Override public ResourceHydroSectionBuilder getHydroSectionBuilder() { return panel.getHydroSectionBuilder(); }
+            @Override public ResourceClimateSectionBuilder getClimateSectionBuilder() { return panel.getClimateSectionBuilder(); }
             @Override public ProceduralGenerator getProceduralGenerator() { return generator; }
             @Override public ImageMapLoader getMapLoader() { return mapLoader; }
-            @Override public Node getHostNode() { return panel; }
-        };
-    }
-
-    /**
-     * Creates the {@link ResourcePresetRepository.HostContext} bridge.
-     *
-     * @param panel                     host panel
-     * @param effectivePreset           supplier resolving active {@link PlanetPreset}
-     * @param rawPresetSetter           setter updating raw active planet preset field
-     * @param planetPresetSupplier      supplier for Tab 1 planet preset bridge
-     * @param planetPresetApplyCallback consumer propagating planet preset back to Tab 1
-     * @param crustalSlider             supplier for crustal metal slider
-     * @param preciousSlider            supplier for precious metal slider
-     * @param mantleSlider              supplier for mantle heat slider
-     * @param seedFieldSupplier         supplier for resource seed text field
-     * @param customResImgGetter        getter for custom resource image
-     * @param customResImgSetter        setter for custom resource image
-     * @param resFileLabelSetter        setter updating resource file label text
-     * @param updateSummary             callback refreshing summary label
-     * @return configured preset manager host context
-     */
-    public static ResourcePresetRepository.HostContext createPresetManagerContext(
-            ResourceDistributionPanel panel,
-            Supplier<PlanetPreset> effectivePreset,
-            Consumer<PlanetPreset> rawPresetSetter,
-            Supplier<Supplier<PlanetPreset>> planetPresetSupplier,
-            Supplier<Consumer<PlanetPreset>> planetPresetApplyCallback,
-            Supplier<Slider> crustalSlider,
-            Supplier<Slider> preciousSlider,
-            Supplier<Slider> mantleSlider,
-            Supplier<TextField> seedFieldSupplier,
-            Supplier<Image> customResImgGetter,
-            Consumer<Image> customResImgSetter,
-            Consumer<String> resFileLabelSetter,
-            Runnable updateSummary) {
-        return new ResourcePresetRepository.HostContext() {
-            @Override public PlanetPreset getActivePlanetPreset() { return effectivePreset.get(); }
-            @Override public void setActivePlanetPreset(PlanetPreset p) { rawPresetSetter.accept(p); }
             @Override public ComboBox<PlanetPreset> getPlanetPresetCombo() { return panel.getPlanetPresetCombo(); }
             @Override public Supplier<PlanetPreset> getPlanetPresetSupplier() { return planetPresetSupplier.get(); }
             @Override public Consumer<PlanetPreset> getPlanetPresetApplyCallback() { return planetPresetApplyCallback.get(); }
-            @Override public ResourceBiomeSectionBuilder getBiomeSectionBuilder() { return panel.getBiomeSectionBuilder(); }
-            @Override public ResourceHydroSectionBuilder getHydroSectionBuilder() { return panel.getHydroSectionBuilder(); }
-            @Override public ResourceClimateSectionBuilder getClimateSectionBuilder() { return panel.getClimateSectionBuilder(); }
-            @Override public Slider getCrustalMetalSlider() { return crustalSlider.get(); }
-            @Override public Slider getPreciousMetalSlider() { return preciousSlider.get(); }
-            @Override public Slider getMantleHeatSlider() { return mantleSlider.get(); }
-            @Override public TextField getSeedField() { return seedFieldSupplier.get(); }
-            @Override public Image getCustomResourceImage() { return customResImgGetter.get(); }
-            @Override public void setCustomResourceImage(Image img) { customResImgSetter.accept(img); }
-            @Override public void setResourceFileLabelText(String text) { resFileLabelSetter.accept(text); }
-            @Override public boolean validateResourceSetup() { return panel.validateResourceSetup(); }
-            @Override public void selectViewMode(int viewModeIndex) { panel.selectViewMode(viewModeIndex); }
-            @Override public void updateSummary() { updateSummary.run(); }
-            @Override public void updateLegend() { panel.updateLegend(); }
-            @Override public void updatePreviewCanvas() { panel.updatePreviewCanvas(); }
-            @Override public void prepopulateGeologyTensors(String planetKey, long epochYear) { panel.prepopulateGeologyTensors(planetKey, epochYear); }
-            @Override public String getGeologySourceDisplayName(String planetKey) { return panel.getGeologySourceDisplayName(planetKey); }
-        };
-    }
-
-    /**
-     * Creates the {@link ResourcePlanetSectionBuilder.HostContext} bridge.
-     *
-     * @param panel                host panel
-     * @param rawPresetGetter      getter for raw active planet preset field
-     * @param rawPresetSetter      setter for raw active planet preset field
-     * @param presetManager        supplier for resource preset manager
-     * @param geologySupplier      supplier for geology section builder
-     * @param crustalSlider        supplier for crustal metal slider
-     * @param preciousSlider       supplier for precious metal slider
-     * @param mantleSlider         supplier for mantle heat slider
-     * @param seismicSlider        supplier for seismic activity slider
-     * @param volcanicSlider       supplier for volcanic activity slider
-     * @param ecoCompatLabel       supplier for ecological compatibility badge
-     * @param resFileLabel         supplier for resource file label
-     * @param ecoBarSupplier       supplier for ecology preset control bar
-     * @param updateSummary        callback refreshing summary label
-     * @param activeCellCount      supplier returning active cell count
-     * @param planetPresetSupplier supplier for Tab 1 planet preset bridge
-     * @return configured planet section host context
-     */
-    public static ResourcePlanetSectionBuilder.HostContext createPlanetSectionContext(
-            ResourceDistributionPanel panel,
-            Supplier<PlanetPreset> rawPresetGetter,
-            Consumer<PlanetPreset> rawPresetSetter,
-            Supplier<ResourcePresetRepository> presetManager,
-            Supplier<ResourceGeologySectionBuilder> geologySupplier,
-            Supplier<Slider> crustalSlider,
-            Supplier<Slider> preciousSlider,
-            Supplier<Slider> mantleSlider,
-            Supplier<Slider> seismicSlider,
-            Supplier<Slider> volcanicSlider,
-            Supplier<Label> ecoCompatLabel,
-            Supplier<Label> resFileLabel,
-            Supplier<PresetControlBar<EcologyPreset>> ecoBarSupplier,
-            Runnable updateSummary,
-            IntSupplier activeCellCount,
-            Supplier<Supplier<PlanetPreset>> planetPresetSupplier) {
-        return new ResourcePlanetSectionBuilder.HostContext() {
-            @Override public PlanetPreset getActivePlanetPreset() { return rawPresetGetter.get(); }
-            @Override public void setActivePlanetPreset(PlanetPreset preset) { rawPresetSetter.accept(preset); }
-            @Override public boolean isUpdatingFromPreset() { return presetManager.get().isUpdatingFromPreset(); }
-            @Override public void setUpdatingFromPreset(boolean updating) { presetManager.get().setUpdatingFromPreset(updating); }
-            @Override public ResourceBiomeSectionBuilder getBiomeSectionBuilder() { return panel.getBiomeSectionBuilder(); }
-            @Override public ResourceHydroSectionBuilder getHydroSectionBuilder() { return panel.getHydroSectionBuilder(); }
-            @Override public ResourceClimateSectionBuilder getClimateSectionBuilder() { return panel.getClimateSectionBuilder(); }
-            @Override public ResourceGeologySectionBuilder getGeologySectionBuilder() { return geologySupplier.get(); }
             @Override public Slider getCrustalMetalSlider() { return crustalSlider.get(); }
             @Override public Slider getPreciousMetalSlider() { return preciousSlider.get(); }
             @Override public Slider getMantleHeatSlider() { return mantleSlider.get(); }
             @Override public Slider getSeismicActivitySlider() { return seismicSlider.get(); }
             @Override public Slider getVolcanicActivitySlider() { return volcanicSlider.get(); }
+            @Override public TextField getSeedField() { return seedFieldSupplier.get(); }
             @Override public Label getEcoCompatibilityLabel() { return ecoCompatLabel.get(); }
             @Override public Label getResourceFileLabel() { return resFileLabel.get(); }
             @Override public PresetControlBar<EcologyPreset> getEcologyPresetBar() { return ecoBarSupplier.get(); }
-            @Override public void updateSummary() { updateSummary.run(); }
-            @Override public void updatePreviewCanvas() { panel.updatePreviewCanvas(); }
-            @Override public void updateLegend() { panel.updateLegend(); }
-            @Override public int getActiveCellCount() { return activeCellCount.getAsInt(); }
-            @Override public String getGeologySourceDisplayName(String body) { return panel.getGeologySourceDisplayName(body); }
+            @Override public Image getCustomResourceImage() { return customResImgGetter.get(); }
+            @Override public void setCustomResourceImage(Image img) { customResImgSetter.accept(img); }
+            @Override public void setResourceFileLabelText(String text) { resFileLabelSetter.accept(text); }
+            @Override public boolean validateResourceSetup() { return panel.validateResourceSetup(); }
+            @Override public void prepopulateGeologyTensors(String planetKey, long epochYear) { panel.prepopulateGeologyTensors(planetKey, epochYear); }
             @Override public void prepopulateGeologyTensors(String body) { panel.prepopulateGeologyTensors(body); }
-            @Override public Supplier<PlanetPreset> getPlanetPresetSupplier() { return planetPresetSupplier.get(); }
-        };
-    }
-
-    /**
-     * Creates the {@link ResourceMapExportHandler.HostContext} bridge.
-     *
-     * @param panel           host panel
-     * @param effectivePreset supplier resolving active {@link PlanetPreset}
-     * @param seismicSlider   supplier for seismic activity slider
-     * @param volcanicSlider  supplier for volcanic activity slider
-     * @param generator       procedural terrain generator
-     * @param mapLoader       image raster loader
-     * @param geologySupplier supplier for geology section builder
-     * @return configured map export host context
-     */
-    public static ResourceMapExportHandler.HostContext createMapExportContext(
-            ResourceDistributionPanel panel,
-            Supplier<PlanetPreset> effectivePreset,
-            Supplier<Slider> seismicSlider,
-            Supplier<Slider> volcanicSlider,
-            ProceduralGenerator generator,
-            ImageMapLoader mapLoader,
-            Supplier<ResourceGeologySectionBuilder> geologySupplier) {
-        return new ResourceMapExportHandler.HostContext() {
-            @Override public Window getWindow() { return panel.getScene() != null ? panel.getScene().getWindow() : null; }
-            @Override public int getViewModeIndex() { return panel.getViewModeIndex(); }
-            @Override public PlanetPreset getActivePlanetPreset() { return effectivePreset.get(); }
-            @Override public Double getSeismicActivityValue() { Slider s = seismicSlider.get(); return s != null ? s.getValue() : null; }
-            @Override public Double getVolcanicActivityValue() { Slider s = volcanicSlider.get(); return s != null ? s.getValue() : null; }
-            @Override public ProceduralGenerator getGenerator() { return generator; }
-            @Override public ImageMapLoader getMapLoader() { return mapLoader; }
-            @Override public ResourceBiomeSectionBuilder getBiomeSectionBuilder() { return panel.getBiomeSectionBuilder(); }
-            @Override public ResourceHydroSectionBuilder getHydroSectionBuilder() { return panel.getHydroSectionBuilder(); }
-            @Override public ResourceGeologySectionBuilder getGeologySectionBuilder() { return geologySupplier.get(); }
+            @Override public String getGeologySourceDisplayName(String planetKey) { return panel.getGeologySourceDisplayName(planetKey); }
+            @Override public int getActiveCellCount() { return activeCellCount.getAsInt(); }
         };
     }
 
@@ -404,7 +176,7 @@ public final class ResourceHostContextFactory {
         File file = chooser.showOpenDialog(owner);
         if (file != null) {
             try {
-                Image img = new Image(new FileInputStream(file));
+                Image img = new Image(file.toURI().toString(), true);
                 if (fileLabel != null) fileLabel.setText("🪨 " + file.getName());
                 onImageLoaded.accept(img);
             } catch (Exception ex) {

@@ -92,6 +92,10 @@ public class H3Flat2DRenderer {
         }
 
         // Discrete Hexagonal Polygon Rendering (when smoothMap == false)
+        double cellRadiusY = Math.max(1.0, cellSize / 2.0);
+        Color gridStrokeColor = (showHexGrid && cellRadiusY >= 3.5)
+                ? Color.rgb(15, 23, 42, Math.min(0.35, (cellRadiusY - 3.5) / 3.5 * 0.35)) : null;
+
         for (int i = startIndex; i < cells.size(); i++) {
             H3Cell cell = cells.get(i);
             if (cell.getLatitude() > cullMaxLat) break;
@@ -104,18 +108,18 @@ public class H3Flat2DRenderer {
             }
 
             Color color = colorResolver.getBufferOrCellColor(cell);
+            double shadingFactor = 1.0;
             if (showHillshading || showSolarTerminator) {
-                double f = (showHillshading ? colorResolver.computeHillshadeFactor(cell) : 1.0)
-                         * (showSolarTerminator ? colorResolver.computeSolarTerminatorFactor(cell) : 1.0);
+                shadingFactor = (showHillshading ? colorResolver.computeHillshadeFactor(cell) : 1.0)
+                        * (showSolarTerminator ? colorResolver.computeSolarTerminatorFactor(cell) : 1.0);
                 color = Color.color(
-                        Math.clamp(color.getRed() * f, 0.0, 1.0),
-                        Math.clamp(color.getGreen() * f, 0.0, 1.0),
-                        Math.clamp(color.getBlue() * f, 0.0, 1.0),
+                        Math.clamp(color.getRed() * shadingFactor, 0.0, 1.0),
+                        Math.clamp(color.getGreen() * shadingFactor, 0.0, 1.0),
+                        Math.clamp(color.getBlue() * shadingFactor, 0.0, 1.0),
                         color.getOpacity()
                 );
             }
 
-            double cellRadiusY = Math.max(1.0, cellSize / 2.0);
             double absLat = Math.abs(cell.getLatitude());
             double cosLat = Math.cos(Math.toRadians(Math.min(88.0, absLat)));
             double radiusX = Math.max(cellRadiusY * 0.45, (cellSize / 2.0) / Math.max(0.12, cosLat));
@@ -124,24 +128,22 @@ public class H3Flat2DRenderer {
             if (floating) {
                 Color baseBiomeColor = colorResolver.getBiomeColor(cell.getBiome());
                 if (showHillshading || showSolarTerminator) {
-                    double f = (showHillshading ? colorResolver.computeHillshadeFactor(cell) : 1.0)
-                             * (showSolarTerminator ? colorResolver.computeSolarTerminatorFactor(cell) : 1.0);
                     baseBiomeColor = Color.color(
-                            Math.clamp(baseBiomeColor.getRed() * f, 0.0, 1.0),
-                            Math.clamp(baseBiomeColor.getGreen() * f, 0.0, 1.0),
-                            Math.clamp(baseBiomeColor.getBlue() * f, 0.0, 1.0),
+                            Math.clamp(baseBiomeColor.getRed() * shadingFactor, 0.0, 1.0),
+                            Math.clamp(baseBiomeColor.getGreen() * shadingFactor, 0.0, 1.0),
+                            Math.clamp(baseBiomeColor.getBlue() * shadingFactor, 0.0, 1.0),
                             1.0
                     );
                 }
                 gc.setFill(baseBiomeColor);
                 drawHexCell2D(gc, x, y, radiusX, cellRadiusY);
 
-                gc.setFill(Color.rgb(0, 0, 0, 0.32));
+                gc.setFill(SHADOW_FILL_COLOR);
                 drawHexCell2D(gc, x + 1.8, y + 1.8, radiusX * 0.94, cellRadiusY * 0.94);
 
                 gc.setFill(color);
                 drawHexCell2D(gc, x - 0.9, y - 0.9, radiusX * 0.96, cellRadiusY * 0.96);
-                gc.setStroke(Color.rgb(255, 255, 255, 0.35));
+                gc.setStroke(FLOATING_STROKE_COLOR);
                 gc.setLineWidth(0.8);
                 strokeHexCell2D(gc, x - 0.9, y - 0.9, radiusX * 0.96, cellRadiusY * 0.96);
             } else {
@@ -149,12 +151,26 @@ public class H3Flat2DRenderer {
                 drawHexCell2D(gc, x, y, radiusX, cellRadiusY);
             }
 
-            if (showHexGrid && cellRadiusY >= 3.5 && absLat < 78.0 && !floating) {
-                double strokeAlpha = Math.min(0.35, (cellRadiusY - 3.5) / 3.5 * 0.35);
-                gc.setStroke(Color.rgb(15, 23, 42, strokeAlpha));
+            if (gridStrokeColor != null && absLat < 78.0 && !floating) {
+                gc.setStroke(gridStrokeColor);
                 gc.setLineWidth(0.8);
                 strokeHexCell2D(gc, x, y, radiusX, cellRadiusY);
             }
+        }
+    }
+
+    private static final Color SHADOW_FILL_COLOR = Color.rgb(0, 0, 0, 0.32);
+    private static final Color FLOATING_STROKE_COLOR = Color.rgb(255, 255, 255, 0.35);
+    private static final double[] HEX_UNIT_COS = new double[6];
+    private static final double[] HEX_UNIT_SIN = new double[6];
+    private static final ThreadLocal<double[]> SCRATCH_HEX_X = ThreadLocal.withInitial(() -> new double[6]);
+    private static final ThreadLocal<double[]> SCRATCH_HEX_Y = ThreadLocal.withInitial(() -> new double[6]);
+
+    static {
+        for (int i = 0; i < 6; i++) {
+            double angle = Math.toRadians(60 * i - 30);
+            HEX_UNIT_COS[i] = Math.cos(angle);
+            HEX_UNIT_SIN[i] = Math.sin(angle);
         }
     }
 
@@ -162,12 +178,11 @@ public class H3Flat2DRenderer {
      * Fills a 2D hexagonal polygon centered at \((cx, cy)\) with anisotropic radii \((r_x, r_y)\).
      */
     public static void drawHexCell2D(GraphicsContext gc, double cx, double cy, double radiusX, double radiusY) {
-        double[] xs = new double[6];
-        double[] ys = new double[6];
+        double[] xs = SCRATCH_HEX_X.get();
+        double[] ys = SCRATCH_HEX_Y.get();
         for (int i = 0; i < 6; i++) {
-            double angle = Math.toRadians(60 * i - 30);
-            xs[i] = cx + radiusX * Math.cos(angle);
-            ys[i] = cy + radiusY * Math.sin(angle);
+            xs[i] = cx + radiusX * HEX_UNIT_COS[i];
+            ys[i] = cy + radiusY * HEX_UNIT_SIN[i];
         }
         gc.fillPolygon(xs, ys, 6);
     }
@@ -176,12 +191,11 @@ public class H3Flat2DRenderer {
      * Strokes a 2D hexagonal polygon outline centered at \((cx, cy)\) with anisotropic radii \((r_x, r_y)\).
      */
     public static void strokeHexCell2D(GraphicsContext gc, double cx, double cy, double radiusX, double radiusY) {
-        double[] xs = new double[6];
-        double[] ys = new double[6];
+        double[] xs = SCRATCH_HEX_X.get();
+        double[] ys = SCRATCH_HEX_Y.get();
         for (int i = 0; i < 6; i++) {
-            double angle = Math.toRadians(60 * i - 30);
-            xs[i] = cx + radiusX * Math.cos(angle);
-            ys[i] = cy + radiusY * Math.sin(angle);
+            xs[i] = cx + radiusX * HEX_UNIT_COS[i];
+            ys[i] = cy + radiusY * HEX_UNIT_SIN[i];
         }
         gc.strokePolygon(xs, ys, 6);
     }

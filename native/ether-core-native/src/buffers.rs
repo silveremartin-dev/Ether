@@ -1,6 +1,6 @@
 use std::ffi::c_float;
 
-/// C-ABI Multi-Taxon Allometric Biophysical Profile synchronized with Java `OrganismBiophysicalProfile`.
+/// C-ABI Multi-Taxon Allometric Biophysical Profile synchronized with Java `OrganismBiophysicalProfile` (64 bytes).
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct OrganismProfileRaw {
@@ -9,6 +9,9 @@ pub struct OrganismProfileRaw {
     pub min_primiparity_years: f64,
     pub gestation_energy_gj: f64,
     pub lifespan_scale: f64,
+    pub adult_body_mass_kg: f64,
+    pub basal_info_bits: f64,
+    pub mean_kin_relatedness: f64,
 }
 
 /// Zero-Copy Data-Oriented World Grid Buffer (AOSOA/SoA layout).
@@ -48,11 +51,11 @@ pub struct WorldBufferRaw {
     pub energy_slaves: *mut c_float,
     pub energy_food_consumed: *mut c_float,
 
-    // Socio-Economic Observables (offset 200 reserved for C-ABI layout stability)
+    // Socio-Economic Observables (offset 200: non-rival information_bits for Omran/Boserup parity)
     pub lifespan: *mut c_float,
     pub fertility: *mut c_float,
     pub gini_index: *mut c_float,
-    pub reserved_world_slot: *mut c_float,
+    pub information_bits: *mut c_float,
     pub resource_capital: *mut c_float,
 
     // Logistics & Institutions
@@ -103,36 +106,21 @@ impl WorldBufferRaw {
         }
         fallback_scale
     }
-}
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_per_cell_spherical_area_resolution_and_fallback() {
-        let mut areas: [f32; 3] = [1770.49, 495.0, 0.0]; // Earth Res 4, Mars-scaled Res 4 (~0.28x), uninitialized (0 -> fallback)
-        let mut buf: WorldBufferRaw = unsafe { std::mem::zeroed() };
-        buf.capacity = 3;
-        buf.cell_area_km2 = areas.as_mut_ptr();
-
-        unsafe {
-            assert!((buf.resolve_cell_area_km2(0, 100.0) - 1770.49).abs() < 1e-3);
-            assert!((buf.resolve_area_scale(0, 0.5) - 1.0).abs() < 1e-5);
-
-            // Off-Earth / polar distorted cell uses exact per-cell area rather than global Earth table
-            assert!((buf.resolve_cell_area_km2(1, 1770.49) - 495.0).abs() < 1e-3);
-            assert!((buf.resolve_area_scale(1, 1.0) - (495.0 / 1770.49)).abs() < 1e-5);
-
-            // Uninitialized cell (0.0) falls back cleanly to fallback_area_km2 / fallback_scale
-            assert!((buf.resolve_cell_area_km2(2, 252.9) - 252.9).abs() < 1e-5);
-            assert!((buf.resolve_area_scale(2, 0.1428) - 0.1428).abs() < 1e-5);
-
-            // Null pointer falls back cleanly
-            buf.cell_area_km2 = std::ptr::null_mut();
-            assert!((buf.resolve_cell_area_km2(0, 36.13) - 36.13).abs() < 1e-5);
-            assert!((buf.resolve_area_scale(0, 0.0204) - 0.0204).abs() < 1e-5);
+    /// Resolves fallback H3 resolution-based area scale relative to Res 4 (1770.49 km^2).
+    #[inline(always)]
+    pub unsafe fn resolve_fallback_area_scale(&self, min_scale: f64) -> f64 {
+        if !self.h3_indexes.is_null() && self.capacity > 0 {
+            let first_h3 = *self.h3_indexes as u64;
+            if first_h3 != 0 {
+                let res = ((first_h3 >> 52) & 0xF) as usize;
+                if res <= 15 {
+                    return (crate::constants::H3_AVG_AREA_KM2[res] / crate::constants::H3_RES4_REF_AREA_KM2)
+                        .clamp(min_scale, 20.0);
+                }
+            }
         }
+        1.0
     }
 }
 
@@ -171,63 +159,33 @@ pub struct AgentBufferRaw {
 unsafe impl Send for AgentBufferRaw {}
 unsafe impl Sync for AgentBufferRaw {}
 
-/// 64-byte Cache-Line Aligned Bit-Packed Demographic Cohort Arena Unit.
-#[repr(C, align(64))]
-#[derive(Clone, Copy, Debug)]
-pub struct AgentCohortPacked {
-    pub hex_id: i32,
-    pub generation: i16,
-    pub flags_and_status: u16,
-    pub mass: f32,
-    pub energy: f32,
-    pub sigma_cost: f32,
-    pub reserved_slot: f32,
-    pub age_years: f32,
-    pub births: f32,
-    pub deaths: f32,
-    pub genetics_quantized: [u8; 4],
-    pub culture_quantized: [u8; 4],
-    pub padding: [u8; 20],
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-/// Pre-computed CSR Sparse Topology & Spherical Distance Look-Up Table (LUT).
-#[repr(C)]
-pub struct SparseTopologyLUT {
-    pub num_cells: usize,
-    pub neighbor_indices: *const i32,
-    pub geodesic_distances: *const f32,
-    pub coriolis_factors: *const f32,
-    pub area_weights: *const f32,
-}
+    #[test]
+    fn test_per_cell_spherical_area_resolution_and_fallback() {
+        let mut areas: [f32; 3] = [1770.49, 495.0, 0.0]; // Earth Res 4, Mars-scaled Res 4 (~0.28x), uninitialized (0 -> fallback)
+        let mut buf: WorldBufferRaw = unsafe { std::mem::zeroed() };
+        buf.capacity = 3;
+        buf.cell_area_km2 = areas.as_mut_ptr();
 
-/// 64-bit Bitset Ring-Buffer for 6-Directional Hexagonal Logistics & Flux Routing.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default)]
-pub struct TransportFluxBitset(pub u64);
+        unsafe {
+            assert!((buf.resolve_cell_area_km2(0, 100.0) - 1770.49).abs() < 1e-3);
+            assert!((buf.resolve_area_scale(0, 0.5) - 1.0).abs() < 1e-5);
 
-impl TransportFluxBitset {
-    #[inline(always)]
-    pub fn is_active_direction(&self, dir: usize) -> bool {
-        (self.0 & (1 << (dir & 0x7))) != 0
-    }
+            // Off-Earth / polar distorted cell uses exact per-cell area rather than global Earth table
+            assert!((buf.resolve_cell_area_km2(1, 1770.49) - 495.0).abs() < 1e-3);
+            assert!((buf.resolve_area_scale(1, 1.0) - (495.0 / 1770.49)).abs() < 1e-5);
 
-    #[inline(always)]
-    pub fn set_direction_active(&mut self, dir: usize, active: bool) {
-        if active {
-            self.0 |= 1 << (dir & 0x7);
-        } else {
-            self.0 &= !(1 << (dir & 0x7));
+            // Uninitialized cell (0.0) falls back cleanly to fallback_area_km2 / fallback_scale
+            assert!((buf.resolve_cell_area_km2(2, 252.9) - 252.9).abs() < 1e-5);
+            assert!((buf.resolve_area_scale(2, 0.1428) - 0.1428).abs() < 1e-5);
+
+            // Null pointer falls back cleanly
+            buf.cell_area_km2 = std::ptr::null_mut();
+            assert!((buf.resolve_cell_area_km2(0, 36.13) - 36.13).abs() < 1e-5);
+            assert!((buf.resolve_area_scale(0, 0.0204) - 0.0204).abs() < 1e-5);
         }
-    }
-
-    #[inline(always)]
-    pub fn get_flux_magnitude(&self, dir: usize) -> u8 {
-        ((self.0 >> (6 + (dir * 8))) & 0xFF) as u8
-    }
-
-    #[inline(always)]
-    pub fn set_flux_magnitude(&mut self, dir: usize, val: u8) {
-        let shift = 6 + (dir * 8);
-        self.0 = (self.0 & !(0xFF_u64 << shift)) | ((val as u64) << shift);
     }
 }

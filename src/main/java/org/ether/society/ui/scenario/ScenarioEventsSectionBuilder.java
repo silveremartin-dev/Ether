@@ -154,16 +154,16 @@ public class ScenarioEventsSectionBuilder {
             @Override
             public String toString(Integer val) {
                 if (val == null || val <= 0) {
-                    return I18n.getOrDefault("scenario.event.duration.permanent", "Permanent (âˆž)");
+                    return I18n.getOrDefault("scenario.event.duration.permanent", "Permanent (∞)");
                 }
-                return val + " " + I18n.getOrDefault("scenario.event.duration.days_suffix", "j");
+                return val + " " + I18n.getOrDefault("scenario.event.duration.days_suffix", "d");
             }
 
             @Override
             public Integer fromString(String string) {
                 if (string == null || string.isBlank()) return -1;
                 String trimmed = string.trim().toLowerCase(java.util.Locale.ROOT);
-                if (trimmed.contains("perm") || trimmed.contains("âˆž") || trimmed.equals("0") || trimmed.equals("-1")) {
+                if (trimmed.contains("perm") || trimmed.contains("∞") || trimmed.equals("0") || trimmed.equals("-1")) {
                     return -1;
                 }
                 String digits = trimmed.replaceAll("[^0-9-]", "");
@@ -345,85 +345,72 @@ public class ScenarioEventsSectionBuilder {
         loadEarthEvents(startYear, false, true, promptConfirmation, "scenario.events.load.anthropic_title");
     }
 
+    private enum LoadAction { REPLACE, MERGE, CANCEL }
+
     private void loadEarthEvents(int startYear, boolean includeNatural, boolean includeAnthropic, boolean promptConfirmation, String titleKey) {
         if (eventsList == null) return;
-        boolean replaceAll = promptEventLoadConfirmation(promptConfirmation, titleKey);
+        LoadAction action = promptEventLoadConfirmation(promptConfirmation, titleKey);
+        if (action == LoadAction.CANCEL) return;
 
         List<org.ether.society.model.ClimateEvent> fetched = org.ether.society.data.WikidataEventsFetcher.loadPhysicalEvents(startYear, includeNatural, includeAnthropic);
         List<ClimateEvent> filtered = new ArrayList<>();
         for (org.ether.society.model.ClimateEvent ce : fetched) {
-            if (boundsFilter != null && !boundsFilter.test(ce.getLatitude(), ce.getLongitude())) {
-                continue;
-            }
+            if (boundsFilter != null && !boundsFilter.test(ce.getLatitude(), ce.getLongitude())) continue;
             filtered.add(new ClimateEvent(
                     ce.getCategory(), ce.getType(), ce.getName(), ce.getYear(), ce.getMonth(), ce.getDay(),
                     ce.getLatitude(), ce.getLongitude(), ce.getDepth(), ce.getMagnitude(), ce.getDurationDays()));
         }
-
-        if (replaceAll) {
-            eventsList.setAll(filtered);
-        } else {
-            for (ClimateEvent ev : filtered) {
-                boolean exists = eventsList.stream().anyMatch(e -> e.getName().equalsIgnoreCase(ev.getName()) && e.getYear() == ev.getYear());
-                if (!exists) {
-                    eventsList.add(ev);
-                }
-            }
-        }
-        notifyChange();
+        applyLoadedEvents(filtered, action);
     }
 
     public void loadHistoricalLeaderInterventions(int startYear, boolean promptConfirmation) {
         if (eventsList == null) return;
-        boolean replaceAll = promptEventLoadConfirmation(promptConfirmation, "scenario.events.load.leaders_title");
+        LoadAction action = promptEventLoadConfirmation(promptConfirmation, "scenario.events.load.leaders_title");
+        if (action == LoadAction.CANCEL) return;
 
         List<ClimateEvent> filtered = new ArrayList<>();
-        List<HistoricalIntervention> allLeaders = HistoricalInterventionRegistry.getInstance().getInterventions();
-        for (HistoricalIntervention hi : allLeaders) {
+        for (HistoricalIntervention hi : HistoricalInterventionRegistry.getInstance().getInterventions()) {
             if (hi.getYearStart() >= startYear) {
-                if (boundsFilter != null && !boundsFilter.test(hi.getLatitude(), hi.getLongitude())) {
-                    continue;
-                }
+                if (boundsFilter != null && !boundsFilter.test(hi.getLatitude(), hi.getLongitude())) continue;
                 String type = hi.getArchetype() != null ? "LEADER_" + hi.getArchetype().name() : "LEADER_INSTITUTIONAL_REFORMER";
                 String title = (hi.getArchetype() != null ? hi.getArchetype().getIcon() + " " : "") + hi.getName() + " : " + hi.getDescription();
                 filtered.add(new ClimateEvent(type, title, hi.getYearStart(), hi.getLatitude(), hi.getLongitude(), 0.0, hi.getMagnitude(), hi.getDurationYears() * 365));
             }
         }
+        applyLoadedEvents(filtered, action);
+    }
 
-        if (replaceAll) {
+    private void applyLoadedEvents(List<ClimateEvent> filtered, LoadAction action) {
+        if (action == LoadAction.REPLACE) {
             eventsList.setAll(filtered);
         } else {
             for (ClimateEvent ev : filtered) {
                 boolean exists = eventsList.stream().anyMatch(e -> e.getName().equalsIgnoreCase(ev.getName()) && e.getYear() == ev.getYear());
-                if (!exists) {
-                    eventsList.add(ev);
-                }
+                if (!exists) eventsList.add(ev);
             }
         }
         notifyChange();
     }
 
-    private boolean promptEventLoadConfirmation(boolean promptConfirmation, String titleKey) {
-        if (!promptConfirmation || eventsList == null || eventsList.isEmpty()) return true;
+    private LoadAction promptEventLoadConfirmation(boolean promptConfirmation, String titleKey) {
+        if (!promptConfirmation || eventsList == null || eventsList.isEmpty()) return LoadAction.REPLACE;
 
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle(I18n.getOrDefault(titleKey, "Catalogue d'Événements Historiques"));
-        alert.setHeaderText(I18n.getOrDefault("scenario.events.load.header", "Événements Existants Détectés"));
-        alert.setContentText(I18n.getOrDefault("scenario.events.load.content", 
-                "Des événements existent déjà dans votre tableau. Souhaitez-vous remplacer la liste existante ou fusionner les nouveaux événements ?"));
+        alert.setTitle(I18n.getOrDefault(titleKey, "Historical Events Catalog"));
+        alert.setHeaderText(I18n.getOrDefault("scenario.events.load.header", "Existing Events Detected"));
+        alert.setContentText(I18n.getOrDefault("scenario.events.load.content",
+                "Events already exist in your table. Replace existing list or merge new events?"));
 
-        ButtonType btnReplace = new ButtonType(I18n.getOrDefault("scenario.events.load.btn_replace", "Remplacer Tout"));
-        ButtonType btnMerge = new ButtonType(I18n.getOrDefault("scenario.events.load.btn_merge", "Fusionner / Ajouter"));
-        ButtonType btnCancel = new ButtonType(I18n.getOrDefault("scenario.events.load.btn_cancel", "Annuler"), ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType btnReplace = new ButtonType(I18n.getOrDefault("scenario.events.load.btn_replace", "Replace All"));
+        ButtonType btnMerge = new ButtonType(I18n.getOrDefault("scenario.events.load.btn_merge", "Merge / Add"));
+        ButtonType btnCancel = new ButtonType(I18n.getOrDefault("scenario.events.load.btn_cancel", "Cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
 
         alert.getButtonTypes().setAll(btnReplace, btnMerge, btnCancel);
         WindowHelper.applyWindowIcon(alert);
 
         Optional<ButtonType> result = alert.showAndWait();
-        if (result.isEmpty() || result.get() == btnCancel) {
-            return false;
-        }
-        return result.get() == btnReplace;
+        if (result.isEmpty() || result.get() == btnCancel) return LoadAction.CANCEL;
+        return result.get() == btnReplace ? LoadAction.REPLACE : LoadAction.MERGE;
     }
 
     private void notifyChange() {

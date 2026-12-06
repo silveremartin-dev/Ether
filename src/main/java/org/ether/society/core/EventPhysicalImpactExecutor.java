@@ -252,6 +252,9 @@ public final class EventPhysicalImpactExecutor {
 
         float[] cellSurvival = null;
         boolean anyAgentMortality = false;
+        var seirMod = org.ether.society.core.engine.SimulationEngineRegistry.getInstance().getEngine("SpatialMetapopulationSEIREngine");
+        org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine seirEngine =
+                (seirMod instanceof org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine s) ? s : null;
 
         for (int i = 0; i < totalCells; i++) {
             H3Cell cell = cells.get(i);
@@ -316,11 +319,8 @@ public final class EventPhysicalImpactExecutor {
                     }
                 }
 
-                if (cell.getEpidemicInfectedOr(0) > 0) {
-                    var seirMod = org.ether.society.core.engine.SimulationEngineRegistry.getInstance().getEngine("SpatialMetapopulationSEIREngine");
-                    if (seirMod instanceof org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine seir) {
-                        seir.seedInfection(i, (float) cell.getEpidemicInfectedOr(0));
-                    }
+                if (seirEngine != null && cell.getEpidemicInfectedOr(0) > 0) {
+                    seirEngine.seedInfection(i, (float) cell.getEpidemicInfectedOr(0));
                 }
 
                 if (worldBuffer != null && i < worldBuffer.getCapacity()) {
@@ -382,59 +382,74 @@ public final class EventPhysicalImpactExecutor {
     public static HeadlessBrushOutcome applyTerraformBrush(List<H3Cell> cells, WorldBuffer worldBuffer, int selectedIdx, double lat, double lng) {
         H3Cell nearest = findNearestCell(cells, lat, lng);
         if (nearest == null) return null;
+        int nearestIdx = cells != null ? cells.indexOf(nearest) : -1;
+        boolean hasSlot = worldBuffer != null && nearestIdx >= 0 && nearestIdx < worldBuffer.getCapacity();
 
         String brushType;
         String brushTitle;
         String brushDesc;
         double brushMag;
+        double nLat = nearest.getLatitudeOr(0.0);
+        double nLng = nearest.getLongitudeOr(0.0);
 
         switch (selectedIdx) {
             case 0 -> {
-                nearest.setPopulation(nearest.getPopulationOr(0) + 50000);
+                double newPop = (hasSlot ? worldBuffer.getHumanPopulation()[nearestIdx] : nearest.getPopulationOr(0)) + 50000.0;
+                nearest.setPopulation((int) Math.round(newPop));
+                nearest.setHumanPopulation(newPop);
+                if (hasSlot) worldBuffer.getHumanPopulation()[nearestIdx] = (float) newPop;
                 brushType = "POP_BOOST";
-                brushTitle = I18n.getOrDefault("godmode.brush.pop", "👥 Boost Population (+50 000 hab)");
-                brushDesc = String.format(Locale.ROOT, "Ajout de +50 000 habitants à (Lat: %.2f°, Lng: %.2f°)", nearest.getLatitudeOr(0.0), nearest.getLongitudeOr(0.0));
+                brushTitle = I18n.getOrDefault("godmode.brush.pop", "Population Boost (+50,000)");
+                brushDesc = String.format(Locale.ROOT, "Added +50,000 inhabitants at (Lat: %.2f°, Lng: %.2f°)", nLat, nLng);
                 brushMag = 50000.0;
             }
             case 1 -> {
-                nearest.setFoodResource((nearest.getFoodResource() != null ? nearest.getFoodResource() : 0.0) + 500.0);
+                double newFood = (hasSlot ? worldBuffer.getFoodResource()[nearestIdx] : (nearest.getFoodResource() != null ? nearest.getFoodResource() : 0.0)) + 500.0;
+                nearest.setFoodResource(newFood);
+                if (hasSlot) worldBuffer.getFoodResource()[nearestIdx] = (float) newFood;
                 brushType = "AGRI_BOOST";
-                brushTitle = I18n.getOrDefault("godmode.brush.agri", "🌾 Injection Agricole & Silos (+500 t)");
-                brushDesc = String.format(Locale.ROOT, "Apport de +500 t de céréales à (Lat: %.2f°, Lng: %.2f°)", nearest.getLatitudeOr(0.0), nearest.getLongitudeOr(0.0));
+                brushTitle = I18n.getOrDefault("godmode.brush.agri", "Agricultural Injection (+500 GJ)");
+                brushDesc = String.format(Locale.ROOT, "Injected +500 GJ food stock at (Lat: %.2f°, Lng: %.2f°)", nLat, nLng);
                 brushMag = 500.0;
             }
             case 2 -> {
-                nearest.setFreshwaterAquifer((nearest.getFreshwaterAquifer() != null ? nearest.getFreshwaterAquifer() : 0.0) + 2000.0);
+                double newAquifer = (hasSlot && worldBuffer.getFreshwaterAquifer() != null
+                        ? worldBuffer.getFreshwaterAquifer()[nearestIdx]
+                        : (nearest.getFreshwaterAquifer() != null ? nearest.getFreshwaterAquifer() : 0.0)) + 2000.0;
+                nearest.setFreshwaterAquifer(newAquifer);
+                if (hasSlot && worldBuffer.getFreshwaterAquifer() != null) worldBuffer.getFreshwaterAquifer()[nearestIdx] = (float) newAquifer;
+                if (hasSlot && worldBuffer.getWaterResource() != null) worldBuffer.getWaterResource()[nearestIdx] += 200.0f;
                 brushType = "WATER_RECHARGE";
-                brushTitle = I18n.getOrDefault("godmode.brush.water", "🚰 Recharge Aquifère (+2 000 m³)");
-                brushDesc = String.format(Locale.ROOT, "Recharge de nappe phréatique (+2 000 m³) à (Lat: %.2f°, Lng: %.2f°)", nearest.getLatitudeOr(0.0), nearest.getLongitudeOr(0.0));
+                brushTitle = I18n.getOrDefault("godmode.brush.water", "Aquifer Recharge (+2,000 m³)");
+                brushDesc = String.format(Locale.ROOT, "Recharged freshwater aquifer (+2,000 m³) at (Lat: %.2f°, Lng: %.2f°)", nLat, nLng);
                 brushMag = 2000.0;
             }
             case 3 -> {
-                nearest.setTemperature(nearest.getTemperatureOr(15.0) + 10.0);
+                double newTemp = (hasSlot ? worldBuffer.getTemperature()[nearestIdx] : nearest.getTemperatureOr(15.0)) + 10.0;
+                nearest.setTemperature(newTemp);
+                if (hasSlot) worldBuffer.getTemperature()[nearestIdx] = (float) newTemp;
                 brushType = "HEAT_INJECTION";
-                brushTitle = I18n.getOrDefault("godmode.brush.heat", "🔥 Vague de Chaleur Locale (+10,0°C)");
-                brushDesc = String.format(Locale.ROOT, "Hausse thermique locale (+10.0°C) à (Lat: %.2f°, Lng: %.2f°)", nearest.getLatitudeOr(0.0), nearest.getLongitudeOr(0.0));
+                brushTitle = I18n.getOrDefault("godmode.brush.heat", "Local Heatwave (+10.0°C)");
+                brushDesc = String.format(Locale.ROOT, "Local thermal rise (+10.0°C) at (Lat: %.2f°, Lng: %.2f°)", nLat, nLng);
                 brushMag = 10.0;
             }
             case 4 -> {
-                nearest.setTemperature(nearest.getTemperatureOr(15.0) - 10.0);
+                double newTemp = (hasSlot ? worldBuffer.getTemperature()[nearestIdx] : nearest.getTemperatureOr(15.0)) - 10.0;
+                nearest.setTemperature(newTemp);
+                if (hasSlot) worldBuffer.getTemperature()[nearestIdx] = (float) newTemp;
                 brushType = "COLD_INJECTION";
-                brushTitle = I18n.getOrDefault("godmode.brush.cold", "❄️ Refroidissement Local (-10,0°C)");
-                brushDesc = String.format(Locale.ROOT, "Refroidissement local (-10.0°C) à (Lat: %.2f°, Lng: %.2f°)", nearest.getLatitudeOr(0.0), nearest.getLongitudeOr(0.0));
+                brushTitle = I18n.getOrDefault("godmode.brush.cold", "Local Cooling (-10.0°C)");
+                brushDesc = String.format(Locale.ROOT, "Local cooling (-10.0°C) at (Lat: %.2f°, Lng: %.2f°)", nLat, nLng);
                 brushMag = 10.0;
             }
             default -> {
                 nearest.setPollutionLevel(0.0);
+                if (hasSlot && worldBuffer.getPollutionLevel() != null) worldBuffer.getPollutionLevel()[nearestIdx] = 0.0f;
                 brushType = "CLEAN_ECO";
-                brushTitle = I18n.getOrDefault("godmode.brush.clean", "🧼 Nettoyage Écologique Intégral");
-                brushDesc = String.format(Locale.ROOT, "Dépollution intégrale à (Lat: %.2f°, Lng: %.2f°)", nearest.getLatitudeOr(0.0), nearest.getLongitudeOr(0.0));
+                brushTitle = I18n.getOrDefault("godmode.brush.clean", "Full Ecological Cleanup");
+                brushDesc = String.format(Locale.ROOT, "Full ecological cleanup at (Lat: %.2f°, Lng: %.2f°)", nLat, nLng);
                 brushMag = 1.0;
             }
-        }
-
-        if (worldBuffer != null && cells != null) {
-            DODDataGenerator.populateWorldBuffer(cells, worldBuffer);
         }
 
         return new HeadlessBrushOutcome(nearest, brushType, brushTitle, brushDesc, brushMag);

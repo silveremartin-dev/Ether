@@ -30,6 +30,8 @@ public class CultureKernel {
     private float[][] cachedHexCultureSum;
     private int[] cachedHexAgentCount;
     private float[][] cachedHexCultureMean;
+    private float[][] cachedSpatialAnchors;
+    private boolean[] cachedAnchorPopulated;
     private int[] activeHexes;
     private int activeHexCount = 0;
 
@@ -102,7 +104,8 @@ public class CultureKernel {
         if (mutationRate <= 0.0f || dims == 0) return;
         float noiseCoeff = (float) (mutationRate * Math.sqrt(dt));
 
-        for (int i = 0; i < agents.getCapacity(); i++) {
+        int activeLimit = agents.getActiveSlotLimit();
+        for (int i = 0; i < activeLimit; i++) {
             if (hexIds[i] == -1) continue;
             for (int d = 0; d < dims; d++) {
                 double gaussianNoise = Math.clamp(
@@ -119,7 +122,7 @@ public class CultureKernel {
         int worldCapacity = world != null ? world.getCapacity() : 0;
         if (worldCapacity == 0) return;
 
-        int[][] neighbors = world.getNeighborIndexes();
+        int[] neighbors = world.getNeighborIndexes();
         int dims = culture != null ? culture.length : 0;
         if (dims == 0) return;
 
@@ -127,11 +130,14 @@ public class CultureKernel {
             cachedHexCultureSum = new float[dims][worldCapacity];
             cachedHexAgentCount = new int[worldCapacity];
             cachedHexCultureMean = new float[dims][worldCapacity];
+            cachedSpatialAnchors = new float[dims][worldCapacity];
+            cachedAnchorPopulated = new boolean[worldCapacity];
             activeHexes = new int[worldCapacity];
         }
         activeHexCount = 0;
+        java.util.Arrays.fill(cachedAnchorPopulated, 0, worldCapacity, false);
 
-        int agentCapacity = agents.getCapacity();
+        int agentCapacity = agents.getActiveSlotLimit();
         for (int i = 0; i < agentCapacity; i++) {
             int h = hexIds[i];
             if (h >= 0 && h < worldCapacity) {
@@ -145,12 +151,34 @@ public class CultureKernel {
             }
         }
 
+        // Precompute cell means & spatial tensor anchors once per active cell and its empty neighbors
         for (int k = 0; k < activeHexCount; k++) {
             int h = activeHexes[k];
             int count = cachedHexAgentCount[h];
             if (count > 0) {
+                float invCount = 1.0f / count;
                 for (int d = 0; d < dims; d++) {
-                    cachedHexCultureMean[d][h] = cachedHexCultureSum[d][h] / count;
+                    cachedHexCultureMean[d][h] = cachedHexCultureSum[d][h] * invCount;
+                }
+            }
+            if (!cachedAnchorPopulated[h]) {
+                for (int d = 0; d < dims; d++) {
+                    cachedSpatialAnchors[d][h] = getSpatialTensorAnchor(world, h, d);
+                }
+                cachedAnchorPopulated[h] = true;
+            }
+            int nbBase = h * 6;
+            if (neighbors != null && nbBase + 6 <= neighbors.length) {
+                for (int j = 0; j < 6; j++) {
+                    int nHex = neighbors[nbBase + j];
+                    if (nHex >= 0 && nHex < worldCapacity && cachedHexAgentCount[nHex] == 0 && !cachedAnchorPopulated[nHex]) {
+                        for (int d = 0; d < dims; d++) {
+                            float anchor = getSpatialTensorAnchor(world, nHex, d);
+                            cachedSpatialAnchors[d][nHex] = anchor;
+                            cachedHexCultureMean[d][nHex] = anchor;
+                        }
+                        cachedAnchorPopulated[nHex] = true;
+                    }
                 }
             }
         }
@@ -161,24 +189,23 @@ public class CultureKernel {
         for (int i = 0; i < agentCapacity; i++) {
             int myHex = hexIds[i];
             if (myHex < 0 || myHex >= worldCapacity) continue;
+            int nbBase = myHex * 6;
 
             for (int d = 0; d < dims; d++) {
                 float myVal = culture[d][i];
                 float delta = 0.0f;
+                float[] meanRow = cachedHexCultureMean[d];
 
-                for (int j = 0; j < 6; j++) {
-                    int nHex = neighbors[myHex][j];
-                    if (nHex >= 0 && nHex < worldCapacity) {
-                        float neighborMean = (cachedHexAgentCount[nHex] > 0)
-                                ? cachedHexCultureMean[d][nHex]
-                                : getSpatialTensorAnchor(world, nHex, d);
-                        delta += (neighborMean - myVal) * diffCoeff;
+                if (neighbors != null && nbBase + 6 <= neighbors.length) {
+                    for (int j = 0; j < 6; j++) {
+                        int nHex = neighbors[nbBase + j];
+                        if (nHex >= 0 && nHex < worldCapacity) {
+                            delta += (meanRow[nHex] - myVal) * diffCoeff;
+                        }
                     }
                 }
 
-                float targetSpatialVal = getSpatialTensorAnchor(world, myHex, d);
-                delta += (targetSpatialVal - myVal) * forceCoeff;
-
+                delta += (cachedSpatialAnchors[d][myHex] - myVal) * forceCoeff;
                 culture[d][i] = Math.clamp(myVal + delta, 0.0f, 1.0f);
             }
         }

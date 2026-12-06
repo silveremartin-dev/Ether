@@ -30,21 +30,8 @@ public class ScenarioSpatialBoundsSectionBuilder {
     /**
      * Host context contract connecting the spatial bounds builder to the scenario controller.
      */
-    public interface HostContext {
-        /** Notifies that a simulation parameter changed, requiring dirty tracking and diagnostic refresh. */
-        void notifyParamChange();
 
-        /** Redraws the map canvas preview with current clipping bounds. */
-        void drawPreview();
-
-        /** Resets the active cached preview cells. */
-        void resetPreviewCells();
-
-        /** Attaches default value tooltip indicators and context menu reset actions. */
-        <T> void attachDefaultValueHandling(Control control, T defaultValue, Runnable resetAction);
-    }
-
-    private final HostContext host;
+    private final ScenarioEditorContext host;
 
     private Label clippingHeader;
     private CheckBox clippingCheckBox;
@@ -67,7 +54,7 @@ public class ScenarioSpatialBoundsSectionBuilder {
      *
      * @param host callback context
      */
-    public ScenarioSpatialBoundsSectionBuilder(HostContext host) {
+    public ScenarioSpatialBoundsSectionBuilder(ScenarioEditorContext host) {
         this.host = host;
     }
 

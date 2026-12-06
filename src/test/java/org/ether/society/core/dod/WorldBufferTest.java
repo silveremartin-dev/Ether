@@ -26,8 +26,8 @@ class WorldBufferTest {
         assertEquals(100, worldBuffer.getBiomes().length);
         assertEquals(100, worldBuffer.getFoodResource().length);
         assertEquals(100, worldBuffer.getHumanPopulation().length);
-        assertEquals(100, worldBuffer.getNeighborIndexes().length);
-        assertEquals(6, worldBuffer.getNeighborIndexes()[0].length);
+        assertEquals(600, worldBuffer.getNeighborIndexes().length);
+        assertEquals(-1, worldBuffer.getNeighborIndex(0, 0));
     }
 
     @Test

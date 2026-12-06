@@ -73,10 +73,11 @@ public class PlanetGeneratorPanel extends BorderPane {
     private final Consumer<List<H3Cell>> onPlanetGeneratedCallback;
 
     // Delegated autonomous section builders
-    final PlanetAstroSectionBuilder astroSectionBuilder = new PlanetAstroSectionBuilder(PlanetHostContextFactory.createAstroHostContext(this));
-    final PlanetTopographySectionBuilder topoSectionBuilder = new PlanetTopographySectionBuilder(PlanetHostContextFactory.createTopographyHostContext(this));
-    final PlanetClimateSectionBuilder climateSectionBuilder = new PlanetClimateSectionBuilder(PlanetHostContextFactory.createClimateHostContext(this));
-    final PlanetPreviewPaneBuilder previewPaneBuilder = new PlanetPreviewPaneBuilder(PlanetHostContextFactory.createPreviewPaneHostContext(this));
+    final org.ether.society.ui.planet.PlanetEditorContext editorContext = PlanetHostContextFactory.createContext(this);
+    final PlanetAstroSectionBuilder astroSectionBuilder = new PlanetAstroSectionBuilder(editorContext);
+    final PlanetTopographySectionBuilder topoSectionBuilder = new PlanetTopographySectionBuilder(editorContext);
+    final PlanetClimateSectionBuilder climateSectionBuilder = new PlanetClimateSectionBuilder(editorContext);
+    final PlanetPreviewPaneBuilder previewPaneBuilder = new PlanetPreviewPaneBuilder(editorContext);
 
     // Custom Biome & Resource Maps
     private Image customBiomeImage;

@@ -104,11 +104,24 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         double uraniumStock = buffer.getResourceUranium() != null ? Math.max(0.0, buffer.getResourceUranium()[i]) : 0.0;
 
         // 1. Domestic firewood/biomass hearth thermal power (scaled by B_basal; 2.1856 * B_basal = 212 W for 65 kg humans)
-        double woodBiomassKg = PhysicalUnitsHelper.metricTonnesToKg(
-                Math.max(0.0, buffer.getBiomassNatural()[i]) + Math.max(0.0, buffer.getWoodResource()[i]));
-        double woodThermalPowerW = woodBiomassKg > 0.0
+        // Lavoisier fuel conservation (AGENTS.md §4.3): debit woodResource first, then biomassNatural at 15.0 GJ/t
+        double woodResT = Math.max(0.0, buffer.getWoodResource()[i]);
+        double bioNatT = Math.max(0.0, buffer.getBiomassNatural()[i]);
+        double woodBiomassKg = PhysicalUnitsHelper.metricTonnesToKg(bioNatT + woodResT);
+        double desiredWoodThermalW = woodBiomassKg > 0.0
                 ? organism.powerWattsForRatio(2.185567) * (woodBiomassKg / (woodBiomassKg + (0.76923 * bodyMassKg) * pop))
                 : 0.0;
+        double woodThermalPowerW = 0.0;
+        if (desiredWoodThermalW > 1.0e-6) {
+            double desiredWoodGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * desiredWoodThermalW) * dtYears;
+            double desiredWoodT = desiredWoodGJ / 15.0;
+            double debitedWoodResT = Math.min(woodResT, desiredWoodT);
+            double debitedBioNatT = Math.min(bioNatT, Math.max(0.0, desiredWoodT - debitedWoodResT));
+            if (debitedWoodResT > 0.0) acc.dWoodResource -= (float) debitedWoodResT;
+            if (debitedBioNatT > 0.0) acc.dBiomassNatural -= (float) debitedBioNatT;
+            double actualWoodGJPerYr = ((debitedWoodResT + debitedBioNatT) * 15.0) / Math.max(1.0e-6, dtYears);
+            woodThermalPowerW = PhysicalUnitsHelper.gjPerYearToWatts(actualWoodGJPerYr) / pop;
+        }
 
         // 2. Domesticated draft animal muscular work (eta_muscle ~ 0.18, Smil 2017; scaled by Pi_K >= 0.385)
         double livestockTonnesPerCapita = Math.max(0.0, buffer.getBiomassLivestock()[i] / pop);

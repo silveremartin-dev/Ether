@@ -25,7 +25,7 @@ import java.lang.foreign.ValueLayout;
 final class Stratum2NativeArena {
 
     private static final int WORLD_STRUCT_BYTES = 328;
-    private static final int ORGANISM_STRUCT_BYTES = 40;
+    private static final int ORGANISM_STRUCT_BYTES = 64;
     private static final int STRATUM2_STRUCT_BYTES = 72;
 
     private final Arena arena;
@@ -38,7 +38,7 @@ final class Stratum2NativeArena {
     private final MemorySegment neighborSeg;
     private final MemorySegment elevSeg;
     private final MemorySegment areaSeg;
-    private int lastTopologyIdentityHash = 0;
+    private java.lang.ref.WeakReference<WorldBuffer> lastTopologyWorldRef = null;
 
     // Dynamic Stratum 2 read/write segments
     private final MemorySegment tempSeg;
@@ -46,12 +46,14 @@ final class Stratum2NativeArena {
     private final MemorySegment waterSeg;
     private final MemorySegment woodSeg;
     private final MemorySegment metalSeg;
+    private final MemorySegment claySeg;
     private final MemorySegment popSeg;
     private final MemorySegment bioAgrSeg;
     private final MemorySegment bioNatSeg;
     private final MemorySegment windSeg;
     private final MemorySegment solarSeg;
     private final MemorySegment fireSeg;
+    private final MemorySegment foodEnergySeg;
     private final MemorySegment giniSeg;
     private final MemorySegment capSeg;
     private final MemorySegment instSeg;
@@ -65,7 +67,7 @@ final class Stratum2NativeArena {
 
     Stratum2NativeArena(int capacity) {
         this.capacity = capacity;
-        this.arena = Arena.ofShared();
+        this.arena = Arena.ofAuto();
         this.worldStruct = arena.allocate(WORLD_STRUCT_BYTES, 8);
         this.worldStruct.fill((byte) 0);
         this.organismStruct = arena.allocate(ORGANISM_STRUCT_BYTES, 8);
@@ -79,12 +81,14 @@ final class Stratum2NativeArena {
         this.waterSeg = allocFloats(capacity);
         this.woodSeg = allocFloats(capacity);
         this.metalSeg = allocFloats(capacity);
+        this.claySeg = allocFloats(capacity);
         this.popSeg = allocFloats(capacity);
         this.bioAgrSeg = allocFloats(capacity);
         this.bioNatSeg = allocFloats(capacity);
         this.windSeg = allocFloats(capacity);
         this.solarSeg = allocFloats(capacity);
         this.fireSeg = allocFloats(capacity);
+        this.foodEnergySeg = allocFloats(capacity);
         this.giniSeg = allocFloats(capacity);
         this.capSeg = allocFloats(capacity);
         this.instSeg = allocFloats(capacity);
@@ -105,12 +109,14 @@ final class Stratum2NativeArena {
         worldStruct.set(ValueLayout.ADDRESS, 64, waterSeg);
         worldStruct.set(ValueLayout.ADDRESS, 72, woodSeg);
         worldStruct.set(ValueLayout.ADDRESS, 80, metalSeg);
+        worldStruct.set(ValueLayout.ADDRESS, 88, claySeg);
         worldStruct.set(ValueLayout.ADDRESS, 96, popSeg);
         worldStruct.set(ValueLayout.ADDRESS, 120, bioAgrSeg);
         worldStruct.set(ValueLayout.ADDRESS, 128, bioNatSeg);
         worldStruct.set(ValueLayout.ADDRESS, 136, windSeg);
         worldStruct.set(ValueLayout.ADDRESS, 144, solarSeg);
         worldStruct.set(ValueLayout.ADDRESS, 152, fireSeg);
+        worldStruct.set(ValueLayout.ADDRESS, 168, foodEnergySeg);
         worldStruct.set(ValueLayout.ADDRESS, 192, giniSeg);
         worldStruct.set(ValueLayout.ADDRESS, 208, capSeg);
         worldStruct.set(ValueLayout.ADDRESS, 240, instSeg);
@@ -132,20 +138,23 @@ final class Stratum2NativeArena {
     }
 
     synchronized void execute(WorldBuffer wb, int enableMask, float dtYears) throws Throwable {
-        int idHash = System.identityHashCode(wb);
-        if (idHash != lastTopologyIdentityHash) {
+        if (lastTopologyWorldRef == null || lastTopologyWorldRef.get() != wb) {
             uploadStaticTopology(wb);
-            lastTopologyIdentityHash = idHash;
+            lastTopologyWorldRef = new java.lang.ref.WeakReference<>(wb);
         }
         uploadDynamicFields(wb);
 
         OrganismBiophysicalProfile organism = wb.getOrganismProfile();
-        double basalW = organism.basalMetabolicPowerWatts();
-        organismStruct.set(ValueLayout.JAVA_DOUBLE, 0, basalW);
-        organismStruct.set(ValueLayout.JAVA_DOUBLE, 8, org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(basalW));
-        organismStruct.set(ValueLayout.JAVA_DOUBLE, 16, organism.referencePrimiparityYears());
-        organismStruct.set(ValueLayout.JAVA_DOUBLE, 24, 0.35 * organism.broodMetabolicMultiple());
-        organismStruct.set(ValueLayout.JAVA_DOUBLE, 32, organism.referenceLifespanYears() / 75.0);
+        double lifespanScale = organism.referenceLifespanYears()
+                / OrganismBiophysicalProfile.HOMO_SAPIENS.referenceLifespanYears();
+        organismStruct.set(ValueLayout.JAVA_DOUBLE, 0, organism.basalMetabolicPowerWatts());
+        organismStruct.set(ValueLayout.JAVA_DOUBLE, 8, organism.annualBasalMetabolicEnergyGJ());
+        organismStruct.set(ValueLayout.JAVA_DOUBLE, 16, organism.minPrimiparityAgeYears());
+        organismStruct.set(ValueLayout.JAVA_DOUBLE, 24, organism.gestationBroodEnergyGJ());
+        organismStruct.set(ValueLayout.JAVA_DOUBLE, 32, lifespanScale);
+        organismStruct.set(ValueLayout.JAVA_DOUBLE, 40, organism.adultBodyMassKg());
+        organismStruct.set(ValueLayout.JAVA_DOUBLE, 48, organism.basalInformationBitsPerIndividual());
+        organismStruct.set(ValueLayout.JAVA_DOUBLE, 56, organism.meanKinRelatedness());
 
         s2Struct.set(ValueLayout.JAVA_DOUBLE, 24, organism.adultBodyMassKg());
         s2Struct.set(ValueLayout.JAVA_DOUBLE, 32, organism.basalInformationBitsPerIndividual());
@@ -159,7 +168,7 @@ final class Stratum2NativeArena {
     }
 
     void close() {
-        arena.close();
+        // Arena.ofAuto() frees native segments automatically via GC
     }
 
     private MemorySegment allocFloats(int n) {
@@ -167,36 +176,28 @@ final class Stratum2NativeArena {
     }
 
     private void uploadStaticTopology(WorldBuffer wb) {
-        copyIn(wb.getElevation(), elevSeg);
         copyIn(wb.getCellAreaKm2Array(), areaSeg);
-        int[][] nbs = wb.getNeighborIndexes();
-        int[] flat = new int[capacity * 6];
-        java.util.Arrays.fill(flat, -1);
+        int[] nbs = wb.getNeighborIndexes();
         if (nbs != null) {
-            int limit = Math.min(capacity, nbs.length);
-            for (int i = 0; i < limit; i++) {
-                int[] row = nbs[i];
-                if (row != null) {
-                    int rLen = Math.min(6, row.length);
-                    System.arraycopy(row, 0, flat, i * 6, rLen);
-                }
-            }
+            MemorySegment.copy(nbs, 0, neighborSeg, ValueLayout.JAVA_INT, 0, Math.min(capacity * 6, nbs.length));
         }
-        MemorySegment.copy(flat, 0, neighborSeg, ValueLayout.JAVA_INT, 0, flat.length);
     }
 
     private void uploadDynamicFields(WorldBuffer wb) {
+        copyIn(wb.getElevation(), elevSeg);
         copyIn(wb.getTemperature(), tempSeg);
         copyIn(wb.getRainfall(), rainSeg);
         copyIn(wb.getWaterResource(), waterSeg);
         copyIn(wb.getWoodResource(), woodSeg);
         copyIn(wb.getMetalResource(), metalSeg);
+        copyIn(wb.getClayResource(), claySeg);
         copyIn(wb.getHumanPopulation(), popSeg);
         copyIn(wb.getBiomassAgriculture(), bioAgrSeg);
         copyIn(wb.getBiomassNatural(), bioNatSeg);
         copyIn(wb.getEnergyWind(), windSeg);
         copyIn(wb.getEnergySolar(), solarSeg);
         copyIn(wb.getEnergyFire(), fireSeg);
+        copyIn(wb.getEnergyFoodConsumed(), foodEnergySeg);
         copyIn(wb.getGiniIndex(), giniSeg);
         copyIn(wb.getResourceCapital(), capSeg);
         copyIn(wb.getInstitutionalComplexity(), instSeg);
@@ -212,6 +213,9 @@ final class Stratum2NativeArena {
     private void downloadMutatedFields(WorldBuffer wb) {
         copyOut(infoSeg, wb.getInformationBits());
         copyOut(capSeg, wb.getResourceCapital());
+        copyOut(metalSeg, wb.getMetalResource());
+        copyOut(woodSeg, wb.getWoodResource());
+        copyOut(claySeg, wb.getClayResource());
         copyOut(metalFluxSeg, wb.getMetalExtractionFlux());
         copyOut(giniSeg, wb.getGiniIndex());
         copyOut(commSeg, wb.getCommercialFluxVolume());

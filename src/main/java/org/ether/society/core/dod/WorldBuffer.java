@@ -18,7 +18,7 @@ public class WorldBuffer {
     /** Uber H3 64-bit spatial index for each cell slot. */
     private final long[] h3Indexes;
     /** Precomputed Ring-1 topological neighbor slot indices {@code [capacity][6]} for \(O(1)\) stencil operations. */
-    private final int[][] neighborIndexes;
+    private final int[] neighborIndexes; // Flat stride-6 H3 Ring-1 neighbor indices (cell * 6 + dir)
     
     /** Mean surface elevation relative to Mean Sea Level (\(\text{m}\)). */
     private final float[] elevation;
@@ -106,6 +106,8 @@ public class WorldBuffer {
     private final float[] metalExtractionFlux;
     /** Baseline initial wild natural biomass snapshot (\(\text{t}\)), NaN until captured at \(t = t_0\). */
     private final float[] baselineBiomassNatural;
+    /** Guards {@link #captureInitialBiomassNaturalIfUnset()} so it is O(1) after tick 0. */
+    private boolean initialBiomassNaturalCaptured = false;
 
     /** Allometric organism profile governing metabolic scaling across cells. */
     private org.ether.society.model.OrganismBiophysicalProfile organismProfile = org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS;
@@ -133,7 +135,8 @@ public class WorldBuffer {
     public WorldBuffer(int capacity) {
         this.capacity = capacity;
         this.h3Indexes = new long[capacity];
-        this.neighborIndexes = new int[capacity][6];
+        this.neighborIndexes = new int[capacity * 6];
+        java.util.Arrays.fill(this.neighborIndexes, -1);
         this.elevation = new float[capacity];
         this.temperature = new float[capacity];
         this.rainfall = new float[capacity];
@@ -192,7 +195,17 @@ public class WorldBuffer {
     /** @return 64-bit H3 spatial index array */
     public long[] getH3Indexes() { return h3Indexes; }
     /** @return 2D neighbor adjacency table across all cells */
-    public int[][] getNeighborIndexes() { return neighborIndexes; }
+    /** @return flat stride-6 H3 neighbor index array ({@code neighbors[cell * 6 + dir]}, {@code -1} if absent) */
+    public int[] getNeighborIndexes() { return neighborIndexes; }
+    /** @return neighbor cell slot at {@code (cell, dir)} or {@code -1} */
+    public int getNeighborIndex(int cell, int dir) { return neighborIndexes[cell * 6 + dir]; }
+    /** Sets neighbor cell slot at {@code (cell, dir)}. */
+    public void setNeighborIndex(int cell, int dir, int neighbor) { neighborIndexes[cell * 6 + dir] = neighbor; }
+    /** Sets up to 6 Ring-1 neighbors for {@code cell}, padding unused slots with {@code -1}. */
+    public void setNeighbors(int cell, int... neighbors) {
+        int base = cell * 6;
+        for (int k = 0; k < 6; k++) neighborIndexes[base + k] = (neighbors != null && k < neighbors.length) ? neighbors[k] : -1;
+    }
     /** @return topographic elevation buffer in meters above sea level (m) */
     public float[] getElevation() { return elevation; }
     /** @return thermodynamic mean annual surface temperature buffer in degrees Celsius (°C) */
@@ -323,31 +336,39 @@ public class WorldBuffer {
      *
      * @return array of land cell buffer indices
      */
-    public synchronized int[] getLandIndices() {
-        if (landIndices == null) {
-            Biome[] biomeValues = Biome.values();
-            int landCount = 0;
-            for (int i = 0; i < capacity; i++) {
-                int ord = biomes[i] & 0xFF;
-                Biome b = (ord < biomeValues.length) ? biomeValues[ord] : Biome.PLAINS;
-                if (b != Biome.OCEAN && b != Biome.DEEP_OCEAN) {
-                    landCount++;
-                }
-            }
-            landIndices = new int[landCount];
-            oceanIndices = new int[capacity - landCount];
-            int lIdx = 0, oIdx = 0;
-            for (int i = 0; i < capacity; i++) {
-                int ord = biomes[i] & 0xFF;
-                Biome b = (ord < biomeValues.length) ? biomeValues[ord] : Biome.PLAINS;
-                if (b != Biome.OCEAN && b != Biome.DEEP_OCEAN) {
-                    landIndices[lIdx++] = i;
-                } else {
-                    oceanIndices[oIdx++] = i;
-                }
-            }
+    public int[] getLandIndices() {
+        int[] cached = this.landIndices;
+        if (cached != null) {
+            return cached;
         }
-        return landIndices;
+        synchronized (this) {
+            if (this.landIndices == null) {
+                Biome[] biomeValues = Biome.values();
+                int landCount = 0;
+                for (int i = 0; i < capacity; i++) {
+                    int ord = biomes[i] & 0xFF;
+                    Biome b = (ord < biomeValues.length) ? biomeValues[ord] : Biome.PLAINS;
+                    if (b != Biome.OCEAN && b != Biome.DEEP_OCEAN) {
+                        landCount++;
+                    }
+                }
+                int[] land = new int[landCount];
+                int[] ocean = new int[capacity - landCount];
+                int lIdx = 0, oIdx = 0;
+                for (int i = 0; i < capacity; i++) {
+                    int ord = biomes[i] & 0xFF;
+                    Biome b = (ord < biomeValues.length) ? biomeValues[ord] : Biome.PLAINS;
+                    if (b != Biome.OCEAN && b != Biome.DEEP_OCEAN) {
+                        land[lIdx++] = i;
+                    } else {
+                        ocean[oIdx++] = i;
+                    }
+                }
+                this.oceanIndices = ocean;
+                this.landIndices = land;
+            }
+            return this.landIndices;
+        }
     }
 
     /**
@@ -355,11 +376,13 @@ public class WorldBuffer {
      *
      * @return array of marine cell buffer indices
      */
-    public synchronized int[] getOceanIndices() {
-        if (oceanIndices == null) {
-            getLandIndices();
+    public int[] getOceanIndices() {
+        int[] cached = this.oceanIndices;
+        if (cached != null) {
+            return cached;
         }
-        return oceanIndices;
+        getLandIndices();
+        return this.oceanIndices;
     }
 
     /**
@@ -436,11 +459,15 @@ public class WorldBuffer {
      * Enables physical deforestation and anthropized land-fraction telemetry without scalar proxies.
      */
     public void captureInitialBiomassNaturalIfUnset() {
+        if (initialBiomassNaturalCaptured) {
+            return;
+        }
         for (int i = 0; i < capacity; i++) {
             if (Float.isNaN(baselineBiomassNatural[i])) {
                 baselineBiomassNatural[i] = Math.max(0.0f, biomassNatural[i]);
             }
         }
+        initialBiomassNaturalCaptured = true;
     }
     /** @return precomputed cell surface area array in square kilometers */
     public float[] getCellAreaKm2Array() { return cellAreaKm2; }

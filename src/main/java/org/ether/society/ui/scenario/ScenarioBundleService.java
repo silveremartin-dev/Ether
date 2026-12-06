@@ -50,18 +50,8 @@ public class ScenarioBundleService {
     /**
      * Host context contract connecting the bundle manager to the parent setup panel.
      */
-    public interface HostContext {
-        Window getWindow();
-        PlanetPreset getActivePlanetPreset();
-        EcologyPreset getActiveEcologyPreset();
-        Scenario getScenario();
-        void applyScenarioToUI(Scenario scenario);
-        void onBundleLoaded(PlanetPreset planet, EcologyPreset ecology);
-        void generatePreview();
-        void showIntegrityWarning(String message);
-    }
 
-    private final HostContext host;
+    private final ScenarioEditorContext host;
 
     private Label bundleHeader;
     private Label bundleSubtitle;
@@ -73,7 +63,7 @@ public class ScenarioBundleService {
      *
      * @param host callback context
      */
-    public ScenarioBundleService(HostContext host) {
+    public ScenarioBundleService(ScenarioEditorContext host) {
         this.host = host;
     }
 

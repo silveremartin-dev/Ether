@@ -464,22 +464,23 @@ public class VarianceDistributionPanel extends VBox {
         }
         lblSpreadDesc.setText(spreadText);
 
-        histogramSeries.getData().clear();
         int bins = 10;
         float binMin = (min < 0) ? min : 0.0f;
-        float binMax = max;
-        if (binMax <= binMin) {
-            binMax = binMin + 1.0f;
-        }
-
+        float binMax = (max <= binMin) ? binMin + 1.0f : max;
         int[] dist = statisticsKernel.calculateDistribution(values, bins, binMin, binMax);
         float binWidth = (binMax - binMin) / bins;
-
+        var dataList = histogramSeries.getData();
+        boolean reuse = dataList.size() == bins;
+        if (!reuse) dataList.clear();
         for (int i = 0; i < bins; i++) {
-            float rangeStart = binMin + i * binWidth;
-            float rangeEnd = binMin + (i + 1) * binWidth;
-            String binLabel = formatAdaptive(rangeStart) + "-" + formatAdaptive(rangeEnd);
-            histogramSeries.getData().add(new XYChart.Data<>(binLabel, dist[i]));
+            String binLabel = formatAdaptive(binMin + i * binWidth) + "-" + formatAdaptive(binMin + (i + 1) * binWidth);
+            if (reuse) {
+                XYChart.Data<String, Number> pt = dataList.get(i);
+                pt.setXValue(binLabel);
+                pt.setYValue(dist[i]);
+            } else {
+                dataList.add(new XYChart.Data<>(binLabel, dist[i]));
+            }
         }
     }
 

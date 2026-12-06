@@ -40,37 +40,13 @@ public class ResourcePresetRepository {
     /**
      * Callback interface providing access to host panel controls and domain builders.
      */
-    public interface HostContext {
-        PlanetPreset getActivePlanetPreset();
-        void setActivePlanetPreset(PlanetPreset preset);
-        ComboBox<PlanetPreset> getPlanetPresetCombo();
-        Supplier<PlanetPreset> getPlanetPresetSupplier();
-        Consumer<PlanetPreset> getPlanetPresetApplyCallback();
-        ResourceBiomeSectionBuilder getBiomeSectionBuilder();
-        ResourceHydroSectionBuilder getHydroSectionBuilder();
-        ResourceClimateSectionBuilder getClimateSectionBuilder();
-        Slider getCrustalMetalSlider();
-        Slider getPreciousMetalSlider();
-        Slider getMantleHeatSlider();
-        TextField getSeedField();
-        Image getCustomResourceImage();
-        void setCustomResourceImage(Image img);
-        void setResourceFileLabelText(String text);
-        boolean validateResourceSetup();
-        void selectViewMode(int viewModeIndex);
-        void updateSummary();
-        void updateLegend();
-        void updatePreviewCanvas();
-        void prepopulateGeologyTensors(String planetKey, long epochYear);
-        String getGeologySourceDisplayName(String planetKey);
-    }
 
-    private final HostContext host;
+    private final ResourceEditorContext host;
     private final PresetControlBar<EcologyPreset> ecologyPresetBar;
     private final TextArea ecologyDescriptionArea;
     private boolean isUpdatingFromPreset = false;
 
-    public ResourcePresetRepository(HostContext host) {
+    public ResourcePresetRepository(ResourceEditorContext host) {
         this.host = host;
         this.ecologyPresetBar = new PresetControlBar<>("resource.preset_title", "Préréglage Écologique & Ressources");
         this.ecologyPresetBar.setExportCategory("ecology");

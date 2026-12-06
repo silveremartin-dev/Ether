@@ -45,12 +45,9 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
             double minLon = Double.POSITIVE_INFINITY, maxLon = Double.NEGATIVE_INFINITY;
             for (H3Cell c : territory) {
                 if (c == null) continue;
-                double lat = c.getLatitudeOr(0.0);
-                double lon = c.getLongitudeOr(0.0);
-                if (lat < minLat) minLat = lat;
-                if (lat > maxLat) maxLat = lat;
-                if (lon < minLon) minLon = lon;
-                if (lon > maxLon) maxLon = lon;
+                double lat = c.getLatitudeOr(0.0), lon = c.getLongitudeOr(0.0);
+                if (lat < minLat) minLat = lat; if (lat > maxLat) maxLat = lat;
+                if (lon < minLon) minLon = lon; if (lon > maxLon) maxLon = lon;
             }
             return new BoundingBox(minLat, maxLat, minLon, maxLon);
         }
@@ -94,22 +91,10 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
         return baseFriction * declivityPenalty * barrierMultiplier;
     }
 
-    /** Executes geopolitical conflict pass across active nations without scenario override. */
-    public static void processGeopoliticalConflicts(List<Polity> nations, List<H3Cell> cells) {
-        processGeopoliticalConflicts(nations, cells, null);
-    }
-
-    /** Executes geopolitical conflict pass across active nations with scenario affinity matrix. */
-    public static void processGeopoliticalConflicts(List<Polity> nations, List<H3Cell> cells, org.ether.society.model.Scenario scenario) {
-        processGeopoliticalConflicts(nations, cells, null, null, scenario);
-    }
-
-    /** Executes geopolitical conflict pass with live DOD buffer persistence (monthly default step). */
-    public static void processGeopoliticalConflicts(
-            List<Polity> nations, List<H3Cell> cells, org.ether.society.core.dod.WorldBuffer wb,
-            Map<Long, Integer> h3ToSlot, org.ether.society.model.Scenario scenario) {
-        processGeopoliticalConflicts(nations, cells, wb, h3ToSlot, scenario, 1.0 / 12.0);
-    }
+    public static void processGeopoliticalConflicts(List<Polity> nations, List<H3Cell> cells) { processGeopoliticalConflicts(nations, cells, null); }
+    public static void processGeopoliticalConflicts(List<Polity> nations, List<H3Cell> cells, org.ether.society.model.Scenario scenario) { processGeopoliticalConflicts(nations, cells, null, null, scenario); }
+    public static void processGeopoliticalConflicts(List<Polity> nations, List<H3Cell> cells, org.ether.society.core.dod.WorldBuffer wb,
+            Map<Long, Integer> h3ToSlot, org.ether.society.model.Scenario scenario) { processGeopoliticalConflicts(nations, cells, wb, h3ToSlot, scenario, 1.0 / 12.0); }
 
     /**
      * Executes geopolitical conflict pass across active nations with explicit Julian year time-step scaling.
@@ -139,20 +124,30 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
             }
         }
 
-        for (int i = 0; i < nations.size() - 1; i++) {
-            Polity aggressor = nations.get(i);
-            if (aggressor.getTerritory().isEmpty() || aggressor.getAsabiyyah() < 0.40) continue;
-            BoundingBox aggBox = bboxes.get(aggressor);
-            if (aggBox == null) continue;
+        int polityCount = nations.size();
+        double[] polityDeterrence = new double[polityCount];
+        for (int k = 0; k < polityCount; k++) {
+            Polity p = nations.get(k);
+            if (p != null && !p.getTerritory().isEmpty()) polityDeterrence[k] = WarDiplomacyDeterrenceHelper.computePolityDeterrence(p, wb, h3ToSlot);
+        }
 
-            for (int j = i + 1; j < nations.size(); j++) {
-                Polity defender = nations.get(j);
-                if (defender.getTerritory().isEmpty()) continue;
-                BoundingBox defBox = bboxes.get(defender);
-                if (defBox == null) continue;
+        for (int i = 0; i < polityCount - 1; i++) {
+            Polity pA = nations.get(i);
+            BoundingBox boxA = pA.getTerritory().isEmpty() ? null : bboxes.get(pA);
+            if (boxA == null) continue;
 
-                // O(1) Bounding box culling: skip immediately if territories are separated by > 160 km
-                if (!aggBox.overlapsWithMargin(defBox, 160.0)) continue;
+            for (int j = i + 1; j < polityCount; j++) {
+                Polity pB = nations.get(j);
+                BoundingBox boxB = pB.getTerritory().isEmpty() ? null : bboxes.get(pB);
+                if (boxB == null || !boxA.overlapsWithMargin(boxB, 160.0)) continue;
+
+                // Symmetric aggressor selection: higher-Asabiyyah polity (>= 0.40) initiates regardless of list order
+                boolean aCan = pA.getAsabiyyah() >= 0.40, bCan = pB.getAsabiyyah() >= 0.40;
+                if (!aCan && !bCan) continue;
+                boolean bAttacks = bCan && (!aCan || pB.getAsabiyyah() > pA.getAsabiyyah());
+                Polity aggressor = bAttacks ? pB : pA, defender = bAttacks ? pA : pB;
+                BoundingBox aggBox = bAttacks ? boxB : boxA, defBox = bAttacks ? boxA : boxB;
+                int aggIdx = bAttacks ? j : i, defIdx = bAttacks ? i : j;
 
                 // Check territorial adjacency & compute average boundary friction
                 BorderContact contact = getBorderContact(aggressor, defender, aggBox, defBox);
@@ -182,8 +177,7 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                             aggressor, contact.contestedCell(), logisticalEngineeringFactor);
 
                     // Exosomatic & Nuclear Deterrence (Boulding 1962; Waltz 1981): U > 0 & Pi_P > 5.2 deters direct territorial conquest
-                    double nuclearAndExosomaticDeterrence = WarDiplomacyDeterrenceHelper.computePolityDeterrence(defender, wb, h3ToSlot)
-                            + 0.35 * WarDiplomacyDeterrenceHelper.computePolityDeterrence(aggressor, wb, h3ToSlot);
+                    double nuclearAndExosomaticDeterrence = polityDeterrence[defIdx] + 0.35 * polityDeterrence[aggIdx];
 
                     double warExhaustion = Math.max(0.0, aggressor.getPoliticalInstability() - 0.40) * 1.2
                             + (aggressor.getTreasuryBullion() <= 1.0 ? 0.25 : 0.0);

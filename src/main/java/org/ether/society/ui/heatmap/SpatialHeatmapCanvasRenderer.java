@@ -154,20 +154,28 @@ public final class SpatialHeatmapCanvasRenderer {
             }
         }
 
-        // 3. Compute Moran's I on the primary scalar layer
+        // 3. Compute Moran's I off the JavaFX Application Thread (prevents UI stalls during scrubbing)
         if (computeMoran && lblMoranI != null) {
             if (primaryScalarMode != null) {
-                double moranI = SpatialHeatmapColorPalette.computeMoranI(currentCells, primaryScalarMode);
-                String descKey = moranI > 0.3 ? "heatmap.moran.clusters" : (moranI < -0.1 ? "heatmap.moran.dispersed" : "heatmap.moran.random");
-                String descFallback = moranI > 0.3 ? "Clusters Concentrés (Agrégation)" : (moranI < -0.1 ? "Dispersion Spatiale" : "Répartition Aléatoire");
-                String desc = I18n.getOrDefault(descKey, descFallback);
-                String labelPattern = I18n.getOrDefault("heatmap.moran.label", "Indice de Moran (Autocorrélation [%s]) : %.3f (%s)");
-                lblMoranI.setText(String.format(Locale.US, labelPattern, primaryScalarMode.getDisplayName(), moranI, desc));
+                final DisplayMode targetMode = primaryScalarMode;
+                final List<H3Cell> cellsSnap = currentCells;
+                final long reqId = MORAN_SEQ.incrementAndGet();
+                java.util.concurrent.CompletableFuture.supplyAsync(() -> SpatialHeatmapColorPalette.computeMoranI(cellsSnap, targetMode))
+                        .thenAccept(moranI -> javafx.application.Platform.runLater(() -> {
+                            if (MORAN_SEQ.get() != reqId) return;
+                            String descKey = moranI > 0.3 ? "heatmap.moran.clusters" : (moranI < -0.1 ? "heatmap.moran.dispersed" : "heatmap.moran.random");
+                            String descFallback = moranI > 0.3 ? "Concentrated Clusters" : (moranI < -0.1 ? "Spatial Dispersion" : "Random Distribution");
+                            String desc = I18n.getOrDefault(descKey, descFallback);
+                            String labelPattern = I18n.getOrDefault("heatmap.moran.label", "Moran's I (Autocorrelation [%s]): %.3f (%s)");
+                            lblMoranI.setText(String.format(Locale.US, labelPattern, targetMode.getDisplayName(), moranI, desc));
+                        }));
             } else {
-                lblMoranI.setText(I18n.getOrDefault("heatmap.moran_none", "Indice de Moran (Autocorrélation spatiale) : --"));
+                lblMoranI.setText(I18n.getOrDefault("heatmap.moran_none", "Moran's I (Spatial Autocorrelation): --"));
             }
         }
     }
+
+    private static final java.util.concurrent.atomic.AtomicLong MORAN_SEQ = new java.util.concurrent.atomic.AtomicLong(0);
 
     /**
      * Populates the categorized {@link MenuButton} with checkboxes for every {@link DisplayMode}.

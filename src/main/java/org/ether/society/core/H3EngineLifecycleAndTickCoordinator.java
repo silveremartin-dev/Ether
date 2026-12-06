@@ -53,21 +53,13 @@ final class H3EngineLifecycleAndTickCoordinator {
      */
     static void initializeFromScenario(H3SimulationEngine engine, Scenario scenario, List<H3Cell> cells) {
         logger.info("Initializing from scenario: {}", scenario.getName());
-        if (engine.isRunning()) {
-            engine.pause();
-        }
+        if (engine.isRunning()) engine.pause();
         SimulationPipeline.resetGlobalSimulationState();
         engine.currentScenario = scenario;
-        if (engine.eventSystem != null) {
-            engine.eventSystem.setScenario(scenario);
-        }
-        engine.performanceConfig = scenario != null
-                ? scenario.toPerformanceConfig()
-                : new SimulationPerformanceConfig(true);
+        engine.performanceConfig = scenario != null ? scenario.toPerformanceConfig() : new SimulationPerformanceConfig(true);
         try {
             String defaultHw = ExecutionContextHardwareHelper.isSimdAvailable() ? "JAVA_VECTOR_SIMD" : "CPU_JIT";
-            String hwPref = Preferences.userRoot().node("org/ether/society/ui")
-                    .get("ether_hardware_mode", defaultHw);
+            String hwPref = Preferences.userRoot().node("org/ether/society/ui").get("ether_hardware_mode", defaultHw);
             if ("NATIVE_RUST".equalsIgnoreCase(hwPref) && NativeRustBridge.isNativeAvailable()) {
                 engine.performanceConfig.setExecutionEngineMode(SimulationPerformanceConfig.ExecutionEngineMode.RUST_NATIVE);
             } else if ("CPU_JIT".equalsIgnoreCase(hwPref) || "GPU_OFF".equalsIgnoreCase(hwPref)) {
@@ -87,41 +79,35 @@ final class H3EngineLifecycleAndTickCoordinator {
 
         if (engine.eventSystem != null) {
             engine.eventSystem.reset();
+            engine.eventSystem.setScenario(scenario);
+            engine.eventSystem.setEnableHistoricalMilestones(true);
             if (scenario != null) {
                 engine.eventSystem.setSeed(scenario.getSeed());
                 engine.eventSystem.setEnableRandomEvents(scenario.isRandomEventsEnabled());
-                engine.eventSystem.setEnableHistoricalMilestones(true);
                 engine.eventSystem.setEnableEarthHistoricalLeaders(scenario.isEarthHistoricalLeadersEnabled());
                 engine.eventSystem.setEnableProceduralLeaders(scenario.isProceduralLeadersEnabled());
                 engine.eventSystem.setEnableChronicleSingularityObserver(scenario.isChronicleSingularityObserverEnabled());
             } else {
                 engine.eventSystem.setEnableRandomEvents(true);
-                engine.eventSystem.setEnableHistoricalMilestones(true);
             }
         }
 
         engine.nations.clear();
         H3SpatialPartitioner.sortCellsByHilbertCurve(cells);
-
-        PreComputePhase preCompute = new PreComputePhase(scenario);
-        preCompute.execute(cells);
-
+        new PreComputePhase(scenario).execute(cells);
         H3BufferAndEventCoordinator.initializePoliticalEntities(cells, engine.nations, scenario);
 
-        int cohortSize = scenario != null && scenario.getTargetCohortSize() > 0
-                ? scenario.getTargetCohortSize()
+        int cohortSize = scenario != null && scenario.getTargetCohortSize() > 0 ? scenario.getTargetCohortSize()
                 : org.ether.society.model.AutoEpochScenarioHelper.calibrateDefaultTargetCohortSize(
                         scenario != null && scenario.getPlanetPreset() != null ? scenario.getPlanetPreset().getCanonicalPlanet() : "earth",
-                        scenario != null ? scenario.getStartDateYear() : -8000L,
-                        scenario != null ? scenario.getInitialHumanCount() : 0L);
+                        scenario != null ? scenario.getStartDateYear() : -8000L, scenario != null ? scenario.getInitialHumanCount() : 0L);
+        long sSeed = scenario != null && scenario.getSeed() != 0L ? scenario.getSeed() : 42L;
         if (engine.demographicKernel != null) {
             engine.demographicKernel.setTargetCohortSize(cohortSize);
-            long sSeed = scenario != null && scenario.getSeed() != 0L ? scenario.getSeed() : 42L;
             engine.demographicKernel.setBaseSeed(sSeed);
         }
         if (engine.cultureKernel != null) {
             engine.cultureKernel.resetState();
-            long sSeed = scenario != null && scenario.getSeed() != 0L ? scenario.getSeed() : 42L;
             long cSeed = scenario != null && scenario.getCulturalSeed() != 0L ? scenario.getCulturalSeed() : sSeed;
             engine.cultureKernel.setBaseSeed(cSeed);
         }
@@ -129,8 +115,8 @@ final class H3EngineLifecycleAndTickCoordinator {
             engine.simulationPipeline.configureScenario(scenario);
         }
 
-        // Deterministic scenario isolation: reset all static simulation accumulators and states
-        org.ether.society.engines.SimulationEngineStateCoordinator.resetAllEngineStates();
+        // Deterministic scenario isolation: reset non-SPI router caches (SPI engines reset via SimulationPipeline -> SimulationEngineRegistry.resetAll)
+        org.ether.society.engines.tier2.theories.TradeNetworkRouter.resetState();
 
         setupBuffersAndInitialStatistics(engine, cohortSize);
 
@@ -198,14 +184,12 @@ final class H3EngineLifecycleAndTickCoordinator {
         if (engine.currentScenario != null && engine.currentScenario.getPlanetRadiusKm() > 0.0) {
             engine.worldBuffer.setPlanetRadiusKm(engine.currentScenario.getPlanetRadiusKm());
         }
-
         int cDims = engine.currentScenario != null ? engine.currentScenario.getCultureVectorDimensions() : 9;
         int agentCapacity = Math.min(10_000_000, Math.max(8192, Math.max(engine.cells.size() * 24, estimatedAgents * 8)));
         engine.agentBuffer = new AgentBuffer(agentCapacity, cDims);
-
         DODDataGenerator.populateWorldBuffer(engine.cells, engine.worldBuffer);
-        long sSeed = engine.currentScenario != null ? engine.currentScenario.getSeed() : 42L;
-        DODDataGenerator.initializeAgentBuffer(engine.worldBuffer, engine.agentBuffer, cohortSize, sSeed);
+        DODDataGenerator.initializeAgentBuffer(engine.worldBuffer, engine.agentBuffer, cohortSize,
+                engine.currentScenario != null ? engine.currentScenario.getSeed() : 42L);
 
         engine.initialPopulationBaseline = initialPop;
         double presetCo2 = (engine.currentScenario != null && engine.currentScenario.getPlanetPreset() != null)
@@ -217,19 +201,9 @@ final class H3EngineLifecycleAndTickCoordinator {
                     .getInterpolatedBenchmarkValue("co2Concentration", (double) engine.currentScenario.getStartDateYear()) : Double.NaN;
             engine.initialCo2Baseline = (Double.isNaN(histCo2) || histCo2 <= 0.0) ? 280.0 : histCo2;
         }
-
-        // Evaluate initial statistics ONLY when telemetry subscription is non-empty
-        if (!engine.getCompiledTelemetryPlan().isNoOp() && engine.worldBuffer != null) {
-            engine.evaluateTelemetryNow();
-        }
+        if (!engine.getCompiledTelemetryPlan().isNoOp() && engine.worldBuffer != null) engine.evaluateTelemetryNow();
     }
 
-    /**
-     * Executes a single multi-scale simulation tick, coordinating fast-scale temporal progression,
-     * slow-scale physical/cliodynamic pipelines, telemetry caching, event checks, and listener dispatch.
-     *
-     * @param engine owning {@link H3SimulationEngine}
-     */
     static void executeTick(H3SimulationEngine engine) {
         if (!engine.running.get()) return;
         long tickStartNanos = System.nanoTime();
@@ -245,9 +219,10 @@ final class H3EngineLifecycleAndTickCoordinator {
         try {
             SimulationTimeStep step = engine.timeManager.getTimeStep();
             int stepDays = Math.max(1, (int) Math.round(step.dtDays()));
-            final float dtTick = (float) step.dtSeconds();
+            final double dtTickSeconds = step.dtSeconds();
 
             // 1. Fast-scale temporal advancement
+            engine.profiler.beginPhase("1_FastScaleFlux");
             int yearBeforeTick = engine.timeManager.getCurrentYear();
             engine.timeManager.advanceTick();
             boolean yearChanged = (engine.timeManager.getCurrentYear() != yearBeforeTick);
@@ -272,10 +247,10 @@ final class H3EngineLifecycleAndTickCoordinator {
                     return;
                 }
 
-                float dtSlow = multiFreq ? Math.max(dtTick, slowModulo * dtTick) : dtTick;
+                double dtSlowSeconds = multiFreq ? Math.max(dtTickSeconds, slowModulo * dtTickSeconds) : dtTickSeconds;
                 engine.simulationPipeline.executeTick(
                         engine, engine.cells, engine.worldBuffer, engine.agentBuffer,
-                        engine.profiler, engine.performanceConfig, (long) dtSlow
+                        engine.profiler, engine.performanceConfig, Math.round(dtSlowSeconds)
                 );
 
                 // 5. Statistics, Telemetry & History Snapshots (Zero-cost when unsubscribed or skipped by subsampling)
@@ -315,12 +290,8 @@ final class H3EngineLifecycleAndTickCoordinator {
                     logger.info("[Step {}] Automatic simulation pause on event (pauseAtNextEvent=true)", engine.tickCounter);
                     engine.pause();
                 }
-                engine.profiler.endPhase("5_StatisticsAndHistory");
 
-                engine.profiler.beginPhase("6_BufferSync");
-                engine.profiler.endPhase("6_BufferSync");
-
-                if (engine.tickCounter % Math.max(1, 12 / stepDays) == 0) {
+                if (yearChanged) {
                     logger.info("[Step {}] Year {} Month {} | Pop: {} | TPS: {} it/s",
                             engine.tickCounter, engine.timeManager.getCurrentYear(),
                             String.format("%02d", engine.timeManager.getCurrentMonth() + 1),
@@ -414,18 +385,23 @@ final class H3EngineLifecycleAndTickCoordinator {
                 engine.historyManager, engine.cells, engine.worldBuffer, targetTicks);
 
         long initialYear = engine.currentScenario != null ? engine.currentScenario.getStartDateYear() : -20000;
-        int stepDaysVal = (engine.currentScenario != null && engine.currentScenario.getTemporalResolutionDays() > 0)
-                ? (int) Math.round(engine.currentScenario.getTemporalResolutionDays()) : 1;
-        long totalDays = targetTicks * stepDaysVal;
-        long totalMonths = totalDays / 30;
-        int targetYear = (int) (initialYear + (totalMonths / 12));
-        int targetMonth = (int) (totalMonths % 12);
-        int targetDay = (int) ((totalDays % 30) + 1);
+        double stepDaysVal = (engine.currentScenario != null && engine.currentScenario.getTemporalResolutionDays() > 0)
+                ? engine.currentScenario.getTemporalResolutionDays() : 1.0;
+        double totalDays = targetTicks * stepDaysVal;
+        double totalYears = org.ether.society.model.PhysicalUnitsHelper.daysToYears(totalDays);
+        int elapsedWholeYears = (int) Math.floor(totalYears);
+        double remainingDaysInYear = totalDays - org.ether.society.model.PhysicalUnitsHelper.yearsToDays(elapsedWholeYears);
+        double daysPerMonth = org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR / 12.0;
+        int targetYear = (int) (initialYear + elapsedWholeYears);
+        int targetMonth = Math.clamp((int) Math.floor(remainingDaysInYear / daysPerMonth), 0, 11);
+        int targetDay = Math.clamp((int) Math.floor(remainingDaysInYear - targetMonth * daysPerMonth) + 1, 1, 31);
         engine.timeManager.setTime(targetYear, targetMonth, targetDay, targetTicks);
         engine.tickCounter = (int) targetTicks;
+        engine.lastCacheTick = -1;
 
         if (engine.worldBuffer != null && engine.statisticsKernel != null) {
-            engine.currentGini = engine.statisticsKernel.calculateGini(engine.worldBuffer.getResourceCapital());
+            engine.currentGini = engine.statisticsKernel.calculateGini(
+                    engine.worldBuffer.getResourceCapital(), engine.worldBuffer.getHumanPopulation());
             engine.densityDistribution = engine.statisticsKernel.calculateDistribution(
                     engine.worldBuffer.getHumanPopulation(), 20, 1000.0f);
             engine.currentGDP = engine.statisticsKernel.calculateGDP(
@@ -496,9 +472,9 @@ final class H3EngineLifecycleAndTickCoordinator {
         engine.cachedTotalFood = sumFood;
         engine.cachedPotableWater = sumWater;
         engine.cachedBiomassNatural = sumBio;
-        engine.cachedAverageTechnology = (float) (engine.metricsAggregator != null ? engine.metricsAggregator.getEmergentTechnologyLevel() : 1.0);
         engine.cachedResourceCapital = sumRes;
         engine.lastCacheTick = engine.tickCounter;
+        engine.cachedAverageTechnology = (float) (engine.metricsAggregator != null ? engine.metricsAggregator.getEmergentTechnologyLevel() : 1.0);
     }
 
     static void stepBackward(H3SimulationEngine engine, int ticks) {
@@ -513,8 +489,10 @@ final class H3EngineLifecycleAndTickCoordinator {
         if (engine.historyManager != null && !engine.historyManager.getWorldSnapshots().isEmpty()) {
             seekToTick(engine, engine.historyManager.getWorldSnapshots().lastKey());
         } else if (engine.currentScenario != null) {
-            long totalDays = Math.max(0, (engine.currentScenario.getEndDateYear() - engine.currentScenario.getStartDateYear()) * 365L);
-            seekToTick(engine, totalDays / Math.max(1, (int) Math.round(engine.currentScenario.getTemporalResolutionDays())));
+            double totalDays = Math.max(0.0, (engine.currentScenario.getEndDateYear() - engine.currentScenario.getStartDateYear())
+                    * org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR);
+            double stepDays = Math.max(1.0, engine.currentScenario.getTemporalResolutionDays());
+            seekToTick(engine, Math.round(totalDays / stepDays));
         }
     }
 }

@@ -55,21 +55,8 @@ public class ResourcePreviewCanvasBuilder {
     /**
      * Host interface supplying active planetary context, custom image rasters, and geological builder access.
      */
-    public interface HostContext {
-        PlanetPreset getActivePlanetPreset();
-        double getSeismicActivityValue();
-        double getVolcanicActivityValue();
-        boolean isRadioImportBiomeSelected();
-        Image getCustomBiomeImage();
-        boolean isRadioImportHydroSelected();
-        Image getCustomHydroImage();
-        ResourceGeologySectionBuilder getGeologySectionBuilder();
-        ProceduralGenerator getProceduralGenerator();
-        ImageMapLoader getMapLoader();
-        Node getHostNode();
-    }
 
-    private final HostContext host;
+    private final ResourceEditorContext host;
 
     // Cartographic & View Mode Controls
     private Label rightViewTitle;
@@ -92,7 +79,7 @@ public class ResourcePreviewCanvasBuilder {
      *
      * @param host the host context interface
      */
-    public ResourcePreviewCanvasBuilder(HostContext host) {
+    public ResourcePreviewCanvasBuilder(ResourceEditorContext host) {
         this.host = host;
     }
 

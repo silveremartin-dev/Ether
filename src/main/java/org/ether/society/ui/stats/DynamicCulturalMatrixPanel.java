@@ -243,10 +243,6 @@ public class DynamicCulturalMatrixPanel extends VBox {
         }
     }
 
-    private void renderGrid(List<CulturalEntity> entities, Scenario scenario, long startYear, int currentYear) {
-        renderGrid(entities, scenario, startYear, currentYear, null);
-    }
-
     private void renderGrid(List<CulturalEntity> entities, Scenario scenario, long startYear, int currentYear,
                             org.ether.society.core.telemetry.TelemetryEvaluationResult.CulturalMatrixResult precomputed) {
         matrixGrid.getChildren().clear();

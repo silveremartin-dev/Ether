@@ -29,16 +29,7 @@ import java.util.function.Supplier;
 public class PlanetAstroSectionBuilder {
 
     /** Callback interface defining interaction with the parent panel */
-    public interface HostContext {
-        void notifyParamChange();
-        void updatePreview();
-        boolean isUpdatingFromPreset();
-        double getAtmosphericPressure();
-        double getCo2Ppm();
-        double getAlbedo();
-    }
-
-    private final HostContext context;
+    private final PlanetEditorContext context;
 
     // Controls
     private ComboBox<String> bodyTypeCombo;
@@ -68,7 +59,7 @@ public class PlanetAstroSectionBuilder {
     private Label tempRowLabel;
     private Label irradianceLabel;
 
-    public PlanetAstroSectionBuilder(HostContext context) {
+    public PlanetAstroSectionBuilder(PlanetEditorContext context) {
         this.context = context;
     }
 

@@ -139,7 +139,9 @@ public class SnapshotExplanationDialog extends Stage {
         Scene scene = new Scene(root);
         setScene(scene);
         Theme.applyCurrentTheme(scene);
-        Theme.themeProperty().addListener((obs, oldV, newV) -> Theme.applyCurrentTheme(scene));
+        javafx.beans.value.ChangeListener<Theme> themeListener = (obs, oldV, newV) -> Theme.applyCurrentTheme(scene);
+        Theme.themeProperty().addListener(themeListener);
+        setOnHidden(e -> Theme.themeProperty().removeListener(themeListener));
         WindowHelper.applyWindowIcon(this);
     }
 

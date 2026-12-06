@@ -1,3 +1,5 @@
+#![allow(clippy::missing_safety_doc, clippy::too_many_arguments, clippy::needless_range_loop)]
+
 pub mod buffers;
 pub mod constants;
 pub mod culture;
@@ -96,4 +98,30 @@ pub unsafe extern "C" fn ether_stratum2_operators_tick(
 ) {
     if world_ptr.is_null() || s2_ptr.is_null() { return; }
     operators::process_stratum2_operators(&mut *world_ptr, &mut *s2_ptr, dt_years);
+}
+
+/// Complete FFI Export: Executes the entire Phase 1 kernel sequence (Environmental, Demographic,
+/// Urban, Flux, Culture) in a single Panama FFM downcall.
+#[no_mangle]
+pub unsafe extern "C" fn ether_phase1_tick(
+    world_ptr: *mut WorldBufferRaw,
+    agents_ptr: *mut AgentBufferRaw,
+    dt_years: c_float,
+    dt_seconds: c_float,
+    target_cohort_size: c_float,
+    demog_seed: i64,
+    diffusion_rate: c_float,
+    forcing_rate: c_float,
+    mutation_rate: c_float,
+    culture_seed: i64,
+    tick_counter: i64,
+) {
+    if world_ptr.is_null() || agents_ptr.is_null() { return; }
+    let w = &mut *world_ptr;
+    let a = &mut *agents_ptr;
+    environmental::process_environmental(w, dt_years);
+    demographic::process_demographics_full(w, a, target_cohort_size, dt_years, demog_seed);
+    urban::process_urban(w, dt_years);
+    flux::process_flux(w, dt_seconds);
+    culture::process_culture_full(w, a, dt_years, diffusion_rate, forcing_rate, mutation_rate, culture_seed, tick_counter);
 }

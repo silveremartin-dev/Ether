@@ -32,14 +32,26 @@ import java.util.List;
  */
 public class H3Globe3DRenderer {
 
-    private double[] polyZBuf = new double[0];
+    private static final double[] HEX_COS = new double[6];
+    private static final double[] HEX_SIN = new double[6];
+    static {
+        for (int k = 0; k < 6; k++) {
+            double a = (Math.PI / 3.0) * k - (Math.PI / 6.0);
+            HEX_COS[k] = Math.cos(a);
+            HEX_SIN[k] = Math.sin(a);
+        }
+    }
+
     private double[][] polyPxBuf = new double[0][6];
     private double[][] polyPyBuf = new double[0][6];
     private Color[] polyColorBuf = new Color[0];
     private boolean[] polyBorderBuf = new boolean[0];
-    private Integer[] polyIndexBuf = new Integer[0];
+    private long[] polySortKeys = new long[0];
     private final double[] strokePx = new double[6];
     private final double[] strokePy = new double[6];
+
+    private double cachedGradCx = Double.NaN, cachedGradCy = Double.NaN, cachedGradR = Double.NaN;
+    private RadialGradient cachedOceanGrad, cachedLimbGrad;
 
     private WritableImage cachedSmoothImage;
     private boolean smoothImageDirty = true;
@@ -70,15 +82,18 @@ public class H3Globe3DRenderer {
         double radRotationY = Math.toRadians(-centerLng);
         double radTilt = Math.toRadians(centerLat);
 
-        // 1. Draw Ocean Base Sphere (Deep navy gradient body)
-        RadialGradient oceanGrad = new RadialGradient(
-                0, 0, cx - radius * 0.25, cy - radius * 0.25, radius * 1.25, false,
-                CycleMethod.NO_CYCLE,
-                new Stop(0.0, Color.rgb(16, 50, 95)),
-                new Stop(0.65, Color.rgb(10, 30, 65)),
-                new Stop(1.0, Color.rgb(4, 15, 40))
-        );
-        gc.setFill(oceanGrad);
+        // 1. Draw Ocean Base Sphere (Deep navy gradient body, cached by geometry)
+        if (cx != cachedGradCx || cy != cachedGradCy || radius != cachedGradR || cachedOceanGrad == null) {
+            cachedGradCx = cx; cachedGradCy = cy; cachedGradR = radius;
+            cachedOceanGrad = new RadialGradient(
+                    0, 0, cx - radius * 0.25, cy - radius * 0.25, radius * 1.25, false, CycleMethod.NO_CYCLE,
+                    new Stop(0.0, Color.rgb(16, 50, 95)), new Stop(0.65, Color.rgb(10, 30, 65)), new Stop(1.0, Color.rgb(4, 15, 40)));
+            cachedLimbGrad = new RadialGradient(
+                    0, 0, cx, cy, radius, false, CycleMethod.NO_CYCLE,
+                    new Stop(0.0, Color.rgb(0, 0, 0, 0.0)), new Stop(0.85, Color.rgb(0, 0, 0, 0.05)),
+                    new Stop(0.98, Color.rgb(0, 0, 0, 0.45)), new Stop(1.0, Color.rgb(0, 0, 0, 0.70)));
+        }
+        gc.setFill(cachedOceanGrad);
         gc.fillOval(cx - radius, cy - radius, radius * 2, radius * 2);
 
         // 2. Draw Atmosphere Glow Rings
@@ -96,13 +111,12 @@ public class H3Globe3DRenderer {
 
         // 3. Fast Zero-Allocation Buffer Check
         int cellCount = cells.size();
-        if (polyZBuf.length < cellCount) {
-            polyZBuf = new double[cellCount];
+        if (polySortKeys.length < cellCount) {
             polyPxBuf = new double[cellCount][6];
             polyPyBuf = new double[cellCount][6];
             polyColorBuf = new Color[cellCount];
             polyBorderBuf = new boolean[cellCount];
-            polyIndexBuf = new Integer[cellCount];
+            polySortKeys = new long[cellCount];
         }
 
         double hexRadiusRad = Math.sqrt(4.0 * Math.PI / Math.max(1, cellCount)) * 0.58;
@@ -175,9 +189,8 @@ public class H3Globe3DRenderer {
                     double vz = nx * uy - ny * ux;
 
                     for (int k = 0; k < 6; k++) {
-                        double angleRad = (Math.PI / 3.0) * k - (Math.PI / 6.0);
-                        double cosA = Math.cos(angleRad);
-                        double sinA = Math.sin(angleRad);
+                        double cosA = HEX_COS[k];
+                        double sinA = HEX_SIN[k];
 
                         double dx = tanHexRad * (cosA * ux + sinA * vx);
                         double dy = tanHexRad * (cosA * uy + sinA * vy);
@@ -203,15 +216,7 @@ public class H3Globe3DRenderer {
                 }
             }
 
-            RadialGradient limbGradient = new RadialGradient(
-                    0, 0, cx, cy, radius, false,
-                    CycleMethod.NO_CYCLE,
-                    new Stop(0.0, Color.rgb(0, 0, 0, 0.0)),
-                    new Stop(0.85, Color.rgb(0, 0, 0, 0.05)),
-                    new Stop(0.98, Color.rgb(0, 0, 0, 0.45)),
-                    new Stop(1.0, Color.rgb(0, 0, 0, 0.70))
-            );
-            gc.setFill(limbGradient);
+            gc.setFill(cachedLimbGrad);
             gc.fillOval(cx - radius, cy - radius, radius * 2, radius * 2);
             return;
         }
@@ -271,9 +276,8 @@ public class H3Globe3DRenderer {
             double vz = nx * uy - ny * ux;
 
             for (int k = 0; k < 6; k++) {
-                double angleRad = (Math.PI / 3.0) * k - (Math.PI / 6.0);
-                double cosA = Math.cos(angleRad);
-                double sinA = Math.sin(angleRad);
+                double cosA = HEX_COS[k];
+                double sinA = HEX_SIN[k];
 
                 double dx = tanHexRad * (cosA * ux + sinA * vx);
                 double dy = tanHexRad * (cosA * uy + sinA * vy);
@@ -308,16 +312,15 @@ public class H3Globe3DRenderer {
                     baseColor.getOpacity()
             );
 
-            polyZBuf[visibleCount] = zrt;
             polyColorBuf[visibleCount] = shadedColor;
             polyBorderBuf[visibleCount] = showHexGrid && (screenCellRadius >= 3.0);
-            polyIndexBuf[visibleCount] = visibleCount;
+            polySortKeys[visibleCount] = (((long) Float.floatToRawIntBits((float) zrt)) << 32) | (visibleCount & 0xFFFFFFFFL);
 
             visibleCount++;
         }
 
         final int count = visibleCount;
-        Arrays.sort(polyIndexBuf, 0, count, (a, b) -> Double.compare(polyZBuf[a], polyZBuf[b]));
+        Arrays.sort(polySortKeys, 0, count);
 
         gc.save();
         gc.beginPath();
@@ -329,7 +332,7 @@ public class H3Globe3DRenderer {
         Color borderColor = Color.rgb(0, 0, 0, borderAlpha);
 
         for (int idx = 0; idx < count; idx++) {
-            int i = polyIndexBuf[idx];
+            int i = (int) polySortKeys[idx];
             gc.setFill(polyColorBuf[i]);
             gc.fillPolygon(polyPxBuf[i], polyPyBuf[i], 6);
 
@@ -342,20 +345,21 @@ public class H3Globe3DRenderer {
 
         gc.restore();
 
-        RadialGradient limbGradient = new RadialGradient(
-                0, 0, cx, cy, radius, false,
-                CycleMethod.NO_CYCLE,
-                new Stop(0.0, Color.rgb(0, 0, 0, 0.0)),
-                new Stop(0.85, Color.rgb(0, 0, 0, 0.05)),
-                new Stop(0.98, Color.rgb(0, 0, 0, 0.45)),
-                new Stop(1.0, Color.rgb(0, 0, 0, 0.70))
-        );
-        gc.setFill(limbGradient);
+        gc.setFill(cachedLimbGrad);
         gc.fillOval(cx - radius, cy - radius, radius * 2, radius * 2);
     }
 
+    private WritableImage cachedSmoothSrcRef = null;
+    private int[] cachedSrcPixels = null;
+    private int cachedSrcW = 0;
+    private int cachedSrcH = 0;
+    private WritableImage cachedGlobeImg = null;
+    private int[] cachedGlobePixels = null;
+    private int cachedGlobeDiam = 0;
+
     /**
-     * Projects continuous 2D scalar raster image onto a shaded 3D sphere.
+     * Projects continuous 2D scalar raster image onto a shaded 3D sphere using reusable pixel buffers
+     * to avoid per-frame multi-megabyte GC churn during 60 Hz globe rotation.
      */
     public void drawSmoothGlobeSurface(GraphicsContext gc, double cx, double cy, double radius,
                                        double radRotationY, double radTilt,
@@ -369,15 +373,29 @@ public class H3Globe3DRenderer {
         int imgW = (int) smoothImg.getWidth();
         int imgH = (int) smoothImg.getHeight();
 
-        PixelReader pr = smoothImg.getPixelReader();
-        if (pr == null) return;
+        if (smoothImg != cachedSmoothSrcRef || cachedSrcPixels == null || cachedSrcW != imgW || cachedSrcH != imgH) {
+            PixelReader pr = smoothImg.getPixelReader();
+            if (pr == null) return;
+            if (cachedSrcPixels == null || cachedSrcPixels.length != imgW * imgH) {
+                cachedSrcPixels = new int[imgW * imgH];
+            }
+            pr.getPixels(0, 0, imgW, imgH, PixelFormat.getIntArgbInstance(), cachedSrcPixels, 0, imgW);
+            cachedSmoothSrcRef = smoothImg;
+            cachedSrcW = imgW;
+            cachedSrcH = imgH;
+        }
+        int[] srcPixels = cachedSrcPixels;
 
-        int[] srcPixels = new int[imgW * imgH];
-        pr.getPixels(0, 0, imgW, imgH, PixelFormat.getIntArgbInstance(), srcPixels, 0, imgW);
-
-        WritableImage globeImg = new WritableImage(diam, diam);
+        if (cachedGlobeImg == null || cachedGlobeDiam != diam) {
+            cachedGlobeImg = new WritableImage(diam, diam);
+            cachedGlobePixels = new int[diam * diam];
+            cachedGlobeDiam = diam;
+        } else {
+            java.util.Arrays.fill(cachedGlobePixels, 0);
+        }
+        WritableImage globeImg = cachedGlobeImg;
         PixelWriter pw = globeImg.getPixelWriter();
-        int[] globePixels = new int[diam * diam];
+        int[] globePixels = cachedGlobePixels;
 
         double cosR = Math.cos(radRotationY);
         double sinR = Math.sin(radRotationY);

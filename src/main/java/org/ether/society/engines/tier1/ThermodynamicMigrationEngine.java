@@ -72,7 +72,7 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
 
     @Override
     public void tick(WorldBuffer buf, double dtYears, double dtMonthly) {
-        processThermodynamicMigration(buf, null);
+        processThermodynamicMigration(buf, null, dtYears);
     }
 
     /**
@@ -81,7 +81,7 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
      * @param worldBuffer DOD world state tensor buffer
      */
     public static void processThermodynamicMigration(WorldBuffer worldBuffer) {
-        processThermodynamicMigration(worldBuffer, null);
+        processThermodynamicMigration(worldBuffer, null, 1.0);
     }
 
     /**
@@ -91,11 +91,45 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
      * @param agentBuffer DOD demographic cohort agent buffer (nullable)
      */
     public static void processThermodynamicMigration(WorldBuffer worldBuffer, AgentBuffer agentBuffer) {
-        if (worldBuffer == null || worldBuffer.getCapacity() == 0) return;
+        processThermodynamicMigration(worldBuffer, agentBuffer, 1.0);
+    }
+
+    /**
+     * Process time-step-invariant thermodynamic migration across DoD {@link WorldBuffer} and synchronizes cohorts
+     * into {@link AgentBuffer} in strictly \(O(N_{\text{cells}} + N_{\text{agents}})\) time using a CSR cell-to-cohort index.
+     *
+     * @param worldBuffer DOD world state tensor buffer
+     * @param agentBuffer DOD demographic cohort agent buffer (nullable)
+     * @param dtYears     elapsed time step in Julian years
+     */
+    public static void processThermodynamicMigration(WorldBuffer worldBuffer, AgentBuffer agentBuffer, double dtYears) {
+        if (worldBuffer == null || worldBuffer.getCapacity() == 0 || dtYears <= 0.0) return;
 
         int n = worldBuffer.getCapacity();
-        int[][] neighborTable = worldBuffer.getNeighborIndexes();
+        int[] neighborTable = worldBuffer.getNeighborIndexes();
         if (neighborTable == null) return;
+
+        // Build O(N_agents) cell -> cohort linked-list index once per tick to avoid O(N_cells * N_agents) blowup
+        int[] cellHead = null;
+        int[] cohortNext = null;
+        int[] freeHint = null;
+        if (agentBuffer != null && agentBuffer.getCapacity() > 0) {
+            int aCap = agentBuffer.getCapacity();
+            int aLimit = agentBuffer.getActiveSlotLimit();
+            int[] hexIds = agentBuffer.getHexIds();
+            cellHead = new int[n];
+            java.util.Arrays.fill(cellHead, -1);
+            cohortNext = new int[aCap];
+            java.util.Arrays.fill(cohortNext, -1);
+            for (int a = 0; a < aLimit; a++) {
+                int h = hexIds[a];
+                if (h >= 0 && h < n) {
+                    cohortNext[a] = cellHead[h];
+                    cellHead[h] = a;
+                }
+            }
+            freeHint = new int[] { 0 };
+        }
 
         float[] popBuffer = worldBuffer.getHumanPopulation();
         float[] foodArr = worldBuffer.getFoodResource();
@@ -130,13 +164,14 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
                 continue;
             }
 
-            int[] neighbors = neighborTable[i];
-            if (neighbors == null) continue;
+            int nbBase = i * 6;
+            if (nbBase + 6 > neighborTable.length) continue;
 
             int bestDestIdx = -1;
             double maxDeltaPhi = 0.25;
 
-            for (int destIdx : neighbors) {
+            for (int k = 0; k < 6; k++) {
+                int destIdx = neighborTable[nbBase + k];
                 if (destIdx < 0 || destIdx >= n) continue;
                 byte destBiome = biomes[destIdx];
                 double waterDest = waterArr[destIdx];
@@ -167,14 +202,15 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
 
             if (bestDestIdx >= 0) {
                 migrationEvents++;
-                double fluxFraction = Math.clamp(PhysicalConstants.ONSAGER_BASELINE_MOBILITY * maxDeltaPhi * 0.05, 0.001, 0.015);
-                double maxMigrants = popOrigin / 10.0;
-                double minMigrants = Math.min(maxMigrants, Math.max(1e-3, 1.0 * areaScaleOrigin));
+                double annualRate = Math.clamp(PhysicalConstants.ONSAGER_BASELINE_MOBILITY * maxDeltaPhi * 0.05, 0.001, 0.015);
+                double fluxFraction = 1.0 - Math.exp(-annualRate * dtYears);
+                double maxMigrants = popOrigin * Math.min(0.10, 1.0 - Math.exp(-0.10 * dtYears));
+                double minMigrants = Math.min(maxMigrants, Math.max(1e-3, 1.0 * areaScaleOrigin * Math.min(1.0, dtYears)));
                 double migrants = Math.clamp(popOrigin * fluxFraction, minMigrants, maxMigrants);
                 float massMoved = (float) migrants;
 
                 if (agentBuffer != null) {
-                    transferAgentBufferMass(agentBuffer, worldBuffer, i, bestDestIdx, massMoved);
+                    transferAgentBufferMass(agentBuffer, worldBuffer, i, bestDestIdx, massMoved, cellHead, cohortNext, freeHint);
                 } else {
                     popBuffer[i] = Math.max(0.0f, popBuffer[i] - massMoved);
                     popBuffer[bestDestIdx] += massMoved;
@@ -189,39 +225,39 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
 
     private static void transferAgentBufferMass(AgentBuffer agents,
                                                 WorldBuffer world,
-                                                int originIdx, int destIdx, float migrants) {
+                                                int originIdx, int destIdx, float migrants,
+                                                int[] cellHead, int[] cohortNext, int[] freeHint) {
         float[] mass = agents.getMass();
         int[] hexIds = agents.getHexIds();
         float remainingToTransfer = migrants;
 
-        for (int i = 0; i < agents.getCapacity() && remainingToTransfer > 0.001f; i++) {
-            if (hexIds[i] == originIdx) {
-                float deduct = Math.min(mass[i] * 0.5f, remainingToTransfer);
-                if (deduct > 0.001f) {
-                    mass[i] -= deduct;
-                    remainingToTransfer -= deduct;
-                }
+        for (int a = cellHead[originIdx]; a != -1 && remainingToTransfer > 0.001f; a = cohortNext[a]) {
+            float deduct = Math.min(mass[a] * 0.5f, remainingToTransfer);
+            if (deduct > 0.001f) {
+                mass[a] -= deduct;
+                remainingToTransfer -= deduct;
             }
         }
         float actuallyTransferred = migrants - remainingToTransfer;
         if (actuallyTransferred <= 0.001f) return;
 
-        boolean added = false;
-        for (int i = 0; i < agents.getCapacity(); i++) {
-            if (hexIds[i] == destIdx) {
-                mass[i] += actuallyTransferred;
-                added = true;
-                break;
-            }
-        }
-        if (!added) {
-            for (int i = 0; i < agents.getCapacity(); i++) {
-                if (hexIds[i] == -1) {
-                    hexIds[i] = destIdx;
-                    mass[i] = actuallyTransferred;
-                    agents.getEnergy()[i] = 80.0f;
-                    agents.getAge()[i] = 25.0f;
-                    added = true;
+        int destCohort = cellHead[destIdx];
+        if (destCohort != -1) {
+            mass[destCohort] += actuallyTransferred;
+        } else {
+            int aCap = agents.getCapacity();
+            int start = freeHint[0];
+            for (int step = 0; step < aCap; step++) {
+                int idx = (start + step) % aCap;
+                if (hexIds[idx] == -1) {
+                    hexIds[idx] = destIdx;
+                    agents.recordActiveSlot(idx);
+                    mass[idx] = actuallyTransferred;
+                    agents.getEnergy()[idx] = 80.0f;
+                    agents.getAge()[idx] = 25.0f;
+                    cohortNext[idx] = cellHead[destIdx];
+                    cellHead[destIdx] = idx;
+                    freeHint[0] = (idx + 1) % aCap;
                     break;
                 }
             }

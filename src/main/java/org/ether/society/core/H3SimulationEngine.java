@@ -97,14 +97,14 @@ public final class H3SimulationEngine implements ISimulationEngine {
     float currentFertility = 0;
     int[] densityDistribution = new int[20];
 
-    // High-performance single-pass global aggregate cache (invalidated per tick)
-    long cachedTotalPopulation = -1;
-    double cachedTotalFood = -1;
-    double cachedPotableWater = -1;
-    float cachedBiomassNatural = -1;
-    float cachedAverageTechnology = -1;
-    double cachedResourceCapital = -1;
-    long lastCacheTick = -1;
+    // High-performance single-pass global aggregate cache (volatile for safe UI reads)
+    volatile long cachedTotalPopulation = -1;
+    volatile double cachedTotalFood = -1;
+    volatile double cachedPotableWater = -1;
+    volatile float cachedBiomassNatural = -1;
+    volatile float cachedAverageTechnology = -1;
+    volatile double cachedResourceCapital = -1;
+    volatile long lastCacheTick = -1;
 
     List<H3Cell> cells;
     Scenario currentScenario;
@@ -116,7 +116,7 @@ public final class H3SimulationEngine implements ISimulationEngine {
     final AtomicBoolean pauseAtNextEvent = new AtomicBoolean(false);
     private double speedMultiplier = 1.0;
     Runnable onTickCallback;
-    int tickCounter = 0;
+    volatile int tickCounter = 0;
     final List<SimulationTickListener> tickListeners = new CopyOnWriteArrayList<>();
 
     private TemporalScale temporalScale = TemporalScale.DAILY;
@@ -296,21 +296,16 @@ public final class H3SimulationEngine implements ISimulationEngine {
 
     public void shutdown() {
         running.set(false);
-        if (executorService != null && !executorService.isShutdown()) {
-            executorService.shutdownNow();
-        }
-        if (saveExecutor != null && !saveExecutor.isShutdown()) {
-            saveExecutor.shutdownNow();
-        }
+        if (executorService != null && !executorService.isShutdown()) executorService.shutdownNow();
+        if (saveExecutor != null && !saveExecutor.isShutdown()) saveExecutor.shutdownNow();
+        if (simulationPipeline != null) simulationPipeline.close();
+        if (historyManager != null) historyManager.shutdown();
     }
 
     public void setClusterManager(ClusterCoordinator clusterManager) {
         this.clusterManager = clusterManager;
-        if (this.clusterManager != null && this.worldBuffer != null) {
-            this.clusterManager.setWorldBuffer(this.worldBuffer);
-        }
+        if (this.clusterManager != null && this.worldBuffer != null) this.clusterManager.setWorldBuffer(this.worldBuffer);
     }
-
     public ClusterCoordinator getClusterManager() { return clusterManager; }
     public void setOnTickCallback(Runnable callback) { this.onTickCallback = callback; }
 
@@ -377,19 +372,13 @@ public final class H3SimulationEngine implements ISimulationEngine {
     }
 
     public long getTotalPopulation() {
-        if (lastCacheTick == tickCounter && cachedTotalPopulation >= 0) return cachedTotalPopulation;
-        if (worldBuffer == null) return 0;
-        double total = 0.0; float[] pop = worldBuffer.getHumanPopulation();
-        for (int i = 0; i < worldBuffer.getCapacity(); i++) { if (pop[i] > 0.0f) total += pop[i]; }
-        return Math.round(total);
+        if (lastCacheTick != tickCounter) updateGlobalAggregatesCache();
+        return cachedTotalPopulation >= 0 ? cachedTotalPopulation : 0L;
     }
 
     public double getTotalFood() {
-        if (lastCacheTick == tickCounter && cachedTotalFood >= 0) return cachedTotalFood;
-        if (worldBuffer == null) return 0;
-        double total = 0; float[] food = worldBuffer.getFoodResource();
-        for (int i = 0; i < worldBuffer.getCapacity(); i++) total += food[i];
-        return total;
+        if (lastCacheTick != tickCounter) updateGlobalAggregatesCache();
+        return cachedTotalFood >= 0.0 ? cachedTotalFood : 0.0;
     }
 
     public long getPopulatedCellCount() {
@@ -477,13 +466,19 @@ public final class H3SimulationEngine implements ISimulationEngine {
                 worldBuffer, agentBuffer, cells, nations, statisticsKernel,
                 tickCounter, currentScenario, timeManager, initialPopulationBaseline, initialCo2Baseline, currentTPS);
 
-        this.lastCacheTick = tickCounter;
-        this.cachedTotalPopulation = res.getTotalPopulation();
-        this.cachedTotalFood = res.getTotalFood();
-        this.cachedPotableWater = res.getPotableWater();
-        this.cachedBiomassNatural = (float) res.getNaturalBiomass();
-        this.cachedAverageTechnology = (float) res.getAvgTech();
-        this.cachedResourceCapital = res.getBuiltCapitalTotal();
+        int mask = telemetryCoordinator.getCompiledTelemetryPlan() != null
+                ? telemetryCoordinator.getCompiledTelemetryPlan().getInputMask() : 0;
+        if ((mask & CompiledTelemetryPlan.MASK_POP_FOOD_WATER) != 0) {
+            this.lastCacheTick = tickCounter;
+            this.cachedTotalPopulation = res.getTotalPopulation();
+            this.cachedTotalFood = res.getTotalFood();
+            this.cachedPotableWater = res.getPotableWater();
+            this.cachedBiomassNatural = (float) res.getNaturalBiomass();
+        }
+        if ((mask & CompiledTelemetryPlan.MASK_ENERGY_CAPITAL) != 0) {
+            this.cachedAverageTechnology = (float) res.getAvgTech();
+            this.cachedResourceCapital = res.getBuiltCapitalTotal();
+        }
         if (res.getGdp() > 0.0f) this.currentGDP = res.getGdp();
         if (res.getGini() > 0.0f) this.currentGini = res.getGini();
         if (res.getLifeExpectancy() > 0.0f) this.currentLifeExpectancy = res.getLifeExpectancy();

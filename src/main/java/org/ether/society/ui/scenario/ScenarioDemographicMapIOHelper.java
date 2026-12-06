@@ -80,7 +80,7 @@ final class ScenarioDemographicMapIOHelper {
      */
     static void configureDensityPatternCombo(
             ComboBox<String> densityPatternCombo,
-            ScenarioDemographicSectionBuilder.HostContext context) {
+            ScenarioEditorContext context) {
         densityPatternCombo.getItems().addAll(
                 "UNBIASED_NATURAL", "COASTAL_MARITIME", "RIVER_VALLEYS", "HIGHLAND_MOUNTAIN",
                 "INLAND_OASIS", "EQUATORIAL_BELT", "URBAN_CLUSTERS", "SPARSE_NOMADIC", "UNIFORM", "RANDOM");
@@ -138,7 +138,7 @@ final class ScenarioDemographicMapIOHelper {
     static void configureTechPresetCombo(
             ComboBox<Scenario.TechPreset> techPresetCombo,
             VBox customPhysicalSubPanel,
-            ScenarioDemographicSectionBuilder.HostContext context) {
+            ScenarioEditorContext context) {
         techPresetCombo.getItems().setAll(Scenario.TechPreset.values());
         techPresetCombo.setValue(Scenario.TechPreset.AUTO_FROM_YEAR);
         techPresetCombo.setMaxWidth(Double.MAX_VALUE);
@@ -185,7 +185,7 @@ final class ScenarioDemographicMapIOHelper {
      */
     static ComboBox<String> buildPopulationSourceCombo(
             ScenarioDemographicSectionBuilder builder,
-            ScenarioDemographicSectionBuilder.HostContext context) {
+            ScenarioEditorContext context) {
         ComboBox<String> combo = new ComboBox<>();
         combo.setMaxWidth(Double.MAX_VALUE);
         combo.getItems().addAll(
@@ -247,7 +247,7 @@ final class ScenarioDemographicMapIOHelper {
      */
     static void loadCustomDensityMap(
             ScenarioDemographicSectionBuilder builder,
-            ScenarioDemographicSectionBuilder.HostContext context) {
+            ScenarioEditorContext context) {
         FileChooser chooser = new FileChooser();
         chooser.setTitle(I18n.getOrDefault("scenario.title.load_density_dialog", "Load Population Density Map (PNG/JPEG)"));
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Images PNG/JPG", "*.png", "*.jpg", "*.jpeg"));
@@ -291,7 +291,7 @@ final class ScenarioDemographicMapIOHelper {
      */
     static void updateDemoCompatibilityDisplay(
             ScenarioDemographicSectionBuilder builder,
-            ScenarioDemographicSectionBuilder.HostContext context) {
+            ScenarioEditorContext context) {
         Label compatLbl = builder.getDemoCompatibilityLabel();
         if (compatLbl == null) return;
         PlanetPreset p = context.getActivePlanetPreset();
@@ -323,7 +323,7 @@ final class ScenarioDemographicMapIOHelper {
      */
     static void exportDensityMap(
             Image customDensityImage,
-            ScenarioDemographicSectionBuilder.HostContext context) {
+            ScenarioEditorContext context) {
         int w = 2048;
         int h = 1024;
         WritableImage image = new WritableImage(w, h);
@@ -392,7 +392,7 @@ final class ScenarioDemographicMapIOHelper {
     static void applyScenario(
             Scenario s,
             ScenarioDemographicSectionBuilder builder,
-            ScenarioDemographicSectionBuilder.HostContext context) {
+            ScenarioEditorContext context) {
         if (s == null) return;
         if (builder.getInitialHumanCountSpinner() != null && builder.getInitialHumanCountSpinner().getValueFactory() != null) {
             builder.getInitialHumanCountSpinner().getValueFactory().setValue(s.getInitialHumanCount());

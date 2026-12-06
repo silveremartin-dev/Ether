@@ -1,32 +1,69 @@
 /*
  * MIT License
  *
- * Copyright (c) 2024 Silvere Martin-Michiellot
+ * Copyright (c) 2024-2026 Silvere Martin-Michiellot
  * AUTHOR: Silvere Martin-Michiellot
  */
 package org.ether.society.engines.tier2.historical;
 
-import org.ether.society.core.engine.AbstractSimulationEngine;
-import org.ether.society.core.engine.EngineTier;
 import org.ether.society.core.dod.WorldBuffer;
+import org.ether.society.core.engine.AbstractSimulationEngine;
+import org.ether.society.core.engine.DerivativeAccumulator;
+import org.ether.society.core.engine.EngineTier;
 import org.ether.society.core.math.SmoothMath;
-import org.ether.society.database.H3Cell;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.List;
 
 /**
  * Gerhard Lenski &amp; Branko Milanovic Inequality Possibility Frontier (IPF)
- * coupled with Thomas Piketty (2014) $r > g$ dynamic capital extraction and
+ * coupled with Thomas Piketty (2014) $r &gt; g$ dynamic capital extraction and
  * Walter Scheidel (2017) leveling shocks.
  *
  * @author Silvere Martin-Michiellot
- * @version 1.0.0-beta.3
+ * @version 1.0.0-beta.7
  */
 public class LenskiPureEngine extends AbstractSimulationEngine {
+    private static final double MIN_MAINTENANCE_CAPITAL_KG_PER_CAP = 15.0;
+
+    /** Constructs the LenskiPureEngine Tier 2 cliodynamic engine. */
     public LenskiPureEngine() {
         super("LenskiPureEngine", "LenskiPureEngine", EngineTier.TIER_2_CLIODYNAMIC);
+    }
+
+    @Override
+    public boolean supportsCellularDerivatives() {
+        return true;
+    }
+
+    @Override
+    public void accumulateCellularDerivatives(
+            WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
+        if (buffer == null || dtYears <= 0.0) return;
+        float[] popArr = buffer.getHumanPopulation();
+        float p = popArr != null ? popArr[i] : 0.0f;
+        if (p <= 0.001f) return;
+
+        float[] capArr = buffer.getResourceCapital();
+        float[] giniArr = buffer.getGiniIndex();
+        float[] compArr = buffer.getInstitutionalComplexity();
+
+        float capital = capArr != null ? capArr[i] : 10.0f;
+        float kPerCap = capital / p;
+        double complexity = compArr != null ? compArr[i] : 0.0;
+        double targetGini = computeTargetGini(kPerCap, complexity);
+
+        if (giniArr != null) {
+            float currentGini = giniArr[i] > 0.0f ? giniArr[i] : 0.35f;
+            float nextGini = (float) Math.clamp(currentGini + 0.04 * (targetGini - currentGini) * dtYears, 0.18, 0.80);
+            acc.dGiniIndex += (nextGini - currentGini);
+        }
+        if (capArr != null) {
+            double excessGini = SmoothMath.softplus(targetGini - 0.45, 20.0);
+            double surplusShare = SmoothMath.sigmoid(kPerCap, MIN_MAINTENANCE_CAPITAL_KG_PER_CAP + 5.0, 3.0);
+            if (excessGini > 1e-4 && surplusShare > 1e-4) {
+                double drag = Math.min(0.25, 0.025 * excessGini * surplusShare * dtYears);
+                double nextCap = Math.max(p * MIN_MAINTENANCE_CAPITAL_KG_PER_CAP, capital * (1.0 - drag));
+                acc.dResourceCapital += (float) (nextCap - capital);
+            }
+        }
     }
 
     @Override
@@ -34,10 +71,8 @@ public class LenskiPureEngine extends AbstractSimulationEngine {
         processLenskiPikettyInequality(buf, dtYears);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(LenskiPureEngine.class);
-
     /**
-     * Evaluates dynamic Piketty-Milanovic-Scheidel inequality dynamics over WorldBuffer.
+     * Evaluates dynamic Piketty-Milanovic-Scheidel inequality dynamics over {@link WorldBuffer}.
      *
      * @param buffer contiguous world buffer
      * @param deltaYears time step fraction in years
@@ -55,31 +90,32 @@ public class LenskiPureEngine extends AbstractSimulationEngine {
             if (p <= 0.001f) continue;
             float capital = (capArr != null) ? capArr[i] : 10.0f;
             float kPerCap = capital / p;
-
-            // Inequality Possibility Frontier (Milanovic et al. 2011): G_max = 1 - s_min / y
-            double sMin = 15.0; // minimum physical maintenance capital
-            double gMax = Math.clamp(1.0 - (sMin / Math.max(sMin + 1.0, (double) kPerCap)), 0.0, 0.85);
-
-            // Piketty (2014) r - g dynamic extraction: r = 0.05, g ~ capital growth
             double complexity = (compArr != null) ? compArr[i] : 0.0;
-            double rMinusG = 0.05 - 0.02 * Math.tanh(kPerCap / 1000.0);
-            double muExtract = 0.20 + 0.70 * SmoothMath.sigmoid(rMinusG, 0.0, 0.02) * SmoothMath.sigmoid(complexity, 0.25, 0.10);
-            double targetGini = Math.clamp(Math.max(calculateLenskiGini(kPerCap), 0.20 + muExtract * gMax), 0.20, 0.75);
+            double targetGini = computeTargetGini(kPerCap, complexity);
 
             if (giniArr != null) {
                 float currentGini = giniArr[i] > 0.0f ? giniArr[i] : 0.35f;
                 giniArr[i] = (float) Math.clamp(currentGini + 0.04 * (targetGini - currentGini) * deltaYears, 0.18, 0.80);
             }
-            // Lenski (1966) / Milanovic (2011) IPF extractive rent-seeking drag: smooth C^infty softplus above G = 0.45 and sMin
             if (capArr != null) {
                 double excessGini = SmoothMath.softplus(targetGini - 0.45, 20.0);
-                double surplusShare = SmoothMath.sigmoid(kPerCap, sMin + 5.0, 3.0);
+                double surplusShare = SmoothMath.sigmoid(kPerCap, MIN_MAINTENANCE_CAPITAL_KG_PER_CAP + 5.0, 3.0);
                 if (excessGini > 1e-4 && surplusShare > 1e-4) {
                     double drag = Math.min(0.25, 0.025 * excessGini * surplusShare * deltaYears);
-                    capArr[i] = (float) Math.max(p * sMin, capital * (1.0 - drag));
+                    capArr[i] = (float) Math.max(p * MIN_MAINTENANCE_CAPITAL_KG_PER_CAP, capital * (1.0 - drag));
                 }
             }
         }
+    }
+
+    private static double computeTargetGini(float kPerCap, double complexity) {
+        double gMax = Math.clamp(
+                1.0 - (MIN_MAINTENANCE_CAPITAL_KG_PER_CAP / Math.max(MIN_MAINTENANCE_CAPITAL_KG_PER_CAP + 1.0, (double) kPerCap)),
+                0.0, 0.85);
+        double rMinusG = 0.05 - 0.02 * Math.tanh(kPerCap / 1000.0);
+        double muExtract = 0.20 + 0.70 * SmoothMath.sigmoid(rMinusG, 0.0, 0.02)
+                * SmoothMath.sigmoid(complexity, 0.25, 0.10);
+        return Math.clamp(Math.max(calculateLenskiGini(kPerCap), 0.20 + muExtract * gMax), 0.20, 0.75);
     }
 
     /**
@@ -90,7 +126,7 @@ public class LenskiPureEngine extends AbstractSimulationEngine {
      * @return theoretical Gini index in \([0.18, 0.75]\)
      */
     public static double calculateLenskiGini(double capitalPerCapitaKg) {
-        double kpc = org.ether.society.core.math.SmoothMath.softplus(capitalPerCapitaKg, 0.0, 10.0);
+        double kpc = SmoothMath.softplus(capitalPerCapitaKg, 0.0, 10.0);
         double gForager = 0.25;
         double logRatio = Math.log((kpc + 10.0) / (280.0 + 10.0));
         double agrarianSurge = 0.40 * Math.exp(-(logRatio * logRatio) / (2.0 * 1.25 * 1.25));
@@ -98,11 +134,8 @@ public class LenskiPureEngine extends AbstractSimulationEngine {
         return Math.clamp(gForager + agrarianSurge + industrialShift, 0.18, 0.70);
     }
 
-
     @Override
     public java.util.Set<String> getSupportedTaxa() {
         return java.util.Set.of("HOMO_SAPIENS");
     }
 }
-
-

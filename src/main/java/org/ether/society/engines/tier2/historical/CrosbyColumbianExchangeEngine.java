@@ -39,11 +39,6 @@ public class CrosbyColumbianExchangeEngine extends AbstractSimulationEngine {
         super("CrosbyColumbianExchangeEngine", "CrosbyColumbianExchangeEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-    private static final Logger logger = LoggerFactory.getLogger(CrosbyColumbianExchangeEngine.class);
-
-    private static boolean oldWorldContactTriggered = false;
-    private static double epidemicMortalityRate = 0.90;
-
     @Override
     public String getName() {
         return "CrosbyColumbianExchangeEngine";
@@ -116,6 +111,11 @@ public class CrosbyColumbianExchangeEngine extends AbstractSimulationEngine {
 
     public static void resetState() {
         AmerindianEcosystemEngine.resetState();
+    }
+
+    @Override
+    public void reset() {
+        resetState();
     }
 
     @Override

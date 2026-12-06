@@ -46,9 +46,10 @@ public class NativeWorldArena implements AutoCloseable {
         private final MemorySegment lifespanSeg;
         private final MemorySegment fertilitySeg;
         private final MemorySegment giniIndexSeg;
-        /** Reserved C-ABI alignment segment (offset 200); unused by physical observables kernels. */
-        private final MemorySegment reservedWorldSlotSeg;
+        /** Non-rival information stock segment (offset 200; Omran/Boserup parity). */
+        private final MemorySegment informationBitsSeg;
         private final MemorySegment resourceCapitalSeg;
+        private java.lang.ref.WeakReference<WorldBuffer> lastTopologyWorldRef = null;
         private final MemorySegment fluxPressureSeg;
         private final MemorySegment localPriceSeg;
         private final MemorySegment storageSeg;
@@ -98,88 +99,38 @@ public class NativeWorldArena implements AutoCloseable {
             long cap = worldCapacity;
             this.h3IndexesSeg = arena.allocate(cap * Long.BYTES, 64);
             this.neighborIndexesSeg = arena.allocate(cap * 6 * Integer.BYTES, 64);
-            this.elevationSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.temperatureSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.rainfallSeg = arena.allocate(cap * Float.BYTES, 64);
             this.biomesSeg = arena.allocate(cap * Byte.BYTES, 64);
-            this.foodResourceSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.waterResourceSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.woodResourceSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.metalResourceSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.clayResourceSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.humanPopulationSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.biomassLivestockSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.biomassFishSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.biomassAgricultureSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.biomassNaturalSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.energyWindSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.energySolarSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.energyFireSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.energySlavesSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.energyFoodConsumedSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.lifespanSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.fertilitySeg = arena.allocate(cap * Float.BYTES, 64);
-            this.giniIndexSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.reservedWorldSlotSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.resourceCapitalSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.fluxPressureSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.localPriceSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.storageSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.institutionalComplexitySeg = arena.allocate(cap * Float.BYTES, 64);
-            this.resourceCoalSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.resourceOilSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.resourceGasSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.resourceUraniumSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.freshwaterAquiferSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.soilDepthSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.soilOrganicCarbonSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.commercialFluxVolumeSeg = arena.allocate(cap * Float.BYTES, 64);
-            this.organismProfileSeg = arena.allocate(5L * Double.BYTES, 64);
-            this.cellAreaKm2Seg = arena.allocate(cap * Float.BYTES, 64);
+            this.organismProfileSeg = arena.allocate(8L * Double.BYTES, 64);
+            this.elevationSeg = allocF(cap); this.temperatureSeg = allocF(cap); this.rainfallSeg = allocF(cap);
+            this.foodResourceSeg = allocF(cap); this.waterResourceSeg = allocF(cap); this.woodResourceSeg = allocF(cap);
+            this.metalResourceSeg = allocF(cap); this.clayResourceSeg = allocF(cap); this.humanPopulationSeg = allocF(cap);
+            this.biomassLivestockSeg = allocF(cap); this.biomassFishSeg = allocF(cap); this.biomassAgricultureSeg = allocF(cap);
+            this.biomassNaturalSeg = allocF(cap); this.energyWindSeg = allocF(cap); this.energySolarSeg = allocF(cap);
+            this.energyFireSeg = allocF(cap); this.energySlavesSeg = allocF(cap); this.energyFoodConsumedSeg = allocF(cap);
+            this.lifespanSeg = allocF(cap); this.fertilitySeg = allocF(cap); this.giniIndexSeg = allocF(cap);
+            this.informationBitsSeg = allocF(cap); this.resourceCapitalSeg = allocF(cap); this.fluxPressureSeg = allocF(cap);
+            this.localPriceSeg = allocF(cap); this.storageSeg = allocF(cap); this.institutionalComplexitySeg = allocF(cap);
+            this.resourceCoalSeg = allocF(cap); this.resourceOilSeg = allocF(cap); this.resourceGasSeg = allocF(cap);
+            this.resourceUraniumSeg = allocF(cap); this.freshwaterAquiferSeg = allocF(cap); this.soilDepthSeg = allocF(cap);
+            this.soilOrganicCarbonSeg = allocF(cap); this.commercialFluxVolumeSeg = allocF(cap); this.cellAreaKm2Seg = allocF(cap);
 
             // Populate WorldBufferRaw struct in native memory (328 bytes)
             this.worldStructSeg = arena.allocate(328, 8);
             worldStructSeg.set(ValueLayout.JAVA_LONG, 0, cap);
-            worldStructSeg.set(ValueLayout.ADDRESS, 8, h3IndexesSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 16, neighborIndexesSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 24, elevationSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 32, temperatureSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 40, rainfallSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 48, biomesSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 56, foodResourceSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 64, waterResourceSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 72, woodResourceSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 80, metalResourceSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 88, clayResourceSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 96, humanPopulationSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 104, biomassLivestockSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 112, biomassFishSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 120, biomassAgricultureSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 128, biomassNaturalSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 136, energyWindSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 144, energySolarSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 152, energyFireSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 160, energySlavesSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 168, energyFoodConsumedSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 176, lifespanSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 184, fertilitySeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 192, giniIndexSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 200, reservedWorldSlotSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 208, resourceCapitalSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 216, fluxPressureSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 224, localPriceSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 232, storageSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 240, institutionalComplexitySeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 248, resourceCoalSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 256, resourceOilSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 264, resourceGasSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 272, resourceUraniumSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 280, freshwaterAquiferSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 288, soilDepthSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 296, soilOrganicCarbonSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 304, commercialFluxVolumeSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 312, organismProfileSeg);
-            worldStructSeg.set(ValueLayout.ADDRESS, 320, cellAreaKm2Seg);
+            MemorySegment[] worldPtrs = {
+                h3IndexesSeg, neighborIndexesSeg, elevationSeg, temperatureSeg, rainfallSeg, biomesSeg,
+                foodResourceSeg, waterResourceSeg, woodResourceSeg, metalResourceSeg, clayResourceSeg, humanPopulationSeg,
+                biomassLivestockSeg, biomassFishSeg, biomassAgricultureSeg, biomassNaturalSeg,
+                energyWindSeg, energySolarSeg, energyFireSeg, energySlavesSeg, energyFoodConsumedSeg,
+                lifespanSeg, fertilitySeg, giniIndexSeg, informationBitsSeg, resourceCapitalSeg,
+                fluxPressureSeg, localPriceSeg, storageSeg, institutionalComplexitySeg,
+                resourceCoalSeg, resourceOilSeg, resourceGasSeg, resourceUraniumSeg,
+                freshwaterAquiferSeg, soilDepthSeg, soilOrganicCarbonSeg, commercialFluxVolumeSeg,
+                organismProfileSeg, cellAreaKm2Seg
+            };
+            for (int k = 0; k < worldPtrs.length; k++) {
+                worldStructSeg.set(ValueLayout.ADDRESS, 8L + (long) k * 8L, worldPtrs[k]);
+            }
 
             // Initialize organism profile segment with canonical Homo sapiens baseline
             syncOrganismProfile(org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS);
@@ -236,95 +187,91 @@ public class NativeWorldArena implements AutoCloseable {
             organismProfileSeg.set(ValueLayout.JAVA_DOUBLE, 16, p.minPrimiparityAgeYears());
             organismProfileSeg.set(ValueLayout.JAVA_DOUBLE, 24, p.gestationBroodEnergyGJ());
             organismProfileSeg.set(ValueLayout.JAVA_DOUBLE, 32, lifespanScale);
+            organismProfileSeg.set(ValueLayout.JAVA_DOUBLE, 40, p.adultBodyMassKg());
+            organismProfileSeg.set(ValueLayout.JAVA_DOUBLE, 48, p.basalInformationBitsPerIndividual());
+            organismProfileSeg.set(ValueLayout.JAVA_DOUBLE, 56, p.meanKinRelatedness());
         }
+
+        private MemorySegment allocF(long count) { return arena.allocate(count * Float.BYTES, 64); }
+
+        public void invalidateTopologyCache() { this.lastTopologyWorldRef = null; }
+        private static void copyIn(float[] src, MemorySegment dst, int count) { if (src != null) MemorySegment.copy(src, 0, dst, ValueLayout.JAVA_FLOAT, 0, Math.min(count, src.length)); }
+        private static void copyOut(MemorySegment src, float[] dst, int count) { if (dst != null) MemorySegment.copy(src, ValueLayout.JAVA_FLOAT, 0, dst, 0, Math.min(count, dst.length)); }
 
         /**
          * Fast bulk copy from Java {@link WorldBuffer} and {@link AgentBuffer} arrays into native memory.
+         * Caches immutable topology arrays per {@link WorldBuffer} identity and skips unread rasters.
          */
         public void syncFromJavaBuffers(WorldBuffer wb, AgentBuffer ab) {
             syncOrganismProfile(wb.getOrganismProfile());
             int count = Math.min(capacity, wb.getCapacity());
-            if (wb.getH3Indexes() != null) MemorySegment.copy(wb.getH3Indexes(), 0, h3IndexesSeg, ValueLayout.JAVA_LONG, 0, count);
-            if (wb.getCellAreaKm2Array() != null) MemorySegment.copy(wb.getCellAreaKm2Array(), 0, cellAreaKm2Seg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getElevation() != null) MemorySegment.copy(wb.getElevation(), 0, elevationSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getTemperature() != null) MemorySegment.copy(wb.getTemperature(), 0, temperatureSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getRainfall() != null) MemorySegment.copy(wb.getRainfall(), 0, rainfallSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getBiomes() != null) MemorySegment.copy(wb.getBiomes(), 0, biomesSeg, ValueLayout.JAVA_BYTE, 0, count);
-            if (wb.getFoodResource() != null) MemorySegment.copy(wb.getFoodResource(), 0, foodResourceSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getWaterResource() != null) MemorySegment.copy(wb.getWaterResource(), 0, waterResourceSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getWoodResource() != null) MemorySegment.copy(wb.getWoodResource(), 0, woodResourceSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getHumanPopulation() != null) MemorySegment.copy(wb.getHumanPopulation(), 0, humanPopulationSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getBiomassLivestock() != null) MemorySegment.copy(wb.getBiomassLivestock(), 0, biomassLivestockSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getBiomassNatural() != null) MemorySegment.copy(wb.getBiomassNatural(), 0, biomassNaturalSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getBiomassAgriculture() != null) MemorySegment.copy(wb.getBiomassAgriculture(), 0, biomassAgricultureSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getBiomassFish() != null) MemorySegment.copy(wb.getBiomassFish(), 0, biomassFishSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getResourceCapital() != null) MemorySegment.copy(wb.getResourceCapital(), 0, resourceCapitalSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getLifespan() != null) MemorySegment.copy(wb.getLifespan(), 0, lifespanSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getFertility() != null) MemorySegment.copy(wb.getFertility(), 0, fertilitySeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getInstitutionalComplexity() != null) MemorySegment.copy(wb.getInstitutionalComplexity(), 0, institutionalComplexitySeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getLocalPrice() != null) MemorySegment.copy(wb.getLocalPrice(), 0, localPriceSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getEnergyFoodConsumed() != null) MemorySegment.copy(wb.getEnergyFoodConsumed(), 0, energyFoodConsumedSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getEnergyWind() != null) MemorySegment.copy(wb.getEnergyWind(), 0, energyWindSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getEnergySolar() != null) MemorySegment.copy(wb.getEnergySolar(), 0, energySolarSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getEnergyFire() != null) MemorySegment.copy(wb.getEnergyFire(), 0, energyFireSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getEnergySlaves() != null) MemorySegment.copy(wb.getEnergySlaves(), 0, energySlavesSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getMetalResource() != null) MemorySegment.copy(wb.getMetalResource(), 0, metalResourceSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getClayResource() != null) MemorySegment.copy(wb.getClayResource(), 0, clayResourceSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getGiniIndex() != null) MemorySegment.copy(wb.getGiniIndex(), 0, giniIndexSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getFluxPressure() != null) MemorySegment.copy(wb.getFluxPressure(), 0, fluxPressureSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getStorage() != null) MemorySegment.copy(wb.getStorage(), 0, storageSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getResourceCoal() != null) MemorySegment.copy(wb.getResourceCoal(), 0, resourceCoalSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getResourceOil() != null) MemorySegment.copy(wb.getResourceOil(), 0, resourceOilSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getResourceGas() != null) MemorySegment.copy(wb.getResourceGas(), 0, resourceGasSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getResourceUranium() != null) MemorySegment.copy(wb.getResourceUranium(), 0, resourceUraniumSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getFreshwaterAquifer() != null) MemorySegment.copy(wb.getFreshwaterAquifer(), 0, freshwaterAquiferSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getSoilDepth() != null) MemorySegment.copy(wb.getSoilDepth(), 0, soilDepthSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getSoilOrganicCarbon() != null) MemorySegment.copy(wb.getSoilOrganicCarbon(), 0, soilOrganicCarbonSeg, ValueLayout.JAVA_FLOAT, 0, count);
-            if (wb.getCommercialFluxVolume() != null) MemorySegment.copy(wb.getCommercialFluxVolume(), 0, commercialFluxVolumeSeg, ValueLayout.JAVA_FLOAT, 0, count);
-
-            if (wb.getNeighborIndexes() != null) {
-                int[][] nbrs = wb.getNeighborIndexes();
-                int rows = Math.min(capacity, nbrs.length);
-                for (int r = 0; r < rows; r++) {
-                    if (nbrs[r] != null) {
-                        MemorySegment.copy(nbrs[r], 0, neighborIndexesSeg, ValueLayout.JAVA_INT, (long) r * 6 * Integer.BYTES, Math.min(6, nbrs[r].length));
-                    }
+            if (lastTopologyWorldRef == null || lastTopologyWorldRef.get() != wb) {
+                if (wb.getH3Indexes() != null) MemorySegment.copy(wb.getH3Indexes(), 0, h3IndexesSeg, ValueLayout.JAVA_LONG, 0, count);
+                copyIn(wb.getCellAreaKm2Array(), cellAreaKm2Seg, count);
+                int[] nbrs = wb.getNeighborIndexes();
+                if (nbrs != null) {
+                    MemorySegment.copy(nbrs, 0, neighborIndexesSeg, ValueLayout.JAVA_INT, 0, Math.min(capacity * 6, nbrs.length));
                 }
+                hexIdsSeg.fill((byte) -1);
+                lastTopologyWorldRef = new java.lang.ref.WeakReference<>(wb);
             }
+            copyIn(wb.getElevation(), elevationSeg, count);
+            if (wb.getBiomes() != null) MemorySegment.copy(wb.getBiomes(), 0, biomesSeg, ValueLayout.JAVA_BYTE, 0, count);
+            copyIn(wb.getTemperature(), temperatureSeg, count);
+            copyIn(wb.getRainfall(), rainfallSeg, count);
+            copyIn(wb.getFoodResource(), foodResourceSeg, count);
+            copyIn(wb.getWaterResource(), waterResourceSeg, count);
+            copyIn(wb.getWoodResource(), woodResourceSeg, count);
+            copyIn(wb.getHumanPopulation(), humanPopulationSeg, count);
+            copyIn(wb.getBiomassLivestock(), biomassLivestockSeg, count);
+            copyIn(wb.getBiomassNatural(), biomassNaturalSeg, count);
+            copyIn(wb.getBiomassAgriculture(), biomassAgricultureSeg, count);
+            copyIn(wb.getBiomassFish(), biomassFishSeg, count);
+            copyIn(wb.getResourceCapital(), resourceCapitalSeg, count);
+            copyIn(wb.getLifespan(), lifespanSeg, count);
+            copyIn(wb.getInstitutionalComplexity(), institutionalComplexitySeg, count);
+            copyIn(wb.getLocalPrice(), localPriceSeg, count);
+            copyIn(wb.getEnergyFoodConsumed(), energyFoodConsumedSeg, count);
+            copyIn(wb.getEnergyWind(), energyWindSeg, count);
+            copyIn(wb.getEnergySolar(), energySolarSeg, count);
+            copyIn(wb.getEnergyFire(), energyFireSeg, count);
+            copyIn(wb.getMetalResource(), metalResourceSeg, count);
+            copyIn(wb.getClayResource(), clayResourceSeg, count);
+            copyIn(wb.getGiniIndex(), giniIndexSeg, count);
+            copyIn(wb.getInformationBits(), informationBitsSeg, count);
+            copyIn(wb.getResourceCoal(), resourceCoalSeg, count);
+            copyIn(wb.getResourceOil(), resourceOilSeg, count);
+            copyIn(wb.getResourceGas(), resourceGasSeg, count);
+            copyIn(wb.getCommercialFluxVolume(), commercialFluxVolumeSeg, count);
 
             if (ab != null) {
-                int aCount = Math.min(agentCapacity, ab.getCapacity());
+                int aCount = Math.min(agentCapacity, ab.getActiveSlotLimit());
                 if (ab.getHexIds() != null) MemorySegment.copy(ab.getHexIds(), 0, hexIdsSeg, ValueLayout.JAVA_INT, 0, aCount);
                 if (ab.getH3Indexes() != null) MemorySegment.copy(ab.getH3Indexes(), 0, agentH3Seg, ValueLayout.JAVA_LONG, 0, aCount);
-                if (ab.getMass() != null) MemorySegment.copy(ab.getMass(), 0, massSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
-                if (ab.getEnergy() != null) MemorySegment.copy(ab.getEnergy(), 0, energySeg, ValueLayout.JAVA_FLOAT, 0, aCount);
-                if (ab.getSigmaCost() != null) MemorySegment.copy(ab.getSigmaCost(), 0, sigmaCostSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
-                if (ab.getPerceivedImr() != null) MemorySegment.copy(ab.getPerceivedImr(), 0, perceivedImrSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
-                if (ab.getAge() != null) MemorySegment.copy(ab.getAge(), 0, ageSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
-                if (ab.getBirths() != null) MemorySegment.copy(ab.getBirths(), 0, birthsSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
-                if (ab.getDeaths() != null) MemorySegment.copy(ab.getDeaths(), 0, deathsSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
+                copyIn(ab.getMass(), massSeg, aCount);
+                copyIn(ab.getEnergy(), energySeg, aCount);
+                copyIn(ab.getSigmaCost(), sigmaCostSeg, aCount);
+                copyIn(ab.getPerceivedImr(), perceivedImrSeg, aCount);
+                copyIn(ab.getAge(), ageSeg, aCount);
+                copyIn(ab.getBirths(), birthsSeg, aCount);
+                copyIn(ab.getDeaths(), deathsSeg, aCount);
                 if (ab.getGenerationCount() != null) MemorySegment.copy(ab.getGenerationCount(), 0, genCountSeg, ValueLayout.JAVA_INT, 0, aCount);
-                if (ab.getAgeStage0_14() != null) MemorySegment.copy(ab.getAgeStage0_14(), 0, ageStage0_14Seg, ValueLayout.JAVA_FLOAT, 0, aCount);
-                if (ab.getAgeStage15_44() != null) MemorySegment.copy(ab.getAgeStage15_44(), 0, ageStage15_44Seg, ValueLayout.JAVA_FLOAT, 0, aCount);
-                if (ab.getAgeStage45_64() != null) MemorySegment.copy(ab.getAgeStage45_64(), 0, ageStage45_64Seg, ValueLayout.JAVA_FLOAT, 0, aCount);
-                if (ab.getAgeStage65Plus() != null) MemorySegment.copy(ab.getAgeStage65Plus(), 0, ageStage65PlusSeg, ValueLayout.JAVA_FLOAT, 0, aCount);
-
-                if (ab.getGenetics() != null) {
-                    float[][] gen = ab.getGenetics();
+                copyIn(ab.getAgeStage0_14(), ageStage0_14Seg, aCount);
+                copyIn(ab.getAgeStage15_44(), ageStage15_44Seg, aCount);
+                copyIn(ab.getAgeStage45_64(), ageStage45_64Seg, aCount);
+                copyIn(ab.getAgeStage65Plus(), ageStage65PlusSeg, aCount);
+                float[][] gen = ab.getGenetics();
+                if (gen != null) {
                     for (int d = 0; d < Math.min(4, gen.length); d++) {
-                        if (gen[d] != null) {
-                            MemorySegment.copy(gen[d], 0, geneticsSeg, ValueLayout.JAVA_FLOAT, (long) d * agentCapacity * Float.BYTES, Math.min(aCount, gen[d].length));
-                        }
+                        if (gen[d] != null) MemorySegment.copy(gen[d], 0, geneticsSeg, ValueLayout.JAVA_FLOAT, (long) d * agentCapacity * Float.BYTES, Math.min(aCount, gen[d].length));
                     }
                 }
-                if (ab.getCulture() != null) {
-                    float[][] cul = ab.getCulture();
+                float[][] cul = ab.getCulture();
+                if (cul != null) {
                     int cDims = Math.min(maxCultureDims, cul.length);
                     agentStructSeg.set(ValueLayout.JAVA_LONG, 104, (long) cDims);
                     for (int d = 0; d < cDims; d++) {
-                        if (cul[d] != null) {
-                            MemorySegment.copy(cul[d], 0, cultureSeg, ValueLayout.JAVA_FLOAT, (long) d * agentCapacity * Float.BYTES, Math.min(aCount, cul[d].length));
-                        }
+                        if (cul[d] != null) MemorySegment.copy(cul[d], 0, cultureSeg, ValueLayout.JAVA_FLOAT, (long) d * agentCapacity * Float.BYTES, Math.min(aCount, cul[d].length));
                     }
                 }
             }
@@ -334,60 +281,91 @@ public class NativeWorldArena implements AutoCloseable {
          * Fast bulk copy from native memory back into Java arrays.
          */
         public void syncToJavaBuffers(WorldBuffer wb, AgentBuffer ab) {
-            syncOrganismProfile(wb.getOrganismProfile());
             int count = Math.min(capacity, wb.getCapacity());
-            if (wb.getFoodResource() != null) MemorySegment.copy(foodResourceSeg, ValueLayout.JAVA_FLOAT, 0, wb.getFoodResource(), 0, count);
-            if (wb.getWoodResource() != null) MemorySegment.copy(woodResourceSeg, ValueLayout.JAVA_FLOAT, 0, wb.getWoodResource(), 0, count);
-            if (wb.getMetalResource() != null) MemorySegment.copy(metalResourceSeg, ValueLayout.JAVA_FLOAT, 0, wb.getMetalResource(), 0, count);
-            if (wb.getClayResource() != null) MemorySegment.copy(clayResourceSeg, ValueLayout.JAVA_FLOAT, 0, wb.getClayResource(), 0, count);
-            if (wb.getHumanPopulation() != null) MemorySegment.copy(humanPopulationSeg, ValueLayout.JAVA_FLOAT, 0, wb.getHumanPopulation(), 0, count);
-            if (wb.getBiomassLivestock() != null) MemorySegment.copy(biomassLivestockSeg, ValueLayout.JAVA_FLOAT, 0, wb.getBiomassLivestock(), 0, count);
-            if (wb.getBiomassNatural() != null) MemorySegment.copy(biomassNaturalSeg, ValueLayout.JAVA_FLOAT, 0, wb.getBiomassNatural(), 0, count);
-            if (wb.getBiomassAgriculture() != null) MemorySegment.copy(biomassAgricultureSeg, ValueLayout.JAVA_FLOAT, 0, wb.getBiomassAgriculture(), 0, count);
-            if (wb.getResourceCapital() != null) MemorySegment.copy(resourceCapitalSeg, ValueLayout.JAVA_FLOAT, 0, wb.getResourceCapital(), 0, count);
-            if (wb.getInstitutionalComplexity() != null) MemorySegment.copy(institutionalComplexitySeg, ValueLayout.JAVA_FLOAT, 0, wb.getInstitutionalComplexity(), 0, count);
-            if (wb.getLocalPrice() != null) MemorySegment.copy(localPriceSeg, ValueLayout.JAVA_FLOAT, 0, wb.getLocalPrice(), 0, count);
-            if (wb.getEnergyFoodConsumed() != null) MemorySegment.copy(energyFoodConsumedSeg, ValueLayout.JAVA_FLOAT, 0, wb.getEnergyFoodConsumed(), 0, count);
-            if (wb.getCommercialFluxVolume() != null) MemorySegment.copy(commercialFluxVolumeSeg, ValueLayout.JAVA_FLOAT, 0, wb.getCommercialFluxVolume(), 0, count);
-            if (wb.getGiniIndex() != null) MemorySegment.copy(giniIndexSeg, ValueLayout.JAVA_FLOAT, 0, wb.getGiniIndex(), 0, count);
-            if (wb.getLifespan() != null) MemorySegment.copy(lifespanSeg, ValueLayout.JAVA_FLOAT, 0, wb.getLifespan(), 0, count);
-            if (wb.getFluxPressure() != null) MemorySegment.copy(fluxPressureSeg, ValueLayout.JAVA_FLOAT, 0, wb.getFluxPressure(), 0, count);
+            copyOut(foodResourceSeg, wb.getFoodResource(), count);
+            copyOut(woodResourceSeg, wb.getWoodResource(), count);
+            copyOut(metalResourceSeg, wb.getMetalResource(), count);
+            copyOut(clayResourceSeg, wb.getClayResource(), count);
+            copyOut(resourceCoalSeg, wb.getResourceCoal(), count);
+            copyOut(resourceOilSeg, wb.getResourceOil(), count);
+            copyOut(resourceGasSeg, wb.getResourceGas(), count);
+            copyOut(humanPopulationSeg, wb.getHumanPopulation(), count);
+            copyOut(biomassLivestockSeg, wb.getBiomassLivestock(), count);
+            copyOut(biomassNaturalSeg, wb.getBiomassNatural(), count);
+            copyOut(biomassAgricultureSeg, wb.getBiomassAgriculture(), count);
+            copyOut(resourceCapitalSeg, wb.getResourceCapital(), count);
+            copyOut(institutionalComplexitySeg, wb.getInstitutionalComplexity(), count);
+            copyOut(localPriceSeg, wb.getLocalPrice(), count);
+            copyOut(energyFoodConsumedSeg, wb.getEnergyFoodConsumed(), count);
+            copyOut(commercialFluxVolumeSeg, wb.getCommercialFluxVolume(), count);
+            copyOut(giniIndexSeg, wb.getGiniIndex(), count);
+            copyOut(lifespanSeg, wb.getLifespan(), count);
 
             if (ab != null) {
-                int aCount = Math.min(agentCapacity, ab.getCapacity());
-                if (ab.getHexIds() != null) MemorySegment.copy(hexIdsSeg, ValueLayout.JAVA_INT, 0, ab.getHexIds(), 0, aCount);
-                if (ab.getH3Indexes() != null) MemorySegment.copy(agentH3Seg, ValueLayout.JAVA_LONG, 0, ab.getH3Indexes(), 0, aCount);
-                if (ab.getMass() != null) MemorySegment.copy(massSeg, ValueLayout.JAVA_FLOAT, 0, ab.getMass(), 0, aCount);
-                if (ab.getEnergy() != null) MemorySegment.copy(energySeg, ValueLayout.JAVA_FLOAT, 0, ab.getEnergy(), 0, aCount);
-                if (ab.getSigmaCost() != null) MemorySegment.copy(sigmaCostSeg, ValueLayout.JAVA_FLOAT, 0, ab.getSigmaCost(), 0, aCount);
-                if (ab.getPerceivedImr() != null) MemorySegment.copy(perceivedImrSeg, ValueLayout.JAVA_FLOAT, 0, ab.getPerceivedImr(), 0, aCount);
-                if (ab.getAge() != null) MemorySegment.copy(ageSeg, ValueLayout.JAVA_FLOAT, 0, ab.getAge(), 0, aCount);
-                if (ab.getBirths() != null) MemorySegment.copy(birthsSeg, ValueLayout.JAVA_FLOAT, 0, ab.getBirths(), 0, aCount);
-                if (ab.getDeaths() != null) MemorySegment.copy(deathsSeg, ValueLayout.JAVA_FLOAT, 0, ab.getDeaths(), 0, aCount);
-                if (ab.getGenerationCount() != null) MemorySegment.copy(genCountSeg, ValueLayout.JAVA_INT, 0, ab.getGenerationCount(), 0, aCount);
-                if (ab.getAgeStage0_14() != null) MemorySegment.copy(ageStage0_14Seg, ValueLayout.JAVA_FLOAT, 0, ab.getAgeStage0_14(), 0, aCount);
-                if (ab.getAgeStage15_44() != null) MemorySegment.copy(ageStage15_44Seg, ValueLayout.JAVA_FLOAT, 0, ab.getAgeStage15_44(), 0, aCount);
-                if (ab.getAgeStage45_64() != null) MemorySegment.copy(ageStage45_64Seg, ValueLayout.JAVA_FLOAT, 0, ab.getAgeStage45_64(), 0, aCount);
-                if (ab.getAgeStage65Plus() != null) MemorySegment.copy(ageStage65PlusSeg, ValueLayout.JAVA_FLOAT, 0, ab.getAgeStage65Plus(), 0, aCount);
-
-                if (ab.getGenetics() != null) {
-                    float[][] gen = ab.getGenetics();
-                    for (int d = 0; d < Math.min(4, gen.length); d++) {
-                        if (gen[d] != null) {
-                            MemorySegment.copy(geneticsSeg, ValueLayout.JAVA_FLOAT, (long) d * agentCapacity * Float.BYTES, gen[d], 0, Math.min(aCount, gen[d].length));
+                int aCount = Math.min(agentCapacity, ab.getActiveSlotLimit());
+                int[] hexIds = ab.getHexIds();
+                if (hexIds != null) {
+                    MemorySegment.copy(hexIdsSeg, ValueLayout.JAVA_INT, 0, hexIds, 0, aCount);
+                    // Sync activeHighWaterMark so cohorts spawned by Rust mitosis are never skipped by Java passes
+                    int newHwm = 0;
+                    for (int idx = aCount - 1; idx >= 0; idx--) {
+                        if (hexIds[idx] != -1) {
+                            newHwm = idx + 1;
+                            break;
                         }
                     }
+                    ab.setActiveHighWaterMark(newHwm);
                 }
-                if (ab.getCulture() != null) {
-                    float[][] cul = ab.getCulture();
+                if (ab.getH3Indexes() != null) MemorySegment.copy(agentH3Seg, ValueLayout.JAVA_LONG, 0, ab.getH3Indexes(), 0, aCount);
+                copyOut(massSeg, ab.getMass(), aCount);
+                copyOut(energySeg, ab.getEnergy(), aCount);
+                copyOut(sigmaCostSeg, ab.getSigmaCost(), aCount);
+                copyOut(perceivedImrSeg, ab.getPerceivedImr(), aCount);
+                copyOut(ageSeg, ab.getAge(), aCount);
+                copyOut(birthsSeg, ab.getBirths(), aCount);
+                copyOut(deathsSeg, ab.getDeaths(), aCount);
+                if (ab.getGenerationCount() != null) MemorySegment.copy(genCountSeg, ValueLayout.JAVA_INT, 0, ab.getGenerationCount(), 0, aCount);
+                copyOut(ageStage0_14Seg, ab.getAgeStage0_14(), aCount);
+                copyOut(ageStage15_44Seg, ab.getAgeStage15_44(), aCount);
+                copyOut(ageStage45_64Seg, ab.getAgeStage45_64(), aCount);
+                copyOut(ageStage65PlusSeg, ab.getAgeStage65Plus(), aCount);
+                float[][] gen = ab.getGenetics();
+                if (gen != null) {
+                    for (int d = 0; d < Math.min(4, gen.length); d++) {
+                        if (gen[d] != null) MemorySegment.copy(geneticsSeg, ValueLayout.JAVA_FLOAT, (long) d * agentCapacity * Float.BYTES, gen[d], 0, Math.min(aCount, gen[d].length));
+                    }
+                }
+                float[][] cul = ab.getCulture();
+                if (cul != null) {
                     int cDims = Math.min(maxCultureDims, cul.length);
                     for (int d = 0; d < cDims; d++) {
-                        if (cul[d] != null) {
-                            MemorySegment.copy(cultureSeg, ValueLayout.JAVA_FLOAT, (long) d * agentCapacity * Float.BYTES, cul[d], 0, Math.min(aCount, cul[d].length));
-                        }
+                        if (cul[d] != null) MemorySegment.copy(cultureSeg, ValueLayout.JAVA_FLOAT, (long) d * agentCapacity * Float.BYTES, cul[d], 0, Math.min(aCount, cul[d].length));
                     }
                 }
             }
+        }
+
+        /**
+         * Executes the entire Phase 1 kernel sequence in a single native FFM downcall.
+         */
+        public void tickPhase1(float dtYears, float dtSeconds, float targetCohortSize, long demogSeed,
+                               float diffusionRate, float forcingRate, float mutationRate,
+                               long cultureSeed, long tickCounter) {
+            if (NativeRustBridge.phase1TickHandle != null) {
+                try {
+                    NativeRustBridge.phase1TickHandle.invokeExact(
+                            worldStructSeg, agentStructSeg, dtYears, dtSeconds, targetCohortSize,
+                            demogSeed, diffusionRate, forcingRate, mutationRate, cultureSeed, tickCounter);
+                    return;
+                } catch (Throwable t) {
+                    throw new RuntimeException("Failed native Phase 1 tick", t);
+                }
+            }
+            tickEnvironmental(dtYears);
+            tickDemographic(targetCohortSize, dtYears, demogSeed);
+            tickUrban(dtYears);
+            tickFlux(dtSeconds);
+            tickCulture(dtYears, diffusionRate, forcingRate, mutationRate, cultureSeed, tickCounter);
         }
 
         /**

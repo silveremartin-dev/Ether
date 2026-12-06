@@ -12,7 +12,6 @@ import javafx.scene.paint.Color;
 import org.ether.society.data.ImageMapLoader;
 import org.ether.society.generation.PlanetPreset;
 import org.ether.society.generation.ProceduralGenerator;
-import org.ether.society.ui.resource.ResourcePreviewCanvasBuilder.HostContext;
 
 /**
  * Stateless equirectangular 2D cartographic pixel renderer and relief hillshader
@@ -39,7 +38,7 @@ public final class ResourcePreviewPixelRenderer {
      * @param panY       vertical pan offset in buffer pixels
      * @return rendered {@code 320 x 160} {@link WritableImage}
      */
-    public static WritableImage renderPreviewBuffer(HostContext host,
+    public static WritableImage renderPreviewBuffer(ResourceEditorContext host,
                                                     int mode,
                                                     boolean isRelief,
                                                     double zoomFactor,
@@ -191,7 +190,7 @@ public final class ResourcePreviewPixelRenderer {
         return null;
     }
 
-    private static Color evaluateModeColor(int mode, HostContext host, PlanetPreset planet,
+    private static Color evaluateModeColor(int mode, ResourceEditorContext host, PlanetPreset planet,
                                            ProceduralGenerator generator, ImageMapLoader mapLoader,
                                            ResourceGeologySectionBuilder geologyBuilder,
                                            PixelReader customBiomeReader, double wBio, double hBio,

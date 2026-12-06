@@ -41,8 +41,8 @@ public class AnthropologicalAndMaritimeEnginesTestSuite {
         buf.getResourceCapital()[1] = 1000.0f;
         buf.getBiomes()[1] = (byte) Biome.PLAINS.ordinal();
 
-        buf.getNeighborIndexes()[0] = new int[]{1};
-        buf.getNeighborIndexes()[1] = new int[]{0};
+        buf.setNeighbors(0, 1);
+        buf.setNeighbors(1, 0);
 
         new MarineSubmersionEngine().tick(buf, 30.0, 30.0);
 

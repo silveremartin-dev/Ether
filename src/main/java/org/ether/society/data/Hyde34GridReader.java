@@ -101,7 +101,13 @@ public class Hyde34GridReader {
         return H3RasterBinningCoordinator.sampleBufferedGrayNormalized(img, x, y);
     }
 
-    private static final java.util.Map<Long, BufferedImage> GRID_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Long, BufferedImage> GRID_CACHE = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(java.util.Map.Entry<Long, BufferedImage> eldest) {
+                    return size() > 16;
+                }
+            });
     private static final java.util.Map<Long, float[][]> COUNT_CACHE = java.util.Collections.synchronizedMap(
             new java.util.LinkedHashMap<>(8, 0.75f, true) {
                 @Override
@@ -376,51 +382,52 @@ public class Hyde34GridReader {
      * @param year historical year ($-10000$ to $2024$)
      * @return conserved headcount matrix indexed {@code [y][x]}, or {@code null} if unavailable locally
      */
-    public static float[][] readConservedPopulationCountsIfPresent(long year) {
-        long effectiveYear = findNearestHydeYear(year);
-        float[][] cached = COUNT_CACHE.get(effectiveYear);
-        if (cached != null) {
-            return cached;
-        }
-        String yearTag = DataDownloaderService.getHydeYearTag(effectiveYear);
+    private static File resolveHydeZip(long effectiveYear, String yearTag) {
         String zipName = yearTag + "_pop.zip";
         File zipFile = new File("user_data/maps/hyde34/" + zipName);
-        if (!zipFile.exists()) {
-            zipFile = org.ether.society.config.EtherPaths.resolveSourceFile("hyde34/" + zipName);
-        }
-        if (!zipFile.exists() && effectiveYear == 0) {
-            zipFile = org.ether.society.config.EtherPaths.resolveSourceFile("hyde34/0AD_pop.zip");
-        }
+        if (!zipFile.exists()) zipFile = org.ether.society.config.EtherPaths.resolveSourceFile("hyde34/" + zipName);
+        if (!zipFile.exists() && effectiveYear == 0) zipFile = org.ether.society.config.EtherPaths.resolveSourceFile("hyde34/0AD_pop.zip");
+        return zipFile;
+    }
 
-        ParsedAsciiGrid parsed = null;
+    private static <T> T readFromHydeSource(long effectiveYear, boolean allowDownload, java.util.function.Function<InputStream, T> reader) {
+        String yearTag = DataDownloaderService.getHydeYearTag(effectiveYear);
+        File zipFile = resolveHydeZip(effectiveYear, yearTag);
+        if (allowDownload && (!zipFile.exists() || zipFile.length() < 100000)) {
+            logger.info("Local HYDE 3.4 archive '{}_pop.zip' missing. Triggering empirical dataset downloader...", yearTag);
+            DataDownloaderService.downloadHydeGridForYear(effectiveYear);
+            zipFile = resolveHydeZip(effectiveYear, yearTag);
+        }
         if (zipFile.exists() && zipFile.isFile() && zipFile.length() > 100000) {
             try (ZipInputStream zis = new ZipInputStream(new FileInputStream(zipFile))) {
                 ZipEntry entry;
                 while ((entry = zis.getNextEntry()) != null) {
-                    String entryName = entry.getName().toLowerCase(Locale.ROOT);
-                    if (entryName.startsWith("popc_") && entryName.endsWith(".asc")) {
-                        parsed = parseAsciiGrid(zis);
-                        break;
-                    }
+                    String name = entry.getName().toLowerCase(Locale.ROOT);
+                    if (name.startsWith("popc_") && name.endsWith(".asc")) return reader.apply(zis);
                 }
             } catch (Exception e) {
-                logger.warn("Error reading HYDE 3.4 population counts from '{}': {}", zipFile.getName(), e.getMessage());
+                logger.warn("Error reading HYDE 3.4 ZIP '{}': {}", zipFile.getName(), e.getMessage());
             }
         }
-        if (parsed == null) {
-            String ascName = "popc_" + yearTag + ".asc";
-            File ascFile = org.ether.society.config.EtherPaths.resolveSourceFile("hyde34/" + ascName);
-            if (ascFile.exists() && ascFile.isFile()) {
-                try (InputStream is = new FileInputStream(ascFile)) {
-                    parsed = parseAsciiGrid(is);
-                } catch (Exception e) {
-                    logger.warn("Error reading HYDE 3.4 ASC counts '{}': {}", ascFile.getName(), e.getMessage());
-                }
+        File ascFile = org.ether.society.config.EtherPaths.resolveSourceFile("hyde34/popc_" + yearTag + ".asc");
+        if (ascFile.exists() && ascFile.isFile()) {
+            try (InputStream is = new FileInputStream(ascFile)) {
+                return reader.apply(is);
+            } catch (Exception e) {
+                logger.warn("Error reading HYDE 3.4 ASC '{}': {}", ascFile.getName(), e.getMessage());
             }
         }
-        if (parsed == null) {
-            return null;
-        }
+        return null;
+    }
+
+    public static float[][] readConservedPopulationCountsIfPresent(long year) {
+        long effectiveYear = findNearestHydeYear(year);
+        float[][] cached = COUNT_CACHE.get(effectiveYear);
+        if (cached != null) return cached;
+        ParsedAsciiGrid parsed = readFromHydeSource(effectiveYear, false, is -> {
+            try { return parseAsciiGrid(is); } catch (Exception e) { logger.warn("Failed parsing HYDE counts: {}", e.getMessage()); return null; }
+        });
+        if (parsed == null) return null;
         HydeGridMetadata meta = parsed.meta();
         float[][] conserved = ConservativeRasterResampler.resampleExtensive(
                 parsed.data(), meta.ncols, meta.nrows, (float) meta.nodataValue, ETHER_WIDTH, ETHER_HEIGHT);
@@ -432,91 +439,20 @@ public class Hyde34GridReader {
      * Reads a local HYDE 3.4 ASCII grid file for a specific scenario year.
      */
     public static BufferedImage loadForYear(long year) {
-        long requestedYear = year;
         long effectiveYear = findNearestHydeYear(year);
-        if (effectiveYear != requestedYear) {
-            logger.info("HYDE 3.4 baseline mapped from requested year {} to nearest empirical epoch {}.", requestedYear, effectiveYear);
+        if (effectiveYear != year) {
+            logger.info("HYDE 3.4 baseline mapped from requested year {} to nearest empirical epoch {}.", year, effectiveYear);
         }
-
-        if (GRID_CACHE.containsKey(requestedYear)) {
-            return GRID_CACHE.get(requestedYear);
-        }
-        if (GRID_CACHE.containsKey(effectiveYear)) {
-            BufferedImage cached = GRID_CACHE.get(effectiveYear);
-            GRID_CACHE.put(requestedYear, cached);
-            return cached;
-        }
-
-        BufferedImage img = tryLoadGridForYear(effectiveYear, requestedYear);
+        BufferedImage cached = GRID_CACHE.get(effectiveYear);
+        if (cached != null) return cached;
+        BufferedImage img = readFromHydeSource(effectiveYear, true, is -> {
+            try { return readAsciiGridToImage(is, year); } catch (Exception e) { logger.error("Failed reading HYDE grid: {}", e.getMessage()); return null; }
+        });
         if (img != null) {
-            GRID_CACHE.put(requestedYear, img);
             GRID_CACHE.put(effectiveYear, img);
             return img;
         }
-
-        throw new IllegalStateException("ZERO FALLBACK VIOLATION: Failed to stream empirical HYDE 3.4 raster grid for year " + requestedYear);
-    }
-
-    private static BufferedImage tryLoadGridForYear(long year, long requestedYear) {
-        BufferedImage img = null;
-        String yearTag = DataDownloaderService.getHydeYearTag(year);
-        String zipName = yearTag + "_pop.zip";
-        File zipFile = new File("user_data/maps/hyde34/" + zipName);
-        if (!zipFile.exists()) {
-            zipFile = org.ether.society.config.EtherPaths.resolveSourceFile("hyde34/" + zipName);
-        }
-        if (!zipFile.exists() && year == 0) {
-            zipFile = org.ether.society.config.EtherPaths.resolveSourceFile("hyde34/0AD_pop.zip");
-        }
-
-        if (!zipFile.exists() || zipFile.length() < 100000) {
-            logger.info("Local HYDE 3.4 archive '{}' missing. Triggering empirical dataset downloader...", zipName);
-            DataDownloaderService.downloadHydeGridForYear(year);
-            zipFile = org.ether.society.config.EtherPaths.resolveSourceFile("hyde34/" + zipName);
-            if (!zipFile.exists() && year == 0) {
-                zipFile = org.ether.society.config.EtherPaths.resolveSourceFile("hyde34/0AD_pop.zip");
-            }
-        }
-
-        if (zipFile.exists() && zipFile.isFile() && zipFile.length() > 100000) {
-            try (ZipInputStream zis = new ZipInputStream(new FileInputStream(zipFile))) {
-                ZipEntry entry;
-                while ((entry = zis.getNextEntry()) != null) {
-                    String entryName = entry.getName().toLowerCase();
-                    if (entryName.startsWith("popc_") && entryName.endsWith(".asc")) {
-                        if (requestedYear < -10000) {
-                            logger.info("Streaming HYDE 3.4 10,000 BC baseline grid '{}' from ZIP archive {} for prehistoric epoch year {}...", entry.getName(), zipFile.getName(), requestedYear);
-                        } else {
-                            logger.info("Streaming empirical HYDE 3.4 grid '{}' directly from ZIP archive {} for year {}...", entry.getName(), zipFile.getName(), year);
-                        }
-                        img = readAsciiGridToImage(zis, requestedYear);
-                        break;
-                    }
-                }
-            } catch (Exception e) {
-                logger.error("Error streaming HYDE 3.4 grid from ZIP '{}': {}", zipFile.getAbsolutePath(), e.getMessage());
-            }
-        }
-
-        // Direct ASC fallback if available
-        if (img == null) {
-            String ascName = "popc_" + yearTag + ".asc";
-            File ascFile = org.ether.society.config.EtherPaths.resolveSourceFile("hyde34/" + ascName);
-            if (ascFile.exists()) {
-                try (InputStream is = new FileInputStream(ascFile)) {
-                    if (requestedYear < -10000) {
-                        logger.info("Ingesting local HYDE 3.4 ASC File for year {} (clamped to 10,000 BC baseline): {}", requestedYear, ascFile.getAbsolutePath());
-                    } else {
-                        logger.info("Ingesting local HYDE 3.4 ASC File for year {}: {}", year, ascFile.getAbsolutePath());
-                    }
-                    img = readAsciiGridToImage(is, requestedYear);
-                } catch (Exception e) {
-                    logger.error("Error reading HYDE 3.4 ASC file '{}': {}", ascFile.getAbsolutePath(), e.getMessage());
-                }
-            }
-        }
-
-        return img;
+        throw new IllegalStateException("ZERO FALLBACK VIOLATION: Failed to stream empirical HYDE 3.4 raster grid for year " + year);
     }
 }
 

@@ -49,8 +49,8 @@ public class CrossTaxaUniversalLawsTest {
         long res4B = 0x841e807ffffffffL;
         wb.getH3Indexes()[0] = res4A;
         wb.getH3Indexes()[1] = res4B;
-        wb.getNeighborIndexes()[0] = new int[]{1, -1, -1, -1, -1, -1};
-        wb.getNeighborIndexes()[1] = new int[]{0, -1, -1, -1, -1, -1};
+        wb.setNeighbors(0, 1);
+        wb.setNeighbors(1, 0);
         for (int i = 0; i < 2; i++) {
             wb.getCellAreaKm2Array()[i] = 1770.49f;
             wb.getBiomes()[i] = (byte) Biome.PLAINS.ordinal();

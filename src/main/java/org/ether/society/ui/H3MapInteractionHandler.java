@@ -94,22 +94,22 @@ public class H3MapInteractionHandler {
             double newZoom = Math.max(0.5, Math.min(20.0, oldZoom * zoomChange));
 
             if (newZoom != oldZoom) {
-                double mouseX = event.getX();
-                double mouseY = event.getY();
-                double w = canvas.getWidth();
-                double h = canvas.getHeight();
-                double latRange = canvas.getMaxLat() - canvas.getMinLat();
-                double lngRange = canvas.getMaxLng() - canvas.getMinLng();
-                if (latRange > 0 && lngRange > 0 && w > 0 && h > 0) {
-                    double baseScale = Math.min(w / lngRange, h / latRange) * 0.9;
-                    double oldScale = baseScale * oldZoom;
-                    double newScale = baseScale * newZoom;
-                    double mouseLng = canvas.getCenterLng() + (mouseX - w / 2.0) / oldScale;
-                    double mouseLat = canvas.getCenterLat() - (mouseY - h / 2.0) / oldScale;
-                    double targetLng = mouseLng - (mouseX - w / 2.0) / newScale;
-                    double targetLat = mouseLat + (mouseY - h / 2.0) / newScale;
-                    canvas.setCenterLat(targetLat);
-                    canvas.setCenterLng(targetLng);
+                if (canvas.getViewMode() == ViewMode.VIEW_2D) {
+                    double mouseX = event.getX();
+                    double mouseY = event.getY();
+                    double w = canvas.getWidth();
+                    double h = canvas.getHeight();
+                    double latRange = canvas.getMaxLat() - canvas.getMinLat();
+                    double lngRange = canvas.getMaxLng() - canvas.getMinLng();
+                    if (latRange > 0 && lngRange > 0 && w > 0 && h > 0) {
+                        double baseScale = Math.min(w / lngRange, h / latRange) * 0.9;
+                        double oldScale = baseScale * oldZoom;
+                        double newScale = baseScale * newZoom;
+                        double mouseLng = canvas.getCenterLng() + (mouseX - w / 2.0) / oldScale;
+                        double mouseLat = canvas.getCenterLat() - (mouseY - h / 2.0) / oldScale;
+                        canvas.setCenterLat(mouseLat + (mouseY - h / 2.0) / newScale);
+                        canvas.setCenterLng(mouseLng - (mouseX - w / 2.0) / newScale);
+                    }
                 }
                 canvas.setZoomFactor(newZoom);
                 canvas.draw();
@@ -129,7 +129,8 @@ public class H3MapInteractionHandler {
             double dy = event.getY() - dragStartY;
             if (canvas.getViewMode() == ViewMode.VIEW_3D) {
                 double sensitivity = 0.35 / canvas.getZoomFactor();
-                canvas.setCenterLng(Math.clamp(canvas.getCenterLng() - dx * sensitivity, -180.0, 180.0));
+                double wrappedLng = (((canvas.getCenterLng() - dx * sensitivity + 180.0) % 360.0) + 360.0) % 360.0 - 180.0;
+                canvas.setCenterLng(wrappedLng);
                 canvas.setCenterLat(Math.clamp(canvas.getCenterLat() - dy * sensitivity, -89.0, 89.0));
             } else {
                 canvas.setCenterLng(Math.clamp(canvas.getCenterLng() - dx / canvas.getScale(), -180.0, 180.0));
@@ -163,14 +164,15 @@ public class H3MapInteractionHandler {
             double mouseX = event.getX();
             double mouseY = event.getY();
             double[] latLng = getLatLngAt(mouseX, mouseY);
+            H3Cell cell = (latLng != null && onHoverCallback != null) || canvas.isShowMouseOverInfo()
+                    ? findCellAt(mouseX, mouseY) : null;
             if (latLng != null && onHoverCallback != null) {
-                onHoverCallback.accept(findCellAt(mouseX, mouseY), latLng);
+                onHoverCallback.accept(cell, latLng);
             }
             if (!canvas.isShowMouseOverInfo()) {
                 if (tooltip != null) { tooltip.hide(); hoveredCell = null; }
                 return;
             }
-            H3Cell cell = findCellAt(mouseX, mouseY);
             if (cell == null || cell != pendingHoverCell) {
                 if (tooltip != null) { tooltip.hide(); hoveredCell = null; }
                 hoverTimer.stop();

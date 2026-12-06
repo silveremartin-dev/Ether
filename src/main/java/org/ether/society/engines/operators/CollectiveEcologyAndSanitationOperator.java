@@ -121,11 +121,13 @@ public class CollectiveEcologyAndSanitationOperator extends AbstractSimulationEn
         // Spatial metapopulation corridor contagion from Ring-1 neighbors (Balcan et al. 2009)
         double corridorContagionYr = 0.0;
         double flux = buffer.getCommercialFluxVolume() != null ? Math.max(0.0, buffer.getCommercialFluxVolume()[i]) : 0.0;
-        int[][] neighbors = buffer.getNeighborIndexes();
-        if (flux > 1.0 && crowdingRisk > 0.05 && neighbors != null && i < neighbors.length && neighbors[i] != null) {
+        int[] neighbors = buffer.getNeighborIndexes();
+        int nbBase = i * 6;
+        if (flux > 1.0 && crowdingRisk > 0.05 && neighbors != null && nbBase + 6 <= neighbors.length) {
             double neighborStress = 0.0;
             int validNb = 0;
-            for (int nb : neighbors[i]) {
+            for (int k = 0; k < 6; k++) {
+                int nb = neighbors[nbBase + k];
                 if (nb >= 0 && nb < buffer.getCapacity() && buffer.getHumanPopulation()[nb] > 1.0) {
                     neighborStress += Math.min(1.0, Math.max(0.0, buffer.getPollutionLevel()[nb]) / 100.0);
                     validNb++;

@@ -104,11 +104,12 @@ public class InvariantConservationGuard {
         float[] resCap = buffer.getResourceCapital();
         float[] gini = buffer.getGiniIndex();
 
+        double bodyMassKg = buffer.getOrganismProfile().adultBodyMassKg();
         for (int i = 0; i < capacity; i++) {
             if (buffer.getH3Indexes()[i] == 0) continue;
             active++;
 
-            // Mass aggregation
+            // Homogeneous SI mass aggregation in kilograms (AGENTS.md Contract 2)
             float bH = bioHuman[i];
             float bL = bioLive[i];
             float bA = bioAgri[i];
@@ -118,10 +119,12 @@ public class InvariantConservationGuard {
             if (bH < 0 || bL < 0 || bA < 0 || bN < 0 || f < 0) {
                 boundsOk = false;
             }
-            biomass += (bH + bL + bA + bN + f);
+            biomass += (bH * bodyMassKg)
+                    + org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(bL + bN)
+                    + bA;
 
-            // Energy aggregation
-            energy += (eSolar[i] + eWind[i] + eFire[i] + eFood[i]);
+            // Homogeneous SI energy aggregation in Gigajoules (GJ)
+            energy += (eSolar[i] + eWind[i] + eFire[i] + eFood[i] + f);
 
             // Capital aggregation
             float c = resCap[i];
@@ -200,23 +203,38 @@ public class InvariantConservationGuard {
         if (buffer == null) return 0;
         int n = buffer.getCapacity();
         int clamped = 0;
-        float[] pop = buffer.getHumanPopulation();
-        float[] cap = buffer.getResourceCapital();
-        float[] food = buffer.getFoodResource();
-        float[] bioNat = buffer.getBiomassNatural();
-        float[] bioAgr = buffer.getBiomassAgriculture();
-        float[] bioLiv = buffer.getBiomassLivestock();
+        clamped += clampNonNegativeFinite(buffer.getHumanPopulation(), n);
+        clamped += clampNonNegativeFinite(buffer.getResourceCapital(), n);
+        clamped += clampNonNegativeFinite(buffer.getFoodResource(), n);
+        clamped += clampNonNegativeFinite(buffer.getBiomassNatural(), n);
+        clamped += clampNonNegativeFinite(buffer.getBiomassAgriculture(), n);
+        clamped += clampNonNegativeFinite(buffer.getBiomassLivestock(), n);
         float[] gini = buffer.getGiniIndex();
-        for (int i = 0; i < n; i++) {
-            if (pop != null && (!Float.isFinite(pop[i]) || pop[i] < 0.0f)) { pop[i] = 0.0f; clamped++; }
-            if (cap != null && (!Float.isFinite(cap[i]) || cap[i] < 0.0f)) { cap[i] = 0.0f; clamped++; }
-            if (food != null && (!Float.isFinite(food[i]) || food[i] < 0.0f)) { food[i] = 0.0f; clamped++; }
-            if (bioNat != null && (!Float.isFinite(bioNat[i]) || bioNat[i] < 0.0f)) { bioNat[i] = 0.0f; clamped++; }
-            if (bioAgr != null && (!Float.isFinite(bioAgr[i]) || bioAgr[i] < 0.0f)) { bioAgr[i] = 0.0f; clamped++; }
-            if (bioLiv != null && (!Float.isFinite(bioLiv[i]) || bioLiv[i] < 0.0f)) { bioLiv[i] = 0.0f; clamped++; }
-            if (gini != null) {
-                if (!Float.isFinite(gini[i])) { gini[i] = 0.35f; clamped++; }
-                else if (gini[i] < 0.0f || gini[i] > 1.0f) { gini[i] = Math.clamp(gini[i], 0.0f, 1.0f); clamped++; }
+        if (gini != null) {
+            int limit = Math.min(n, gini.length);
+            for (int i = 0; i < limit; i++) {
+                float g = gini[i];
+                if (!Float.isFinite(g)) {
+                    gini[i] = 0.35f;
+                    clamped++;
+                } else if (g < 0.0f || g > 1.0f) {
+                    gini[i] = Math.clamp(g, 0.0f, 1.0f);
+                    clamped++;
+                }
+            }
+        }
+        return clamped;
+    }
+
+    private static int clampNonNegativeFinite(float[] arr, int n) {
+        if (arr == null) return 0;
+        int limit = Math.min(n, arr.length);
+        int clamped = 0;
+        for (int i = 0; i < limit; i++) {
+            float v = arr[i];
+            if (!Float.isFinite(v) || v < 0.0f) {
+                arr[i] = 0.0f;
+                clamped++;
             }
         }
         return clamped;

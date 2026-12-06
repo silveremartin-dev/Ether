@@ -102,7 +102,7 @@ public class StatsChartsSection {
                     setText(null);
                     setGraphic(null);
                     setStyle("");
-                } else if (item.startsWith("â”€â”€â”€ ") && item.endsWith(" â”€â”€â”€")) {
+                } else if (item.startsWith("─── ") && item.endsWith(" ───")) {
                     setDisable(true);
                     setStyle("-fx-text-fill: #38bdf8; -fx-font-weight: bold; -fx-font-size: 11px; -fx-padding: 4 6; -fx-opacity: 1.0; -fx-background-color: rgba(30, 41, 59, 0.5);");
                     setText(item);
@@ -128,7 +128,7 @@ public class StatsChartsSection {
         chartMetricCombo.setOnAction(e -> {
             if (isUpdatingTexts) return;
             String title = chartMetricCombo.getValue();
-            if (title != null && !title.startsWith("â”€â”€â”€ ")) {
+            if (title != null && !title.startsWith("─── ")) {
                 resetChartSeries();
                 if (onDisplayModeRequested != null) {
                     MetricDescriptor desc = MetricRegistry.getInstance().getDescriptorByName(title);
@@ -360,19 +360,44 @@ public class StatsChartsSection {
     }
 
     public void updateAgePyramid(int[] pyramid) {
-        barSeries.getData().clear();
-        if (pyramid != null && pyramid.length >= 7) {
-            barSeries.getData().add(new XYChart.Data<>(I18n.getOrDefault("stats.pyramid.cohort.0_14", "0-14 yrs"), pyramid[0]));
-            barSeries.getData().add(new XYChart.Data<>(I18n.getOrDefault("stats.pyramid.cohort.15_24", "15-24 yrs"), pyramid[1]));
-            barSeries.getData().add(new XYChart.Data<>(I18n.getOrDefault("stats.pyramid.cohort.25_39", "25-39 yrs"), pyramid[2]));
-            barSeries.getData().add(new XYChart.Data<>(I18n.getOrDefault("stats.pyramid.cohort.40_54", "40-54 yrs"), pyramid[3]));
-            barSeries.getData().add(new XYChart.Data<>(I18n.getOrDefault("stats.pyramid.cohort.55_69", "55-69 yrs"), pyramid[4]));
-            barSeries.getData().add(new XYChart.Data<>(I18n.getOrDefault("stats.pyramid.cohort.70_84", "70-84 yrs"), pyramid[5]));
-            barSeries.getData().add(new XYChart.Data<>(I18n.getOrDefault("stats.pyramid.cohort.85_plus", "85+ yrs"), pyramid[6]));
-        } else if (pyramid != null && pyramid.length >= 3) {
-            barSeries.getData().add(new XYChart.Data<>(I18n.getOrDefault("stats.pyramid.cohort.young", "Youth (<15 yrs)"), pyramid[0]));
-            barSeries.getData().add(new XYChart.Data<>(I18n.getOrDefault("stats.pyramid.cohort.adult", "Adults (15-60 yrs)"), pyramid[1]));
-            barSeries.getData().add(new XYChart.Data<>(I18n.getOrDefault("stats.pyramid.cohort.elder", "Elders (>60 yrs)"), pyramid[2]));
+        if (pyramid == null) return;
+        String[] labels;
+        int len;
+        if (pyramid.length >= 7) {
+            len = 7;
+            labels = new String[] {
+                I18n.getOrDefault("stats.pyramid.cohort.0_14", "0-14 yrs"),
+                I18n.getOrDefault("stats.pyramid.cohort.15_24", "15-24 yrs"),
+                I18n.getOrDefault("stats.pyramid.cohort.25_39", "25-39 yrs"),
+                I18n.getOrDefault("stats.pyramid.cohort.40_54", "40-54 yrs"),
+                I18n.getOrDefault("stats.pyramid.cohort.55_69", "55-69 yrs"),
+                I18n.getOrDefault("stats.pyramid.cohort.70_84", "70-84 yrs"),
+                I18n.getOrDefault("stats.pyramid.cohort.85_plus", "85+ yrs")
+            };
+        } else if (pyramid.length >= 3) {
+            len = 3;
+            labels = new String[] {
+                I18n.getOrDefault("stats.pyramid.cohort.young", "Youth (<15 yrs)"),
+                I18n.getOrDefault("stats.pyramid.cohort.adult", "Adults (15-60 yrs)"),
+                I18n.getOrDefault("stats.pyramid.cohort.elder", "Elders (>60 yrs)")
+            };
+        } else {
+            return;
+        }
+        var data = barSeries.getData();
+        if (data.size() != len) {
+            data.clear();
+            for (int i = 0; i < len; i++) {
+                data.add(new XYChart.Data<>(labels[i], pyramid[i]));
+            }
+        } else {
+            for (int i = 0; i < len; i++) {
+                XYChart.Data<String, Number> d = data.get(i);
+                if (!labels[i].equals(d.getXValue())) {
+                    d.setXValue(labels[i]);
+                }
+                d.setYValue(pyramid[i]);
+            }
         }
     }
 
@@ -391,7 +416,7 @@ public class StatsChartsSection {
         if (snapshots.isEmpty()) return;
 
         String selectedMetric = chartMetricCombo != null ? chartMetricCombo.getValue() : "Population Humaine";
-        if (selectedMetric == null || selectedMetric.startsWith("â”€â”€â”€ ")) {
+        if (selectedMetric == null || selectedMetric.startsWith("─── ")) {
             selectedMetric = "Population Humaine";
         }
         double currentTime = engine.getTimeManager().getCurrentYear() + (engine.getTimeManager().getCurrentMonth() / 12.0);
@@ -443,7 +468,7 @@ public class StatsChartsSection {
         btn100Yr.setText(I18n.getOrDefault("stats.btn.100yr", "100 ans"));
         btn1000Yr.setText(I18n.getOrDefault("stats.btn.1000yr", "1 000 ans"));
         btnAll.setText(I18n.getOrDefault("stats.btn.all", "Tout"));
-        barHeaderLabel.setText("👥 " + I18n.getOrDefault("stats.header.pyramid", "PYRAMIDE DES Ã‚GES (POPULATION MONDIALE)"));
+        barHeaderLabel.setText("👥 " + I18n.getOrDefault("stats.header.pyramid", "AGE PYRAMID (WORLD POPULATION)"));
     }
 
     private long getMinAllowedYear() {

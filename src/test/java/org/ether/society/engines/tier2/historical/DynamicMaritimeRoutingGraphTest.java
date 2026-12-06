@@ -46,10 +46,8 @@ public class DynamicMaritimeRoutingGraphTest {
         WorldBuffer buffer = new WorldBuffer(2);
         buffer.getH3Indexes()[0] = 1001L;
         buffer.getH3Indexes()[1] = 1002L;
-        Arrays.fill(buffer.getNeighborIndexes()[0], -1);
-        Arrays.fill(buffer.getNeighborIndexes()[1], -1);
-        buffer.getNeighborIndexes()[0][0] = 1;
-        buffer.getNeighborIndexes()[1][0] = 0;
+        buffer.setNeighbors(0, 1);
+        buffer.setNeighbors(1, 0);
 
         for (int i = 0; i < 2; i++) {
             buffer.getBiomes()[i] = (byte) Biome.OCEAN.ordinal();

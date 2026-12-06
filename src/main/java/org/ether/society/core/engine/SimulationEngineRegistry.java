@@ -153,17 +153,29 @@ public final class SimulationEngineRegistry {
      * @param scenario active scenario
      * @return list of active engines for that tier
      */
+    private final java.util.Set<String> unresolvedDynamicKeys = new java.util.HashSet<>();
+
     public synchronized List<SimulationEngineModule> getActiveEngines(EngineTier tier, Scenario scenario) {
         if (scenario != null && scenario.getTypeBEngineStates() != null) {
             for (Map.Entry<String, Boolean> entry : scenario.getTypeBEngineStates().entrySet()) {
                 if (Boolean.TRUE.equals(entry.getValue())) {
-                    getEngine(entry.getKey());
+                    String key = entry.getKey();
+                    if (!enginesById.containsKey(key) && !unresolvedDynamicKeys.contains(key)) {
+                        if (getEngine(key) == null) {
+                            unresolvedDynamicKeys.add(key);
+                        }
+                    }
                 }
             }
         }
-        List<SimulationEngineModule> active = new ArrayList<>();
-        for (SimulationEngineModule e : allEngines) {
-            if (e.tier() == tier && e.isEnabled(scenario)) {
+        List<SimulationEngineModule> tierList = switch (tier) {
+            case TIER_1_BIOPHYSICAL -> tier1Engines;
+            case TIER_2_COLLECTIVE_LAWS -> collectiveLawOperators;
+            case TIER_2_CLIODYNAMIC -> tier2Engines;
+        };
+        List<SimulationEngineModule> active = new ArrayList<>(tierList.size());
+        for (SimulationEngineModule e : tierList) {
+            if (e.isEnabled(scenario)) {
                 active.add(e);
             }
         }
@@ -217,7 +229,7 @@ public final class SimulationEngineRegistry {
      * @param scenario active scenario
      * @return list of active engines
      */
-    public List<SimulationEngineModule> getActiveEngines(Scenario scenario) {
+    public synchronized List<SimulationEngineModule> getActiveEngines(Scenario scenario) {
         List<SimulationEngineModule> active = new ArrayList<>();
         for (SimulationEngineModule e : allEngines) {
             if (e.isEnabled(scenario)) {
@@ -241,36 +253,10 @@ public final class SimulationEngineRegistry {
     }
 
     /**
-     * Registers all standard built-in Tier 1 and Tier 2 simulation engines.
+     * Discovers and registers all standard simulation engines via {@code META-INF/services} SPI
+     * plus non-subclass adapter modules.
      */
     private void registerBuiltInEngines() {
-        // --- Stratum 2: Universal Cross-Taxa Collective Law Operators (Enabled by Default) ---
-        register(new NonRivalInformationOperator());
-        register(new CollectiveExergyCapitalOperator());
-        register(new CollectiveCooperationHierarchyOperator());
-        register(new SpatialConstructalNetworkOperator());
-        register(new CollectiveEcologyAndSanitationOperator());
-
-        // --- Stratum 3: Sociological & Historical Modulator Engines ---
-        register(new KummelAyresExergyEngine());
-        register(new PomeranzGreatDivergenceEngine());
-        register(new TurchinGoldstoneSDTEngine());
-        register(new LenskiEcologicalEvolutionaryEngine());
-        register(new StructuralDemographicBifurcationEngine());
-        register(new PhysicalCapitalDiffusionEngine());
-
-        // --- Unified Tier 2 Cliodynamic Theories & Historical Models ---
-        register(new SmilMaterialTransitionsPureEngine());
-        register(new JevonsParadoxEngine());
-        register(new TasmanianCulturalRegressionEngine());
-        register(new CoGovernanceTradeEngine());
-        register(new KurzweilAcceleratingReturnsEngine());
-        register(new World3CouplingEngine());
-        register(new RomanImperialCliodynamicEngine());
-        register(new EdoJapanIsolationEngine());
-        register(new BoserupAgriculturalIntensificationEngine());
-        register(new SpatialMetapopulationSEIREngine());
-        register(new DynamicMaritimeRoutingGraph());
         register(new TradeNetworkRouter());
         register(new CliodynamicAdvisor());
 

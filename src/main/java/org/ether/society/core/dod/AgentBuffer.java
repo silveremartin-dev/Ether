@@ -7,6 +7,8 @@ package org.ether.society.core.dod;
 public class AgentBuffer {
     /** Internal state: capacity (int). */
     private final int capacity;
+    /** Active slot high-water mark (exclusive upper bound of occupied cohorts, 0 = unknown/full capacity). */
+    private int activeHighWaterMark = 0;
     
     // Position & Identification
     private final int[] hexIds; // Index into WorldBuffer
@@ -82,6 +84,36 @@ public class AgentBuffer {
      * @return the resulting computation or state reference
      */
     public int getCapacity() { return capacity; }
+
+    /**
+     * Returns the effective active upper bound for iterating over occupied cohort slots.
+     * Falls back to {@link #capacity} when no high-water mark has been recorded (e.g. direct array initialization in tests).
+     *
+     * @return exclusive upper bound in {@code [0, capacity]}
+     */
+    public int getActiveSlotLimit() {
+        return activeHighWaterMark > 0 ? Math.min(capacity, activeHighWaterMark) : capacity;
+    }
+
+    /**
+     * Explicitly sets the active cohort high-water mark after bulk initialization.
+     *
+     * @param highWaterMark exclusive upper bound of occupied cohort slots
+     */
+    public void setActiveHighWaterMark(int highWaterMark) {
+        this.activeHighWaterMark = Math.clamp(highWaterMark, 0, capacity);
+    }
+
+    /**
+     * Advances the active high-water mark when a cohort slot at {@code slotIndex} is newly populated.
+     *
+     * @param slotIndex newly occupied cohort slot index
+     */
+    public void recordActiveSlot(int slotIndex) {
+        if (slotIndex >= 0 && slotIndex + 1 > activeHighWaterMark) {
+            activeHighWaterMark = Math.min(capacity, slotIndex + 1);
+        }
+    }
     /**
      * Get hex ids.
      *

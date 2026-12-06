@@ -1,48 +1,64 @@
 /*
  * MIT License
  *
- * Copyright (c) 2024 Gemini AI Assistant
- * Copyright (c) 2024 Silvere Martin-Michiellot
+ * Copyright (c) 2024-2026 Silvere Martin-Michiellot
  */
 package org.ether.society.database;
 
+import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
-import jakarta.persistence.EntityManagerFactory;
-import org.hibernate.cfg.Configuration;
-import org.hibernate.cfg.Environment;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Properties;
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
 
 /**
- * Database configuration and EntityManagerFactory setup.
- * Uses HikariCP for connection pooling and Hibernate for JPA.
+ * Pure JDBC database configuration and HikariCP connection pool for optional PostgreSQL statistical exports.
+ *
+ * <p>Automatically latches offline mode on the first unreachable PostgreSQL probe so local standalone
+ * simulations incur zero repeated connection timeout overhead.</p>
+ *
+ * @author Silvere Martin-Michiellot
+ * @version 1.0.0-beta.7
  */
-public class DatabaseConfig {
+public final class DatabaseConfig {
     private static final Logger logger = LoggerFactory.getLogger(DatabaseConfig.class);
-    private static EntityManagerFactory entityManagerFactory;
     private static HikariDataSource dataSource;
-    /** Latches offline mode once PostgreSQL is confirmed unreachable to avoid repeated 1s HikariCP timeouts per snapshot. */
     private static volatile boolean offlineModeDetected = false;
 
+    private DatabaseConfig() {
+        // Static JDBC configuration holder
+    }
+
     /**
-     * Gets or lazily initializes the JPA {@link EntityManagerFactory}.
-     * Latches offline mode automatically on first unreachable PostgreSQL probe to prevent repeated pool timeouts.
+     * Gets or lazily initializes the HikariCP JDBC {@link DataSource}.
      *
-     * @return active {@link EntityManagerFactory}, or {@code null} when running in standalone offline mode
+     * @return active {@link DataSource}, or {@code null} when PostgreSQL is unavailable (offline mode)
      */
-    public static synchronized EntityManagerFactory getEntityManagerFactory() {
+    public static synchronized DataSource getDataSource() {
         if (offlineModeDetected) {
             return null;
         }
-        if (entityManagerFactory == null || !entityManagerFactory.isOpen()) {
-            entityManagerFactory = createEntityManagerFactory();
-            if (entityManagerFactory == null) {
+        if (dataSource == null || dataSource.isClosed()) {
+            dataSource = createDataSource();
+            if (dataSource == null) {
                 offlineModeDetected = true;
             }
         }
-        return entityManagerFactory;
+        return dataSource;
+    }
+
+    /**
+     * Opens a JDBC {@link Connection} from the pool.
+     *
+     * @return live JDBC connection, or {@code null} when running offline
+     * @throws SQLException if acquiring a pooled connection fails
+     */
+    public static Connection getConnection() throws SQLException {
+        DataSource ds = getDataSource();
+        return ds != null ? ds.getConnection() : null;
     }
 
     /**
@@ -52,86 +68,51 @@ public class DatabaseConfig {
         offlineModeDetected = false;
     }
 
-    /**
-     * Create EntityManagerFactory with Hibernate configuration.
-     */
-    private static EntityManagerFactory createEntityManagerFactory() {
-        logger.info("Creating EntityManagerFactory...");
-
-        // Load connection parameters from environment variables with defaults
+    private static HikariDataSource createDataSource() {
         String dbUrl = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:54320/ether_simulation");
         String dbUser = System.getenv().getOrDefault("DB_USER", "ether");
         String dbPass = System.getenv().getOrDefault("DB_PASSWORD", "dev_password");
 
-        Configuration configuration = new Configuration();
-
-        // Database connection settings
-        Properties properties = new Properties();
-        properties.put(Environment.JAKARTA_JDBC_URL, dbUrl);
-        properties.put(Environment.JAKARTA_JDBC_USER, dbUser);
-        properties.put(Environment.JAKARTA_JDBC_PASSWORD, dbPass);
-        properties.put(Environment.JAKARTA_JDBC_DRIVER, "org.postgresql.Driver");
-        properties.put(Environment.DIALECT, "org.hibernate.dialect.PostgreSQLDialect");
-
-        // HikariCP settings (fast connection check)
-        properties.put("hibernate.hikari.minimumIdle", "1");
-        properties.put("hibernate.hikari.maximumPoolSize", "5");
-        properties.put("hibernate.hikari.idleTimeout", "30000");
-        properties.put("hibernate.hikari.connectionTimeout", "2000");
-        properties.put("hibernate.hikari.initializationFailTimeout", "1000");
-
-        // Hibernate settings
-        properties.put(Environment.SHOW_SQL, "false");
-        properties.put(Environment.FORMAT_SQL, "true");
-        properties.put(Environment.HBM2DDL_AUTO, "update"); // or "validate" in production
-        properties.put(Environment.CURRENT_SESSION_CONTEXT_CLASS, "thread");
-        properties.put(Environment.CONNECTION_PROVIDER, "org.hibernate.hikaricp.internal.HikariCPConnectionProvider");
-        properties.put("hibernate.cache.use_second_level_cache", "false");
-        properties.put("hibernate.cache.use_query_cache", "false");
-
-        configuration.setProperties(properties);
-
-        // Add annotated classes
-        configuration.addAnnotatedClass(org.ether.society.database.H3Cell.class);
-        configuration.addAnnotatedClass(org.ether.society.database.WorldMap.class);
+        HikariConfig config = new HikariConfig();
+        config.setJdbcUrl(dbUrl);
+        config.setUsername(dbUser);
+        config.setPassword(dbPass);
+        config.setDriverClassName("org.postgresql.Driver");
+        config.setMinimumIdle(1);
+        config.setMaximumPoolSize(5);
+        config.setIdleTimeout(30_000L);
+        config.setConnectionTimeout(2_000L);
+        config.setInitializationFailTimeout(1_000L);
+        config.setPoolName("ether-jdbc-export-pool");
 
         try {
-            EntityManagerFactory emf = configuration.buildSessionFactory().unwrap(EntityManagerFactory.class);
-            logger.info("EntityManagerFactory created successfully");
-            return emf;
+            HikariDataSource ds = new HikariDataSource(config);
+            logger.info("PostgreSQL JDBC export pool initialized at {}", dbUrl);
+            return ds;
         } catch (Exception e) {
-            logger.info("Database offline mode active: PostgreSQL server not available at {} ({})", dbUrl, e.getMessage());
-            // Return null instead of throwing, to allow offline mode
+            logger.info("Database offline mode active: PostgreSQL not reachable at {} ({})", dbUrl, e.getMessage());
             return null;
         }
     }
 
     /**
-     * Close the EntityManagerFactory and datasource.
+     * Checks whether the optional PostgreSQL JDBC export target is reachable.
+     *
+     * @return {@code true} if an active JDBC pool is open
      */
-    public static synchronized void close() {
-        if (entityManagerFactory != null && entityManagerFactory.isOpen()) {
-            logger.info("Closing EntityManagerFactory...");
-            entityManagerFactory.close();
-        }
-        if (dataSource != null && !dataSource.isClosed()) {
-            logger.info("Closing DataSource...");
-            dataSource.close();
-        }
+    public static boolean isDatabaseAvailable() {
+        DataSource ds = getDataSource();
+        return ds instanceof HikariDataSource hds && !hds.isClosed();
     }
 
     /**
-     * Checks whether the PostgreSQL database backend is reachable and initialized.
-     *
-     * @return {@code true} if an active {@link EntityManagerFactory} is available, {@code false} in offline mode
+     * Closes the HikariCP connection pool cleanly.
      */
-    public static boolean isDatabaseAvailable() {
-        try {
-            return getEntityManagerFactory() != null;
-        } catch (Exception e) {
-            logger.warn("Database not available: {}", e.getMessage());
-            return false;
+    public static synchronized void close() {
+        if (dataSource != null && !dataSource.isClosed()) {
+            logger.info("Closing PostgreSQL JDBC export pool...");
+            dataSource.close();
         }
+        dataSource = null;
     }
 }
-

@@ -104,8 +104,8 @@ public class WarDiplomacyEngineTest {
         buf.getHumanPopulation()[1] = 3000.0f;
         buf.getResourceCapital()[1] = 100.0f;
         buf.getMetalResource()[1] = 100.0f; // Accessible ore reserves enabling induced metallurgy
-        buf.getNeighborIndexes()[0] = new int[]{1};
-        buf.getNeighborIndexes()[1] = new int[]{0};
+        buf.setNeighbors(0, 1);
+        buf.setNeighbors(1, 0);
 
         new PhysicalCapitalDiffusionEngine().tick(buf, 1.0, 1.0);
 

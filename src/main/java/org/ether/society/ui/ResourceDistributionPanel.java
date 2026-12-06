@@ -123,37 +123,26 @@ public class ResourceDistributionPanel extends BorderPane {
             }
         };
 
-        this.geologySectionBuilder = new ResourceGeologySectionBuilder(
-                ResourceHostContextFactory.createGeologyContext(this, notifyDirty, effectivePreset, this::isUpdatingFromPresetInternal, this::hostEpochYear));
-        this.hydroSectionBuilder = new ResourceHydroSectionBuilder(
-                ResourceHostContextFactory.createHydroContext(this, notifyDirty, effectivePreset, this::isUpdatingFromPresetInternal, onlineMapService));
-        this.biomeSectionBuilder = new ResourceBiomeSectionBuilder(
-                ResourceHostContextFactory.createBiomeContext(this, notifyDirty, this::updateSummary, effectivePreset, this::isUpdatingFromPresetInternal, onlineMapService));
-        this.climateSectionBuilder = new ResourceClimateSectionBuilder(
-                ResourceHostContextFactory.createClimateContext(this, notifyDirty, effectivePreset, this::isUpdatingFromPresetInternal, onlineMapService));
-        this.previewCanvasBuilder = new ResourcePreviewCanvasBuilder(
-                ResourceHostContextFactory.createPreviewCanvasContext(this, effectivePreset, () -> seismicActivitySlider, () -> volcanicActivitySlider, () -> geologySectionBuilder, generator, mapLoader));
-        this.presetManager = new ResourcePresetRepository(
-                ResourceHostContextFactory.createPresetManagerContext(
-                        this, effectivePreset, p -> this.activePlanetPreset = p,
-                        () -> planetPresetSupplier, () -> planetPresetApplyCallback,
-                        () -> crustalMetalSlider, () -> preciousMetalSlider, () -> mantleHeatSlider,
-                        () -> seedField, () -> customResourceImage, img -> this.customResourceImage = img,
-                        text -> { if (resourceFileLabel != null) resourceFileLabel.setText(text); },
-                        this::updateSummary));
-        this.planetSectionBuilder = new ResourcePlanetSectionBuilder(
-                ResourceHostContextFactory.createPlanetSectionContext(
-                        this, () -> activePlanetPreset, p -> this.activePlanetPreset = p,
-                        () -> presetManager, () -> geologySectionBuilder,
-                        () -> crustalMetalSlider, () -> preciousMetalSlider, () -> mantleHeatSlider,
-                        () -> seismicActivitySlider, () -> volcanicActivitySlider,
-                        () -> ecoCompatibilityLabel, () -> resourceFileLabel, () -> ecologyPresetBar,
-                        this::updateSummary, () -> activeCells != null ? activeCells.size() : 12482,
-                        () -> planetPresetSupplier));
-        this.mapExportHandler = new ResourceMapExportHandler(
-                ResourceHostContextFactory.createMapExportContext(
-                        this, effectivePreset, () -> seismicActivitySlider, () -> volcanicActivitySlider,
-                        generator, mapLoader, () -> geologySectionBuilder));
+        org.ether.society.ui.resource.ResourceEditorContext editorCtx = ResourceHostContextFactory.createEditorContext(
+                this, notifyDirty, this::updateSummary, effectivePreset, p -> this.activePlanetPreset = p,
+                this::isUpdatingFromPresetInternal, this::hostEpochYear, onlineMapService, generator, mapLoader,
+                this::presetManagerRef, this::geologyBuilderRef,
+                () -> planetPresetSupplier, () -> planetPresetApplyCallback,
+                () -> crustalMetalSlider, () -> preciousMetalSlider, () -> mantleHeatSlider,
+                () -> seismicActivitySlider, () -> volcanicActivitySlider,
+                () -> seedField, () -> ecoCompatibilityLabel, () -> resourceFileLabel, () -> ecologyPresetBar,
+                () -> customResourceImage, img -> this.customResourceImage = img,
+                text -> { if (resourceFileLabel != null) resourceFileLabel.setText(text); },
+                () -> activeCells != null ? activeCells.size() : 12482);
+
+        this.geologySectionBuilder = new ResourceGeologySectionBuilder(editorCtx);
+        this.hydroSectionBuilder = new ResourceHydroSectionBuilder(editorCtx);
+        this.biomeSectionBuilder = new ResourceBiomeSectionBuilder(editorCtx);
+        this.climateSectionBuilder = new ResourceClimateSectionBuilder(editorCtx);
+        this.previewCanvasBuilder = new ResourcePreviewCanvasBuilder(editorCtx);
+        this.presetManager = new ResourcePresetRepository(editorCtx);
+        this.planetSectionBuilder = new ResourcePlanetSectionBuilder(editorCtx);
+        this.mapExportHandler = new ResourceMapExportHandler(editorCtx);
 
         getStyleClass().add("glass-panel");
         setPadding(new Insets(20));
@@ -162,6 +151,9 @@ public class ResourceDistributionPanel extends BorderPane {
         updateTexts();
         I18n.addLanguageListener(lang -> updateTexts());
     }
+
+    private ResourcePresetRepository presetManagerRef() { return presetManager; }
+    private ResourceGeologySectionBuilder geologyBuilderRef() { return geologySectionBuilder; }
 
     private boolean isUpdatingFromPresetInternal() {
         return presetManager != null && presetManager.isUpdatingFromPreset();

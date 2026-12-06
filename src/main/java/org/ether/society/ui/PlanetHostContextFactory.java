@@ -9,21 +9,14 @@ import javafx.scene.image.Image;
 import javafx.stage.Window;
 import org.ether.society.generation.PlanetPreset;
 import org.ether.society.generation.ProceduralGenerator;
-import org.ether.society.ui.planet.PlanetAstroSectionBuilder;
-import org.ether.society.ui.planet.PlanetClimateSectionBuilder;
-import org.ether.society.ui.planet.PlanetPreviewPaneBuilder;
-import org.ether.society.ui.planet.PlanetTopographySectionBuilder;
+import org.ether.society.ui.planet.PlanetEditorContext;
 
 /**
- * Factory constructing host contexts and callback bridges for all autonomous section builders
+ * Factory constructing the unified {@link PlanetEditorContext} for all section builders
  * within {@link PlanetGeneratorPanel}.
  *
- * <p>Extracted from {@code PlanetGeneratorPanel} to satisfy the Single Responsibility Principle (SRP)
- * and eliminate inline anonymous classes, establishing decoupling between the root JavaFX container
- * and delegated planetary subsystem controllers.</p>
- *
  * @author Silvere Martin-Michiellot
- * @version 1.0.0-beta.3
+ * @version 1.0.0-beta.7
  */
 final class PlanetHostContextFactory {
 
@@ -31,8 +24,8 @@ final class PlanetHostContextFactory {
         // Utility factory
     }
 
-    static PlanetAstroSectionBuilder.HostContext createAstroHostContext(PlanetGeneratorPanel panel) {
-        return new PlanetAstroSectionBuilder.HostContext() {
+    static PlanetEditorContext createContext(PlanetGeneratorPanel panel) {
+        return new PlanetEditorContext() {
             @Override public void notifyParamChange() { panel.notifyParamChange(); }
             @Override public void updatePreview() { panel.updatePreview(); }
             @Override public boolean isUpdatingFromPreset() { return panel.isUpdatingFromPreset; }
@@ -45,45 +38,20 @@ final class PlanetHostContextFactory {
             @Override public double getAlbedo() {
                 return panel.climateSectionBuilder != null ? panel.climateSectionBuilder.getAlbedo() : 0.30;
             }
-        };
-    }
-
-    static PlanetTopographySectionBuilder.HostContext createTopographyHostContext(PlanetGeneratorPanel panel) {
-        return new PlanetTopographySectionBuilder.HostContext() {
-            @Override public void notifyParamChange() { panel.notifyParamChange(); }
-            @Override public void updatePreview() { panel.updatePreview(); }
-            @Override public boolean isUpdatingFromPreset() { return panel.isUpdatingFromPreset; }
-            @Override public void selectViewMode(int modeIndex) {
-                if (panel.previewPaneBuilder != null) panel.previewPaneBuilder.selectViewMode(modeIndex);
-            }
-            @Override public void applyMapSourcePreset(String sourceKey) { panel.applyMapSourcePreset(sourceKey); }
-            @Override public void exportProceduralHeightmap() { panel.exportProceduralHeightmap(); }
-            @Override public double getRadiusKm() {
-                return panel.astroSectionBuilder != null ? panel.astroSectionBuilder.getRadiusKm() : 6371.0;
-            }
-            @Override public Window getWindow() { return panel.getScene() != null ? panel.getScene().getWindow() : null; }
-        };
-    }
-
-    static PlanetClimateSectionBuilder.HostContext createClimateHostContext(PlanetGeneratorPanel panel) {
-        return new PlanetClimateSectionBuilder.HostContext() {
-            @Override public void notifyParamChange() { panel.notifyParamChange(); }
-            @Override public void updatePreview() { panel.updatePreview(); }
-            @Override public boolean isUpdatingFromPreset() { return panel.isUpdatingFromPreset; }
             @Override public void calculateStellarIrradiance() {
                 if (panel.astroSectionBuilder != null) panel.astroSectionBuilder.calculateStellarIrradiance();
             }
             @Override public void selectViewMode(int modeIndex) {
                 if (panel.previewPaneBuilder != null) panel.previewPaneBuilder.selectViewMode(modeIndex);
             }
+            @Override public void applyMapSourcePreset(String sourceKey) { panel.applyMapSourcePreset(sourceKey); }
+            @Override public void exportProceduralHeightmap() { panel.exportProceduralHeightmap(); }
             @Override public void exportProceduralClimateMap(String type) { panel.exportProceduralClimateMap(type); }
             @Override public void fetchOnlineClimateData() { panel.fetchOnlineClimateData(); }
+            @Override public double getRadiusKm() {
+                return panel.astroSectionBuilder != null ? panel.astroSectionBuilder.getRadiusKm() : 6371.0;
+            }
             @Override public Window getWindow() { return panel.getScene() != null ? panel.getScene().getWindow() : null; }
-        };
-    }
-
-    static PlanetPreviewPaneBuilder.HostContext createPreviewPaneHostContext(PlanetGeneratorPanel panel) {
-        return new PlanetPreviewPaneBuilder.HostContext() {
             @Override public PlanetPreset buildPresetFromUI() { return panel.buildPresetFromUI(); }
             @Override public ProceduralGenerator getGenerator() { return panel.generator; }
             @Override public Image getCustomElevationImage() {
@@ -125,4 +93,3 @@ final class PlanetHostContextFactory {
         };
     }
 }
-

@@ -66,7 +66,6 @@ public class H3Globe3DSubScene {
     private final Sphere oceanSphere;
     private final Sphere atmosphereSphere;
     private final Sphere cloudSphere;
-    private final MeshView terrainMeshView = new MeshView();
 
     private final PointLight sunLight;
     private final AmbientLight ambientLight;
@@ -116,9 +115,6 @@ public class H3Globe3DSubScene {
         oceanMaterial.setSpecularPower(64.0);
         oceanSphere.setMaterial(oceanMaterial);
         globeGroup.getChildren().add(oceanSphere);
-
-        // Terrain Mesh Node
-        globeGroup.getChildren().add(terrainMeshView);
 
         // Cloud Layer Shell
         cloudSphere = new Sphere(globeRadius * 1.018);
@@ -265,18 +261,14 @@ public class H3Globe3DSubScene {
         while (dY < -180.0) dY += 360.0;
         final double targetRotateY = startY + dY;
 
-        final long startNs = System.nanoTime();
         final long durationNs = 1_000_000_000L;
 
         flyTimer = new AnimationTimer() {
-            /**
-             * Handle.
-             *
-             * @param now the now parameter (long)
-             */
+            private long firstNow = -1L;
             @Override
             public void handle(long now) {
-                double elapsed = (now - startNs) / (double) durationNs;
+                if (firstNow < 0L) firstNow = now;
+                double elapsed = (now - firstNow) / (double) durationNs;
                 if (elapsed >= 1.0) {
                     rotateX.setAngle(targetRotateX);
                     rotateY.setAngle(targetRotateY);
@@ -292,114 +284,88 @@ public class H3Globe3DSubScene {
         flyTimer.start();
     }
 
+    /** Stops all active 3D globe animation timers on teardown. */
+    public void dispose() {
+        if (flyTimer != null) { flyTimer.stop(); flyTimer = null; }
+        if (autoRotateTimer != null) { autoRotateTimer.stop(); autoRotateTimer = null; }
+    }
+
     /**
      * Builds or updates the hardware 3D mesh representation of the H3 cell terrain.
      */
     public void updateTerrainMesh(List<H3Cell> cells) {
-        // UI Thread Dispatch: Synchronize JavaFX scene graph with atomic simulation state
         if (cells == null || cells.isEmpty()) return;
 
-        TriangleMesh mesh = new TriangleMesh();
         int cellCount = cells.size();
-
-        // 1. Generate Vertices and UV Coordinates
-        float[] points = new float[cellCount * 3];
-        float[] texCoords = new float[cellCount * 2];
-
-        // Dynamic Texture Map Generation
         int texWidth = 512;
         int texHeight = 256;
-        WritableImage textureMap = new WritableImage(texWidth, texHeight);
-        PixelWriter pw = textureMap.getPixelWriter();
+        int pixelCount = texWidth * texHeight;
+        int[] rawArgb = new int[pixelCount];
+        java.util.Arrays.fill(rawArgb, 0xFF0A2350); // rgb(10, 35, 80)
 
-        for (int y = 0; y < texHeight; y++) {
-            for (int x = 0; x < texWidth; x++) {
-                pw.setColor(x, y, Color.rgb(10, 35, 80));
-            }
-        }
-
+        int radius = 4;
+        int radiusSq = radius * radius;
         for (int i = 0; i < cellCount; i++) {
             H3Cell cell = cells.get(i);
             double lat = cell.getLatitude();
             double lng = cell.getLongitude();
-            double elev = cell.getElevation() != null ? cell.getElevation() : 0.0;
-
-            double elevDisplacement = (elev > 0 ? (elev / 8848.0) * 18.0 * reliefScale : 0.0);
-            double r = globeRadius + elevDisplacement;
-
-            double radLat = Math.toRadians(lat);
-            double radLng = Math.toRadians(lng);
-
-            float x = (float) (r * Math.cos(radLat) * Math.sin(radLng));
-            float y = (float) (-r * Math.sin(radLat));
-            float z = (float) (r * Math.cos(radLat) * Math.cos(radLng));
-
-            points[i * 3] = x;
-            points[i * 3 + 1] = y;
-            points[i * 3 + 2] = z;
-
-            float u = (float) ((lng + 180.0) / 360.0);
-            float v = (float) ((90.0 - lat) / 180.0);
-
-            texCoords[i * 2] = u;
-            texCoords[i * 2 + 1] = v;
-
-            // Paint texture map pixel for cell with smooth radial kernel blur
+            double u = (lng + 180.0) / 360.0;
+            double v = (90.0 - lat) / 180.0;
             int px = Math.clamp((int) (u * texWidth), 0, texWidth - 1);
             int py = Math.clamp((int) (v * texHeight), 0, texHeight - 1);
 
             Color cellColor = getBiomeColor(cell);
-            int radius = 4; // Smooth interpolation radius across H3 cell neighbors
+            int cr = Math.clamp((int) (cellColor.getRed() * 255.0 + 0.5), 0, 255);
+            int cg = Math.clamp((int) (cellColor.getGreen() * 255.0 + 0.5), 0, 255);
+            int cb = Math.clamp((int) (cellColor.getBlue() * 255.0 + 0.5), 0, 255);
+            int argb = 0xFF000000 | (cr << 16) | (cg << 8) | cb;
+
             for (int dy = -radius; dy <= radius; dy++) {
                 int ny = py + dy;
                 if (ny < 0 || ny >= texHeight) continue;
+                int rowOff = ny * texWidth;
+                int dy2 = dy * dy;
                 for (int dx = -radius; dx <= radius; dx++) {
-                    int nx = (px + dx + texWidth) % texWidth; // Wrap longitude horizontally
-                    double distSq = dx * dx + dy * dy;
-                    if (distSq <= radius * radius) {
-                        pw.setColor(nx, ny, cellColor);
+                    if (dx * dx + dy2 <= radiusSq) {
+                        int nx = (px + dx + texWidth) % texWidth;
+                        rawArgb[rowOff + nx] = argb;
                     }
                 }
             }
         }
 
-        // Apply a fast 3x3 spatial smoothing pass over the texture map for continuous fluid heatmap transitions
-        WritableImage smoothedTextureMap = new WritableImage(texWidth, texHeight);
-        PixelWriter spw = smoothedTextureMap.getPixelWriter();
-        PixelReader pr = textureMap.getPixelReader();
-
+        // Fast primitive 3x3 box-blur pass (0 Color allocations)
+        int[] smoothArgb = new int[pixelCount];
         for (int y = 0; y < texHeight; y++) {
+            int rowOff = y * texWidth;
             for (int x = 0; x < texWidth; x++) {
-                double rAcc = 0, gAcc = 0, bAcc = 0, weightAcc = 0;
+                int rAcc = 0, gAcc = 0, bAcc = 0;
                 for (int dy = -1; dy <= 1; dy++) {
                     int ny = Math.clamp(y + dy, 0, texHeight - 1);
+                    int nRow = ny * texWidth;
                     for (int dx = -1; dx <= 1; dx++) {
                         int nx = (x + dx + texWidth) % texWidth;
-                        Color c = pr.getColor(nx, ny);
-                        double weight = (dx == 0 && dy == 0) ? 2.0 : 1.0;
-                        rAcc += c.getRed() * weight;
-                        gAcc += c.getGreen() * weight;
-                        bAcc += c.getBlue() * weight;
-                        weightAcc += weight;
+                        int c = rawArgb[nRow + nx];
+                        int w = (dx == 0 && dy == 0) ? 2 : 1;
+                        rAcc += ((c >> 16) & 0xFF) * w;
+                        gAcc += ((c >> 8) & 0xFF) * w;
+                        bAcc += (c & 0xFF) * w;
                     }
                 }
-                spw.setColor(x, y, Color.color(
-                    Math.clamp(rAcc / weightAcc, 0.0, 1.0),
-                    Math.clamp(gAcc / weightAcc, 0.0, 1.0),
-                    Math.clamp(bAcc / weightAcc, 0.0, 1.0)
-                ));
+                smoothArgb[rowOff + x] = 0xFF000000 | ((rAcc / 10) << 16) | ((gAcc / 10) << 8) | (bAcc / 10);
             }
         }
-        textureMap = smoothedTextureMap;
 
-        // Apply PhongMaterial with generated planetary texture map directly to the 3D globe sphere
+        WritableImage textureMap = new WritableImage(texWidth, texHeight);
+        textureMap.getPixelWriter().setPixels(
+                0, 0, texWidth, texHeight, javafx.scene.image.PixelFormat.getIntArgbInstance(), smoothArgb, 0, texWidth);
+
         PhongMaterial terrainMaterial = new PhongMaterial();
         terrainMaterial.setDiffuseMap(textureMap);
         terrainMaterial.setSpecularColor(Color.rgb(120, 140, 160));
         terrainMaterial.setSpecularPower(32.0);
 
         oceanSphere.setMaterial(terrainMaterial);
-        terrainMeshView.setVisible(false);
         logger.info("Updated JavaFX 3D Hardware Globe texture map ({}x{}) from {} cells", texWidth, texHeight, cellCount);
     }
 

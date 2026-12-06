@@ -1,5 +1,23 @@
 use crate::buffers::{AgentBufferRaw, WorldBufferRaw};
 use crate::environmental::sigmoid;
+use rayon::prelude::*;
+use std::cell::RefCell;
+
+struct CultureScratch {
+    hex_agent_count: Vec<i32>,
+    hex_culture_mean: Vec<f32>,
+    spatial_anchors: Vec<f32>,
+}
+
+thread_local! {
+    static CULTURE_SCRATCH: RefCell<CultureScratch> = const {
+        RefCell::new(CultureScratch {
+            hex_agent_count: Vec::new(),
+            hex_culture_mean: Vec::new(),
+            spatial_anchors: Vec::new(),
+        })
+    };
+}
 
 #[inline(always)]
 fn get_spatial_tensor_anchor(
@@ -88,22 +106,7 @@ pub unsafe fn process_culture_full(
         return;
     }
 
-    const H3_AVG_AREA_KM2: [f64; 16] = [
-        4_357_449.416078381, 609_788.441794133, 86_801.780398997, 12_393.434655088,
-        1_770.347654491, 252.903858182, 36.129062164, 5.161293360,
-        0.737327598, 0.105332513, 0.015047502, 0.002149643,
-        0.000307092, 0.000043870, 0.000006267, 0.000000895,
-    ];
-    let mut area_scale = 1.0_f32;
-    if !world.h3_indexes.is_null() {
-        let first_h3 = *world.h3_indexes as u64;
-        if first_h3 != 0 {
-            let res = ((first_h3 >> 52) & 0xF) as usize;
-            if res <= 15 {
-                area_scale = ((H3_AVG_AREA_KM2[res] / 1770.49).clamp(1.0e-5, 20.0)) as f32;
-            }
-        }
-    }
+    let area_scale = world.resolve_fallback_area_scale(1.0e-5) as f32;
     let cell_areas = if !world.cell_area_km2.is_null() {
         std::slice::from_raw_parts(world.cell_area_km2, w_cap)
     } else {
@@ -111,7 +114,7 @@ pub unsafe fn process_culture_full(
     };
     let area_scale_at = |idx: usize| -> f32 {
         if idx < cell_areas.len() && cell_areas[idx].is_finite() && cell_areas[idx] > 0.0 {
-            ((cell_areas[idx] as f64 / 1770.49).clamp(1.0e-5, 20.0)) as f32
+            ((cell_areas[idx] as f64 / crate::constants::H3_RES4_REF_AREA_KM2).clamp(1.0e-5, 20.0)) as f32
         } else {
             area_scale
         }
@@ -168,83 +171,103 @@ pub unsafe fn process_culture_full(
 
     let dt = dt_years.max(0.0001);
 
-    // Step 0: Langevin stochastic Wiener drift
+    // Step 0: Parallel Langevin stochastic Wiener drift (contiguous per-dimension chunks)
     if mutation_rate > 0.0 {
         let noise_coeff = ((mutation_rate as f64) * (dt as f64).sqrt()) as f32;
-        for i in 0..a_cap {
-            if hex_ids[i] == -1 {
-                continue;
-            }
-            for d in 0..dims {
+        culture.par_chunks_mut(a_cap).enumerate().for_each(|(d, dim_slice)| {
+            for i in 0..a_cap {
+                if hex_ids[i] == -1 {
+                    continue;
+                }
                 let gaussian_noise = crate::prng::next_gaussian(seed, tick_counter, ((i as i64) << 5) | (d as i64))
                     .clamp(-3.0, 3.0) as f32;
-                let val = culture[d * a_cap + i] + gaussian_noise * noise_coeff;
-                culture[d * a_cap + i] = val.clamp(0.0, 1.0);
+                dim_slice[i] = (dim_slice[i] + gaussian_noise * noise_coeff).clamp(0.0, 1.0);
             }
-        }
+        });
     }
 
-    // Step 1: Spatial aggregation into cells
-    let mut hex_agent_count = vec![0_i32; w_cap];
-    let mut hex_culture_sum = vec![0.0_f32; dims * w_cap];
-    let mut hex_culture_mean = vec![0.0_f32; dims * w_cap];
-
-    for i in 0..a_cap {
-        let h = hex_ids[i];
-        if h >= 0 && (h as usize) < w_cap {
-            let u = h as usize;
-            hex_agent_count[u] += 1;
-            for d in 0..dims {
-                hex_culture_sum[d * w_cap + u] += culture[d * a_cap + i];
-            }
+    CULTURE_SCRATCH.with(|cell| {
+        let mut scratch = cell.borrow_mut();
+        if scratch.hex_agent_count.len() < w_cap {
+            scratch.hex_agent_count.resize(w_cap, 0);
         }
-    }
-
-    for u in 0..w_cap {
-        let count = hex_agent_count[u];
-        if count > 0 {
-            let inv_count = 1.0 / (count as f32);
-            for d in 0..dims {
-                hex_culture_mean[d * w_cap + u] = hex_culture_sum[d * w_cap + u] * inv_count;
-            }
+        let needed_dim_cells = dims * w_cap;
+        if scratch.hex_culture_mean.len() < needed_dim_cells {
+            scratch.hex_culture_mean.resize(needed_dim_cells, 0.0);
+            scratch.spatial_anchors.resize(needed_dim_cells, 0.0);
         }
-    }
+        let CultureScratch {
+            ref mut hex_agent_count,
+            ref mut hex_culture_mean,
+            ref mut spatial_anchors,
+        } = *scratch;
+        let hex_agent_count = &mut hex_agent_count[..w_cap];
+        let hex_culture_mean = &mut hex_culture_mean[..needed_dim_cells];
+        let spatial_anchors = &mut spatial_anchors[..needed_dim_cells];
+        hex_agent_count.fill(0);
+        hex_culture_mean.fill(0.0);
 
-    // Step 2: Neighbor memetic diffusion and regional forcing (CFL-clamped for multi-year steps)
-    let diff_coeff = ((diffusion_rate / 6.0) * dt).min(0.14);
-    let force_coeff = (forcing_rate * dt).min(0.80);
-
-    for i in 0..a_cap {
-        let h_idx = hex_ids[i];
-        if h_idx < 0 || (h_idx as usize) >= w_cap {
-            continue;
-        }
-        let my_hex = h_idx as usize;
-
-        for d in 0..dims {
-            let my_val = culture[d * a_cap + i];
-            let mut delta = 0.0_f32;
-
-            if !neighbors.is_empty() {
-                let base_idx = my_hex * 6;
-                for j in 0..6 {
-                    let n_idx = neighbors[base_idx + j];
-                    if n_idx >= 0 && (n_idx as usize) < w_cap {
-                        let n_u = n_idx as usize;
-                        let neighbor_mean = if hex_agent_count[n_u] > 0 {
-                            hex_culture_mean[d * w_cap + n_u]
-                        } else {
-                            get_spatial_tensor_anchor(elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, n_u, d, area_scale_at(n_u))
-                        };
-                        delta += (neighbor_mean - my_val) * diff_coeff;
-                    }
+        // Step 1: Spatial aggregation into cells (in-place sum -> mean)
+        for i in 0..a_cap {
+            let h = hex_ids[i];
+            if h >= 0 && (h as usize) < w_cap {
+                let u = h as usize;
+                hex_agent_count[u] += 1;
+                for d in 0..dims {
+                    hex_culture_mean[d * w_cap + u] += culture[d * a_cap + i];
                 }
             }
-
-            let target_spatial_val = get_spatial_tensor_anchor(elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, my_hex, d, area_scale_at(my_hex));
-            delta += (target_spatial_val - my_val) * force_coeff;
-
-            culture[d * a_cap + i] = (my_val + delta).clamp(0.0, 1.0);
         }
-    }
+
+        // Precompute cell means and spatial tensor anchors in parallel per dimension (eliminates 90-99% redundant anchor evals)
+        hex_culture_mean
+            .par_chunks_mut(w_cap)
+            .zip(spatial_anchors.par_chunks_mut(w_cap))
+            .enumerate()
+            .for_each(|(d, (mean_row, anchor_row))| {
+                for u in 0..w_cap {
+                    let count = hex_agent_count[u];
+                    let anchor = get_spatial_tensor_anchor(
+                        elev, inst_comp, human_pop, capital, lifespan, nat_bio, agri_bio, u, d, area_scale_at(u),
+                    );
+                    anchor_row[u] = anchor;
+                    if count > 0 {
+                        mean_row[u] /= count as f32;
+                    } else {
+                        mean_row[u] = anchor;
+                    }
+                }
+            });
+
+        // Step 2: Parallel neighbor memetic diffusion and regional forcing (contiguous per-dimension slices)
+        let diff_coeff = ((diffusion_rate / 6.0) * dt).min(0.14);
+        let force_coeff = (forcing_rate * dt).min(0.80);
+
+        culture.par_chunks_mut(a_cap).enumerate().for_each(|(d, dim_slice)| {
+            let mean_row = &hex_culture_mean[d * w_cap..(d + 1) * w_cap];
+            let anchor_row = &spatial_anchors[d * w_cap..(d + 1) * w_cap];
+            for i in 0..a_cap {
+                let h_idx = hex_ids[i];
+                if h_idx < 0 || (h_idx as usize) >= w_cap {
+                    continue;
+                }
+                let my_hex = h_idx as usize;
+                let my_val = dim_slice[i];
+                let mut delta = 0.0_f32;
+
+                if !neighbors.is_empty() {
+                    let base_idx = my_hex * 6;
+                    for j in 0..6 {
+                        let n_idx = neighbors[base_idx + j];
+                        if n_idx >= 0 && (n_idx as usize) < w_cap {
+                            delta += (mean_row[n_idx as usize] - my_val) * diff_coeff;
+                        }
+                    }
+                }
+
+                delta += (anchor_row[my_hex] - my_val) * force_coeff;
+                dim_slice[i] = (my_val + delta).clamp(0.0, 1.0);
+            }
+        });
+    });
 }

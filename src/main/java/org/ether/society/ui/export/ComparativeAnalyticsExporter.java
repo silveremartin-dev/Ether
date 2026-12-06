@@ -77,25 +77,27 @@ public final class ComparativeAnalyticsExporter {
                 : "Report_Comparative_Analysis_" + timestamp + ".md";
 
         Path targetFile = EtherPaths.getExportsDir().resolve(fileName);
-        try (FileWriter writer = new FileWriter(targetFile.toFile(), StandardCharsets.UTF_8)) {
-            writer.write(markdownReport);
-            logger.info("Exported comparative analysis report to {}", targetFile.toAbsolutePath());
-
-            if (exportMdBtn != null) {
-                String origText = exportMdBtn.getText();
-                exportMdBtn.setText(String.format(I18n.getOrDefault("analytics.status.export_md_success", "âœ… Exporté : %s"), fileName));
-                exportMdBtn.setStyle("-fx-font-weight: bold; -fx-background-color: #059669; -fx-text-fill: white; -fx-padding: 6 14;");
-
-                Timeline resetTimer = new Timeline(new KeyFrame(Duration.seconds(3), evt -> {
-                    exportMdBtn.setText(origText);
-                    exportMdBtn.setStyle("-fx-font-weight: bold; -fx-background-color: #10b981; -fx-text-fill: white; -fx-padding: 6 14; -fx-cursor: hand;");
-                }));
-                resetTimer.setCycleCount(1);
-                resetTimer.play();
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                if (targetFile.getParent() != null) java.nio.file.Files.createDirectories(targetFile.getParent());
+                java.nio.file.Files.writeString(targetFile, markdownReport, StandardCharsets.UTF_8);
+                logger.info("Exported comparative analysis report to {}", targetFile.toAbsolutePath());
+                if (exportMdBtn != null) {
+                    javafx.application.Platform.runLater(() -> {
+                        exportMdBtn.setText(String.format(I18n.getOrDefault("analytics.status.export_md_success", "✅ Exported: %s"), fileName));
+                        exportMdBtn.setStyle("-fx-font-weight: bold; -fx-background-color: #059669; -fx-text-fill: white; -fx-padding: 6 14;");
+                        Timeline resetTimer = new Timeline(new KeyFrame(Duration.seconds(3), evt -> {
+                            exportMdBtn.setText(I18n.getOrDefault("analytics.btn.export_md", "Export Markdown"));
+                            exportMdBtn.setStyle("-fx-font-weight: bold; -fx-background-color: #10b981; -fx-text-fill: white; -fx-padding: 6 14; -fx-cursor: hand;");
+                        }));
+                        resetTimer.setCycleCount(1);
+                        resetTimer.play();
+                    });
+                }
+            } catch (IOException ex) {
+                logger.error("Error writing markdown report to file", ex);
             }
-        } catch (IOException ex) {
-            logger.error("Error writing markdown report to file", ex);
-        }
+        });
     }
 
     /**
@@ -141,26 +143,27 @@ public final class ComparativeAnalyticsExporter {
         String timestamp = TIMESTAMP_FORMATTER.format(LocalDateTime.now());
         String fileName = "Data_Comparative_Analysis_" + timestamp + ".csv";
         Path targetFile = EtherPaths.getExportsDir().resolve(fileName);
-
-        try (FileWriter writer = new FileWriter(targetFile.toFile(), StandardCharsets.UTF_8)) {
-            writer.write(csv);
-            logger.info("Exported CSV telemetry data to {}", targetFile.toAbsolutePath());
-
-            if (exportCsvBtn != null) {
-                String origText = exportCsvBtn.getText();
-                exportCsvBtn.setText(String.format(I18n.getOrDefault("analytics.status.export_csv_success", "âœ… Exporté : %s"), fileName));
-                exportCsvBtn.setStyle("-fx-font-weight: bold; -fx-background-color: #6d28d9; -fx-text-fill: white; -fx-padding: 6 14;");
-
-                Timeline resetTimer = new Timeline(new KeyFrame(Duration.seconds(3), evt -> {
-                    exportCsvBtn.setText(origText);
-                    exportCsvBtn.setStyle("-fx-font-weight: bold; -fx-background-color: #8b5cf6; -fx-text-fill: white; -fx-padding: 6 14; -fx-cursor: hand;");
-                }));
-                resetTimer.setCycleCount(1);
-                resetTimer.play();
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                if (targetFile.getParent() != null) java.nio.file.Files.createDirectories(targetFile.getParent());
+                java.nio.file.Files.writeString(targetFile, csv, StandardCharsets.UTF_8);
+                logger.info("Exported CSV telemetry data to {}", targetFile.toAbsolutePath());
+                if (exportCsvBtn != null) {
+                    javafx.application.Platform.runLater(() -> {
+                        exportCsvBtn.setText(String.format(I18n.getOrDefault("analytics.status.export_csv_success", "✅ Exported: %s"), fileName));
+                        exportCsvBtn.setStyle("-fx-font-weight: bold; -fx-background-color: #6d28d9; -fx-text-fill: white; -fx-padding: 6 14;");
+                        Timeline resetTimer = new Timeline(new KeyFrame(Duration.seconds(3), evt -> {
+                            exportCsvBtn.setText(I18n.getOrDefault("analytics.btn.export_csv", "Export CSV"));
+                            exportCsvBtn.setStyle("-fx-font-weight: bold; -fx-background-color: #8b5cf6; -fx-text-fill: white; -fx-padding: 6 14; -fx-cursor: hand;");
+                        }));
+                        resetTimer.setCycleCount(1);
+                        resetTimer.play();
+                    });
+                }
+            } catch (IOException ex) {
+                logger.error("Error writing CSV export to file", ex);
             }
-        } catch (IOException ex) {
-            logger.error("Error writing CSV export to file", ex);
-        }
+        });
     }
 
     /**

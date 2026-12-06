@@ -325,7 +325,7 @@ final class PlanetaryBenchmarkAxisExecutors {
 
     private static long runDoDKernels(WorldBuffer world, AgentBuffer agents, int count, int ticks) {
         if (NativeRustBridge.isNativeAvailable()) {
-            try (NativeRustBridge.NativeWorldArena arena = new NativeRustBridge.NativeWorldArena(count)) {
+            try (org.ether.society.core.dod.NativeWorldArena arena = new org.ether.society.core.dod.NativeWorldArena(count)) {
                 arena.syncFromJavaBuffers(world, agents);
                 for (int t = 0; t < 2; t++) arena.stepUnifiedCycle(30.0f);
                 long startNanos = System.nanoTime();

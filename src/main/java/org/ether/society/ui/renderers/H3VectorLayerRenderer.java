@@ -112,7 +112,7 @@ public class H3VectorLayerRenderer {
         double cRightLng = Math.min(180.0, Math.max(-180.0, viewRightLng));
 
         String coordsText = String.format(
-            " Center: %.2fÂ°N, %.2fÂ°E | Bounds: [%.2fÂ°N, %.2fÂ°E] → [%.2fÂ°N, %.2fÂ°E] | Zoom: %.1fx",
+            " Center: %.2f°N, %.2f°E | Bounds: [%.2f°N, %.2f°E] → [%.2f°N, %.2f°E] | Zoom: %.1fx",
             centerLat, centerLng, cTopLat, cLeftLng, cBotLat, cRightLng, zoomFactor
         );
 
@@ -127,8 +127,13 @@ public class H3VectorLayerRenderer {
         gc.fillText(coordsText, 20, 28);
     }
 
+    private List<double[]> cachedContourSegments = null;
+    private double cachedContourStep = -1.0;
+    private List<H3Cell> cachedContourCellsRef = null;
+
     /**
-     * Draws hypsometric contour line isolines across adjacent hexagonal boundaries.
+     * Draws hypsometric contour line isolines across adjacent hexagonal boundaries, caching H3 edge
+     * geometry across frames for static elevation fields to avoid per-frame JNI overhead during pan/zoom.
      */
     public void drawContours(GraphicsContext gc, boolean showContours, List<H3Cell> cells,
                              Map<Long, H3Cell> cellMap, H3Service h3Service, ViewMode viewMode,
@@ -150,67 +155,64 @@ public class H3VectorLayerRenderer {
         double adaptiveZoomScale = Math.max(0.5, zoomFactor);
         double step = (maxElev > 100) ? Math.min(1000.0, (maxElev / 6.0) / adaptiveZoomScale) : (50.0 / adaptiveZoomScale);
         if (step < 20) step = 20;
+        double quantizedStep = Math.round(step / 10.0) * 10.0;
 
-        for (H3Cell cell : cells) {
-            if (cell == null || cell.getH3Index() == null) continue;
-            if (viewMode == ViewMode.VIEW_2D) {
-                double lat = cell.getLatitude() != null ? cell.getLatitude() : 0.0;
-                double top = maxLat - (0 - offsetY) / scale;
-                double bottom = maxLat - (canvasHeight - offsetY) / scale;
-                if (lat > top + 10 || lat < bottom - 10) continue;
-            }
-
-            double elev = cell.getElevation() != null ? cell.getElevation() : 0;
-            int level = (int) (elev / step);
-
-            try {
-                List<Long> neighbors = h3Service.getNeighbors(cell.getH3Index());
-                for (Long nIdx : neighbors) {
-                    H3Cell neighbor = cellMap.get(nIdx);
-                    if (neighbor == null) continue;
-
-                    double nElev = neighbor.getElevation() != null ? neighbor.getElevation() : 0;
-                    int nLevel = (int) (nElev / step);
-
-                    // Skip bathymetric contour lines when both cells are submerged
-                    if (elev <= 0 && nElev <= 0) continue;
-
-                    if (level > nLevel) {
-                        long edge = h3Service.getDirectedEdge(cell.getH3Index(), nIdx);
-                        List<LatLng> boundary = h3Service.getEdgeBoundary(edge);
-                        if (boundary != null && boundary.size() >= 2) {
-                            if (viewMode == ViewMode.VIEW_2D) {
+        if (cachedContourSegments == null || cachedContourCellsRef != cells
+                || Math.abs(cachedContourStep - quantizedStep) > 1e-3) {
+            List<double[]> built = new java.util.ArrayList<>();
+            for (H3Cell cell : cells) {
+                if (cell == null || cell.getH3Index() == null) continue;
+                double elev = cell.getElevation() != null ? cell.getElevation() : 0;
+                int level = (int) (elev / quantizedStep);
+                try {
+                    List<Long> neighbors = h3Service.getNeighbors(cell.getH3Index());
+                    for (Long nIdx : neighbors) {
+                        H3Cell neighbor = cellMap.get(nIdx);
+                        if (neighbor == null) continue;
+                        double nElev = neighbor.getElevation() != null ? neighbor.getElevation() : 0;
+                        if (elev <= 0 && nElev <= 0) continue;
+                        if (level > (int) (nElev / quantizedStep)) {
+                            long edge = h3Service.getDirectedEdge(cell.getH3Index(), nIdx);
+                            List<LatLng> boundary = h3Service.getEdgeBoundary(edge);
+                            if (boundary != null && boundary.size() >= 2) {
                                 LatLng p1 = boundary.get(0);
                                 LatLng p2 = boundary.get(1);
-                                if (Math.abs(p1.lng - p2.lng) > 180.0) continue;
-
-                                double x1 = (p1.lng - minLng) * scale + offsetX;
-                                double y1 = (maxLat - p1.lat) * scale + offsetY;
-                                double x2 = (p2.lng - minLng) * scale + offsetX;
-                                double y2 = (maxLat - p2.lat) * scale + offsetY;
-
-                                gc.strokeLine(x1, y1, x2, y2);
-                            } else if (viewMode == ViewMode.VIEW_3D) {
-                                double radius = Math.min(canvasWidth, canvasHeight) * 0.45 * zoomFactor;
-                                double cx = canvasWidth / 2;
-                                double cy = canvasHeight / 2;
-                                double radRotationY = Math.toRadians(-centerLng);
-                                double radTilt = Math.toRadians(centerLat);
-
-                                LatLng p1 = boundary.get(0);
-                                LatLng p2 = boundary.get(1);
-
-                                ProjectedPoint pp1 = project3D(p1.lat, p1.lng, level * step, radRotationY, radTilt, radius, cx, cy, verticalExaggeration);
-                                ProjectedPoint pp2 = project3D(p2.lat, p2.lng, level * step, radRotationY, radTilt, radius, cx, cy, verticalExaggeration);
-
-                                if (pp1 != null && pp2 != null) {
-                                    gc.strokeLine(pp1.screenX, pp1.screenY, pp2.screenX, pp2.screenY);
+                                if (Math.abs(p1.lng - p2.lng) <= 180.0) {
+                                    built.add(new double[] { p1.lat, p1.lng, p2.lat, p2.lng, level * quantizedStep });
                                 }
                             }
                         }
                     }
+                } catch (Exception ignored) {
+                    org.slf4j.LoggerFactory.getLogger(H3VectorLayerRenderer.class).debug("Non-fatal condition in H3VectorLayerRenderer: {}", ignored.getMessage());
                 }
-            } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger(H3VectorLayerRenderer.class).debug("Non-fatal condition in H3VectorLayerRenderer: {}", ignored.getMessage()); }
+            }
+            cachedContourSegments = built;
+            cachedContourStep = quantizedStep;
+            cachedContourCellsRef = cells;
+        }
+
+        if (viewMode == ViewMode.VIEW_2D) {
+            for (double[] seg : cachedContourSegments) {
+                double x1 = (seg[1] - minLng) * scale + offsetX;
+                double y1 = (maxLat - seg[0]) * scale + offsetY;
+                double x2 = (seg[3] - minLng) * scale + offsetX;
+                double y2 = (maxLat - seg[2]) * scale + offsetY;
+                gc.strokeLine(x1, y1, x2, y2);
+            }
+        } else if (viewMode == ViewMode.VIEW_3D) {
+            double radius = Math.min(canvasWidth, canvasHeight) * 0.45 * zoomFactor;
+            double cx = canvasWidth / 2;
+            double cy = canvasHeight / 2;
+            double radRotationY = Math.toRadians(-centerLng);
+            double radTilt = Math.toRadians(centerLat);
+            for (double[] seg : cachedContourSegments) {
+                ProjectedPoint pp1 = project3D(seg[0], seg[1], seg[4], radRotationY, radTilt, radius, cx, cy, verticalExaggeration);
+                ProjectedPoint pp2 = project3D(seg[2], seg[3], seg[4], radRotationY, radTilt, radius, cx, cy, verticalExaggeration);
+                if (pp1 != null && pp2 != null) {
+                    gc.strokeLine(pp1.screenX, pp1.screenY, pp2.screenX, pp2.screenY);
+                }
+            }
         }
     }
 
@@ -366,6 +368,13 @@ public class H3VectorLayerRenderer {
         }
     }
 
+    private long lastLegendCalcNanos = 0L;
+    private DisplayMode cachedLegendMode = null;
+    private int cachedLegendCellCount = -1;
+    private double cachedMinVal = 0.0, cachedMaxVal = 1.0, cachedMeanVal = 0.0, cachedMedianVal = 0.0;
+    private int[] cachedBinCounts = new int[20];
+    private int cachedMaxBinCount = 1;
+
     /**
      * Draws statistical distribution histogram and continuous color spectrum legend badge.
      */
@@ -391,42 +400,49 @@ public class H3VectorLayerRenderer {
         gc.setFont(Font.font("Segoe UI", FontWeight.BOLD, 11));
         gc.fillText(I18n.getOrDefault("sim.legend.title", "LEGEND — ") + primaryMode.getDisplayName().toUpperCase(), lx + 12, ly + 18);
 
-        double minVal = Double.MAX_VALUE;
-        double maxVal = -Double.MAX_VALUE;
-        double sum = 0.0;
-        double[] values = new double[cells.size()];
-
-        for (int i = 0; i < cells.size(); i++) {
-            double v = colorResolver.getCellDisplayValue(cells.get(i), primaryMode, primaryMode);
-            values[i] = v;
-            if (v < minVal) minVal = v;
-            if (v > maxVal) maxVal = v;
-            sum += v;
+        long nowNanos = System.nanoTime();
+        if (cachedLegendMode != primaryMode || cachedLegendCellCount != cells.size()
+                || (nowNanos - lastLegendCalcNanos) > 250_000_000L) {
+            double minVal = Double.MAX_VALUE;
+            double maxVal = -Double.MAX_VALUE;
+            double sum = 0.0;
+            double[] values = new double[cells.size()];
+            for (int i = 0; i < cells.size(); i++) {
+                double v = colorResolver.getCellDisplayValue(cells.get(i), primaryMode, primaryMode);
+                values[i] = v;
+                if (v < minVal) minVal = v;
+                if (v > maxVal) maxVal = v;
+                sum += v;
+            }
+            cachedMinVal = (minVal == Double.MAX_VALUE) ? 0.0 : minVal;
+            cachedMaxVal = (maxVal == -Double.MAX_VALUE) ? 1.0 : maxVal;
+            cachedMeanVal = sum / cells.size();
+            Arrays.sort(values);
+            cachedMedianVal = (values.length % 2 == 0)
+                    ? (values[values.length / 2 - 1] + values[values.length / 2]) / 2.0
+                    : values[values.length / 2];
+            double rng = Math.max(1e-6, cachedMaxVal - cachedMinVal);
+            Arrays.fill(cachedBinCounts, 0);
+            int maxBin = 1;
+            for (double v : values) {
+                int binIdx = (int) Math.clamp(((v - cachedMinVal) / rng) * cachedBinCounts.length, 0, cachedBinCounts.length - 1);
+                if (++cachedBinCounts[binIdx] > maxBin) maxBin = cachedBinCounts[binIdx];
+            }
+            cachedMaxBinCount = maxBin;
+            cachedLegendMode = primaryMode;
+            cachedLegendCellCount = cells.size();
+            lastLegendCalcNanos = nowNanos;
         }
-
-        if (minVal == Double.MAX_VALUE) minVal = 0.0;
-        if (maxVal == -Double.MAX_VALUE) maxVal = 1.0;
-        double meanVal = sum / cells.size();
-
-        Arrays.sort(values);
-        double medianVal = (values.length % 2 == 0)
-                ? (values[values.length / 2 - 1] + values[values.length / 2]) / 2.0
-                : values[values.length / 2];
-
+        double minVal = cachedMinVal;
+        double maxVal = cachedMaxVal;
+        double meanVal = cachedMeanVal;
+        double medianVal = cachedMedianVal;
         double range = Math.max(1e-6, maxVal - minVal);
         double barX = lx + 12;
         double barWidth = legendWidth - 24;
-
-        int numBins = 20;
-        int[] binCounts = new int[numBins];
-        int maxBinCount = 1;
-        for (double v : values) {
-            int binIdx = (int) Math.clamp(((v - minVal) / range) * numBins, 0, numBins - 1);
-            binCounts[binIdx]++;
-            if (binCounts[binIdx] > maxBinCount) {
-                maxBinCount = binCounts[binIdx];
-            }
-        }
+        int numBins = cachedBinCounts.length;
+        int[] binCounts = cachedBinCounts;
+        int maxBinCount = cachedMaxBinCount;
 
         double histoY = ly + 46;
         double histoMaxH = 18.0;
@@ -471,10 +487,10 @@ public class H3VectorLayerRenderer {
         gc.fillText(String.format("Min: %.1f", minVal), barX, ly + 88);
 
         gc.setFill(Color.rgb(56, 189, 248));
-        gc.fillText(String.format("Î¼: %.1f", meanVal), barX + barWidth * 0.28, ly + 88);
+        gc.fillText(String.format("Avg: %.1f", meanVal), barX + barWidth * 0.28, ly + 88);
 
         gc.setFill(Color.rgb(245, 158, 11));
-        gc.fillText(String.format("xÌƒ: %.1f", medianVal), barX + barWidth * 0.54, ly + 88);
+        gc.fillText(String.format("Med: %.1f", medianVal), barX + barWidth * 0.54, ly + 88);
 
         gc.setFill(Color.rgb(248, 113, 113));
         String maxStr = String.format("Max: %.1f", maxVal);

@@ -109,7 +109,7 @@ public class ContiguousMeshScenarioDriftAndInvariantsTest {
 
         int validNeighborsForCenter = 0;
         for (int j = 0; j < 6; j++) {
-            int nIdx = buffer.getNeighborIndexes()[centerLocalIdx][j];
+            int nIdx = buffer.getNeighborIndex(centerLocalIdx, j);
             if (nIdx >= 0) {
                 validNeighborsForCenter++;
                 assertTrue(nIdx < contiguousMesh.size(), "Neighbor index must be within buffer bounds");
@@ -120,7 +120,7 @@ public class ContiguousMeshScenarioDriftAndInvariantsTest {
         int totalValidEdges = 0;
         for (int i = 0; i < contiguousMesh.size(); i++) {
             for (int j = 0; j < 6; j++) {
-                if (buffer.getNeighborIndexes()[i][j] >= 0) totalValidEdges++;
+                if (buffer.getNeighborIndex(i, j) >= 0) totalValidEdges++;
             }
         }
         logger.info("Contiguous Mesh (37 cells): Total valid neighbor edges = {} / {}", totalValidEdges, 37 * 6);

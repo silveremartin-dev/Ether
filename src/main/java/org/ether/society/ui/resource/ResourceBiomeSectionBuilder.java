@@ -59,21 +59,8 @@ public class ResourceBiomeSectionBuilder {
     /**
      * Host callback context required by the biome builder to decouple from the parent panel.
      */
-    public interface HostContext {
-        void notifyParamChange();
-        void updatePreviewCanvas();
-        void updateSummary();
-        void selectViewMode(int viewModeIndex);
-        PlanetPreset getActivePlanetPreset();
-        Window getWindow();
-        boolean isUpdatingFromPreset();
-        OnlineMapService getOnlineMapService();
-        String getMapSourceComboValue();
-        void setMapStatus(String status);
-        void applyPresetMapSource(String sourceKey);
-    }
 
-    private final HostContext host;
+    private final ResourceEditorContext host;
     private final ProceduralGenerator generator = new ProceduralGenerator();
     private final ImageMapLoader mapLoader = new ImageMapLoader();
 
@@ -114,7 +101,7 @@ public class ResourceBiomeSectionBuilder {
      *
      * @param host host panel callback interface
      */
-    public ResourceBiomeSectionBuilder(HostContext host) {
+    public ResourceBiomeSectionBuilder(ResourceEditorContext host) {
         this.host = host;
     }
 

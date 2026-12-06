@@ -138,10 +138,6 @@ public final class FormulaHelper {
         return tokens;
     }
 
-    private String sanitize(String expr) {
-        return expr.trim();
-    }
-
     /**
      * Finds and replaces stat function calls like SUM(var), AVG(var), STDDEV(var), GINI(var)
      * with their calculated scalar numerical values.

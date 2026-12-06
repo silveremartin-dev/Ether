@@ -39,18 +39,7 @@ public class PlanetTopographySectionBuilder {
     private static final Logger logger = LoggerFactory.getLogger(PlanetTopographySectionBuilder.class);
 
     /** Callback interface defining interaction with the parent panel */
-    public interface HostContext {
-        void notifyParamChange();
-        void updatePreview();
-        boolean isUpdatingFromPreset();
-        void selectViewMode(int modeIndex);
-        void applyMapSourcePreset(String sourceKey);
-        void exportProceduralHeightmap();
-        double getRadiusKm();
-        Window getWindow();
-    }
-
-    private final HostContext context;
+    private final PlanetEditorContext context;
 
     // Sliders & Spinners
     private Slider minAltSlider;
@@ -93,7 +82,7 @@ public class PlanetTopographySectionBuilder {
 
     private boolean isUpdatingControlSync = false;
 
-    public PlanetTopographySectionBuilder(HostContext context) {
+    public PlanetTopographySectionBuilder(PlanetEditorContext context) {
         this.context = context;
     }
 

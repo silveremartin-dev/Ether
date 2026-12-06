@@ -23,7 +23,7 @@ import java.util.Random;
  */
 public class ScenarioCulturalSubBlockBuilder {
 
-    private final ScenarioCulturalSectionBuilder.HostContext context;
+    private final ScenarioEditorContext context;
     private final ScenarioCulturalSectionBuilder parentBuilder;
 
     // References to shared state maps
@@ -47,7 +47,7 @@ public class ScenarioCulturalSubBlockBuilder {
     private final Map<Integer, Button> tensorGenSingleBtns;
 
     public ScenarioCulturalSubBlockBuilder(ScenarioCulturalSectionBuilder parentBuilder,
-                                          ScenarioCulturalSectionBuilder.HostContext context,
+                                          ScenarioEditorContext context,
                                           Map<Integer, Image> customTensorImages,
                                           Map<Integer, String> customTensorNames,
                                           Map<Integer, Label> tensorSubTitles,

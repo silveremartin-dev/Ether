@@ -52,7 +52,6 @@ public class GodModePanel extends VBox {
     private final H3SimulationEngine engine;
     private final ScenarioTimeline timeline;
     private H3MapCanvas mapCanvas;
-    @SuppressWarnings("unused")
     private NotificationOverlay notificationOverlay;
 
     private final Label headerLabel;
@@ -246,72 +245,36 @@ public class GodModePanel extends VBox {
         );
 
         // Spawner components
-        spawnerTitleLabel = new Label();
-        spawnerTitleLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #10b981;");
-
-        injectPopBtn = new Button();
-        injectPopBtn.setStyle("-fx-background-color: #059669; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 6 10; -fx-background-radius: 4;");
-        injectPopBtn.setMaxWidth(Double.MAX_VALUE);
-        injectPopBtn.setOnAction(e -> handlePopulationInjection());
-
-        injectFoodBtn = new Button();
-        injectFoodBtn.setStyle("-fx-background-color: #0284c7; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 6 10; -fx-background-radius: 4;");
-        injectFoodBtn.setMaxWidth(Double.MAX_VALUE);
-        injectFoodBtn.setOnAction(e -> {
+        spawnerTitleLabel = new Label(); spawnerTitleLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #10b981;");
+        injectPopBtn = styledBtn("#059669", "6 10", 4, e -> handlePopulationInjection());
+        injectFoodBtn = styledBtn("#0284c7", "6 10", 4, e -> {
             GodModeDisasterExecutor.injectGlobalFood(engine, 1000.0);
-            recordIntervention(
-                    "FOOD_INJECT",
-                    I18n.getOrDefault("godmode.spawner.food_title", "🌾 Ravitaillement Alimentaire Mondial (+1000 t)"),
-                    I18n.getOrDefault("godmode.spawner.food_details", "Remplissage des silos céréaliers et réserves vivrières mondiales"),
-                    0.0, 0.0, 1000.0, 365
-            );
+            recordIntervention("FOOD_INJECT", I18n.getOrDefault("godmode.spawner.food_title", "🌾 Global Food Supply (+1000 t)"),
+                    I18n.getOrDefault("godmode.spawner.food_details", "Replenishing global grain silos and food reserves"), 0.0, 0.0, 1000.0, 365);
         });
-
-        massExtinctionBtn = new Button();
-        massExtinctionBtn.setStyle("-fx-background-color: #991b1b; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 6 10; -fx-background-radius: 4;");
-        massExtinctionBtn.setMaxWidth(Double.MAX_VALUE);
-        massExtinctionBtn.setOnAction(e -> handleMassExtinctionConfirmation());
-
+        massExtinctionBtn = styledBtn("#991b1b", "6 10", 4, e -> handleMassExtinctionConfirmation());
         HBox spawnerBtnGrid = new HBox(8, injectPopBtn, injectFoodBtn);
-        HBox.setHgrow(injectPopBtn, Priority.ALWAYS);
-        HBox.setHgrow(injectFoodBtn, Priority.ALWAYS);
+        HBox.setHgrow(injectPopBtn, Priority.ALWAYS); HBox.setHgrow(injectFoodBtn, Priority.ALWAYS);
         VBox spawnerBox = new VBox(8, spawnerTitleLabel, spawnerBtnGrid, massExtinctionBtn);
         spawnerBox.getStyleClass().add("card-section");
 
-        // Terraform components
-        terraformTitleLabel = new Label();
-        terraformTitleLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #38bdf8;");
-
-        brushModeCombo = new ComboBox<>();
-        brushModeCombo.setPrefWidth(210);
-        brushModeCombo.setMaxWidth(260);
-
-        applyBrushBtn = new Button();
-        applyBrushBtn.setStyle("-fx-background-color: #0284c7; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 6 12; -fx-background-radius: 6;");
-        applyBrushBtn.setMaxWidth(Double.MAX_VALUE);
-        applyBrushBtn.setOnAction(e -> {
+        // Terraform & Reset components
+        terraformTitleLabel = new Label(); terraformTitleLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #38bdf8;");
+        brushModeCombo = new ComboBox<>(); brushModeCombo.setPrefWidth(210); brushModeCombo.setMaxWidth(260);
+        applyBrushBtn = styledBtn("#0284c7", "6 12", 6, e -> {
             if (engine == null || engine.getCells() == null) return;
             GodModeDisasterExecutor.BrushOutcome outcome = GodModeDisasterExecutor.applyTerraformBrush(
-                    engine, brushModeCombo.getSelectionModel().getSelectedIndex(),
-                    latSpinner.getValue(), lngSpinner.getValue()
-            );
+                    engine, brushModeCombo.getSelectionModel().getSelectedIndex(), latSpinner.getValue(), lngSpinner.getValue());
             if (outcome != null) {
                 recordIntervention(outcome.type(), outcome.title(), outcome.description(),
                         outcome.cell().getLatitude(), outcome.cell().getLongitude(), outcome.magnitude(), 365);
             }
         });
-
         VBox terraformBox = new VBox(8, terraformTitleLabel, brushModeCombo, applyBrushBtn);
         terraformBox.getStyleClass().add("card-section");
 
-        // Reset components
-        resetTitleLabel = new Label();
-        resetTitleLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #f59e0b;");
-
-        resetDisastersBtn = new Button();
-        resetDisastersBtn.setStyle("-fx-background-color: #d97706; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 6 12; -fx-background-radius: 6;");
-        resetDisastersBtn.setMaxWidth(Double.MAX_VALUE);
-        resetDisastersBtn.setOnAction(e -> {
+        resetTitleLabel = new Label(); resetTitleLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #f59e0b;");
+        resetDisastersBtn = styledBtn("#d97706", "6 12", 6, e -> {
             NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(0.0);
             recordIntervention("RESET_CLIMATE", I18n.getOrDefault("godmode.reset.title", "Aerosol Dissipation"),
                     I18n.getOrDefault("godmode.reset.details", "Return to climate equilibrium and standard stratospheric transparency (τ = 0.0)"));
@@ -360,8 +323,8 @@ public class GodModePanel extends VBox {
         }
         recordIntervention(
                 "POP_INJECT",
-                I18n.getOrDefault("godmode.spawner.pop_title", "👥 Injection Démographique (+100k hab)"),
-                String.format(Locale.ROOT, "Ajout de +100 000 habitants à l'épicentre (Lat: %.2f°, Lng: %.2f°)", targetLat, targetLng),
+                I18n.getOrDefault("godmode.spawner.pop_title", "👥 Demographic Injection (+100k pop)"),
+                String.format(Locale.ROOT, I18n.getOrDefault("godmode.spawner.pop_details", "Added +100,000 inhabitants at epicenter (Lat: %.2f°, Lng: %.2f°)"), targetLat, targetLng),
                 targetLat, targetLng, 100000.0, 365
         );
     }
@@ -429,18 +392,12 @@ public class GodModePanel extends VBox {
         lblRadius.setText(I18n.getOrDefault("godmode.label.radius", "Action Radius (km):")); lblDurationDays.setText(I18n.getOrDefault("godmode.label.duration_days", "Active Duration:")); lblDurationUnit.setText(I18n.getOrDefault("godmode.unit.days", "jours"));
         radiusKmSpinner.setTooltip(new Tooltip(I18n.getOrDefault("godmode.tooltip.radius", "Geographical impact or influence radius of the event (in km).")));
 
-        scheduleBtn.setText(I18n.getOrDefault("godmode.btn.schedule", "📅 Schedule in Timeline"));
-        scheduleBtn.setTooltip(new Tooltip(I18n.getOrDefault("godmode.tooltip.schedule", "Schedules event in the scenario calendar for automatic triggering.")));
-        triggerNowBtn.setText(I18n.getOrDefault("godmode.btn.trigger_now", "⚡ Trigger Immediately"));
-        triggerNowBtn.setTooltip(new Tooltip(I18n.getOrDefault("godmode.tooltip.trigger_now", "Instantly applies physical and climate disturbances to the current world in real time.")));
-
+        setBtn(scheduleBtn, "godmode.btn.schedule", "📅 Schedule in Timeline", "godmode.tooltip.schedule", "Schedules event in the scenario calendar for automatic triggering.");
+        setBtn(triggerNowBtn, "godmode.btn.trigger_now", "⚡ Trigger Immediately", "godmode.tooltip.trigger_now", "Instantly applies physical and climate disturbances to the current world in real time.");
         spawnerTitleLabel.setText(I18n.getOrDefault("godmode.spawner.header", "🌱 DIRECT POPULATION & RESOURCE INJECTION:"));
-        injectPopBtn.setText(I18n.getOrDefault("godmode.btn.inject_pop", "👥 Inject 100,000 Inhabitants (Epicenter)"));
-        injectPopBtn.setTooltip(new Tooltip(I18n.getOrDefault("godmode.tooltip.inject_pop", "Injects a cohort of 100,000 inhabitants at the specified geographical position.")));
-        injectFoodBtn.setText(I18n.getOrDefault("godmode.btn.inject_food", "🌾 Inject Food Stock (Silos)"));
-        injectFoodBtn.setTooltip(new Tooltip(I18n.getOrDefault("godmode.tooltip.inject_food", "Fills grain silos to 100% to prevent immediate famines.")));
-        massExtinctionBtn.setText(I18n.getOrDefault("godmode.btn.mass_extinction", "💀 Trigger Mass Extinction (-50% Population)"));
-        massExtinctionBtn.setTooltip(new Tooltip(I18n.getOrDefault("godmode.tooltip.mass_extinction", "Instantly reduces active world population by 50% (Cataclysmic Shock).")));
+        setBtn(injectPopBtn, "godmode.btn.inject_pop", "👥 Inject 100,000 Inhabitants (Epicenter)", "godmode.tooltip.inject_pop", "Injects a cohort of 100,000 inhabitants at the specified geographical position.");
+        setBtn(injectFoodBtn, "godmode.btn.inject_food", "🌾 Inject Food Stock (Silos)", "godmode.tooltip.inject_food", "Fills grain silos to 100% to prevent immediate famines.");
+        setBtn(massExtinctionBtn, "godmode.btn.mass_extinction", "💀 Trigger Mass Extinction (-50% Population)", "godmode.tooltip.mass_extinction", "Instantly reduces active world population by 50% (Cataclysmic Shock).");
 
         terraformTitleLabel.setText(I18n.getOrDefault("godmode.terraform.header", "🖌️ SPATIAL BRUSH & LOCAL DYNAMICS:"));
         GodModeUiConfigurator.updateBrushItems(brushModeCombo);
@@ -453,10 +410,21 @@ public class GodModePanel extends VBox {
         int maxYr = engine != null && engine.getCurrentScenario() != null ? (int) engine.getCurrentScenario().getEndDateYear() : 2100;
         if (minYr >= maxYr) { minYr = -100000; maxYr = 2100; }
         dateRangeLabel.setText(String.format(I18n.getOrDefault("godmode.label.date_range", "📅 Allowed Range: [Year %,d ➔ Year %,d]"), minYr, maxYr));
+        if (targetYearSpinner != null && targetYearSpinner.getValueFactory() instanceof javafx.scene.control.SpinnerValueFactory.IntegerSpinnerValueFactory vf) {
+            vf.setMin(minYr); vf.setMax(maxYr);
+            vf.setValue(Math.clamp(vf.getValue(), minYr, maxYr));
+        }
+        if (targetYearSlider != null) {
+            targetYearSlider.setMin(minYr); targetYearSlider.setMax(maxYr);
+            targetYearSlider.setValue(Math.clamp(targetYearSlider.getValue(), minYr, maxYr));
+        }
 
         EventTypeItem currentType = eventTypeCombo.getValue();
         if (currentType != null) {
-            eventNameField.setText(currentType.getDefaultTitle());
+            String existing = eventNameField.getText();
+            if (existing == null || existing.isBlank()) {
+                eventNameField.setText(currentType.getDefaultTitle());
+            }
             eventDescriptionLabel.setText(currentType.getDescription());
         }
         if (eventTypeCombo.getCellFactory() != null) {
@@ -502,11 +470,20 @@ public class GodModePanel extends VBox {
     }
     public void recordIntervention(String type, String title, String details, double lat, double lng, double mag, int durationDays) {
         GodModeInterventionCoordinator.recordIntervention(engine, timeline, type, title, details, lat, lng, mag, durationDays, this::refreshTimelineView);
+        if (notificationOverlay != null) notificationOverlay.showInfo(title);
     }
     public void refreshTimelineView() { GodModeInterventionCoordinator.refreshTimelineView(timelineListView, timeline); }
     public void updateCoordinates(double lat, double lng) {
         if (latSpinner != null && latSpinner.getValueFactory() != null) latSpinner.getValueFactory().setValue(Math.max(-90.0, Math.min(90.0, lat)));
         if (lngSpinner != null && lngSpinner.getValueFactory() != null) lngSpinner.getValueFactory().setValue(Math.max(-180.0, Math.min(180.0, lng)));
+    }
+
+    private static Button styledBtn(String bg, String pad, int rad, javafx.event.EventHandler<javafx.event.ActionEvent> action) {
+        Button b = new Button();
+        b.setStyle("-fx-background-color: " + bg + "; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: " + pad + "; -fx-background-radius: " + rad + ";");
+        b.setMaxWidth(Double.MAX_VALUE);
+        b.setOnAction(action);
+        return b;
     }
 
     private static void setBtn(Button b, String tk, String td, String tipk, String tipd) {

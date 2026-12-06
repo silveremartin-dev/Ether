@@ -67,11 +67,18 @@ public class DemographicKernel {
     static final float SILER_CRUDE_BACKGROUND_RATE = 0.0127f;
     static final float SILER_CRUDE_SENESCENT_RATE = 0.0095f;
 
+    /** Precomputed Gompertz-Siler exponential constants: exp(0.08 * {29.5, 54.5, 78.0}). */
+    private static final double EXP_008_295 = Math.exp(0.08 * 29.5);
+    private static final double EXP_008_545 = Math.exp(0.08 * 54.5);
+    private static final double EXP_008_780 = Math.exp(0.08 * 78.0);
+
     private float[] cachedCellHumanPop;
     private float[] cachedCellDemand;
     private float[] cachedCellSatisfaction;
+    private float[] cachedCellRenewableFlowGJ;
     private int[] activeCellIndices;
     private int activeCellCount = 0;
+    private int nextFreeSlotHint = 0;
 
     /**
      * Executes one complete demographic simulation cycle across all active cohorts
@@ -104,7 +111,7 @@ public class DemographicKernel {
         processMetabolism(world, agents, dtYears);
         double lifespanScale = world.getOrganismProfile().referenceLifespanYears()
                 / OrganismBiophysicalProfile.HOMO_SAPIENS.referenceLifespanYears();
-        CohortMitosisProcessor.processMitosis(agents, targetCohortSize, baseSeed, 0, lifespanScale);
+        nextFreeSlotHint = CohortMitosisProcessor.processMitosis(agents, targetCohortSize, baseSeed, nextFreeSlotHint, lifespanScale);
     }
 
     /**
@@ -128,7 +135,6 @@ public class DemographicKernel {
     private void processMetabolism(WorldBuffer world, AgentBuffer agents, float dtYears) {
         OrganismBiophysicalProfile organism = world.getOrganismProfile();
         final double annualMetabolicGJ = organism.annualBasalMetabolicEnergyGJ();
-        final double minPrimiparityYears = organism.minPrimiparityAgeYears();
         final double gestationEnergyGJ = organism.gestationBroodEnergyGJ();
         // Quarter-power allometric time scale relative to Homo sapiens (1.0 for Homo sapiens)
         final double lifespanScale = organism.referenceLifespanYears() / OrganismBiophysicalProfile.HOMO_SAPIENS.referenceLifespanYears();
@@ -158,6 +164,7 @@ public class DemographicKernel {
             cachedCellDemand = new float[worldCap];
             cachedCellSatisfaction = new float[worldCap];
             cachedCellHumanPop = new float[worldCap];
+            cachedCellRenewableFlowGJ = new float[worldCap];
             java.util.Arrays.fill(cachedCellSatisfaction, 1.0f);
             activeCellIndices = new int[worldCap];
         }
@@ -174,8 +181,9 @@ public class DemographicKernel {
         float[] lifespanArr = world.getLifespan();
         float[] foodConsumedArr = world.getEnergyFoodConsumed();
 
+        int activeLimit = agents.getActiveSlotLimit();
         // Step 1: Accumulate active cohort population per cell
-        for (int i = 0; i < agents.getCapacity(); i++) {
+        for (int i = 0; i < activeLimit; i++) {
             int hIdx = hexIds[i];
             if (hIdx < 0 || hIdx >= worldCap) continue;
             float m = mass[i];
@@ -205,6 +213,7 @@ public class DemographicKernel {
                 double cellRainMm = (rainArr != null && h < rainArr.length) ? rainArr[h] : 800.0;
                 float totalAnnualFoodFluxGJ = (float) computeAnnualEdibleFoodFluxGJ(
                         bioNatArr[h], bioAgriArr[h], livestockBio, fishBio, cellPop, cellAreaKm2, cellTempC, cellRainMm);
+                cachedCellRenewableFlowGJ[h] = totalAnnualFoodFluxGJ;
 
                 float foodHarvestTickGJ = totalAnnualFoodFluxGJ * dtInYears;
                 float totalAvailableFoodGJ = food[h] + foodHarvestTickGJ;
@@ -223,9 +232,27 @@ public class DemographicKernel {
             }
         }
 
-        // Step 3: Cohort Metabolic & Demographic Evolution Pass
+        // Step 3: Cohort Metabolic & Demographic Evolution Pass (hoist tick-invariant constants)
         float[][] culture = agents.getCulture();
-        for (int i = 0; i < agents.getCapacity(); i++) {
+        float[] infoBitsArr = world.getInformationBits();
+        double basalInfoBits = Math.max(1.0, organism.basalInformationBitsPerIndividual());
+        double genTauYears = 25.0 * lifespanScale;
+        double genDecay = Math.exp(-dtInYears / genTauYears);
+        double w0 = 14.0 * lifespanScale;
+        double w1 = 30.0 * lifespanScale;
+        double w2 = 20.0 * lifespanScale;
+        double alpha0 = 1.0 / (15.0 * lifespanScale);
+        double alpha1 = 1.0 / (30.0 * lifespanScale);
+        double alpha2 = 1.0 / (20.0 * lifespanScale);
+        double stay0 = Math.exp(-alpha0 * dtInYears);
+        double stay1 = Math.exp(-alpha1 * dtInYears);
+        double stay2 = Math.exp(-alpha2 * dtInYears);
+        double gompertz1 = (0.0001 / lifespanScale) * EXP_008_295;
+        double gompertz2 = (0.0001 / lifespanScale) * EXP_008_545;
+        double gompertz3 = (0.0001 / lifespanScale) * EXP_008_780;
+        double invFoodHorizon = 1.0 / Math.max(0.25, dtInYears);
+
+        for (int i = 0; i < activeLimit; i++) {
             int hIdx = hexIds[i];
             if (hIdx < 0 || hIdx >= worldCap) continue;
             float m = mass[i];
@@ -234,11 +261,9 @@ public class DemographicKernel {
                 continue;
             }
 
-            float ageYears = age[i];
             sigma[i] = (float) Math.pow(m, 1.05) * 0.01f;
 
             float totalCellPop = Math.max(m, cachedCellHumanPop[hIdx]);
-            double capPerCap = (capArr != null && hIdx < capArr.length) ? (capArr[hIdx] / totalCellPop) : 0.0;
             double piK = organism.computeExtendedPhenotypeRatio(
                     (capArr != null && hIdx < capArr.length) ? capArr[hIdx] : 0.0, totalCellPop);
             double fishBio = (bioFishArr != null && hIdx < bioFishArr.length) ? bioFishArr[hIdx] : 0.0;
@@ -295,15 +320,16 @@ public class DemographicKernel {
             double areaScale = org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, hIdx);
             double waterHalfSat = Math.max(1e-4, 10.0 * areaScale);
             double waterSecurity = 0.30 + 0.70 * (cellWater / (waterHalfSat + Math.max(0.0, cellWater)));
-            double infoBits = (world.getInformationBits() != null && hIdx < world.getInformationBits().length)
-                    ? Math.max(0.0, world.getInformationBits()[hIdx]) : 0.0;
-            double piInfo = infoBits / Math.max(1.0, organism.basalInformationBitsPerIndividual());
+            double infoBits = (infoBitsArr != null && hIdx < infoBitsArr.length)
+                    ? Math.max(0.0, infoBitsArr[hIdx]) : 0.0;
+            double piInfo = infoBits / basalInfoBits;
             // Medical/antibiotic/vaccine knowledge diffusion (Omran 1971): rapidly lowers infectious q_0 once Pi_I > 50
             double medicalKnowledgeMitigation = 0.65 * SmoothMath.sigmoid(Math.log10(1.0 + piInfo), 1.8, 0.35);
             double fClean = Math.min(1.0, (piK / (piK + 18.461538)) * Math.min(1.0, waterSecurity) + medicalKnowledgeMitigation * 0.55);
             double piKSq = piK * piK;
             double fSewer = piKSq / (piKSq + (38.461538 * 38.461538));
-            double unsanitaryExposure = Math.pow(Math.max(0.0, 1.0 - fClean), 1.5) * (1.0 - 0.5 * fSewer) * (1.0 - 0.55 * medicalKnowledgeMitigation);
+            double oneMinusClean = Math.max(0.0, 1.0 - fClean);
+            double unsanitaryExposure = oneMinusClean * Math.sqrt(oneMinusClean) * (1.0 - 0.5 * fSewer) * (1.0 - 0.55 * medicalKnowledgeMitigation);
             double nutritionalStress = 1.5 - 0.5 * foodSatisfaction;
             double waterStress = 1.5 - 0.5 * waterSecurity;
             double q0 = Math.clamp((0.008 + 0.295 * unsanitaryExposure) * nutritionalStress * waterStress, 0.008, 0.55);
@@ -316,14 +342,11 @@ public class DemographicKernel {
             double muChild = (0.0015 + 0.0185 * unsanitaryExposure) / lifespanScale;
             double muBg = (0.0012 + 0.0138 * unsanitaryExposure) / lifespanScale;
             double mu0 = muChild + starvationMortality;
-            double mu1 = muBg + (0.0001 / lifespanScale) * Math.exp(0.08 * 29.5) + starvationMortality;
-            double mu2 = muBg + (0.0001 / lifespanScale) * Math.exp(0.08 * 54.5) + starvationMortality;
-            double mu3 = muBg + (0.0001 / lifespanScale) * Math.exp(0.08 * 78.0) + starvationMortality;
+            double mu1 = muBg + gompertz1 + starvationMortality;
+            double mu2 = muBg + gompertz2 + starvationMortality;
+            double mu3 = muBg + gompertz3 + starvationMortality;
 
             // Exact abridged life-table period life expectancy e_0 (Preston et al. 2001)
-            double w0 = 14.0 * lifespanScale;
-            double w1 = 30.0 * lifespanScale;
-            double w2 = 20.0 * lifespanScale;
             double l1 = 1.0 - q0;
             double s0Life = Math.exp(-w0 * mu0);
             double l15 = l1 * s0Life;
@@ -342,26 +365,20 @@ public class DemographicKernel {
 
             // 2. Generational-Lag Perceived Infant Mortality (Becker 1960; Caldwell 1976; Galor & Weil 2000)
             double prevPerceivedImr = perceivedImrArr[i] > 0.001f ? perceivedImrArr[i] : q0;
-            double genTauYears = 25.0 * lifespanScale;
-            double perceivedImr = q0 + (prevPerceivedImr - q0) * Math.exp(-dtInYears / genTauYears);
+            double perceivedImr = q0 + (prevPerceivedImr - q0) * genDecay;
             perceivedImrArr[i] = (float) Math.clamp(perceivedImr, 0.01, 0.55);
 
-            // 3. Malthusian density-dependent negative feedback from Holling Type II foraging + cultivated biomass
+            // 3. Malthusian density-dependent negative feedback from Holling Type II foraging + cultivated biomass (reuses Step 2 cache)
             float kinshipNatalism = (culture != null && culture.length > 1 && culture[1] != null)
                     ? Math.clamp(culture[1][i], 0.0f, 1.0f)
                     : 0.5f;
             float nutritionalFactor = Math.clamp(0.15f + 0.85f * (energy[i] / 75.0f) * foodSatisfaction, 0.05f, 1.25f);
             float culturalFertilityMultiplier = 0.85f + 0.30f * kinshipNatalism;
 
-            double cellAreaKm2 = Math.max(1e-3, world.getCellAreaKm2(hIdx));
             double edibleAgriBiomassGJ = org.ether.society.model.PhysicalUnitsHelper.biomassKgToEnergyGJ(
                     bioAgriArr[hIdx] * 0.70, PhysicalConstants.BIOMASS_ENERGY_DENSITY_GRAIN_DRY_MJ_PER_KG);
-            double livestockBioCell = (bioLivestockArr != null && hIdx < bioLivestockArr.length) ? bioLivestockArr[hIdx] : 0.0;
-            double cellTempC = (tempArr != null && hIdx < tempArr.length) ? tempArr[hIdx] : 15.0;
-            double cellRainMm = (rainArr != null && hIdx < rainArr.length) ? rainArr[hIdx] : 800.0;
-            double renewableAnnualFlowGJ = computeAnnualEdibleFoodFluxGJ(
-                    bioNatArr[hIdx], bioAgriArr[hIdx], livestockBioCell, fishBio, totalCellPop, cellAreaKm2, cellTempC, cellRainMm);
-            double importedFoodFlowGJ = food[hIdx] / Math.max(0.25, dtInYears);
+            double renewableAnnualFlowGJ = cachedCellRenewableFlowGJ[hIdx];
+            double importedFoodFlowGJ = food[hIdx] * invFoodHorizon;
             double annualCellProductivityGJ = renewableAnnualFlowGJ + importedFoodFlowGJ;
 
             // Boserup + Haber-Bosch synthetic fertilizer carrying capacity expansion (dimensionless Pi_K + Pi_I)
@@ -369,15 +386,11 @@ public class DemographicKernel {
                     + 1.60 * SmoothMath.sigmoid(piK, 25.0, 8.0) * (0.4 + 0.6 * medicalKnowledgeMitigation);
             double carryingCapacity = Math.max(1.0, (annualCellProductivityGJ * boserupIntensification) / annualMetabolicGJ);
             double malthusianPressure = totalCellPop / carryingCapacity;
-            // Tighter long-term pre-industrial Malthusian feedback (Cat B #2: bounds agrarian growth to +0.05-0.2%/yr)
             double pNorm = malthusianPressure / 0.94;
             double pNorm2 = pNorm * pNorm;
             double densityFeedback = 1.0 / (1.0 + pNorm2 * pNorm2);
 
             // 4. Stage-1 (15-44) Replacement-Insurance Fertility & Bocquet-Appel Neolithic Transition
-            double alpha0 = 1.0 / (15.0 * lifespanScale);
-            double alpha1 = 1.0 / (30.0 * lifespanScale);
-            double alpha2 = 1.0 / (20.0 * lifespanScale);
             double agriCaloricShare = edibleAgriBiomassGJ / (renewableAnnualFlowGJ + 1e-4);
             double neolithicWeight = SmoothMath.sigmoid(agriCaloricShare + 0.35 * Math.tanh(piK / 0.461538), 0.25, 0.10);
             // Exact Lotka-Leslie reproductive survival identity: S_repro = (1 - q0_tilde) * [alpha0/(alpha0+mu0)] * [alpha1/(alpha1+mu1)]
@@ -411,10 +424,6 @@ public class DemographicKernel {
             double surv1 = Math.exp(-mu1 * dtInYears);
             double surv2 = Math.exp(-mu2 * dtInYears);
             double surv3 = Math.exp(-mu3 * dtInYears);
-
-            double stay0 = Math.exp(-alpha0 * dtInYears);
-            double stay1 = Math.exp(-alpha1 * dtInYears);
-            double stay2 = Math.exp(-alpha2 * dtInYears);
 
             double m0Next = m0 * surv0 * stay0 + survivingNewborns;
             double m1Next = m1 * surv1 * stay1 + m0 * surv0 * (1.0 - stay0);
@@ -450,16 +459,14 @@ public class DemographicKernel {
             cachedCellDemand[h] = 0.0f;
             cachedCellHumanPop[h] = 0.0f;
             cachedCellSatisfaction[h] = 1.0f;
+            cachedCellRenewableFlowGJ[h] = 0.0f;
         }
 
         if (logger.isDebugEnabled()) {
             int activeCohorts = 0;
             float totalMassVal = 0.0f;
-            for (int i = 0; i < agents.getCapacity(); i++) {
-                if (hexIds[i] != -1) {
-                    activeCohorts++;
-                    totalMassVal += mass[i];
-                }
+            for (int i = 0; i < activeLimit; i++) {
+                if (hexIds[i] != -1) { activeCohorts++; totalMassVal += mass[i]; }
             }
             if (activeCohorts < 100 || activeCohorts % 1000 == 0) {
                 logger.debug("DemographicKernel: Active cohorts: {}, Total mass: {}", activeCohorts, (long) totalMassVal);
@@ -467,27 +474,10 @@ public class DemographicKernel {
         }
     }
 
-    private void processMitosis(AgentBuffer agents) {
-        CohortMitosisProcessor.processMitosis(agents, targetCohortSize, baseSeed, 0);
-    }
-
-    static double computeClimateEdibleWildFractionPerYear(double tempC, double rainMm) {
-        return DemographicForagingHelper.computeClimateEdibleWildFractionPerYear(tempC, rainMm);
-    }
-
-    static double computeHollingTypeIIWildHarvestGJ(double bioNaturalTons, double cellPop, double cellAreaKm2) {
-        return DemographicForagingHelper.computeHollingTypeIIWildHarvestGJ(bioNaturalTons, cellPop, cellAreaKm2, 15.0, 800.0);
-    }
-
-    static double computeHollingTypeIIWildHarvestGJ(
-            double bioNaturalTons, double cellPop, double cellAreaKm2, double tempC, double rainMm) {
-        return DemographicForagingHelper.computeHollingTypeIIWildHarvestGJ(bioNaturalTons, cellPop, cellAreaKm2, tempC, rainMm);
-    }
-
-    static double computeAnnualEdibleFoodFluxGJ(
-            double bioNaturalTons, double bioAgriKg, double bioLivestockTons, double bioFishTons,
-            double cellPop, double cellAreaKm2, double tempC, double rainMm) {
-        return DemographicForagingHelper.computeAnnualEdibleFoodFluxGJ(
-                bioNaturalTons, bioAgriKg, bioLivestockTons, bioFishTons, cellPop, cellAreaKm2, tempC, rainMm);
+    static double computeClimateEdibleWildFractionPerYear(double tempC, double rainMm) { return DemographicForagingHelper.computeClimateEdibleWildFractionPerYear(tempC, rainMm); }
+    static double computeHollingTypeIIWildHarvestGJ(double bioNaturalTons, double cellPop, double cellAreaKm2) { return DemographicForagingHelper.computeHollingTypeIIWildHarvestGJ(bioNaturalTons, cellPop, cellAreaKm2, 15.0, 800.0); }
+    static double computeHollingTypeIIWildHarvestGJ(double bioNaturalTons, double cellPop, double cellAreaKm2, double tempC, double rainMm) { return DemographicForagingHelper.computeHollingTypeIIWildHarvestGJ(bioNaturalTons, cellPop, cellAreaKm2, tempC, rainMm); }
+    static double computeAnnualEdibleFoodFluxGJ(double bioNaturalTons, double bioAgriKg, double bioLivestockTons, double bioFishTons, double cellPop, double cellAreaKm2, double tempC, double rainMm) {
+        return DemographicForagingHelper.computeAnnualEdibleFoodFluxGJ(bioNaturalTons, bioAgriKg, bioLivestockTons, bioFishTons, cellPop, cellAreaKm2, tempC, rainMm);
     }
 }

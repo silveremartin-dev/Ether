@@ -70,6 +70,8 @@ public class H3BeaconOverlayRenderer {
         public boolean isExpired(long now) { return (now - createdAtMs) >= durationMs; }
     }
 
+    private static final Font BADGE_FONT = Font.font("Segoe UI", FontWeight.BOLD, 12);
+    private final Text measureText = new Text();
     private final List<EventBeaconTarget> activeBeaconTargets = new ArrayList<>();
     private final List<BeaconItem> manualPings = new CopyOnWriteArrayList<>();
     private AnimationTimer pingAnimationTimer;
@@ -83,16 +85,14 @@ public class H3BeaconOverlayRenderer {
         if (!showCornerOverlays) return;
         if (canvasHeight < 60 || canvasWidth < 220) return;
 
-        String scen = (scenarioName != null && !scenarioName.isBlank()) ? scenarioName : "Scénario Ether";
-        String date = (currentDateStr != null && !currentDateStr.isBlank()) ? currentDateStr : "An --";
+        String scen = (scenarioName != null && !scenarioName.isBlank()) ? scenarioName : "Ether Scenario";
+        String date = (currentDateStr != null && !currentDateStr.isBlank()) ? currentDateStr : "Year --";
         String unifiedText = "🎬 " + scen + "  •  " + date;
 
-        Font font = Font.font("Segoe UI", FontWeight.BOLD, 12);
-        gc.setFont(font);
-
-        Text textNode = new Text(unifiedText);
-        textNode.setFont(font);
-        double textWidth = textNode.getLayoutBounds().getWidth();
+        gc.setFont(BADGE_FONT);
+        measureText.setFont(BADGE_FONT);
+        measureText.setText(unifiedText);
+        double textWidth = measureText.getLayoutBounds().getWidth();
         double badgeWidth = Math.max(180, textWidth + 24);
         double badgeHeight = 28;
         double badgeX = canvasWidth - badgeWidth - 16;
@@ -114,7 +114,7 @@ public class H3BeaconOverlayRenderer {
     public void pingLocation(double lat, double lng, String title, String type, double magnitude, Runnable repaintCallback) {
         long now = System.currentTimeMillis();
         manualPings.removeIf(p -> p.isExpired(now));
-        manualPings.add(new BeaconItem(lat, lng, title != null ? title : "📍 Événement", type != null ? type : "PING", magnitude > 0 ? magnitude : 6.5, now, 8000L));
+        manualPings.add(new BeaconItem(lat, lng, title != null ? title : "📍 Event", type != null ? type : "PING", magnitude > 0 ? magnitude : 6.5, now, 8000L));
 
         if (pingAnimationTimer == null) {
             pingAnimationTimer = new AnimationTimer() {

@@ -262,7 +262,8 @@ public class ClusterCoordinator {
                 int count = Math.max(1, w.getAssignedChunkEnd() - start + 1);
                 networkPool.execute(() -> {
                     try {
-                        String payload = WorldBufferWireCodec.encodeAndEncryptChunk(buffer, start, count, tickId, securityManager);
+                        // Outer writeEncryptedFrame already applies AES-256-GCM; avoid redundant double encryption
+                        String payload = WorldBufferWireCodec.encodeAndEncryptChunk(buffer, start, count, tickId, null);
                         String cmd = String.format(Locale.ROOT, "EXECUTE_CHUNK:%d:%d:%d:%.4f:%s", tickId, start, count, dt, payload);
                         synchronized (out) {
                             writeEncryptedFrame(out, cmd, securityManager);
@@ -329,7 +330,7 @@ public class ClusterCoordinator {
         for (ClusterNodeRecord node : nodeRegistry.values()) {
             if (node.getRole() == ClusterRole.WORKER && node.getStatus() != NodeStatus.DISCONNECTED) {
                 if (now - node.getLastHeartbeatNanos() > timeoutNanos) {
-                    logger.warn("âš ï¸ Cluster Node [{}] heartbeat timeout! Marking DISCONNECTED.", node.getId());
+                    logger.warn("⚠️ Cluster Node [{}] heartbeat timeout! Marking DISCONNECTED.", node.getId());
                     node.setStatus(NodeStatus.DISCONNECTED);
                     workerSocketsOut.remove(node.getId());
                     changed = true;
@@ -462,9 +463,5 @@ public class ClusterCoordinator {
 
     private static void writeEncryptedFrame(DataOutputStream out, String plainText, EtherSecurityService sec) throws IOException {
         org.ether.society.network.codec.ClusterWireCodec.writeEncryptedFrame(out, plainText, sec);
-    }
-
-    private static String readEncryptedFrame(DataInputStream in, EtherSecurityService sec) throws IOException {
-        return org.ether.society.network.codec.ClusterWireCodec.readEncryptedFrame(in, sec);
     }
 }

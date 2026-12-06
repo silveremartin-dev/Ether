@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>
  * Evaluates bit-level determinism, mass conservation, and mathematical equivalence across:
  * <ol>
- *   <li><b>Moteur Rust</b>: Native off-heap via Project Panama FFM ({@link NativeRustBridge.NativeWorldArena})</li>
+ *   <li><b>Moteur Rust</b>: Native off-heap via Project Panama FFM ({@link NativeWorldArena})</li>
  *   <li><b>Moteur Java SIMD</b>: Data-Oriented Design contiguous memory streaming ({@code org.ether.society.core.dod})</li>
  *   <li><b>Moteur Java Standard</b>: Scalar sequential execution reference pipeline</li>
  * </ol>
@@ -91,9 +91,9 @@ public class JavaRustParityAndFalsificationSuiteTest {
             // Ring topology for deterministic 6-neighbor connectivity
             for (int j = 0; j < 6; j++) {
                 int nIdx = (i + j + 1) % capacity;
-                javaSimdWorld.getNeighborIndexes()[i][j] = nIdx;
-                javaStdWorld.getNeighborIndexes()[i][j] = nIdx;
-                rustWorld.getNeighborIndexes()[i][j] = nIdx;
+                javaSimdWorld.setNeighborIndex(i, j, nIdx);
+                javaStdWorld.setNeighborIndex(i, j, nIdx);
+                rustWorld.setNeighborIndex(i, j, nIdx);
             }
 
             if (i < 40) {
@@ -168,7 +168,7 @@ public class JavaRustParityAndFalsificationSuiteTest {
         stdEnvironmentalKernel.tick(javaStdWorld, 6, dt);
 
         // 3. Advance Native Rust Core
-        try (NativeRustBridge.NativeWorldArena arena = new NativeRustBridge.NativeWorldArena(capacity)) {
+        try (NativeWorldArena arena = new NativeWorldArena(capacity)) {
             arena.syncFromJavaBuffers(rustWorld, rustAgents);
             arena.tickEnvironmental(dtYears);
             arena.syncToJavaBuffers(rustWorld, rustAgents);
@@ -224,7 +224,7 @@ public class JavaRustParityAndFalsificationSuiteTest {
         stdUrbanKernel.tick(javaStdWorld, dt);
 
         // 3. Advance Native Rust Core
-        try (NativeRustBridge.NativeWorldArena arena = new NativeRustBridge.NativeWorldArena(capacity)) {
+        try (NativeWorldArena arena = new NativeWorldArena(capacity)) {
             arena.syncFromJavaBuffers(rustWorld, rustAgents);
             arena.tickUrban(dtYears);
             arena.syncToJavaBuffers(rustWorld, rustAgents);
@@ -267,7 +267,7 @@ public class JavaRustParityAndFalsificationSuiteTest {
         stdDemographicKernel.tick(javaStdWorld, javaStdAgents, dt);
 
         // 3. Advance Native Rust Core
-        try (NativeRustBridge.NativeWorldArena arena = new NativeRustBridge.NativeWorldArena(capacity)) {
+        try (NativeWorldArena arena = new NativeWorldArena(capacity)) {
             arena.syncFromJavaBuffers(rustWorld, rustAgents);
             arena.tickDemographic(150.0f, dtYears, 42L);
             arena.syncToJavaBuffers(rustWorld, rustAgents);
@@ -332,7 +332,7 @@ public class JavaRustParityAndFalsificationSuiteTest {
         stdCultureKernel.tick(javaStdWorld, javaStdAgents, dt);
 
         // 3. Advance Native Rust Core
-        try (NativeRustBridge.NativeWorldArena arena = new NativeRustBridge.NativeWorldArena(capacity)) {
+        try (NativeWorldArena arena = new NativeWorldArena(capacity)) {
             arena.syncFromJavaBuffers(rustWorld, rustAgents);
             arena.tickCulture(dtYears, diffRate, forceRate, 0.015f, 42L, 1L);
             arena.syncToJavaBuffers(rustWorld, rustAgents);
@@ -370,8 +370,8 @@ public class JavaRustParityAndFalsificationSuiteTest {
         for (int i = 0; i < cap; i++) {
             for (int n = 0; n < 6; n++) {
                 int nb = (i + n + 1) % cap;
-                jWorld.getNeighborIndexes()[i][n] = nb;
-                rWorld.getNeighborIndexes()[i][n] = nb;
+                jWorld.setNeighborIndex(i, n, nb);
+                rWorld.setNeighborIndex(i, n, nb);
             }
             populateCell(jWorld, i, 200f, 15f, 800f, (byte) 4, 2000f, 500f, 5000f, 1000f, 300f, 1.0f);
             populateCell(rWorld, i, 200f, 15f, 800f, (byte) 4, 2000f, 500f, 5000f, 1000f, 300f, 1.0f);
@@ -391,7 +391,7 @@ public class JavaRustParityAndFalsificationSuiteTest {
         rWorld.setSimulationTick(17L);
         ck.tick(jWorld, jAgents, 365.25f);
 
-        try (NativeRustBridge.NativeWorldArena arena = new NativeRustBridge.NativeWorldArena(cap)) {
+        try (NativeWorldArena arena = new NativeWorldArena(cap)) {
             arena.syncFromJavaBuffers(rWorld, rAgents);
             arena.tickCulture(1.0f, 0.08f, 0.05f, 0.02f, 777L, 17L);
             arena.syncToJavaBuffers(rWorld, rAgents);
@@ -426,7 +426,7 @@ public class JavaRustParityAndFalsificationSuiteTest {
         stdFluxKernel.tick(javaStdWorld, dtSeconds);
 
         // 3. Advance Native Rust Core
-        try (NativeRustBridge.NativeWorldArena arena = new NativeRustBridge.NativeWorldArena(capacity)) {
+        try (NativeWorldArena arena = new NativeWorldArena(capacity)) {
             arena.syncFromJavaBuffers(rustWorld, rustAgents);
             arena.tickFlux(dtSeconds);
             arena.syncToJavaBuffers(rustWorld, rustAgents);
@@ -492,7 +492,7 @@ public class JavaRustParityAndFalsificationSuiteTest {
             stdDemographicKernel.tick(javaStdWorld, javaStdAgents, dt);
         }
 
-        try (NativeRustBridge.NativeWorldArena arena = new NativeRustBridge.NativeWorldArena(capacity)) {
+        try (NativeWorldArena arena = new NativeWorldArena(capacity)) {
             arena.syncFromJavaBuffers(rustWorld, rustAgents);
 
             for (int step = 0; step < 10; step++) {
@@ -540,7 +540,7 @@ public class JavaRustParityAndFalsificationSuiteTest {
         }
         float dt = 365.25f;
         javaDemographicKernel.tick(javaSimdWorld, javaSimdAgents, dt);
-        try (NativeRustBridge.NativeWorldArena arena = new NativeRustBridge.NativeWorldArena(capacity)) {
+        try (NativeWorldArena arena = new NativeWorldArena(capacity)) {
             arena.syncFromJavaBuffers(rustWorld, rustAgents);
             arena.tickDemographic(150.0f, 1.0f, 42L);
             arena.syncToJavaBuffers(rustWorld, rustAgents);

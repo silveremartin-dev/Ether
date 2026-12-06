@@ -98,10 +98,9 @@ public class H3MapCanvas extends Canvas {
     private MiniMap miniMap;
     private H3Globe3DSubScene globe3DSubScene;
 
-    // --- Metadata & Recording State ---
-    private String scenarioName = "Scénario Standard";
-    private String currentDateStr = "An -100000";
-    private boolean isRecordingVideo = false;
+    // --- Metadata State ---
+    private String scenarioName = "Standard Scenario";
+    private String currentDateStr = "Year -100000";
 
     // --- Modular Interaction, Viewport & Renderers ---
     private final H3MapInteractionHandler interactionHandler;
@@ -422,11 +421,6 @@ public class H3MapCanvas extends Canvas {
     public void setCurrentDateStr(String dateStr) {
         if (dateStr != null && !dateStr.isBlank()) this.currentDateStr = dateStr;
     }
-
-    public boolean isRecordingVideo() { return isRecordingVideo; }
-    public void startVideoRecording() { this.isRecordingVideo = true; }
-    public void stopVideoRecording() { this.isRecordingVideo = false; }
-    public void captureTickFrame() {} public void captureTickFrame(long currentTick) {} public void truncateVideoFramesAbove(long tickIndex) {}
 
     public void setOnHoverCallback(BiConsumer<H3Cell, double[]> callback) {
         if (interactionHandler != null) interactionHandler.setOnHoverCallback(callback);

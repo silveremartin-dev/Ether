@@ -8,7 +8,6 @@ import org.ether.society.core.dod.*;
 import org.ether.society.core.profiling.SimulationProfiler;
 import org.ether.society.database.H3Cell;
 import org.ether.society.config.SimulationPerformanceConfig;
-import org.ether.society.engines.compiler.CompiledEngineKernel;
 import org.ether.society.model.Scenario;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,12 +17,12 @@ import java.util.List;
 /**
  * High-Performance Declarative Simulation Pipeline.
  * Orchestrates deterministic phase transitions for physical, demographic, and cliodynamic sub-systems
- * using Data-Oriented Design (DOD) buffers and JIT-compiled scenario kernels.
+ * using Data-Oriented Design (DOD) buffers and single-pass cellular kernel fusion.
  *
  * @author Silvere Martin-Michiellot
- * @version 1.0.0-beta.3
+ * @version 1.0.0-beta.7
  */
-public class SimulationPipeline {
+public class SimulationPipeline implements AutoCloseable {
     private static final Logger logger = LoggerFactory.getLogger(SimulationPipeline.class);
 
     private final DemographicKernel demographicKernel;
@@ -34,10 +33,9 @@ public class SimulationPipeline {
     private final FluxKernel fluxKernel;
 
     private Scenario configuredScenario;
-    private CompiledEngineKernel compiledKernel;
     private final TypeBEnginePassRunner typeBPassRunner = new TypeBEnginePassRunner();
 
-    private org.ether.society.core.dod.NativeRustBridge.NativeWorldArena cachedNativeArena = null;
+    private NativeWorldArena cachedNativeArena = null;
     private int cachedNativeArenaCapacity = -1;
     private int cachedNativeArenaAgentCapacity = -1;
     private float[] cachedPopBeforeEngines = null;
@@ -92,7 +90,20 @@ public class SimulationPipeline {
         if (this.demographicKernel != null) {
             this.demographicKernel.setBaseSeed(sSeed);
         }
-        this.compiledKernel = typeBPassRunner.configureAndCompile(scenario, sSeed);
+        typeBPassRunner.configure(scenario, sSeed);
+    }
+
+    /**
+     * Releases any cached off-heap Panama FFM native arena owned by this pipeline.
+     */
+    @Override
+    public void close() {
+        if (cachedNativeArena != null) {
+            cachedNativeArena.close();
+            cachedNativeArena = null;
+            cachedNativeArenaCapacity = -1;
+            cachedNativeArenaAgentCapacity = -1;
+        }
     }
 
     /**
@@ -142,7 +153,7 @@ public class SimulationPipeline {
                     if (cachedNativeArena != null) {
                         cachedNativeArena.close();
                     }
-                    cachedNativeArena = new org.ether.society.core.dod.NativeRustBridge.NativeWorldArena(cap, aCap);
+                    cachedNativeArena = new NativeWorldArena(cap, aCap);
                     cachedNativeArenaAgentCapacity = aCap;
                     cachedNativeArenaCapacity = cap;
                 }
@@ -153,11 +164,9 @@ public class SimulationPipeline {
                 float dtSec = timeStep.dtSecondsF();
 
                 cachedNativeArena.syncFromJavaBuffers(worldBuffer, agentBuffer);
-                cachedNativeArena.tickEnvironmental(dtY);
-                cachedNativeArena.tickDemographic(demographicKernel.getTargetCohortSize(), dtY, sSeed);
-                cachedNativeArena.tickUrban(dtY);
-                cachedNativeArena.tickFlux(dtSec);
-                cachedNativeArena.tickCulture(dtY, cultureKernel.getDiffusionRate(), cultureKernel.getForcingRate(), cultureKernel.getMutationRate(), cSeed, tickCount);
+                cachedNativeArena.tickPhase1(dtY, dtSec, demographicKernel.getTargetCohortSize(), sSeed,
+                        cultureKernel.getDiffusionRate(), cultureKernel.getForcingRate(), cultureKernel.getMutationRate(),
+                        cSeed, tickCount);
                 cachedNativeArena.syncToJavaBuffers(worldBuffer, agentBuffer);
                 executedNative = true;
             } catch (Throwable t) {
@@ -199,7 +208,9 @@ public class SimulationPipeline {
 
         // --- Phase 1c: Stratum 2 Universal Cross-Taxa Collective Law Operators ---
         profiler.beginPhase("3c_CollectiveLawOperators");
-        typeBPassRunner.executeActiveCollectiveLawOperators(worldBuffer, dtYears, dtMonthly, activeScenario);
+        boolean useRustStratum2 = perfConfig != null
+                && perfConfig.getExecutionEngineMode() == org.ether.society.config.SimulationPerformanceConfig.ExecutionEngineMode.RUST_NATIVE;
+        typeBPassRunner.executeActiveCollectiveLawOperators(worldBuffer, dtYears, dtMonthly, activeScenario, useRustStratum2);
         profiler.endPhase("3c_CollectiveLawOperators");
 
         // --- Phase 2: Active Cliodynamic Sub-Systems (Data-Oriented DoD) ---
@@ -208,7 +219,7 @@ public class SimulationPipeline {
         boolean runTier2 = perfConfig == null || perfConfig.isEnableTier2Cliodynamics();
         if (runTier2) {
             WorldBuffer wb = (engine != null && engine.getWorldBuffer() != null) ? engine.getWorldBuffer() : worldBuffer;
-            typeBPassRunner.executeActiveTypeBEngines(wb, dtYears, dtMonthly, activeScenario, compiledKernel);
+            typeBPassRunner.executeActiveTypeBEngines(wb, dtYears, dtMonthly, activeScenario);
 
             if (engine != null && engine.getNations() != null && !engine.getNations().isEmpty()) {
                 long[] h3Idx = wb.getH3Indexes();
@@ -227,7 +238,8 @@ public class SimulationPipeline {
                     if (p != null) p.syncBufferIndices(cachedH3ToSlot);
                 }
                 java.util.Map<String, Boolean> states = activeScenario != null ? activeScenario.getTypeBEngineStates() : null;
-                if (states == null || Boolean.TRUE.equals(states.get("CliodynamicsEngine"))) {
+                if ((states == null || Boolean.TRUE.equals(states.get("CliodynamicsEngine")))
+                        && !TypeBEnginePassRunner.isSupersededByActiveStratum2("CliodynamicsEngine", activeScenario)) {
                     org.ether.society.engines.tier2.theories.CliodynamicsEngine.updateCliodynamics(engine.getNations(), wb, dtYears);
                 }
                 if (states == null || Boolean.TRUE.equals(states.get("WarDiplomacyEngine"))) {
