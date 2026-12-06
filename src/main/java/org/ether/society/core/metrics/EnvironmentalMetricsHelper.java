@@ -270,7 +270,7 @@ public final class EnvironmentalMetricsHelper {
                 totalFossilGJ += f;
                 totalPrimaryGJ += Math.max(tot, f);
             }
-            if (totalPrimaryGJ > 1.0e-3 && totalFossilGJ > 1.0e-6) {
+            if (totalPrimaryGJ > 1.0e-3) {
                 return Math.clamp((totalFossilGJ / totalPrimaryGJ) * 100.0, 0.0, 95.0);
             }
         }

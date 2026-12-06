@@ -137,7 +137,8 @@ final class TelemetryDagNodeHelper {
                 if (c.t0Co2Ppm > 600.0 || c.t0Co2Ppm < 150.0) {
                     yield Math.max(0.0, c.t0Co2Ppm);
                 }
-                double fossilIntensity = CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(c.phiExergy()) / 100.0;
+                double fossilIntensity = m.getOrDefault("fossilSharePrimaryEnergy",
+                        CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(c.phiExergy())) / 100.0;
                 // Exact atmospheric carbon stoichiometry (IPCC 2006 / Global Carbon Budget / Ballantyne et al. 2012):
                 // 1 MW*yr = 31,557.6 GJ; mean fossil carbon intensity ~ 0.0205 tC/GJ; airborne fraction ~ 0.44;
                 // atmospheric mass conversion = 2.124e9 tC/ppm
@@ -162,18 +163,30 @@ final class TelemetryDagNodeHelper {
                 double eroei = m.getOrDefault("agriculturalEroei", 1.0);
                 yield Math.max(0.0, 1.0 - (1.0 / Math.max(0.1, eroei))) * 100.0;
             }
-            case "deforestationRate" -> CliodynamicFormulasRegistry.computeForestCoverRemaining(c.phiExergy());
+            case "deforestationRate" -> {
+                if (c.baselineBioNatSum > 1.0) {
+                    yield Math.clamp((c.curBioNatForBaselineSum / c.baselineBioNatSum) * 100.0, 0.0, 100.0);
+                }
+                yield CliodynamicFormulasRegistry.computeForestCoverRemaining(c.phiExergy());
+            }
             case "wildBiodiversity" -> {
-                double totalBio = c.bioNatSum + c.bioAgrSum + c.bioLivSum;
-                yield totalBio > 0.0 ? Math.clamp((c.bioNatSum / totalBio) * 100.0, 0.0, 100.0) : 100.0;
+                double totalBioTonnes = c.bioNatSum
+                        + org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(c.bioAgrSum)
+                        + c.bioLivSum;
+                yield totalBioTonnes > 0.0 ? Math.clamp((c.bioNatSum / totalBioTonnes) * 100.0, 0.0, 100.0) : 100.0;
             }
             case "informationSpeed" -> CliodynamicFormulasRegistry.computeInformationTravelSpeed(c.phiExergy());
             case "metalSmeltingPerCapita" -> CliodynamicFormulasRegistry.computeMetalSmeltingPerCapita(c.phiExergy());
-            case "fossilSharePrimaryEnergy" -> CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(c.phiExergy());
+            case "fossilSharePrimaryEnergy" -> {
+                if (c.totalPrimaryGJ > 1.0e-3) {
+                    yield Math.clamp((c.totalFossilGJ / c.totalPrimaryGJ) * 100.0, 0.0, 95.0);
+                }
+                yield CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(c.phiExergy());
+            }
             case "carbonFootprint" -> {
                 double eMw = c.energyCapturedMw;
-                double fos = m.getOrDefault("fossilSharePrimaryEnergy", 0.0);
-                yield (eMw * fos) / 1000.0;
+                double fosFraction = m.getOrDefault("fossilSharePrimaryEnergy", 0.0) / 100.0;
+                yield (eMw * fosFraction) / 1000.0;
             }
             case "shippingFreightCostIndex" -> CliodynamicFormulasRegistry.computeShippingFreightCostIndex(c.phiExergy());
             case "zeroContainmentScore" -> {

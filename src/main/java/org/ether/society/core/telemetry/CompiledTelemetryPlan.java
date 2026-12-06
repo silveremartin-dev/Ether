@@ -163,6 +163,7 @@ public final class CompiledTelemetryPlan {
         float[] waterArr     = needPopFoodWater ? world.getWaterResource() : null;
         float[] aquiferArr   = needPopFoodWater ? world.getFreshwaterAquifer() : null;
         float[] bioNatArr    = (needPopFoodWater || needEnvSoil) ? world.getBiomassNatural() : null;
+        float[] baseBioNatArr = needPopFoodWater ? world.getBaselineBiomassNatural() : null;
         float[] bioAgrArr    = needPopFoodWater ? world.getBiomassAgriculture() : null;
         float[] bioLivArr    = needPopFoodWater ? world.getBiomassLivestock() : null;
 
@@ -172,6 +173,11 @@ public final class CompiledTelemetryPlan {
         float[] oilArr       = needEnergyCap ? world.getResourceOil() : null;
         float[] gasArr       = needEnergyCap ? world.getResourceGas() : null;
         float[] uraniumArr   = needEnergyCap ? world.getResourceUranium() : null;
+        float[] fossilArr    = needEnergyCap ? world.getFossilEnergyFlux() : null;
+        float[] fireArr      = needEnergyCap ? world.getEnergyFire() : null;
+        float[] windArr      = needEnergyCap ? world.getEnergyWind() : null;
+        float[] solarArr     = needEnergyCap ? world.getEnergySolar() : null;
+        float[] foodEArr     = needEnergyCap ? world.getEnergyFoodConsumed() : null;
 
         float[] tempArr      = needEnvSoil ? world.getTemperature() : null;
         float[] elevArr      = needEnvSoil ? world.getElevation() : null;
@@ -186,10 +192,14 @@ public final class CompiledTelemetryPlan {
         double edibleCaloricSum = 0.0;
         double waterSum = 0.0;
         double bioNatSum = 0.0;
+        double baselineBioNatSum = 0.0;
+        double curBioNatForBaselineSum = 0.0;
         double bioAgrSum = 0.0;
         double bioLivSum = 0.0;
         double builtCapSum = 0.0;
         double totalWatts = 0.0;
+        double totalFossilGJ = 0.0;
+        double totalPrimaryGJ = 0.0;
         double currentNonRenRes = 0.0;
         double landTempSum = 0.0;
         int landCellCount = 0;
@@ -240,6 +250,13 @@ public final class CompiledTelemetryPlan {
                 if (waterArr != null && waterArr[i] > 0.0f) waterSum += waterArr[i];
                 if (aquiferArr != null && aquiferArr[i] > 0.0f) waterSum += aquiferArr[i];
                 if (bioNatArr != null && bioNatArr[i] > 0.0f) bioNatSum += bioNatArr[i];
+                if (bioNatArr != null && baseBioNatArr != null) {
+                    float b0 = baseBioNatArr[i];
+                    if (!Float.isNaN(b0) && b0 > 0.0f) {
+                        baselineBioNatSum += b0;
+                        curBioNatForBaselineSum += Math.max(0.0, bioNatArr[i]);
+                    }
+                }
                 if (bioAgrArr != null && bioAgrArr[i] > 0.0f) bioAgrSum += bioAgrArr[i];
                 if (bioLivArr != null && bioLivArr[i] > 0.0f) bioLivSum += bioLivArr[i];
 
@@ -252,6 +269,15 @@ public final class CompiledTelemetryPlan {
                     if (oilArr != null && oilArr[i] > 0.0f) currentNonRenRes += oilArr[i];
                     if (gasArr != null && gasArr[i] > 0.0f) currentNonRenRes += gasArr[i];
                     if (uraniumArr != null && uraniumArr[i] > 0.0f) currentNonRenRes += uraniumArr[i];
+                    if (fossilArr != null && fireArr != null) {
+                        double f = Math.max(0.0, fossilArr[i]);
+                        double tot = Math.max(0.0, fireArr[i])
+                                + (windArr != null ? Math.max(0.0, windArr[i]) : 0.0)
+                                + (solarArr != null ? Math.max(0.0, solarArr[i]) : 0.0)
+                                + (foodEArr != null ? Math.max(0.0, foodEArr[i]) : 0.0);
+                        totalFossilGJ += f;
+                        totalPrimaryGJ += Math.max(tot, f);
+                    }
                 }
                 if (needEnvSoil) {
                     boolean isOcean = biomesArr != null && (biomesArr[i] == Biome.OCEAN.ordinal() || biomesArr[i] == Biome.DEEP_OCEAN.ordinal());
@@ -393,7 +419,8 @@ public final class CompiledTelemetryPlan {
                 agentBirthRate, agentDeathRate, nations != null ? nations.size() : 0,
                 cityStatesCount, avgAsabiyyahPct, meanPolityInstab, meanEliteOverprodPolity,
                 largestUnitSize, maxHierarchy, initialPopulation, t0Co2Ppm, elapsedYears, engineTps,
-                year, initialInformationPerCapita, cellAreaKm2);
+                year, initialInformationPerCapita, cellAreaKm2,
+                totalFossilGJ, totalPrimaryGJ, baselineBioNatSum, curBioNatForBaselineSum);
 
         Map<String, Double> memo = new LinkedHashMap<>(topologicalOrder.size() * 2);
         for (String nodeId : topologicalOrder) {

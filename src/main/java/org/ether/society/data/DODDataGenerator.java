@@ -101,7 +101,18 @@ public class DODDataGenerator {
             buffer.getCommercialFluxVolume()[i] = cell.getTradeNetwork() != null ? cell.getTradeNetwork().floatValue() : 0.0f;
             buffer.getFluxPressure()[i] = cell.getMovementFriction() != null ? cell.getMovementFriction().floatValue() : 1.0f;
             buffer.getPollutionLevel()[i] = cell.getPollutionLevel() != null ? cell.getPollutionLevel().floatValue() : 0.0f;
+            if (buffer.getFossilEnergyFlux() != null) {
+                double popVal = cell.getPopulationOr(0);
+                double fossilW = popVal > 0.0
+                        ? org.ether.society.engines.tier1.ThermodynamicPrimeMoversEngine
+                                .computeInitialFossilThermalWattsPerCapita(cell)
+                        : 0.0;
+                buffer.getFossilEnergyFlux()[i] = fossilW > 0.0
+                        ? (float) org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(popVal * fossilW)
+                        : 0.0f;
+            }
         }
+        buffer.captureInitialBiomassNaturalIfUnset();
 
         if (buildNeighbors) {
             org.ether.society.h3.H3Service h3 = org.ether.society.h3.H3Service.getInstance();

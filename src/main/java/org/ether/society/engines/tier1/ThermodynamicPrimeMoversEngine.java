@@ -210,14 +210,8 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         org.ether.society.model.OrganismBiophysicalProfile organism =
                 org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS;
         double bodyMassKg = organism.adultBodyMassKg();
-        double basalPowerW = organism.basalMetabolicPowerWatts();
 
         double piK = organism.computeExtendedPhenotypeRatio(cell.getResourceCapitalOr(0.0), pop);
-        double metalStock = cell.getResourceMetal() != null ? Math.max(0.0, cell.getResourceMetal()) : 0.0;
-        double coalStock = Math.max(0.0, cell.getResourceCoalOr(0.0));
-        double oilStock = Math.max(0.0, cell.getResourceOilOr(0.0));
-        double gasStock = Math.max(0.0, cell.getResourceGasOr(0.0));
-        double uraniumStock = Math.max(0.0, cell.getResourceUraniumOr(0.0));
 
         double woodBiomassKg = PhysicalUnitsHelper.metricTonnesToKg(
                 Math.max(0.0, cell.getBiomassNaturalOr(0.0)) + Math.max(0.0, cell.getWoodResourceOr(0.0)));
@@ -240,6 +234,33 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         double millPowerW = Math.min(organism.powerWattsForRatio(0.206186) * millCapitalActivation,
                 (rawHydraulicCellWatts * millCapitalActivation) / pop);
 
+        double fossilThermalW = computeInitialFossilThermalWattsPerCapita(cell);
+        return woodThermalPowerW + animalPowerW + millPowerW + fossilThermalW;
+    }
+
+    /**
+     * Computes the initial ($t = t_0$) equilibrium fossil and nuclear thermal power flux per capita
+     * (\(\text{W/capita}\)) directly from Carnot prime-mover physics and geological fuel stocks.
+     *
+     * @param cell initialized geographic H3 cell at \(t = t_0\)
+     * @return equilibrium fossil and nuclear thermal power per capita in Watts (\(\text{W/cap}\))
+     */
+    public static double computeInitialFossilThermalWattsPerCapita(org.ether.society.database.H3Cell cell) {
+        if (cell == null) return 0.0;
+        double pop = cell.getPopulationOr(0);
+        if (pop <= 0.0) return 0.0;
+
+        org.ether.society.model.OrganismBiophysicalProfile organism =
+                org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS;
+        double basalPowerW = organism.basalMetabolicPowerWatts();
+
+        double piK = organism.computeExtendedPhenotypeRatio(cell.getResourceCapitalOr(0.0), pop);
+        double metalStock = cell.getResourceMetal() != null ? Math.max(0.0, cell.getResourceMetal()) : 0.0;
+        double coalStock = Math.max(0.0, cell.getResourceCoalOr(0.0));
+        double oilStock = Math.max(0.0, cell.getResourceOilOr(0.0));
+        double gasStock = Math.max(0.0, cell.getResourceGasOr(0.0));
+        double uraniumStock = Math.max(0.0, cell.getResourceUraniumOr(0.0));
+
         double tempC = cell.getTemperatureOr(15.0);
         double tColdK = Math.clamp(PhysicalUnitsHelper.celsiusToKelvin(tempC), 220.0, 330.0);
         double industrialPiKDepth = SmoothMath.softplus(piK - 14.615385, 1.3);
@@ -260,11 +281,9 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         double uraniumAvail = uraniumStock / (uraniumStock + 0.05);
 
         double installedCapacityScale = 1.0 + 6.5 * Math.tanh(SmoothMath.softplus(piK - 15.0, 0.25) / 180.0);
-        double fossilThermalW = ((basalPowerW * 2.268041 * coalSteamActivation * coalAvail
+        return ((basalPowerW * 2.268041 * coalSteamActivation * coalAvail
                 + basalPowerW * 5.360825 * oilIceActivation * oilAvail
                 + basalPowerW * 3.505155 * gasTurbineActivation * gasAvail) * installedCapacityScale) / thermalEfficiency
                 + (basalPowerW * 2.474227 * installedCapacityScale * nuclearActivation * uraniumAvail) / 0.33;
-
-        return woodThermalPowerW + animalPowerW + millPowerW + fossilThermalW;
     }
 }

@@ -84,7 +84,7 @@ public final class TelemetryAstCompiler {
         reg("sovereignDebtBurden", 0, "avgTechLevel", "globalTradeVolume", "literacyRate", "asabiyyah");
         reg("zeroContainmentScore", 0, "globalTradeVolume");
 
-        reg("fossilSharePrimaryEnergy", 0, "avgTechLevel");
+        reg("fossilSharePrimaryEnergy", MASK_ENERGY_CAPITAL, "avgTechLevel");
         reg("co2Concentration", MASK_ENERGY_CAPITAL, "avgTechLevel", "energyCaptured", "fossilSharePrimaryEnergy");
         reg("temperatureAnomaly", MASK_ENV_BIOME_SOIL, "co2Concentration");
         reg("carbonFootprint", 0, "energyCaptured", "fossilSharePrimaryEnergy");
@@ -92,7 +92,7 @@ public final class TelemetryAstCompiler {
         reg("soilErosionRate", 0, "avgTechLevel");
         reg("agriculturalEroei", 0, "avgTechLevel");
         reg("netSurplus", 0, "agriculturalEroei");
-        reg("deforestationRate", 0, "avgTechLevel");
+        reg("deforestationRate", MASK_POP_FOOD_WATER, "avgTechLevel");
         reg("wildBiodiversity", MASK_POP_FOOD_WATER);
         reg("wetBulbSafety", MASK_ENV_BIOME_SOIL);
         reg("carryingCapacitySat", MASK_POP_FOOD_WATER);

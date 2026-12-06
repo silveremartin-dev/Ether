@@ -13,6 +13,8 @@ import org.ether.society.analytics.SimulationRunRecord;
 import org.ether.society.analytics.SnapshotTelemetryExtractor;
 import org.ether.society.config.ConfigurationLoader;
 import org.ether.society.core.H3SimulationEngine;
+import org.ether.society.core.dod.StatisticsKernel;
+import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.database.H3Cell;
 import org.ether.society.model.Biome;
 import org.ether.society.network.codec.CellTopologyWireCodec;
@@ -279,5 +281,59 @@ class TelemetryAstAndSnapshotTest {
                 "String 'culturalMatrix' in metricIds must be promoted to cultural matrix subscription");
         assertTrue(aliasPlan.getSubscription().isSpatialSubscribed(),
                 "String 'spatialMap2D' in metricIds must be promoted to spatial raster subscription");
+    }
+
+    @Test
+    @DisplayName("DAG enforces Contract 2 SI units (wildBiodiversity, carbonFootprint) and physical ratios (fossilShare, deforestationRate)")
+    void testDagPhysicalRatiosAndContract2Units() {
+        WorldBuffer wb = new WorldBuffer(2);
+        wb.getHumanPopulation()[0] = 10_000.0f;
+        wb.getHumanPopulation()[1] = 10_000.0f;
+        wb.getResourceCapital()[0] = 5_000_000.0f;
+        wb.getResourceCapital()[1] = 5_000_000.0f;
+        wb.getEnergyFire()[0] = 50_000.0f; // GJ/yr wood/fire
+        wb.getEnergyFire()[1] = 50_000.0f;
+        wb.getFossilEnergyFlux()[0] = 0.0f; // Pre-industrial: zero fossil combustion
+        wb.getFossilEnergyFlux()[1] = 0.0f;
+        wb.getBiomassNatural()[0] = 1_000.0f;   // 1,000 metric tonnes
+        wb.getBiomassNatural()[1] = 1_000.0f;   // 1,000 metric tonnes -> total 2,000 t
+        wb.getBiomassAgriculture()[0] = 1_000_000.0f; // 1,000,000 kg == 1,000 metric tonnes (Contract 2)
+        wb.getBiomassAgriculture()[1] = 1_000_000.0f; // 1,000,000 kg == 1,000 metric tonnes -> total 2,000 t
+        wb.getBiomassLivestock()[0] = 0.0f;
+        wb.getBiomassLivestock()[1] = 0.0f;
+        wb.captureInitialBiomassNaturalIfUnset();
+
+        // Simulate 40% deforestation on cell 0 (1000 -> 600 t) and unchanged cell 1 (1000 t) => 1600 / 2000 = 80%
+        wb.getBiomassNatural()[0] = 600.0f;
+
+        CompiledTelemetryPlan plan = TelemetryAstCompiler.compile(TelemetrySubscription.ofMetrics(
+                Set.of("fossilSharePrimaryEnergy", "carbonFootprint", "wildBiodiversity", "deforestationRate", "energyCaptured"), 1));
+
+        TelemetryEvaluationResult res = plan.execute(
+                wb, null, null, null, new StatisticsKernel(), 1L, -1279L, 20_000L, 280.0, 1.0, 0.0);
+
+        // 1. Pre-industrial zero fossil combustion must report exactly 0.0% (never fall back to Phi proxy)
+        assertEquals(0.0, res.getMetric("fossilSharePrimaryEnergy"), 1.0e-9,
+                "Zero fossil flux with positive primary energy must report 0.0% fossil share");
+        assertEquals(0.0, res.getMetric("carbonFootprint"), 1.0e-9,
+                "Zero fossil share must produce 0.0 anthropogenic carbon footprint");
+
+        // 2. Contract 2 SI check: 1,600 t natural / (1,600 t natural + 2,000 t agriculture) = 44.44% (NOT 0.08% from kg+t bug)
+        assertEquals((1600.0 / 3600.0) * 100.0, res.getMetric("wildBiodiversity"), 1.0e-3,
+                "wildBiodiversity must convert biomassAgriculture from kg to metric tonnes before summing");
+
+        // 3. Physical deforestationRate must track biomassNatural / baselineBiomassNatural (1600 / 2000 = 80%)
+        assertEquals(80.0, res.getMetric("deforestationRate"), 1.0e-3,
+                "deforestationRate must track physical biomassNatural / baselineBiomassNatural ratio");
+
+        // 4. Industrial fossil share (50%) and exact carbonFootprint scaling (fraction, NOT 100x percentage)
+        wb.getFossilEnergyFlux()[0] = 25_000.0f;
+        wb.getFossilEnergyFlux()[1] = 25_000.0f; // 50,000 / 100,000 = 50%
+        TelemetryEvaluationResult indRes = plan.execute(
+                wb, null, null, null, new StatisticsKernel(), 2L, 1950L, 20_000L, 310.0, 1.0, 0.0);
+        assertEquals(50.0, indRes.getMetric("fossilSharePrimaryEnergy"), 1.0e-3);
+        double expectedCarbon = (indRes.getMetric("energyCaptured") * 0.50) / 1000.0;
+        assertEquals(expectedCarbon, indRes.getMetric("carbonFootprint"), 1.0e-6,
+                "carbonFootprint must divide fossilSharePrimaryEnergy (%) by 100 (zero 100x unit bug)");
     }
 }

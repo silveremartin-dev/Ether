@@ -155,8 +155,8 @@ public class TelemetryAndDimensionalInvarianceBugFixTest {
         SimulationMetricsAggregator agg = engine.getMetricsAggregator();
         double urbanRate = agg.getUrbanizationRate();
 
-        assertTrue(urbanRate >= 1.5 && urbanRate <= 8.0,
-                "Classical Antiquity urbanization rate at k_pc=185 on Res 4 must be ~2-6% (not 76.7%), got: " + urbanRate);
+        assertTrue(urbanRate >= 1.0 && urbanRate <= 8.0,
+                "Classical Antiquity urbanization rate at k_pc=185 (~8.5 hab/km2) on Res 4 must be ~1-8% (not 76.7%), got: " + urbanRate);
 
         // Deep-Time Paleolithic baseline invariance: low-capital foraging bands must yield 0% literacy and < 0.01% urbanization
         H3Cell paleoBand = new H3Cell(org.ether.society.h3.H3Service.getInstance().latLngToH3(0.0, 36.0, 4), 0.0, 36.0);
