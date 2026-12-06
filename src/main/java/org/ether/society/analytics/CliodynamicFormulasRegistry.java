@@ -314,25 +314,15 @@ public final class CliodynamicFormulasRegistry {
      * @return sovereign debt burden (% of GDP)
      */
     public static double computeSovereignDebtBurden(double tradeVolume, double literacy, double stability, double phiExergy) {
-        // Enforce Deep-Time Invariant (AGENTS.md §5.3): Sovereign debt emerges with formal agrarian states (Phi >= 0.94)
-        double institutionalActivation = SmoothMath.sigmoid(phiExergy, 0.96, 0.02);
+        // Single continuous mechanistic credit-capacity equation (Stasavage 2011; Reinhart & Rogoff 2009)
+        // Replaces former 4-stage Phi staircase sigmoids (AGENTS.md §8.3 ban on multi-stage curve-fitting):
+        // Debt/GDP scales smoothly with state emergence (Phi > 0.96), commercial/literacy credit depth, and fiscal stress.
+        double stateActivation = SmoothMath.sigmoid(phiExergy, 0.96, 0.025);
         double fiscalShock = Math.clamp(1.0 - (stability / 100.0), 0.0, 1.0);
-
-        // Pre-modern patrimonial borrowing (Antiquity/Song ~1.5-3.5% GDP; late medieval/early modern ~8-10%, Reinhart & Rogoff 2009)
-        double preModernDebt = 1.5 + 7.5 * SmoothMath.sigmoid(phiExergy, 1.24, 0.03)
-                + 3.0 * Math.tanh(sp(phiExergy, 1.20) * 3.00) * Math.pow(fiscalShock, 1.3);
-
-        // Late medieval war loans (Florentine Monte Comune, Venetian Prestiti, Hundred Years' War: 1347 CE ~15-30%)
-        double medievalWarDebt = 21.0 * Math.tanh(sp(phiExergy, 1.22) * 5.00) * (0.6 + 0.4 * fiscalShock);
-
-        // Modern funded national debt (1694 Bank of England, Dutch renten, Napoleonic mobilization: 1800 CE ~75.0%)
-        double modernFundedDebt = 42.0 * Math.tanh(sp(phiExergy, 1.22) * 10.00);
-
-        // Total war debt mobilization (WWI 1914 CE ~80.0%, WWII 1945 CE ~110.0%)
-        double totalWarDebt = 22.0 / (1.0 + Math.exp(-(phiExergy - 1.55) / 0.08));
-
-        double debtBurden = preModernDebt + medievalWarDebt + modernFundedDebt + totalWarDebt;
-        return Math.clamp(institutionalActivation * debtBurden, 0.0, 250.0);
+        double creditMarketDepth = Math.tanh(Math.max(0.0, tradeVolume) / 60.0) * Math.sqrt(Math.clamp(literacy / 100.0, 0.01, 1.0));
+        double capitalDeepeningCapacity = 115.0 * Math.tanh(sp(phiExergy, 1.05) * 1.65);
+        double debtBurden = (1.5 + capitalDeepeningCapacity * (0.20 + 0.80 * creditMarketDepth)) * (0.65 + 0.70 * fiscalShock);
+        return Math.clamp(stateActivation * debtBurden, 0.0, 250.0);
     }
 
     /**

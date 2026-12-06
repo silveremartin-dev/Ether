@@ -217,11 +217,9 @@ public class PreComputePhase {
         }
 
         long effectiveWorldPop;
-        boolean useRegionalTargetPop = scenario.isClippingEnabled() && totalPop > 0;
-        if (useRegionalTargetPop) {
-            // Honor explicit regional scenario population target (e.g. 65M Roman Empire, 3.5M Ramesses II Egypt)
-            effectiveWorldPop = totalPop;
-        } else if (scenario.isClippingEnabled()) {
+        if (scenario.isClippingEnabled()) {
+            // Windowed Earth scenarios strictly preserve the exact HYDE 3.4 raster integral over the window
+            // so t0, intermediate, and final windowed rasters are directly comparable apples-to-apples.
             double wp = HistoricalValidationKernel.getInterpolatedBenchmarkValue(
                     "worldPopulation", (double) startYear, InterpolationMethod.PCHIP_MONOTONE_CUBIC);
             effectiveWorldPop = (wp > 0.0 && !Double.isNaN(wp)) ? Math.round(wp * 1_000_000.0) : 232_000_000L;
@@ -276,7 +274,7 @@ public class PreComputePhase {
         }
 
         double denominator = total;
-        if (scenario.isClippingEnabled() && !useRegionalTargetPop) {
+        if (scenario.isClippingEnabled()) {
             double gTotal = getOrComputeGlobalRasterWeight(densityImg, startYear);
             if (gTotal > 0.0) {
                 denominator = gTotal;
@@ -299,7 +297,7 @@ public class PreComputePhase {
         }
         // Continuous proportional dasymetric adjustment across all populated cells (Stevens et al. 2015)
         // Eliminates single-cell dumping artifacts while conserving total population exactly.
-        if ((!scenario.isClippingEnabled() || useRegionalTargetPop) && assigned != effectiveWorldPop && effectiveWorldPop > 0 && assigned > 0) {
+        if (!scenario.isClippingEnabled() && assigned != effectiveWorldPop && effectiveWorldPop > 0 && assigned > 0) {
             double adjRatio = (double) effectiveWorldPop / (double) assigned;
             long reAssigned = 0;
             for (int i = 0; i < cells.size(); i++) {
