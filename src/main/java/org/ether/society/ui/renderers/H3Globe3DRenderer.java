@@ -139,21 +139,25 @@ public class H3Globe3DRenderer {
             drawSmoothGlobeSurface(gc, cx, cy, radius, radRotationY, radTilt, centerLat, centerLng, minLat, maxLat, minLng, maxLng, showSolarTerminator, smoothImg);
 
             if (showHexGrid && screenCellRadius >= 3.5) {
+                double sinCamLat = Math.sin(radCamLat);
+                double cosCamLat = Math.cos(radCamLat);
+                gc.setStroke(Color.rgb(15, 23, 42, 0.35));
+                gc.setLineWidth(0.6);
                 for (int i = 0; i < cellCount; i++) {
                     H3Cell cell = cells.get(i);
-                    double lat = cell.getLatitude();
-                    double lng = cell.getLongitude();
-
-                    double radLat1 = Math.toRadians(lat);
-                    double radLngDiff = Math.toRadians(lng - centerLng);
-                    double dotProd = Math.sin(radLat1) * Math.sin(radCamLat) + Math.cos(radLat1) * Math.cos(radCamLat) * Math.cos(radLngDiff);
-                    if (dotProd < -0.05) continue;
+                    double lat = cell.getLatitudeOr(0.0);
+                    double lng = cell.getLongitudeOr(0.0);
 
                     double latRad = Math.toRadians(lat);
+                    double sinLat = Math.sin(latRad);
+                    double cosLat = Math.cos(latRad);
+                    double dotProd = sinLat * sinCamLat + cosLat * cosCamLat * Math.cos(Math.toRadians(lng - centerLng));
+                    if (dotProd < -0.05) continue;
+
                     double lngRad = Math.toRadians(lng);
-                    double nx = Math.cos(latRad) * Math.sin(lngRad);
-                    double ny = Math.sin(latRad);
-                    double nz = Math.cos(latRad) * Math.cos(lngRad);
+                    double nx = cosLat * Math.sin(lngRad);
+                    double ny = sinLat;
+                    double nz = cosLat * Math.cos(lngRad);
 
                     double xr = nx * cosR + nz * sinR;
                     double zr = -nx * sinR + nz * cosR;
@@ -210,8 +214,6 @@ public class H3Globe3DRenderer {
                         py[k] = cy - vyrt * r;
                     }
 
-                    gc.setStroke(Color.rgb(15, 23, 42, 0.35));
-                    gc.setLineWidth(0.6);
                     gc.strokePolygon(px, py, 6);
                 }
             }

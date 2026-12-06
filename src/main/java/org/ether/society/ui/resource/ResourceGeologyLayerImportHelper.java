@@ -136,7 +136,7 @@ final class ResourceGeologyLayerImportHelper {
                 if (bImg != null) {
                     onLoaded.accept(ResourceGeologyProceduralRasterizer.bufferedImageToFXImage(bImg));
                 } else {
-                    onLoaded.accept(new Image(new FileInputStream(file)));
+                    onLoaded.accept(org.ether.society.ui.WindowHelper.loadImageSafely(file));
                 }
             } catch (Exception ex) {
                 logger.error("Failed to load geology layer {}", layerIdx, ex);

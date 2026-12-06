@@ -313,7 +313,10 @@ final class H3BufferSyncHelper {
             WorldBuffer worldBuffer,
             AgentBuffer agentBuffer,
             float[] popBeforeEngines,
-            int limit) {
+            int limit,
+            double dtYears,
+            boolean[] modifiedScratch,
+            float[] cohortSumScratch) {
         float[] popAfter = worldBuffer.getHumanPopulation();
         int n = Math.min(limit, Math.min(popAfter.length, popBeforeEngines.length));
         boolean anyChanged = false;
@@ -326,7 +329,8 @@ final class H3BufferSyncHelper {
         if (!anyChanged) {
             return;
         }
-        boolean[] modified = new boolean[n];
+        boolean[] modified = (modifiedScratch != null && modifiedScratch.length >= n) ? modifiedScratch : new boolean[n];
+        java.util.Arrays.fill(modified, 0, n, false);
         for (int i = 0; i < n; i++) {
             if (Math.abs(popAfter[i] - popBeforeEngines[i]) > 0.01f) {
                 modified[i] = true;
@@ -338,7 +342,9 @@ final class H3BufferSyncHelper {
         float[] mass = agentBuffer.getMass();
         float[] deaths = agentBuffer.getDeaths();
         float[] births = agentBuffer.getBirths();
-        float[] currentCohortSum = new float[n];
+        float[] currentCohortSum = (cohortSumScratch != null && cohortSumScratch.length >= n) ? cohortSumScratch : new float[n];
+        java.util.Arrays.fill(currentCohortSum, 0, n, 0.0f);
+        float invDtYears = (float) (1.0 / Math.max(1e-4, dtYears));
         // Fused pass 1: scale modified cell cohorts AND accumulate post-scaling cohort sum in a single sweep
         for (int a = 0; a < activeLimit; a++) {
             int h = hexIds[a];
@@ -349,7 +355,8 @@ final class H3BufferSyncHelper {
                 float before = popBeforeEngines[h];
                 float after = popAfter[h];
                 if (after <= 0.001f) {
-                    deaths[a] += m;
+                    deaths[a] += m * invDtYears;
+                    births[a] = 0.0f;
                     mass[a] = 0.0f;
                     hexIds[a] = -1;
                     continue;
@@ -357,9 +364,9 @@ final class H3BufferSyncHelper {
                     float newM = Math.max(0.0f, m * (after / before));
                     mass[a] = newM;
                     if (newM < m) {
-                        deaths[a] += (m - newM);
+                        deaths[a] += (m - newM) * invDtYears;
                     } else if (newM > m) {
-                        births[a] += (newM - m);
+                        births[a] += (newM - m) * invDtYears;
                     }
                     m = newM;
                 }

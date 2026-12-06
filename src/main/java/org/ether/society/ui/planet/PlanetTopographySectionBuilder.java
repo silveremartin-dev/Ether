@@ -356,7 +356,7 @@ public class PlanetTopographySectionBuilder {
         File file = chooser.showOpenDialog(context.getWindow());
         if (file != null) {
             try {
-                customElevImage = new Image(new FileInputStream(file));
+                customElevImage = org.ether.society.ui.WindowHelper.loadImageSafely(file);
                 cachedElevB64 = null;
                 elevFileLabel.setText("📷 " + file.getName());
                 context.selectViewMode(0);

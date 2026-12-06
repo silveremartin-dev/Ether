@@ -241,7 +241,7 @@ public class PlanetClimateSubBlock {
         File file = chooser.showOpenDialog(context.getWindow());
         if (file != null) {
             try {
-                customImage = new Image(new FileInputStream(file));
+                customImage = org.ether.society.ui.WindowHelper.loadImageSafely(file);
                 cachedB64 = null;
                 fileLabel.setText(iconPrefix + " " + file.getName());
                 setLocalFileInCombo(file.getName());

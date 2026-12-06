@@ -253,18 +253,24 @@ public class ClusterCoordinator {
         // Prepare barrier for all active workers
         clockBarrier.prepareTickBarrier(tickId, activeWorkers.size());
 
-        // Dispatch compute orders to remote workers concurrently
+        // Encode worker chunks synchronously before mutating WorldBuffer locally, then dispatch I/O concurrently
         for (ClusterNodeRecord worker : activeWorkers) {
             final ClusterNodeRecord w = worker;
             final DataOutputStream out = workerSocketsOut.get(w.getId());
             if (out != null) {
                 int start = w.getAssignedChunkStart();
                 int count = Math.max(1, w.getAssignedChunkEnd() - start + 1);
+                final String cmd;
+                try {
+                    String payload = WorldBufferWireCodec.encodeAndEncryptChunk(buffer, start, count, tickId, null);
+                    cmd = String.format(Locale.ROOT, "EXECUTE_CHUNK:%d:%d:%d:%.4f:%s", tickId, start, count, dt, payload);
+                } catch (Exception e) {
+                    logger.error("Error encoding chunk for worker {}: {}", w.getId(), e.getMessage());
+                    clockBarrier.acknowledgeWorkerTick(w.getId(), tickId);
+                    continue;
+                }
                 networkPool.execute(() -> {
                     try {
-                        // Outer writeEncryptedFrame already applies AES-256-GCM; avoid redundant double encryption
-                        String payload = WorldBufferWireCodec.encodeAndEncryptChunk(buffer, start, count, tickId, null);
-                        String cmd = String.format(Locale.ROOT, "EXECUTE_CHUNK:%d:%d:%d:%.4f:%s", tickId, start, count, dt, payload);
                         synchronized (out) {
                             writeEncryptedFrame(out, cmd, securityManager);
                         }

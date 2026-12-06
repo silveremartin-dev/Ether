@@ -149,7 +149,7 @@ public class MaximumEntropyProductionEngine extends AbstractSimulationEngine {
             double incidentSurfaceSolarWM2 = MEAN_NET_SOLAR_FLUX_W_M2;
             if (h3Arr != null && h3Arr[i] != 0L) {
                 try {
-                    double latDeg = h3Service.cellToLatLng(h3Arr[i]).lat;
+                    double latDeg = buffer.getLatitude(i);
                     incidentSurfaceSolarWM2 = RenewableEnergyPhysicsEngine.calculateSurfaceSolarIrradianceWattsPerM2(latDeg);
                 } catch (Exception ignored) {
                     incidentSurfaceSolarWM2 = MEAN_NET_SOLAR_FLUX_W_M2;

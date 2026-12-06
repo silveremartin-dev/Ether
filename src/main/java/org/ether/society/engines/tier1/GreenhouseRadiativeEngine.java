@@ -58,6 +58,15 @@ public class GreenhouseRadiativeEngine extends AbstractSimulationEngine {
         this.currentCh4Ppb = initialCh4Ppb;
     }
 
+    @Override
+    public void reset() {
+        this.currentCo2Ppm = BASELINE_CO2_PPM;
+        this.currentCh4Ppb = BASELINE_CH4_PPB;
+        this.seaLevelDeltaMeters = 0.0;
+        this.previousAppliedDeltaT = 0.0;
+        this.previousAppliedSeaShift = 0.0;
+    }
+
     /**
      * Calculates net radiative forcing in $\text{W/m}^2$ directly from physical atmospheric
      * $\text{CO}_2$ and $\text{CH}_4$ concentrations (Myhre et al. 1998; IPCC AR6):

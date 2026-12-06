@@ -54,8 +54,13 @@ public class PhysicalLawEngine extends AbstractSimulationEngine {
             acc.dBiomassNatural += (float) (naturalBiomass * (photosyntheticEfficiencyMultiplier - 1.0) * 0.02 * dtSafe);
         }
         if (roomTemperatureSuperconductivity) {
+            // Zero Joule transmission loss reduces thermal waste/pollution without ex-nihilo energy creation
+            double pol = buffer.getPollutionLevel() != null ? buffer.getPollutionLevel()[i] : 0.0;
+            acc.dPollutionLevel -= (float) (pol * 0.02 * dtSafe);
+        }
+        if (entropyGenerationScale != 1.0 && buffer.getPollutionLevel() != null) {
             double fireEnergy = buffer.getEnergyFire()[i];
-            acc.dEnergyFire += (float) (fireEnergy * 0.05 * dtSafe);
+            acc.dPollutionLevel += (float) (fireEnergy * (entropyGenerationScale - 1.0) * 1e-4 * dtSafe);
         }
     }
 
@@ -74,14 +79,18 @@ public class PhysicalLawEngine extends AbstractSimulationEngine {
         double dtSafe = Math.max(0.0001, deltaYears);
         float[] bioNat = buffer.getBiomassNatural();
         float[] energyFire = buffer.getEnergyFire();
+        float[] pollution = buffer.getPollutionLevel();
         int n = buffer.getCapacity();
 
         for (int i = 0; i < n; i++) {
             if (photosyntheticEfficiencyMultiplier != 1.0) {
                 bioNat[i] = (float) (bioNat[i] * (1.0 + (photosyntheticEfficiencyMultiplier - 1.0) * 0.02 * dtSafe));
             }
-            if (roomTemperatureSuperconductivity) {
-                energyFire[i] = (float) (energyFire[i] * (1.0 + 0.05 * dtSafe));
+            if (roomTemperatureSuperconductivity && pollution != null) {
+                pollution[i] = (float) Math.max(0.0, pollution[i] * (1.0 - 0.02 * dtSafe));
+            }
+            if (entropyGenerationScale != 1.0 && pollution != null) {
+                pollution[i] = (float) Math.max(0.0, pollution[i] + energyFire[i] * (entropyGenerationScale - 1.0) * 1e-4 * dtSafe);
             }
         }
     }

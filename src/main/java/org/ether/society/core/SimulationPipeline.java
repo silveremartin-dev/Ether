@@ -39,6 +39,8 @@ public class SimulationPipeline implements AutoCloseable {
     private int cachedNativeArenaCapacity = -1;
     private int cachedNativeArenaAgentCapacity = -1;
     private float[] cachedPopBeforeEngines = null;
+    private boolean[] cachedModifiedScratch = null;
+    private float[] cachedCohortSumScratch = null;
     private java.util.Map<Long, Integer> cachedH3ToSlot = null;
     private long cachedH3FirstIndex = 0L;
     private int cachedH3SlotCapacity = -1;
@@ -140,6 +142,7 @@ public class SimulationPipeline implements AutoCloseable {
         SimulationTimeStep timeStep = SimulationTimeStep.ofSeconds(dtSlow);
         double dtYears = timeStep.dtYears();
         double dtMonthly = timeStep.dtMonths();
+        worldBuffer.setLastTickDtYears(dtYears);
 
         // --- Phase 1: Demographics, Urbanization & Culture DOD Kernels ---
         profiler.beginPhase("3_DemographicsAndCulture");
@@ -256,7 +259,13 @@ public class SimulationPipeline implements AutoCloseable {
 
         // Enforce strict demographic mass conservation closure between WorldBuffer.humanPopulation and AgentBuffer.mass
         if (agentBuffer != null && cachedPopBeforeEngines != null && worldBuffer.getHumanPopulation() != null) {
-            H3BufferSyncHelper.reconcileEngineDemographicDeltas(worldBuffer, agentBuffer, cachedPopBeforeEngines, wbCap);
+            if (cachedModifiedScratch == null || cachedModifiedScratch.length < wbCap) {
+                cachedModifiedScratch = new boolean[wbCap];
+                cachedCohortSumScratch = new float[wbCap];
+            }
+            H3BufferSyncHelper.reconcileEngineDemographicDeltas(
+                    worldBuffer, agentBuffer, cachedPopBeforeEngines, wbCap, dtYears,
+                    cachedModifiedScratch, cachedCohortSumScratch);
         }
         org.ether.society.core.dod.InvariantConservationGuard.enforcePositivityAndBounds(worldBuffer);
 

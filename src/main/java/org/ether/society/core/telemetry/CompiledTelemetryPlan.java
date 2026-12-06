@@ -347,7 +347,7 @@ public final class CompiledTelemetryPlan {
                 float[] ages = agents.getAge();
                 float[] masses = agents.getMass();
                 int[] hexIds = agents.getHexIds();
-                int acap = agents.getCapacity();
+                int acap = agents.getActiveSlotLimit();
                 for (int i = 0; i < acap; i++) {
                     if (hexIds[i] < 0) continue;
                     int b = Math.min(6, Math.max(0, (int) (ages[i] / 12.0f)));
@@ -367,7 +367,8 @@ public final class CompiledTelemetryPlan {
             float[] m = agents.getMass();
             int[] h = agents.getHexIds();
             double sumM = 0.0, sumB = 0.0, sumD = 0.0;
-            for (int i = 0; i < agents.getCapacity(); i++) {
+            int activeLimit = agents.getActiveSlotLimit();
+            for (int i = 0; i < activeLimit; i++) {
                 if (h[i] >= 0 && m[i] > 0.0f) {
                     sumM += m[i];
                     sumB += b[i];

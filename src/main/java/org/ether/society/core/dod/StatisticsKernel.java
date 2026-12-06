@@ -373,8 +373,10 @@ public class StatisticsKernel {
         double totalBirths = 0;
         double totalMass = 0;
         for (int i = 0; i < len; i++) {
+            float m = mass[i];
+            if (m <= 0.0f) continue;
             totalBirths += births[i];
-            totalMass += mass[i];
+            totalMass += m;
         }
         if (totalMass <= 0) return 4.5f;
         double birthRateAnnual = totalBirths / totalMass;

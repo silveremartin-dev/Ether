@@ -295,7 +295,7 @@ public class ResourceClimateSectionBuilder {
         File file = chooser.showOpenDialog(host.getWindow());
         if (file != null) {
             try {
-                customClimateImage = new Image(new FileInputStream(file));
+                customClimateImage = org.ether.society.ui.WindowHelper.loadImageSafely(file);
                 climateFileLabel.setText("🌡️ " + file.getName());
                 host.updatePreviewCanvas();
                 host.notifyParamChange();
@@ -312,7 +312,7 @@ public class ResourceClimateSectionBuilder {
         File file = chooser.showOpenDialog(host.getWindow());
         if (file != null) {
             try {
-                customRainfallImage = new Image(new FileInputStream(file));
+                customRainfallImage = org.ether.society.ui.WindowHelper.loadImageSafely(file);
                 rainfallFileLabel.setText("🌧️ " + file.getName());
                 host.updatePreviewCanvas();
                 host.notifyParamChange();
@@ -329,7 +329,7 @@ public class ResourceClimateSectionBuilder {
         File file = chooser.showOpenDialog(host.getWindow());
         if (file != null) {
             try {
-                customSeasonalityImage = new Image(new FileInputStream(file));
+                customSeasonalityImage = org.ether.society.ui.WindowHelper.loadImageSafely(file);
                 seasonalityFileLabel.setText("🍂 " + file.getName());
                 host.updatePreviewCanvas();
                 host.notifyParamChange();

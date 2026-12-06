@@ -53,11 +53,7 @@ public class TrophicEcosystemEngine extends AbstractSimulationEngine {
         double absLat = 0.0;
         long[] h3Arr = buffer.getH3Indexes();
         if (h3Arr != null && h3Arr[i] != 0L) {
-            try {
-                absLat = Math.abs(H3Service.getInstance().cellToLatLng(h3Arr[i]).lat);
-            } catch (Exception ignored) {
-                absLat = 0.0;
-            }
+            absLat = Math.abs(buffer.getLatitude(i));
         }
         if (temp <= 4.0 || absLat > 45.0) {
             double dtSafe = Math.max(0.0001, dtYears);
@@ -86,7 +82,7 @@ public class TrophicEcosystemEngine extends AbstractSimulationEngine {
             double absLat = 0.0;
             if (h3Arr != null && h3Arr[i] != 0L) {
                 try {
-                    absLat = Math.abs(h3Service.cellToLatLng(h3Arr[i]).lat);
+                    absLat = Math.abs(buffer.getLatitude(i));
                 } catch (Exception ignored) {
                     absLat = 0.0;
                 }

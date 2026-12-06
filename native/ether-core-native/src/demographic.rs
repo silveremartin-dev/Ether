@@ -491,7 +491,7 @@ pub unsafe fn process_demographics_full(
             let m3_next = m3 * surv3 + m2 * surv2 * (1.0 - stay2);
 
             let stage_deaths = m0 * (1.0 - surv0) + m1 * (1.0 - surv1) + m2 * (1.0 - surv2) + m3 * (1.0 - surv3);
-            deaths[i] = (stage_deaths + non_surviving_infants) as f32;
+            deaths[i] = ((stage_deaths + non_surviving_infants) / dt_f64) as f32;
 
             let new_mass = (m0_next + m1_next + m2_next + m3_next).max(0.0) as f32;
             mass[i] = new_mass;
@@ -511,6 +511,9 @@ pub unsafe fn process_demographics_full(
             human_pop[h] += mass[i];
             if mass[i] < min_mass_threshold {
                 hex_ids[i] = -1;
+                mass[i] = 0.0;
+                births[i] = 0.0;
+                deaths[i] = 0.0;
             }
         }
     });

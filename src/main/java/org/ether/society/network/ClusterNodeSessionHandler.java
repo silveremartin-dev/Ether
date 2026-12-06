@@ -82,14 +82,16 @@ public final class ClusterNodeSessionHandler {
                     registeredWorkerId, socket.getInetAddress().getHostAddress(), socket.getPort(),
                     ClusterRole.WORKER, NodeStatus.CONNECTED, capacity);
             nodeRegistry.put(registeredWorkerId, record);
-            workerSocketsOut.put(registeredWorkerId, out);
             logger.info("Worker node connected and registered: {}", record);
 
             onTopologyChanged.run();
 
             String ackMessage = String.format("ACK_REGISTER:%s:%d:%d",
                     registeredWorkerId, record.getAssignedChunkStart(), record.getAssignedChunkEnd());
-            ClusterWireCodec.writeEncryptedFrame(out, ackMessage, securityManager);
+            synchronized (out) {
+                ClusterWireCodec.writeEncryptedFrame(out, ackMessage, securityManager);
+            }
+            workerSocketsOut.put(registeredWorkerId, out);
 
             while (running.get() && !socket.isClosed()) {
                 String decrypted = ClusterWireCodec.readEncryptedFrame(in, securityManager);

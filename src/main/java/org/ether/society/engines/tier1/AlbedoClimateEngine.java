@@ -56,10 +56,6 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
 
         byte oceanOrd = (byte) Biome.OCEAN.ordinal();
         byte deepOceanOrd = (byte) Biome.DEEP_OCEAN.ordinal();
-        byte beachOrd = (byte) Biome.BEACH.ordinal();
-
-        double capRetention = Math.exp(-4.2801 * dtSafe);
-        double waterRetention = Math.exp(-8.3178 * dtSafe);
 
         // Coupled Stratospheric Aerosol & Volcanic Winter Cooling (Robock 2000, Sigl et al. 2015 Nature)
         double tau = NuclearWarfareClimateEngine.getGlobalSootOpticalDepth();

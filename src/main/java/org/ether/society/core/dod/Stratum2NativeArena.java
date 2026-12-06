@@ -48,6 +48,7 @@ final class Stratum2NativeArena {
     private final MemorySegment metalSeg;
     private final MemorySegment claySeg;
     private final MemorySegment popSeg;
+    private final MemorySegment bioLiveSeg;
     private final MemorySegment bioAgrSeg;
     private final MemorySegment bioNatSeg;
     private final MemorySegment windSeg;
@@ -83,6 +84,7 @@ final class Stratum2NativeArena {
         this.metalSeg = allocFloats(capacity);
         this.claySeg = allocFloats(capacity);
         this.popSeg = allocFloats(capacity);
+        this.bioLiveSeg = allocFloats(capacity);
         this.bioAgrSeg = allocFloats(capacity);
         this.bioNatSeg = allocFloats(capacity);
         this.windSeg = allocFloats(capacity);
@@ -111,6 +113,7 @@ final class Stratum2NativeArena {
         worldStruct.set(ValueLayout.ADDRESS, 80, metalSeg);
         worldStruct.set(ValueLayout.ADDRESS, 88, claySeg);
         worldStruct.set(ValueLayout.ADDRESS, 96, popSeg);
+        worldStruct.set(ValueLayout.ADDRESS, 104, bioLiveSeg);
         worldStruct.set(ValueLayout.ADDRESS, 120, bioAgrSeg);
         worldStruct.set(ValueLayout.ADDRESS, 128, bioNatSeg);
         worldStruct.set(ValueLayout.ADDRESS, 136, windSeg);
@@ -192,6 +195,7 @@ final class Stratum2NativeArena {
         copyIn(wb.getMetalResource(), metalSeg);
         copyIn(wb.getClayResource(), claySeg);
         copyIn(wb.getHumanPopulation(), popSeg);
+        copyIn(wb.getBiomassLivestock(), bioLiveSeg);
         copyIn(wb.getBiomassAgriculture(), bioAgrSeg);
         copyIn(wb.getBiomassNatural(), bioNatSeg);
         copyIn(wb.getEnergyWind(), windSeg);

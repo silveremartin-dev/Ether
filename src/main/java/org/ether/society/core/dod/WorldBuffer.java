@@ -22,55 +22,28 @@ public class WorldBuffer {
     
     /** Mean surface elevation relative to Mean Sea Level (\(\text{m}\)). */
     private final float[] elevation;
-    /** Mean surface air temperature (\(^\circ\text{C}\)). */
     private final float[] temperature;
-    /** Annual precipitation depth (\(\text{mm/yr}\)). */
     private final float[] rainfall;
-    /** Discrete biome classification ordinal ({@link Biome}). */
     private final byte[] biomes;
-    
-    /** Available caloric food stockpile (\(\text{GJ}\)). */
     private final float[] foodResource;
-    /** Available potable and irrigation water volume (\(10^3\,\text{m}^3\)). */
     private final float[] waterResource;
-    /** Available forestry timber and fuelwood stock (\(\text{t}\)). */
     private final float[] woodResource;
-    /** Extractable metalliferous ore reserve (\(\text{t}\)). */
     private final float[] metalResource;
-    /** Extractable ceramic/silicate clay reserve (\(\text{t}\)). */
     private final float[] clayResource;
-    
-    /** Extractable fossil coal deposit reserve (\(\text{t}\)). */
     private final float[] resourceCoal;
-    /** Extractable crude petroleum/hydrocarbon reserve (\(\text{t}\)). */
     private final float[] resourceOil;
-    /** Extractable natural gas reserve (\(10^3\,\text{m}^3\)). */
     private final float[] resourceGas;
-    /** Extractable fissile uranium/thorium ore reserve (\(\text{t}\)). */
     private final float[] resourceUranium;
-    /** Deep groundwater table aquifer storage capacity and volume (\(10^3\,\text{m}^3\)). */
     private final float[] freshwaterAquifer;
-    /** Total topsoil depth (\(\text{m}\)). */
     private final float[] soilDepth;
-    /** Soil organic carbon stock (\(\text{t/ha}\)). */
     private final float[] soilOrganicCarbon;
-    /** Commercial logistics transport flux throughput volume (\(\text{t/yr}\) or \(\text{GJ/yr}\)). */
     private final float[] commercialFluxVolume;
-    
-    /** Living human population count (individuals). */
     private final float[] humanPopulation;
-    /** Domesticated livestock and draft animal biomass stock (\(\text{t}\)). */
     private final float[] biomassLivestock;
-    /** Marine and freshwater ichthyological biomass stock (\(\text{t}\)). */
     private final float[] biomassFish;
-    /** Cultivated crop standing agricultural biomass stock in kilograms of dry grain equivalent (\(\text{kg}\)). */
     private final float[] biomassAgriculture;
-    /** Wild uncultivated flora and fauna standing biomass stock (\(\text{t}\)). */
     private final float[] biomassNatural;
-    
-    /** Captured aeolian mechanical/electrical energy (\(\text{GJ/yr}\)). */
     private final float[] energyWind;
-    /** Captured radiative solar energy (\(\text{GJ/yr}\)). */
     private final float[] energySolar;
     /** Thermal combustion energy from biomass and fossil fuels (\(\text{GJ/yr}\)). */
     private final float[] energyFire;
@@ -114,17 +87,14 @@ public class WorldBuffer {
 
     /** Empirical baseline temperature snapshot per cell (^{\circ}\text{C}), NaN until captured on first encounter. */
     private final float[] baselineTemperature;
-    /** Precomputed physical surface area per cell (\(\text{km}^2\)), accounting for H3 resolution and planet radius. */
     private final float[] cellAreaKm2;
-    /** Planetary mean radius in kilometers (\(6\,371.0\text{ km}\) for Earth). */
+    private final float[] latitudes;
+    private final float[] longitudes;
     private double planetRadiusKm = org.ether.society.model.PhysicalConstants.EARTH_RADIUS_KM;
-    /** Active simulation calendar year (used by time-dependent orbital Tier 1 forcings). */
     private double currentYear = 2000.0;
-    /** Single authoritative simulation tick counter propagated from {@link org.ether.society.core.H3SimulationEngine}. */
+    private double lastTickDtYears = 1.0 / 12.0;
     private long simulationTick = 0L;
-    /** Flag set when {@link DemographicKernel} governs human food consumption and demographic flux in the full pipeline. */
     private boolean demographicKernelManaged = false;
-    /** Flag set when ambient planetary atmosphere/temperature is lethal without pressurized life-support habitats. */
     private boolean hostileEnvironment = false;
 
     /**
@@ -135,6 +105,10 @@ public class WorldBuffer {
     public WorldBuffer(int capacity) {
         this.capacity = capacity;
         this.h3Indexes = new long[capacity];
+        this.latitudes = new float[capacity];
+        this.longitudes = new float[capacity];
+        java.util.Arrays.fill(this.latitudes, Float.NaN);
+        java.util.Arrays.fill(this.longitudes, Float.NaN);
         this.neighborIndexes = new int[capacity * 6];
         java.util.Arrays.fill(this.neighborIndexes, -1);
         this.elevation = new float[capacity];
@@ -194,9 +168,34 @@ public class WorldBuffer {
     public int getCapacity() { return capacity; }
     /** @return 64-bit H3 spatial index array */
     public long[] getH3Indexes() { return h3Indexes; }
-    /** @return 2D neighbor adjacency table across all cells */
     /** @return flat stride-6 H3 neighbor index array ({@code neighbors[cell * 6 + dir]}, {@code -1} if absent) */
     public int[] getNeighborIndexes() { return neighborIndexes; }
+    /** @return cached cell center latitudes in degrees (NaN until populated) */
+    public float[] getLatitudes() { return latitudes; }
+    /** @return cached cell center longitudes in degrees (NaN until populated) */
+    public float[] getLongitudes() { return longitudes; }
+    /** Resolves cached cell latitude in degrees, lazily caching via H3 if uninitialized. */
+    public double getLatitude(int index) {
+        if (index < 0 || index >= capacity) return 0.0;
+        float lat = latitudes[index];
+        if (!Float.isNaN(lat)) return lat;
+        long h3 = h3Indexes[index];
+        if (h3 == 0L) return 0.0;
+        try {
+            com.uber.h3core.util.LatLng ll = org.ether.society.h3.H3Service.getInstance().cellToLatLng(h3);
+            latitudes[index] = (float) ll.lat;
+            longitudes[index] = (float) ll.lng;
+            return ll.lat;
+        } catch (Exception ignored) { return 0.0; }
+    }
+    /** Resolves cached cell longitude in degrees, lazily caching via H3 if uninitialized. */
+    public double getLongitude(int index) {
+        if (index < 0 || index >= capacity) return 0.0;
+        float lng = longitudes[index];
+        if (!Float.isNaN(lng)) return lng;
+        getLatitude(index);
+        return Float.isNaN(longitudes[index]) ? 0.0 : longitudes[index];
+    }
     /** @return neighbor cell slot at {@code (cell, dir)} or {@code -1} */
     public int getNeighborIndex(int cell, int dir) { return neighborIndexes[cell * 6 + dir]; }
     /** Sets neighbor cell slot at {@code (cell, dir)}. */
@@ -479,20 +478,14 @@ public class WorldBuffer {
     public double getPlanetRadiusKm() { return planetRadiusKm; }
     /** @param planetRadiusKm planetary mean radius in kilometers */
     public void setPlanetRadiusKm(double planetRadiusKm) { if (planetRadiusKm > 0.0) this.planetRadiusKm = planetRadiusKm; }
-    /** @return current simulation calendar year */
     public double getCurrentYear() { return currentYear; }
-    /** @param currentYear current simulation calendar year */
     public void setCurrentYear(double currentYear) { this.currentYear = currentYear; }
-    /** @return single authoritative simulation tick counter */
+    public double getLastTickDtYears() { return lastTickDtYears; }
+    public void setLastTickDtYears(double dtYears) { if (dtYears > 0.0) this.lastTickDtYears = dtYears; }
     public long getSimulationTick() { return simulationTick; }
-    /** @param simulationTick single authoritative simulation tick counter */
     public void setSimulationTick(long simulationTick) { this.simulationTick = simulationTick; }
-    /** @return true if DemographicKernel owns human consumption/demographics in this pipeline tick */
     public boolean isDemographicKernelManaged() { return demographicKernelManaged; }
-    /** @param managed flag indicating DemographicKernel manages human consumption */
     public void setDemographicKernelManaged(boolean managed) { this.demographicKernelManaged = managed; }
-    /** @return true if planetary surface conditions require pressurized life-support habitats */
     public boolean isHostileEnvironment() { return hostileEnvironment; }
-    /** @param hostileEnvironment flag indicating hostile extraterrestrial surface conditions */
     public void setHostileEnvironment(boolean hostileEnvironment) { this.hostileEnvironment = hostileEnvironment; }
 }

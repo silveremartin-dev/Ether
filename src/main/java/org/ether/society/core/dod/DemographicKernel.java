@@ -431,7 +431,7 @@ public class DemographicKernel {
             double m3Next = m3 * surv3 + m2 * surv2 * (1.0 - stay2);
 
             double stageDeaths = m0 * (1.0 - surv0) + m1 * (1.0 - surv1) + m2 * (1.0 - surv2) + m3 * (1.0 - surv3);
-            deaths[i] = (float) (stageDeaths + nonSurvivingInfants);
+            deaths[i] = (float) ((stageDeaths + nonSurvivingInfants) / dtInYears);
 
             float newMass = (float) Math.max(0.0, m0Next + m1Next + m2Next + m3Next);
             mass[i] = newMass;
@@ -451,6 +451,9 @@ public class DemographicKernel {
             humanPopulation[hIdx] += mass[i];
             if (mass[i] < minMassThreshold) {
                 hexIds[i] = -1;
+                mass[i] = 0.0f;
+                births[i] = 0.0f;
+                deaths[i] = 0.0f;
             }
         }
 

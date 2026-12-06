@@ -168,7 +168,16 @@ public class MethaneClathrateStabilityEngine extends AbstractSimulationEngine {
 
     @Override
     public void tick(WorldBuffer buf, double dtYears, double dtMonthly) {
-        processClathrateDissociation(buf, dtYears, 0.0);
+        if (buf == null || buf.getCapacity() == 0) return;
+        float[] temps = buf.getTemperature();
+        double anomalyC = 0.0;
+        if (temps != null && temps.length > 0) {
+            double sum = 0.0;
+            int n = Math.min(buf.getCapacity(), temps.length);
+            for (int i = 0; i < n; i++) sum += temps[i];
+            anomalyC = Math.max(0.0, (sum / n) - 14.0);
+        }
+        processClathrateDissociation(buf, dtYears, anomalyC);
     }
 
     /**

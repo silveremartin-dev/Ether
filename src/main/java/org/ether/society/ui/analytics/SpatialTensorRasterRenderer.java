@@ -395,14 +395,7 @@ public final class SpatialTensorRasterRenderer {
      * Converts a Java AWT BufferedImage to a JavaFX Image.
      */
     public static Image bufferedImageToFxImage(BufferedImage buf) {
-        if (buf == null) return null;
-        try {
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            ImageIO.write(buf, "PNG", baos);
-            return new Image(new ByteArrayInputStream(baos.toByteArray()));
-        } catch (Exception e) {
-            return null;
-        }
+        return org.ether.society.ui.WindowHelper.bufferedImageToFxImage(buf);
     }
 
     /**

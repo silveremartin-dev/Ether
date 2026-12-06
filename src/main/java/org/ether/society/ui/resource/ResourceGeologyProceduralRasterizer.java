@@ -245,17 +245,7 @@ public final class ResourceGeologyProceduralRasterizer {
     }
 
     public static Image bufferedImageToFXImage(BufferedImage bImg) {
-        if (bImg == null) return null;
-        int w = bImg.getWidth();
-        int h = bImg.getHeight();
-        WritableImage fxImg = new WritableImage(w, h);
-        PixelWriter pw = fxImg.getPixelWriter();
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                pw.setArgb(x, y, bImg.getRGB(x, y));
-            }
-        }
-        return fxImg;
+        return org.ether.society.ui.WindowHelper.bufferedImageToFxImage(bImg);
     }
 }
 

@@ -72,14 +72,19 @@ public class NuclearWarfareClimateEngine extends AbstractSimulationEngine {
 
     @Override
     public void tick(WorldBuffer buf, double dtYears, double dtMonthly) {
-        processNuclearWarfareClimate(buf);
+        processNuclearWarfareClimate(buf, dtYears);
     }
 
     /**
      * Executes one nuclear conflict trigger, soot injection, and nuclear winter climate tick.
+     *
+     * @param buffer contiguous world buffer
+     * @param dtYears time step in Julian years
      */
-    public static void processNuclearWarfareClimate(WorldBuffer buffer) {
+    public static void processNuclearWarfareClimate(WorldBuffer buffer, double dtYears) {
         if (buffer == null || buffer.getCapacity() == 0) return;
+        double dtSafe = Math.max(1e-4, dtYears);
+        double conflictProb = 1.0 - Math.exp(-0.0012 * dtSafe);
 
         int sootInjectionEvents = 0;
         final long currentTickId = buffer.getSimulationTick();
@@ -110,7 +115,7 @@ public class NuclearWarfareClimateEngine extends AbstractSimulationEngine {
             if (powerPerCapita >= NUCLEAR_CAPABILITY_POWER_WATTS && (capital / areaScale) > 20000.0) {
                 long cellId = (h3Arr != null && h3Arr[i] != 0L) ? h3Arr[i] : i;
                 double prng = org.ether.society.util.DeterministicPRNG.nextDouble(baseSeed, currentTickId, cellId, 211L);
-                if (prng < 0.0001) {
+                if (prng < conflictProb) {
                     sootInjectionEvents++;
                     globalSootOpticalDepth += 0.50;
 
@@ -133,23 +138,23 @@ public class NuclearWarfareClimateEngine extends AbstractSimulationEngine {
                 double lat = 0.0;
                 if (h3Arr != null && h3Arr[i] != 0L) {
                     try {
-                        lat = h3Service.cellToLatLng(h3Arr[i]).lat;
+                        lat = buffer.getLatitude(i);
                     } catch (Exception ignored) {
                         lat = 0.0;
                     }
                 }
                 double baselineTemp = 28.0 - 0.0065 * Math.max(0.0, elev) - 0.45 * Math.abs(lat);
                 double targetTemp = baselineTemp + tempAnomaly;
-                double thermalRelaxationFactor = 0.50;
+                double thermalRelaxationFactor = 1.0 - Math.exp(-0.50 * dtSafe);
                 float nextTemp = (float) (curTemp + (targetTemp - curTemp) * thermalRelaxationFactor);
                 tempArr[i] = nextTemp;
 
                 if (nextTemp < 0.0f) {
-                    agriArr[i] = Math.max(0.0f, agriArr[i] * 0.10f);
+                    agriArr[i] = Math.max(0.0f, agriArr[i] * (float) Math.exp(-2.3 * dtSafe));
                 }
             }
 
-            globalSootOpticalDepth *= 0.98;
+            // Stratospheric soot optical depth exponential decay is owned solely by AlbedoClimateEngine (1-year half-life)
 
             logger.warn("Nuclear Winter Engine: Stratospheric soot optical depth tau={}. Global temperature anomaly: {} C across cells.",
                     String.format(java.util.Locale.ROOT, "%.2f", globalSootOpticalDepth), String.format(java.util.Locale.ROOT, "%.1f", tempAnomaly));

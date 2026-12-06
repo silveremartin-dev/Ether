@@ -303,7 +303,7 @@ public class ResourceBiomeSectionBuilder {
         File file = chooser.showOpenDialog(host.getWindow());
         if (file != null) {
             try {
-                customBiomeImage = new Image(new FileInputStream(file));
+                customBiomeImage = org.ether.society.ui.WindowHelper.loadImageSafely(file);
                 if (biomeFileLabel != null) biomeFileLabel.setText("💷 " + file.getName());
                 host.selectViewMode(1);
                 host.updateSummary();

@@ -123,7 +123,8 @@ public final class SpatialTensorDiffEngine {
                             if (bufA != null) rasterImageCache.put(filePathKey, bufA);
                         }
                     } else if (snapshotCellsA != null && !snapshotCellsA.isEmpty()) {
-                        bufA = SpatialTensorRasterRenderer.rasterizeCellsToImage(snapshotCellsA, channelKey, 512, 256);
+                        int wA = SpatialTensorRasterRenderer.computeOptimalRasterWidth(snapshotCellsA.size());
+                        bufA = SpatialTensorRasterRenderer.rasterizeCellsToImage(snapshotCellsA, channelKey, wA, wA / 2);
                     } else if (diskRasterA != null && diskRasterA.exists()) {
                         String filePathKey = "FILE_" + diskRasterA.getAbsolutePath();
                         bufA = rasterImageCache.get(filePathKey);

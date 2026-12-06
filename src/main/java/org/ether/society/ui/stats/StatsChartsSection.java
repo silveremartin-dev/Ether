@@ -340,21 +340,22 @@ public class StatsChartsSection {
     }
 
     public void appendTimeSeriesPoint(double currentTime, double yVal, double minAllowedYear) {
-        if (!chartSeries.getData().isEmpty()) {
-            chartSeries.getData().removeIf(data -> data.getXValue().doubleValue() > currentTime + 0.0001);
+        var data = chartSeries.getData();
+        while (!data.isEmpty() && data.get(data.size() - 1).getXValue().doubleValue() > currentTime + 0.0001) {
+            data.remove(data.size() - 1);
         }
-
-        if (chartSeries.getData().isEmpty() || Math.abs(chartSeries.getData().get(chartSeries.getData().size() - 1).getXValue().doubleValue() - currentTime) >= 0.001) {
-            chartSeries.getData().add(new XYChart.Data<>(currentTime, yVal));
-
+        if (data.isEmpty() || Math.abs(data.get(data.size() - 1).getXValue().doubleValue() - currentTime) >= 0.001) {
+            data.add(new XYChart.Data<>(currentTime, yVal));
             if (currentWindowYears > 0) {
                 double minTime = Math.max(minAllowedYear, currentTime - currentWindowYears);
-                chartSeries.getData().removeIf(data -> data.getXValue().doubleValue() < minTime - 0.0001);
+                while (!data.isEmpty() && data.get(0).getXValue().doubleValue() < minTime - 0.0001) data.remove(0);
                 xAxis.setAutoRanging(false);
                 xAxis.setLowerBound(minTime);
                 double maxTime = Math.max(minTime + 1.0, currentTime);
                 xAxis.setUpperBound(maxTime);
                 xAxis.setTickUnit(WindowHelper.computeNiceTickUnit(maxTime - minTime));
+            } else if (data.size() > 800) {
+                reloadChartData();
             }
         }
     }

@@ -157,7 +157,7 @@ public class SpatialTensorTimelineAnimator {
     private void preloadSingleYear(SimulationRunRecord run, ScenarioSelectableItem item, int yr, String channelKey) {
         if (item == null) return;
         String runId = item.getRunId() != null ? item.getRunId() : (run != null ? run.getRunId() : "DEFAULT");
-        String cacheKey = "MAP_" + runId + "_" + yr + "_" + channelKey;
+        String cacheKey = runId + "_" + yr + "_" + channelKey;
         if (!RASTER_IMAGE_CACHE.containsKey(cacheKey)) {
             try {
                 List<H3Cell> snapshotCells = run != null ? run.getSpatialSnapshotAt(yr) : null;
@@ -166,7 +166,8 @@ public class SpatialTensorTimelineAnimator {
                 if ("HISTORICAL_GROUND_TRUTH".equals(runId) && diskRaster != null && diskRaster.exists()) {
                     buf = ImageIO.read(diskRaster);
                 } else if (snapshotCells != null && !snapshotCells.isEmpty()) {
-                    buf = SpatialTensorRasterRenderer.rasterizeCellsToImage(snapshotCells, channelKey, 512, 256);
+                    int w = SpatialTensorRasterRenderer.computeOptimalRasterWidth(snapshotCells.size());
+                    buf = SpatialTensorRasterRenderer.rasterizeCellsToImage(snapshotCells, channelKey, w, w / 2);
                 } else if (diskRaster != null && diskRaster.exists()) {
                     buf = ImageIO.read(diskRaster);
                 } else if (item.getScenario() != null) {

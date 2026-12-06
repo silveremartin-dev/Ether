@@ -36,6 +36,7 @@ public class FullScreenMapCoordinator {
 
     private boolean isFullScreen = false;
     private EventHandler<KeyEvent> escapeKeyFilter;
+    private ChangeListener<Boolean> fullScreenListener;
 
     public FullScreenMapCoordinator(StackPane mainViewRoot, TabPane tabPane, BorderPane simulationRoot,
                                     StackPane mapStack, H3MapCanvas mapCanvas) {
@@ -78,16 +79,15 @@ public class FullScreenMapCoordinator {
         if (mainViewRoot.getScene() != null && mainViewRoot.getScene().getWindow() instanceof Stage stage) {
             stage.setFullScreen(true);
 
-            // Listen to OS-level fullscreen exit (e.g. default Escape handling by JavaFX)
-            stage.fullScreenProperty().addListener(new ChangeListener<Boolean>() {
-                @Override
-                public void changed(ObservableValue<? extends Boolean> obs, Boolean oldVal, Boolean newVal) {
-                    if (!newVal && isFullScreen) {
-                        stage.fullScreenProperty().removeListener(this);
-                        exitFullScreen();
-                    }
+            if (fullScreenListener != null) {
+                stage.fullScreenProperty().removeListener(fullScreenListener);
+            }
+            fullScreenListener = (obs, oldVal, newVal) -> {
+                if (!Boolean.TRUE.equals(newVal) && isFullScreen) {
+                    exitFullScreen();
                 }
-            });
+            };
+            stage.fullScreenProperty().addListener(fullScreenListener);
         }
 
         // 5. Add key event filter for Escape key
@@ -120,6 +120,10 @@ public class FullScreenMapCoordinator {
 
         // 2. Exit OS stage fullscreen if still active
         if (mainViewRoot.getScene() != null && mainViewRoot.getScene().getWindow() instanceof Stage stage) {
+            if (fullScreenListener != null) {
+                stage.fullScreenProperty().removeListener(fullScreenListener);
+                fullScreenListener = null;
+            }
             if (stage.isFullScreen()) {
                 stage.setFullScreen(false);
             }

@@ -86,6 +86,7 @@ public class NativeWorldArena implements AutoCloseable {
         private final MemorySegment ageStage45_64Seg;
         private final MemorySegment ageStage65PlusSeg;
         private final int maxCultureDims = 32;
+        private int lastSyncedAgentLimit = 0;
 
         public NativeWorldArena(int capacity) {
             this(capacity, capacity);
@@ -213,6 +214,7 @@ public class NativeWorldArena implements AutoCloseable {
                     MemorySegment.copy(nbrs, 0, neighborIndexesSeg, ValueLayout.JAVA_INT, 0, Math.min(capacity * 6, nbrs.length));
                 }
                 hexIdsSeg.fill((byte) -1);
+                lastSyncedAgentLimit = 0;
                 lastTopologyWorldRef = new java.lang.ref.WeakReference<>(wb);
             }
             copyIn(wb.getElevation(), elevationSeg, count);
@@ -246,7 +248,15 @@ public class NativeWorldArena implements AutoCloseable {
 
             if (ab != null) {
                 int aCount = Math.min(agentCapacity, ab.getActiveSlotLimit());
-                if (ab.getHexIds() != null) MemorySegment.copy(ab.getHexIds(), 0, hexIdsSeg, ValueLayout.JAVA_INT, 0, aCount);
+                if (ab.getHexIds() != null) {
+                    MemorySegment.copy(ab.getHexIds(), 0, hexIdsSeg, ValueLayout.JAVA_INT, 0, aCount);
+                    if (aCount < lastSyncedAgentLimit) {
+                        long off = (long) aCount * Integer.BYTES;
+                        long len = (long) (lastSyncedAgentLimit - aCount) * Integer.BYTES;
+                        hexIdsSeg.asSlice(off, len).fill((byte) -1);
+                    }
+                    lastSyncedAgentLimit = aCount;
+                }
                 if (ab.getH3Indexes() != null) MemorySegment.copy(ab.getH3Indexes(), 0, agentH3Seg, ValueLayout.JAVA_LONG, 0, aCount);
                 copyIn(ab.getMass(), massSeg, aCount);
                 copyIn(ab.getEnergy(), energySeg, aCount);
@@ -302,19 +312,22 @@ public class NativeWorldArena implements AutoCloseable {
             copyOut(lifespanSeg, wb.getLifespan(), count);
 
             if (ab != null) {
-                int aCount = Math.min(agentCapacity, ab.getActiveSlotLimit());
+                int prevLimit = Math.min(agentCapacity, ab.getActiveSlotLimit());
+                int aCount = prevLimit;
                 int[] hexIds = ab.getHexIds();
                 if (hexIds != null) {
-                    MemorySegment.copy(hexIdsSeg, ValueLayout.JAVA_INT, 0, hexIds, 0, aCount);
-                    // Sync activeHighWaterMark so cohorts spawned by Rust mitosis are never skipped by Java passes
+                    int scanLimit = Math.min(Math.min(agentCapacity, hexIds.length), Math.max(1024, prevLimit * 2 + 64));
+                    MemorySegment.copy(hexIdsSeg, ValueLayout.JAVA_INT, 0, hexIds, 0, scanLimit);
                     int newHwm = 0;
-                    for (int idx = aCount - 1; idx >= 0; idx--) {
+                    for (int idx = scanLimit - 1; idx >= 0; idx--) {
                         if (hexIds[idx] != -1) {
                             newHwm = idx + 1;
                             break;
                         }
                     }
                     ab.setActiveHighWaterMark(newHwm);
+                    aCount = newHwm;
+                    lastSyncedAgentLimit = newHwm;
                 }
                 if (ab.getH3Indexes() != null) MemorySegment.copy(agentH3Seg, ValueLayout.JAVA_LONG, 0, ab.getH3Indexes(), 0, aCount);
                 copyOut(massSeg, ab.getMass(), aCount);
@@ -472,12 +485,7 @@ public class NativeWorldArena implements AutoCloseable {
         public void stepUnifiedCycle(float dtDays, long seed, long tickCounter) {
             float dtYears = (float) org.ether.society.model.PhysicalUnitsHelper.daysToYears(dtDays);
             float dtSeconds = (float) (dtDays * org.ether.society.model.PhysicalConstants.SECONDS_PER_DAY);
-
-            tickEnvironmental(dtYears);
-            tickDemographic(150.0f, dtYears, seed);
-            tickUrban(dtYears);
-            tickFlux(dtSeconds);
-            tickCulture(dtYears, 0.08f, 0.05f, 0.015f, seed, tickCounter);
+            tickPhase1(dtYears, dtSeconds, 150.0f, seed, 0.08f, 0.05f, 0.015f, seed, tickCounter);
         }
 
         /** Returns the C-ABI WorldBufferRaw MemorySegment for package-internal FFI bridges. */

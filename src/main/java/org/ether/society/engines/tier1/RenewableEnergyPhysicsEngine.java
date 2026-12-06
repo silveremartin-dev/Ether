@@ -165,7 +165,7 @@ public class RenewableEnergyPhysicsEngine extends AbstractSimulationEngine {
             double latDeg = 0.0;
             if (h3Arr != null && h3Arr[i] != 0L) {
                 try {
-                    latDeg = h3Service.cellToLatLng(h3Arr[i]).lat;
+                    latDeg = buffer.getLatitude(i);
                 } catch (Exception ignored) {
                     latDeg = 0.0;
                 }

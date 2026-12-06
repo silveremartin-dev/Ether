@@ -415,23 +415,51 @@ public class WindowHelper {
      * @param defaultFileName the suggested filename (e.g. "density_map.png")
      * @param dialogTitle the dialog title
      */
+    /**
+     * Loads a JavaFX {@link Image} from disk using a try-with-resources stream so OS file handles are closed immediately.
+     *
+     * @param file image file to load
+     * @return loaded JavaFX image
+     * @throws java.io.IOException if reading fails
+     */
+    public static Image loadImageSafely(java.io.File file) throws java.io.IOException {
+        try (java.io.InputStream is = java.nio.file.Files.newInputStream(file.toPath())) {
+            return new Image(is);
+        }
+    }
+
+    /**
+     * Converts an AWT {@link java.awt.image.BufferedImage} into a JavaFX {@link Image} via direct ARGB bulk copy
+     * (zero PNG encode/decode overhead).
+     *
+     * @param buf source buffered image
+     * @return JavaFX writable image, or {@code null} if {@code buf} is null
+     */
+    public static Image bufferedImageToFxImage(java.awt.image.BufferedImage buf) {
+        if (buf == null) return null;
+        int w = buf.getWidth();
+        int h = buf.getHeight();
+        int[] argb = buf.getRGB(0, 0, w, h, null, 0, w);
+        javafx.scene.image.WritableImage fxImg = new javafx.scene.image.WritableImage(w, h);
+        fxImg.getPixelWriter().setPixels(0, 0, w, h, javafx.scene.image.PixelFormat.getIntArgbInstance(), argb, 0, w);
+        return fxImg;
+    }
+
     public static void exportImageWithChooser(javafx.stage.Window parentWindow, Image image, String defaultFileName, String dialogTitle) {
         if (image == null) return;
         java.io.File file = showSaveFileDialog(parentWindow, dialogTitle, defaultFileName, "Portable Network Graphics (*.png)", "*.png");
-        if (file != null) {
+        if (file == null) return;
+        int w = (int) image.getWidth();
+        int h = (int) image.getHeight();
+        javafx.scene.image.PixelReader pr = image.getPixelReader();
+        int[] argb = new int[w * h];
+        pr.getPixels(0, 0, w, h, javafx.scene.image.PixelFormat.getIntArgbInstance(), argb, 0, w);
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
             try {
-                int w = (int) image.getWidth();
-                int h = (int) image.getHeight();
                 java.awt.image.BufferedImage bImg = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-                javafx.scene.image.PixelReader pr = image.getPixelReader();
-                for (int y = 0; y < h; y++) {
-                    for (int x = 0; x < w; x++) {
-                        bImg.setRGB(x, y, pr.getArgb(x, y));
-                    }
-                }
-                String name = file.getName().toLowerCase();
-                String format = (name.endsWith(".jpg") || name.endsWith(".jpeg")) ? "jpg" : "png";
-                if ("jpg".equals(format)) {
+                bImg.setRGB(0, 0, w, h, argb, 0, w);
+                String name = file.getName().toLowerCase(java.util.Locale.ROOT);
+                if (name.endsWith(".jpg") || name.endsWith(".jpeg")) {
                     java.awt.image.BufferedImage rgbImg = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
                     java.awt.Graphics2D g2 = rgbImg.createGraphics();
                     g2.drawImage(bImg, 0, 0, java.awt.Color.BLACK, null);
@@ -444,7 +472,7 @@ public class WindowHelper {
             } catch (Exception ex) {
                 logger.error("Failed to export image map", ex);
             }
-        }
+        });
     }
 }
 

@@ -355,10 +355,11 @@ public final class EventPhysicalImpactExecutor {
         }
 
         if (anyAgentMortality && agentBuffer != null && cellSurvival != null) {
-            int cap = agentBuffer.getCapacity();
+            int cap = agentBuffer.getActiveSlotLimit();
             int[] hexIds = agentBuffer.getHexIds();
             float[] mass = agentBuffer.getMass();
             float[] deaths = agentBuffer.getDeaths();
+            float invDt = (float) (1.0 / Math.max(1e-4, worldBuffer != null ? worldBuffer.getLastTickDtYears() : (1.0 / 12.0)));
             for (int a = 0; a < cap; a++) {
                 int hId = hexIds[a];
                 if (hId >= 0 && hId < totalCells && mass[a] > 0.0f) {
@@ -367,7 +368,7 @@ public final class EventPhysicalImpactExecutor {
                         float oldM = mass[a];
                         float newM = oldM * surv;
                         mass[a] = newM;
-                        deaths[a] += (oldM - newM);
+                        deaths[a] += (oldM - newM) * invDt;
                     }
                 }
             }

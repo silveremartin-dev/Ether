@@ -240,7 +240,7 @@ public class ResourceHydroSectionBuilder {
         File file = chooser.showOpenDialog(host.getWindow());
         if (file != null) {
             try {
-                customHydroImage = new Image(new FileInputStream(file));
+                customHydroImage = org.ether.society.ui.WindowHelper.loadImageSafely(file);
                 if (hydroFileLabel != null) hydroFileLabel.setText(" " + file.getName());
                 host.selectViewMode(2);
                 host.notifyParamChange();

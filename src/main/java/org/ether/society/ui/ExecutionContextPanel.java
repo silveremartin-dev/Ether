@@ -197,6 +197,10 @@ public class ExecutionContextPanel extends BorderPane {
             }
         }));
         autoRefreshTimeline.setCycleCount(Timeline.INDEFINITE);
+        sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene == null) autoRefreshTimeline.stop();
+            else autoRefreshTimeline.play();
+        });
         autoRefreshTimeline.play();
     }
 

@@ -223,7 +223,8 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
 
     @Override
     public void tick(WorldBuffer buf, double dtYears, double dtMonthly) {
-        processThermohalineCirculation(buf, dtYears, 0.0);
+        if (buf == null) return;
+        processThermohalineCirculation(buf, dtYears, buf.getCurrentYear());
     }
 
     /**
@@ -280,14 +281,8 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
             double lat = 0.0;
             double lng = 0.0;
             if (h3Arr != null && h3Arr[i] != 0L) {
-                try {
-                    com.uber.h3core.util.LatLng coord = h3Service.cellToLatLng(h3Arr[i]);
-                    lat = coord.lat;
-                    lng = coord.lng;
-                } catch (Exception ignored) {
-                    lat = 0.0;
-                    lng = 0.0;
-                }
+                lat = buffer.getLatitude(i);
+                lng = buffer.getLongitude(i);
             }
 
             // 1. North Atlantic & Western European Spatial Envelope (40 N-75 N, -65 E to +35 E)

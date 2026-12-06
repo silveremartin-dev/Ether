@@ -119,7 +119,7 @@ public class AtlasVideoExporter {
                         long stepKey = tickKeys.get(currentSnapIdx);
                         List<H3Cell> cells = snapshots.get(stepKey);
 
-                        BufferedImage frame = renderFrame(width, height, cells, activeLayers, stepKey, currentSnapIdx + 1, tickKeys.size());
+                        BufferedImage frame = renderFrame(width, height, cells, activeLayersRef, stepKey, currentSnapIdx + 1, tickKeys.size());
                         gifWriter.writeToSequence(frame);
 
                         if (progressCb != null) {

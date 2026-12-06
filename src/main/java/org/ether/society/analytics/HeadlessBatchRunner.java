@@ -113,13 +113,14 @@ public class HeadlessBatchRunner {
                 }));
             }
 
-            executor.shutdown();
             try {
                 for (var future : futures) {
                     future.get();
                 }
             } catch (Exception e) {
                 logger.warn("Batch execution encountered interruption or error: {}", e.getMessage());
+            } finally {
+                executor.shutdownNow();
             }
         }
         return results;

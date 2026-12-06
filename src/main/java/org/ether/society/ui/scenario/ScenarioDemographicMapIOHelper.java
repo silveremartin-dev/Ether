@@ -254,7 +254,7 @@ final class ScenarioDemographicMapIOHelper {
         File file = chooser.showOpenDialog(context.getWindow());
         if (file != null) {
             try {
-                Image img = new Image(new FileInputStream(file));
+                Image img = org.ether.society.ui.WindowHelper.loadImageSafely(file);
                 ImageMapLoader.ImageValidationResult val = ImageMapLoader.validateMapImage(img);
                 if (!val.valid()) {
                     Alert alert = new Alert(Alert.AlertType.ERROR);

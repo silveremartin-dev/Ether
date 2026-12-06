@@ -176,22 +176,35 @@ public final class ExecutionContextHardwareHelper {
      *
      * @return GPU adapter name string
      */
+    private static volatile boolean gpuProbeStarted = false;
+
     public static String getDetectedGpuName() {
         if (cachedGpuName != null) return cachedGpuName;
-        try {
-            if (System.getProperty("os.name", "").toLowerCase().contains("win")) {
-                Process p = new ProcessBuilder("powershell", "-Command", "(Get-CimInstance Win32_VideoController).Name").start();
-                try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                    String line = reader.readLine();
-                    if (line != null && !line.isBlank()) {
-                        cachedGpuName = line.trim();
-                        return cachedGpuName;
+        if (!gpuProbeStarted) {
+            gpuProbeStarted = true;
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                Process p = null;
+                try {
+                    if (System.getProperty("os.name", "").toLowerCase().contains("win")) {
+                        p = new ProcessBuilder("powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_VideoController).Name").start();
+                        try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                            String line = reader.readLine();
+                            if (line != null && !line.isBlank()) {
+                                cachedGpuName = line.trim();
+                                return;
+                            }
+                        }
+                        p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS);
                     }
+                } catch (Exception ignored) {
+                    org.slf4j.LoggerFactory.getLogger(ExecutionContextHardwareHelper.class).debug("GPU probe fallback: {}", ignored.getMessage());
+                } finally {
+                    if (p != null) p.destroyForcibly();
                 }
-            }
-        } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger(ExecutionContextHardwareHelper.class).debug("Non-fatal condition in ExecutionContextHardwareHelper: {}", ignored.getMessage()); }
-        cachedGpuName = "Integrated Graphics (iGPU)";
-        return cachedGpuName;
+                if (cachedGpuName == null) cachedGpuName = "Integrated Graphics (iGPU)";
+            });
+        }
+        return cachedGpuName != null ? cachedGpuName : "Integrated Graphics (iGPU)";
     }
 }
 

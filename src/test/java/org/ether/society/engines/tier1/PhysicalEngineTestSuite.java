@@ -127,7 +127,7 @@ public class PhysicalEngineTestSuite {
         NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(1.2);
         double transmittance = NuclearWarfareClimateEngine.calculateSolarTransmittance(1.2);
         assertTrue(transmittance < 0.35, "Soot optical depth tau=1.2 must attenuate solar irradiance by >65%");
-        NuclearWarfareClimateEngine.processNuclearWarfareClimate(buf);
+        NuclearWarfareClimateEngine.processNuclearWarfareClimate(buf, 1.0 / 12.0);
         assertTrue(NuclearWarfareClimateEngine.getGlobalSootOpticalDepth() > 0.0);
     }
 }

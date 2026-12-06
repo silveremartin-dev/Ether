@@ -140,12 +140,7 @@ public class CharneyVegetationAlbedoEngine extends AbstractSimulationEngine {
         for (int i = 0; i < n; i++) {
             double saharaWeight = 1.0;
             if (h3Arr != null && h3Arr[i] != 0L) {
-                try {
-                    com.uber.h3core.util.LatLng coord = h3Service.cellToLatLng(h3Arr[i]);
-                    saharaWeight = calculateSaharaSpatialWeight(coord.lat, coord.lng);
-                } catch (Exception ignored) {
-                    saharaWeight = 0.0;
-                }
+                saharaWeight = calculateSaharaSpatialWeight(buffer.getLatitude(i), buffer.getLongitude(i));
             }
             if (saharaWeight < 0.05) {
                 continue;

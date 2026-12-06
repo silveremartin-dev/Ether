@@ -106,7 +106,8 @@ public class EtherNetworkClient {
             try {
                 toSend = securityManager.encrypt(policyPayload);
             } catch (Exception e) {
-                logger.warn("Encryption failed on client send", e);
+                logger.error("Encryption failed on client send; aborting transmission", e);
+                throw new IOException("Encryption failed on client send", e);
             }
         }
         out.writeUTF(toSend);

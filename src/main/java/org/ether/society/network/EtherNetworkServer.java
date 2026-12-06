@@ -141,11 +141,13 @@ public class EtherNetworkServer {
      * @param sender the sender parameter (ClientHandler)
      */
     public void broadcastStateUpdate(String stateJson, ClientHandler sender) {
+        java.util.List<ClientHandler> snapshot;
         synchronized (clients) {
-            for (ClientHandler client : clients) {
-                if (client != sender) {
-                    client.sendMessage(stateJson);
-                }
+            snapshot = new java.util.ArrayList<>(clients);
+        }
+        for (ClientHandler client : snapshot) {
+            if (client != sender) {
+                client.sendMessage(stateJson);
             }
         }
     }
@@ -230,10 +232,14 @@ public class EtherNetworkServer {
                     try {
                         handshake = securityManager.encrypt(handshake);
                     } catch (Exception e) {
-                        logger.warn("Encryption failed on handshake", e);
+                        logger.error("Encryption failed on handshake; aborting connection", e);
+                        return;
                     }
                 }
-                out.writeUTF(handshake);
+                synchronized (out) {
+                    out.writeUTF(handshake);
+                    out.flush();
+                }
 
                 while (running && !socket.isClosed()) {
                     String rawMsg = in.readUTF();
@@ -335,7 +341,8 @@ public class EtherNetworkServer {
                         try {
                             toSend = securityManager.encrypt(msg);
                         } catch (Exception e) {
-                            logger.warn("Failed to encrypt message for client", e);
+                            logger.error("Failed to encrypt message for client; aborting send", e);
+                            return;
                         }
                     }
                     synchronized (out) {

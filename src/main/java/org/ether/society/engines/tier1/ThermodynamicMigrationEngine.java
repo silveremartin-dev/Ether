@@ -247,10 +247,14 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
         } else {
             int aCap = agents.getCapacity();
             int start = freeHint[0];
+            boolean spawned = false;
             for (int step = 0; step < aCap; step++) {
                 int idx = (start + step) % aCap;
                 if (hexIds[idx] == -1) {
                     hexIds[idx] = destIdx;
+                    if (agents.getH3Indexes() != null && world.getH3Indexes() != null && destIdx < world.getH3Indexes().length) {
+                        agents.getH3Indexes()[idx] = world.getH3Indexes()[destIdx];
+                    }
                     agents.recordActiveSlot(idx);
                     mass[idx] = actuallyTransferred;
                     agents.getEnergy()[idx] = 80.0f;
@@ -258,8 +262,14 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
                     cohortNext[idx] = cellHead[destIdx];
                     cellHead[destIdx] = idx;
                     freeHint[0] = (idx + 1) % aCap;
+                    spawned = true;
                     break;
                 }
+            }
+            if (!spawned) {
+                int originCohort = cellHead[originIdx];
+                if (originCohort != -1) mass[originCohort] += actuallyTransferred;
+                return;
             }
         }
 

@@ -76,7 +76,7 @@ public class SeaLevelTransitionEngine extends AbstractSimulationEngine {
             double lat = 0.0;
             if (h3Arr != null && h3Arr[i] != 0L) {
                 try {
-                    lat = h3Service.cellToLatLng(h3Arr[i]).lat;
+                    lat = buffer.getLatitude(i);
                 } catch (Exception ignored) {
                     lat = 0.0;
                 }

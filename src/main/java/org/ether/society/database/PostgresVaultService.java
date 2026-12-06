@@ -83,10 +83,7 @@ public class PostgresVaultService {
             return false;
         }
 
-        byte[] bytes = new byte[(int) pngFile.length()];
-        try (FileInputStream fis = new FileInputStream(pngFile)) {
-            fis.read(bytes);
-        }
+        byte[] bytes = java.nio.file.Files.readAllBytes(pngFile.toPath());
         String b64 = Base64.getEncoder().encodeToString(bytes);
 
         String sql = "INSERT INTO ether_scenario_maps (filename, size_bytes, image_base64) VALUES (?, ?, ?) " +

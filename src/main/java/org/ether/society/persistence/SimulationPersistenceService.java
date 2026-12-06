@@ -298,8 +298,13 @@ public class SimulationPersistenceService {
                     long totalTicks = 0;
                     if (engine.getCurrentScenario() != null) {
                         long startYear = engine.getCurrentScenario().getStartDateYear();
-                        double dtDays = engine.getCurrentScenario().getTemporalResolutionDays() > 0 ? engine.getCurrentScenario().getTemporalResolutionDays() : 30.0;
-                        totalTicks = Math.max(0, (long) ((metadata.getYear() - startYear) * (365.25 / dtDays) + metadata.getMonth() * (30.0 / dtDays)));
+                        double daysPerMonth = org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR / 12.0;
+                        double dtDays = engine.getCurrentScenario().getTemporalResolutionDays() > 0
+                                ? engine.getCurrentScenario().getTemporalResolutionDays()
+                                : daysPerMonth;
+                        double monthOffsetDays = Math.max(0, metadata.getMonth() - 1) * daysPerMonth;
+                        totalTicks = Math.max(0L, Math.round(
+                                ((metadata.getYear() - startYear) * org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR + monthOffsetDays) / dtDays));
                     }
                     engine.getTimeManager().setTime((int) metadata.getYear(), metadata.getMonth(), 1, totalTicks);
                 }

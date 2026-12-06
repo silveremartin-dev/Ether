@@ -129,7 +129,7 @@ public class AtmosphericCirculationHadleyEngine extends AbstractSimulationEngine
             double latDeg = 30.0;
             if (h3Arr != null && h3Arr[i] != 0L) {
                 try {
-                    latDeg = h3Service.cellToLatLng(h3Arr[i]).lat;
+                    latDeg = buffer.getLatitude(i);
                 } catch (Exception ignored) {
                     latDeg = 30.0;
                 }

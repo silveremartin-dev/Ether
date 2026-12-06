@@ -147,8 +147,7 @@ public class Hyde34GridReader {
      */
     public static ParsedAsciiGrid parseAsciiGrid(InputStream inputStream) {
         if (inputStream == null) return null;
-        try {
-            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
             HydeGridMetadata meta = new HydeGridMetadata();
             String line;
             int headerLines = 0;

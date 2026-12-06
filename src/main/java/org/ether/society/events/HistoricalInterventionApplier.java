@@ -41,8 +41,12 @@ final class HistoricalInterventionApplier {
         });
 
         int wbCap = worldBuffer != null ? worldBuffer.getCapacity() : 0;
+        double dtYears = (worldBuffer != null && worldBuffer.getLastTickDtYears() > 0.0)
+                ? worldBuffer.getLastTickDtYears()
+                : (1.0 / 12.0);
         for (HistoricalIntervention hi : activeInterventions) {
             if (!hi.isActive(year, month, day)) continue;
+            double stepFraction = Math.min(1.0, dtYears / Math.max(1.0, hi.getDurationYears()));
             Set<Polity> affectedPolities = new LinkedHashSet<>();
 
             for (int i = 0; i < cells.size(); i++) {
@@ -52,10 +56,11 @@ final class HistoricalInterventionApplier {
                 boolean hasWb = (worldBuffer != null && i < wbCap);
 
                 if (hi.getMovementFrictionMultiplier() < 1.0) {
+                    double targetFloor = Math.max(0.2, hi.getMovementFrictionMultiplier());
                     double friction = hasWb && worldBuffer.getFluxPressure() != null
                             ? worldBuffer.getFluxPressure()[i]
                             : (cell.getMovementFriction() != null ? cell.getMovementFriction() : 1.0);
-                    double newFriction = Math.max(0.2, friction * hi.getMovementFrictionMultiplier());
+                    double newFriction = Math.max(targetFloor, friction - (friction - targetFloor) * stepFraction);
                     cell.setMovementFriction(newFriction);
                     if (hasWb && worldBuffer.getFluxPressure() != null) {
                         worldBuffer.getFluxPressure()[i] = (float) newFriction;
@@ -67,8 +72,8 @@ final class HistoricalInterventionApplier {
                             : (cell.getPopulation() != null ? cell.getPopulation() : 0.0);
                     double areaScale = hasWb ? Math.max(1e-5, SpatialSurfaceHelper.resolveAreaScaleVsRes4(worldBuffer, i)) : 1.0;
                     if (pop > 1.0 * areaScale) {
-                        double rawDeltaCapKg = (hi.getCapitalBonusGJ() / 0.015) * areaScale / (Math.max(1, hi.getDurationYears()) * 12.0);
-                        double maxCellDelta = Math.max(10.0 * areaScale, pop * 15.0 / 12.0);
+                        double rawDeltaCapKg = (hi.getCapitalBonusGJ() / 0.015) * areaScale * stepFraction;
+                        double maxCellDelta = Math.max(10.0 * areaScale, pop * 15.0 * dtYears);
                         double deltaCap = Math.clamp(rawDeltaCapKg, -maxCellDelta, maxCellDelta);
                         if (deltaCap > 0.0 && hasWb && worldBuffer.getMetalResource() != null && worldBuffer.getWoodResource() != null) {
                             double metalNeededT = PhysicalUnitsHelper.kgToMetricTonnes(deltaCap * 0.05);
@@ -98,8 +103,7 @@ final class HistoricalInterventionApplier {
                             : (cell.getPopulation() != null ? cell.getPopulation() : 0.0);
                     double areaScale = hasWb ? Math.max(1e-5, SpatialSurfaceHelper.resolveAreaScaleVsRes4(worldBuffer, i)) : 1.0;
                     if (pop > 1.0 * areaScale && hasWb && worldBuffer.getSoilOrganicCarbon() != null) {
-                        double durationTicks = Math.max(1.0, hi.getDurationYears()) * 12.0;
-                        double socBoost = Math.min(1.5, (hi.getCarryingCapacityMultiplier() - 1.0) * 10.0 / durationTicks);
+                        double socBoost = Math.min(1.5, (hi.getCarryingCapacityMultiplier() - 1.0) * 10.0 * stepFraction);
                         worldBuffer.getSoilOrganicCarbon()[i] = (float) Math.min(150.0, worldBuffer.getSoilOrganicCarbon()[i] + socBoost);
                     }
                 }
@@ -107,7 +111,7 @@ final class HistoricalInterventionApplier {
                 if (owner != null) affectedPolities.add(owner);
             }
 
-            double polityStepScale = 1.0 / (Math.max(1.0, hi.getDurationYears()) * 12.0);
+            double polityStepScale = stepFraction;
             for (Polity owner : affectedPolities) {
                 if (hi.getStateCapacityDelta() != 0) owner.setStateCapacity(Math.clamp(owner.getStateCapacity() + hi.getStateCapacityDelta() * polityStepScale, 0.0, 1.0));
                 if (hi.getAsabiyyahDelta() != 0) owner.setAsabiyyah(Math.clamp(owner.getAsabiyyah() + hi.getAsabiyyahDelta() * polityStepScale, 0.0, 1.0));
