@@ -245,7 +245,15 @@ fn advect_commodity_zero_sum(
             *id = 0.0;
             return;
         }
-        let connectivity = (kpc_cache[i] * inv_kpc_half_sat).tanh() * waterway_bonus[i];
+        let kpc = kpc_cache[i];
+        let x = kpc * inv_kpc_half_sat;
+        let ww = waterway_bonus[i];
+        if kpc <= 0.0 || x * ww < 0.01 {
+            *ec = 0.0;
+            *id = 0.0;
+            return;
+        }
+        let connectivity = x.tanh() * ww;
         if connectivity < 0.01 {
             *ec = 0.0;
             *id = 0.0;

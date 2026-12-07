@@ -132,7 +132,7 @@ final class GrataloupBoundaryDebateHelper {
         double borderFriction = WarDiplomacyEngine.calculateBoundaryFriction(romeCapital, alpinePass);
 
         for (int tick = 0; tick < 20; tick++) {
-            CliodynamicsEngine.updateCliodynamics(List.of(romanEmpire, chiefdom), grid);
+            CliodynamicsEngine.updateCliodynamics(List.of(romanEmpire, chiefdom), grid, 1.0 / 12.0);
             WarDiplomacyEngine.processGeopoliticalConflicts(List.of(romanEmpire, chiefdom), romanScenario);
         }
 
@@ -219,8 +219,8 @@ final class GrataloupBoundaryDebateHelper {
         int initialMountainDefenderCells = feudalMountainDefender.getTerritory().size();
 
         for (int tick = 0; tick < 25; tick++) {
-            CliodynamicsEngine.updateCliodynamics(List.of(feudalPlainsAggressor, feudalPlainsDefender), grid);
-            CliodynamicsEngine.updateCliodynamics(List.of(feudalMountainAggressor, feudalMountainDefender), grid);
+            CliodynamicsEngine.updateCliodynamics(List.of(feudalPlainsAggressor, feudalPlainsDefender), grid, 1.0 / 12.0);
+            CliodynamicsEngine.updateCliodynamics(List.of(feudalMountainAggressor, feudalMountainDefender), grid, 1.0 / 12.0);
             WarDiplomacyEngine.processGeopoliticalConflicts(List.of(feudalPlainsAggressor, feudalPlainsDefender), feudalScenario);
             WarDiplomacyEngine.processGeopoliticalConflicts(List.of(feudalMountainAggressor, feudalMountainDefender), feudalScenario);
         }

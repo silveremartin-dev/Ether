@@ -251,16 +251,17 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
         ) as f32;
 
         // Cultivated agrarian intensification (never applied to wild NPP; Haber-Bosch NPK is owned by SoilNutrientNPKEngine)
-        let industrial_boost = 1.0 + 2.5 * (((cap_per_cap / 600.0) as f64).tanh() as f32);
+        let has_cap = cap_per_cap > 0.0;
+        let industrial_boost = if has_cap { 1.0 + 2.5 * (((cap_per_cap / 600.0) as f64).tanh() as f32) } else { 1.0 };
         let agro_crop_factor = biophysical_climate_factor * fodder_factor * industrial_boost;
-        let arable_land_cap = 0.08 + 0.92 * (((cap_per_cap / 80.0) as f64).tanh() as f32);
+        let arable_land_cap = if has_cap { 0.08 + 0.92 * (((cap_per_cap / 80.0) as f64).tanh() as f32) } else { 0.08 };
 
         let base_ag_potential = (npp * 1800.0 * slope_retention * frost_factor).clamp(500.0, 3_600_000.0);
         let max_ag_potential = base_ag_potential
             * area_scale
             * agro_crop_factor
             * arable_land_cap
-            * (1.0 + 0.20 * (((1.0 + (cap_per_cap as f64) / 50.0).ln()) as f32));
+            * if has_cap { 1.0 + 0.20 * (((1.0 + (cap_per_cap as f64) / 50.0).ln()) as f32) } else { 1.0 };
         let ag_demand_potential = pop * 6.5;
         let ag_ratio = if max_ag_potential > 0.0 {
             ag_demand_potential / max_ag_potential
@@ -287,7 +288,7 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
             let residence_years = (25.0 * forest_affinity + 4.0 * (1.0 - forest_affinity)) as f32;
             let analytical_cap_tons = (10000.0 * area_scale)
                 .max(npp * 1770.49 * area_scale * residence_years * 0.025);
-            let forager_dep = 1.0 - (((cap_per_cap / 25.0) as f64).tanh() as f32);
+            let forager_dep = if has_cap { 1.0 - (((cap_per_cap / 25.0) as f64).tanh() as f32) } else { 1.0 };
             let min_forager_tons = pop * 48.0 * forager_dep;
             let nat_ceiling = bio_val.max(analytical_cap_tons.max(min_forager_tons));
             *((bio_nat_ptr as *mut f32).add(i)) = (bio_val + natural_prod * 0.5).min(nat_ceiling);
@@ -295,21 +296,23 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
 
         if bio_agri_ptr != 0 {
             let bio_agri_val = *((bio_agri_ptr as *mut f32).add(i));
-            let cultivation_share = (((cap_per_cap / 15.0) as f64).tanh()) as f32;
-            let max_cell_agri_kg = max_ag_potential / 0.0105;
-            let per_capita_ag_target = pop * (250.0 + 370.0 * cultivation_share) * cultivation_share;
-            let annual_ag_flux_kg = if ag_prod > 0.0 {
-                per_capita_ag_target.max((ag_prod / dt.max(0.0001)) / 0.0105 * cultivation_share)
-            } else {
-                per_capita_ag_target
+            if pop > 0.0 || bio_agri_val > 0.0 {
+                let cultivation_share = if has_cap { (((cap_per_cap / 15.0) as f64).tanh()) as f32 } else { 0.0 };
+                let max_cell_agri_kg = max_ag_potential / 0.0105;
+                let per_capita_ag_target = pop * (250.0 + 370.0 * cultivation_share) * cultivation_share;
+                let annual_ag_flux_kg = if ag_prod > 0.0 {
+                    per_capita_ag_target.max((ag_prod / dt.max(0.0001)) / 0.0105 * cultivation_share)
+                } else {
+                    per_capita_ag_target
+                }
+                .min(max_cell_agri_kg);
+                let updated_agri = if bio_agri_val <= 0.0 && annual_ag_flux_kg > 0.0 && dt >= 0.05 {
+                    annual_ag_flux_kg * ag_relax
+                } else {
+                    bio_agri_val + (annual_ag_flux_kg - bio_agri_val) * ag_relax
+                };
+                *((bio_agri_ptr as *mut f32).add(i)) = updated_agri.clamp(0.0, max_cell_agri_kg);
             }
-            .min(max_cell_agri_kg);
-            let updated_agri = if bio_agri_val <= 0.0 && annual_ag_flux_kg > 0.0 && dt >= 0.05 {
-                annual_ag_flux_kg * ag_relax
-            } else {
-                bio_agri_val + (annual_ag_flux_kg - bio_agri_val) * ag_relax
-            };
-            *((bio_agri_ptr as *mut f32).add(i)) = updated_agri.clamp(0.0, max_cell_agri_kg);
         }
     });
 }

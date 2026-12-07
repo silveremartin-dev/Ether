@@ -272,8 +272,8 @@ public final class GitHubContentSyncService {
                 }
 
                 try (InputStream is = response.body();
-                     OutputStream os = Files.newOutputStream(targetPath)) {
-                    byte[] buffer = new byte[16384];
+                     OutputStream os = new java.io.BufferedOutputStream(Files.newOutputStream(targetPath), 65536)) {
+                    byte[] buffer = new byte[65536];
                     int read;
                     while ((read = is.read(buffer)) != -1) {
                         os.write(buffer, 0, read);
@@ -345,8 +345,8 @@ public final class GitHubContentSyncService {
         if (file == null || !Files.exists(file)) return "";
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            try (InputStream is = Files.newInputStream(file)) {
-                byte[] buffer = new byte[16384];
+            try (InputStream is = new java.io.BufferedInputStream(Files.newInputStream(file), 65536)) {
+                byte[] buffer = new byte[65536];
                 int read;
                 while ((read = is.read(buffer)) != -1) {
                     digest.update(buffer, 0, read);

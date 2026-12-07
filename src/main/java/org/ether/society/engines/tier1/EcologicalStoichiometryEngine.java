@@ -102,9 +102,9 @@ public class EcologicalStoichiometryEngine extends AbstractSimulationEngine {
      * @return nutritional quality multiplier in \([0.88, 1.0]\)
      */
     public static double calculateProteinDilutionFactor(double co2Ppm) {
-        double excessCo2 = Math.max(0.0, co2Ppm - PRE_INDUSTRIAL_CO2_PPM);
-        double penalty = MAX_PROTEIN_DILUTION_FRACTION * Math.tanh(excessCo2 / 350.0);
-        return 1.0 - penalty;
+        double excessCo2 = co2Ppm - PRE_INDUSTRIAL_CO2_PPM;
+        if (excessCo2 <= 0.0) return 1.0;
+        return 1.0 - MAX_PROTEIN_DILUTION_FRACTION * Math.tanh(excessCo2 / 350.0);
     }
 
     @Override
@@ -128,9 +128,9 @@ public class EcologicalStoichiometryEngine extends AbstractSimulationEngine {
         double capPerCap = capital / pop;
 
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-        double nRatio = Math.clamp(soc / 30.0 + 0.30 * Math.tanh(capPerCap / 50.0), 0.20, 1.50);
-        double pRatio = Math.clamp(soc / 35.0 + 0.20 * Math.tanh(metal / (200.0 * areaScale)), 0.20, 1.50);
-        double kRatio = Math.clamp(soc / 35.0 + 0.20 * Math.tanh(metal / (200.0 * areaScale)), 0.20, 1.50);
+        double nRatio = Math.clamp(soc / 30.0 + (capPerCap > 0.0 ? 0.30 * Math.tanh(capPerCap / 50.0) : 0.0), 0.20, 1.50);
+        double pRatio = Math.clamp(soc / 35.0 + (metal > 0.0 ? 0.20 * Math.tanh(metal / (200.0 * areaScale)) : 0.0), 0.20, 1.50);
+        double kRatio = pRatio;
 
         double liebigFactor = calculateContinuousLiebigFactor(nRatio, pRatio, kRatio);
         // Sterner & Elser (2002) / Loladze (2002): elemental NPK & CO2 protein-dilution yield modulation on standing crops.

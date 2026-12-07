@@ -267,7 +267,7 @@ public class PlanetPreviewPaneBuilder {
                                     pxColor = Color.rgb(15, 23, 42);
                                 } else {
                                     double norm = (eNorm - preset.waterLevel()) / (1.0 - preset.waterLevel() + 0.001);
-                                    pxColor = getHypsometricColor(norm);
+                                    pxColor = PlanetColorPaletteHelper.getHypsometricColor(norm);
                                 }
                             } else {
                                 pxColor = Color.BLACK;
@@ -278,7 +278,7 @@ public class PlanetPreviewPaneBuilder {
                             } else {
                                 var point = generator.getPlanetPoint(lat, lng, preset);
                                 double norm = (point.elevation() - preset.waterLevel()) / (1.0 - preset.waterLevel() + 0.001);
-                                pxColor = getHypsometricColor(norm);
+                                pxColor = PlanetColorPaletteHelper.getHypsometricColor(norm);
                             }
                         }
                     } else if (mapMode == 1) { // Temperature
@@ -291,11 +291,11 @@ public class PlanetPreviewPaneBuilder {
                             int argb = pr.getArgb(tx, ty);
                             double tNorm = (((argb >> 16) & 0xFF) + ((argb >> 8) & 0xFF) + (argb & 0xFF)) / (3.0 * 255.0);
                             double tempC = minTemp + tNorm * (maxTemp - minTemp);
-                            pxColor = getTemperatureColor(tempC, minTemp, maxTemp);
+                            pxColor = PlanetColorPaletteHelper.getTemperatureColor(tempC, minTemp, maxTemp);
                             if (isOcean) pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(pxColor, Color.rgb(10, 25, 60), 0.30);
                         } else {
                             double tempC = generator.getPlanetPoint(lat, lng, preset, tSeed, pSeed, sSeed).temperature();
-                            pxColor = getTemperatureColor(tempC, minTemp, maxTemp);
+                            pxColor = PlanetColorPaletteHelper.getTemperatureColor(tempC, minTemp, maxTemp);
                             if (isOcean) pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(pxColor, Color.rgb(10, 25, 60), 0.30);
                         }
                     } else if (mapMode == 2) { // Precipitation
@@ -307,11 +307,11 @@ public class PlanetPreviewPaneBuilder {
                             int ry = (int) Math.min(v * customRainfallImage.getHeight(), customRainfallImage.getHeight() - 1);
                             int argb = pr.getArgb(rx, ry);
                             double precipNorm = (((argb >> 16) & 0xFF) + ((argb >> 8) & 0xFF) + (argb & 0xFF)) / (3.0 * 255.0);
-                            pxColor = getPrecipitationColor(precipNorm);
+                            pxColor = PlanetColorPaletteHelper.getPrecipitationColor(precipNorm);
                             if (isOcean) pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(pxColor, Color.rgb(15, 23, 42), 0.35);
                         } else {
                             double precipNorm = generator.getPlanetPoint(lat, lng, preset, tSeed, pSeed, sSeed).rainfall();
-                            pxColor = getPrecipitationColor(precipNorm);
+                            pxColor = PlanetColorPaletteHelper.getPrecipitationColor(precipNorm);
                             if (isOcean) pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(pxColor, Color.rgb(15, 23, 42), 0.35);
                         }
                     } else { // Seasonality
@@ -323,11 +323,11 @@ public class PlanetPreviewPaneBuilder {
                             int sy = (int) Math.min(v * customSeasonalityImage.getHeight(), customSeasonalityImage.getHeight() - 1);
                             int argb = pr.getArgb(sx, sy);
                             double seasonNorm = (((argb >> 16) & 0xFF) + ((argb >> 8) & 0xFF) + (argb & 0xFF)) / (3.0 * 255.0);
-                            pxColor = getSeasonalityColor(seasonNorm);
+                            pxColor = PlanetColorPaletteHelper.getSeasonalityColor(seasonNorm);
                             if (isOcean) pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(pxColor, Color.rgb(10, 20, 50), 0.30);
                         } else {
                             double seasonNorm = generator.getPlanetPoint(lat, lng, preset, tSeed, pSeed, sSeed).seasonality();
-                            pxColor = getSeasonalityColor(seasonNorm);
+                            pxColor = PlanetColorPaletteHelper.getSeasonalityColor(seasonNorm);
                             if (isOcean) pxColor = org.ether.society.ui.renderers.CartographicOpticsHelper.blendColors(pxColor, Color.rgb(10, 20, 50), 0.30);
                         }
                     }
@@ -420,22 +420,6 @@ public class PlanetPreviewPaneBuilder {
     }
 
 
-
-    public static Color getTemperatureColor(double tempC, double minT, double maxT) {
-        return PlanetColorPaletteHelper.getTemperatureColor(tempC, minT, maxT);
-    }
-
-    public static Color getPrecipitationColor(double norm) {
-        return PlanetColorPaletteHelper.getPrecipitationColor(norm);
-    }
-
-    public static Color getSeasonalityColor(double norm) {
-        return PlanetColorPaletteHelper.getSeasonalityColor(norm);
-    }
-
-    public static Color getHypsometricColor(double norm) {
-        return PlanetColorPaletteHelper.getHypsometricColor(norm);
-    }
 
     public void selectViewMode(int modeIndex) {
         if (viewModeCombo != null && viewModeCombo.getSelectionModel().getSelectedIndex() != modeIndex) {

@@ -97,13 +97,13 @@ final class ExecutionContextViewBuilder {
         p.cpuJitDescLabel = createDescLabel();
         p.gpuOffDescLabel = createDescLabel();
 
-        p.rustNativeRadio.setDisable(!ExecutionContextPanel.isRustAvailable());
+        p.rustNativeRadio.setDisable(!ExecutionContextHardwareHelper.isRustAvailable());
         p.gpuShadersRadio.setDisable(true);
-        p.javaVectorSimdRadio.setDisable(!ExecutionContextPanel.isSimdAvailable());
+        p.javaVectorSimdRadio.setDisable(!ExecutionContextHardwareHelper.isSimdAvailable());
         p.cpuJitRadio.setDisable(false);
         p.gpuOffRadio.setDisable(false);
 
-        switch (ExecutionContextPanel.getActiveHardwareMode()) {
+        switch (ExecutionContextHardwareHelper.getActiveHardwareMode()) {
             case NATIVE_RUST -> p.rustNativeRadio.setSelected(true);
             case GPU_SHADERS -> p.gpuShadersRadio.setSelected(true);
             case JAVA_VECTOR_SIMD -> p.javaVectorSimdRadio.setSelected(true);
@@ -265,7 +265,7 @@ final class ExecutionContextViewBuilder {
     }
 
     static void applyExecutionMode(ExecutionContextPanel p, ExecutionMode mode) {
-        if (mode == ExecutionMode.RUST_NATIVE && ExecutionContextPanel.isRustAvailable()) {
+        if (mode == ExecutionMode.RUST_NATIVE && ExecutionContextHardwareHelper.isRustAvailable()) {
             p.rustNativeRadio.setSelected(true);
             p.localTopologyRadio.setSelected(true);
             p.guiRenderingRadio.setSelected(true);
@@ -276,7 +276,7 @@ final class ExecutionContextViewBuilder {
             p.guiRenderingRadio.setSelected(true);
             ExecutionContextPanel.prefs.put(ExecutionContextPanel.PREF_HARDWARE_MODE_KEY, HardwareMode.GPU_SHADERS.name());
             ExecutionContextPanel.prefs.putBoolean(ExecutionContextPanel.PREF_GPU_KEY, true);
-        } else if (mode == ExecutionMode.CPU_SIMD && ExecutionContextPanel.isSimdAvailable()) {
+        } else if (mode == ExecutionMode.CPU_SIMD && ExecutionContextHardwareHelper.isSimdAvailable()) {
             p.javaVectorSimdRadio.setSelected(true);
             p.localTopologyRadio.setSelected(true);
             p.guiRenderingRadio.setSelected(true);

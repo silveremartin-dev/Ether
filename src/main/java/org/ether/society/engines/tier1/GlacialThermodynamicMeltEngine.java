@@ -85,14 +85,18 @@ public class GlacialThermodynamicMeltEngine extends AbstractSimulationEngine {
         if (dtYears <= 0.0) return;
         // Smooth C^infty cryospheric presence (baseline cold or high-altitude snowpack) & positive degree-day ablation
         float[] baseTempArr = buffer.getBaselineTemperature();
+        double temp = buffer.getTemperature()[i];
         double baseTemp = (baseTempArr != null && i < baseTempArr.length && !Float.isNaN(baseTempArr[i]))
                 ? baseTempArr[i]
-                : buffer.getTemperature()[i];
+                : temp;
+        double elev = buffer.getElevation()[i];
+        if (temp <= -9.3 || (baseTemp >= 16.5 && elev <= -1200.0)) return;
         double coldPresence = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(baseTemp, -2.0, 2.0);
-        double alpinePresence = org.ether.society.core.math.SmoothMath.sigmoid(buffer.getElevation()[i], 2500.0, 400.0);
+        double alpinePresence = org.ether.society.core.math.SmoothMath.sigmoid(elev, 2500.0, 400.0);
         double glacialWeight = Math.max(coldPresence, alpinePresence);
-        double effectiveMeltTempC = org.ether.society.core.math.SmoothMath.softplus(buffer.getTemperature()[i], 1.0);
-        if (glacialWeight > 1e-4 && effectiveMeltTempC > 1e-4) {
+        if (glacialWeight <= 1e-4) return;
+        double effectiveMeltTempC = org.ether.society.core.math.SmoothMath.softplus(temp, 1.0);
+        if (effectiveMeltTempC > 1e-4) {
             double meltDepthM = calculateGlacialMeltDepthMeters(effectiveMeltTempC, dtYears) * glacialWeight;
             if (meltDepthM > 0.0) {
                 double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));

@@ -214,12 +214,14 @@ public class FluxKernel {
                 continue;
             }
             double kpc = cachedKpc[i];
-            if (kpc <= 0.0) {
+            double x = kpc * invKpcHalfSat;
+            double ww = cachedWaterwayBonus[i];
+            if (kpc <= 0.0 || x * ww < 0.01) {
                 cachedExportCapacity[i] = 0.0f;
                 cachedImportDemand[i] = 0.0f;
                 continue;
             }
-            double connectivity = Math.tanh(kpc * invKpcHalfSat) * cachedWaterwayBonus[i];
+            double connectivity = Math.tanh(x) * ww;
             if (connectivity < 0.01) {
                 cachedExportCapacity[i] = 0.0f;
                 cachedImportDemand[i] = 0.0f;

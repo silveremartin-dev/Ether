@@ -22,16 +22,6 @@ import java.util.*;
 public class PluggableStatEngine {
     private static final Logger logger = LoggerFactory.getLogger(PluggableStatEngine.class);
 
-    /**
-     * Backward-compatible subclass of {@link org.ether.society.core.dod.StatDefinition}.
-     */
-    public static class StatDefinition extends org.ether.society.core.dod.StatDefinition {
-        public StatDefinition() { super(); }
-        public StatDefinition(String id, String name, String category, String expression, String unit, String description, boolean builtin) {
-            super(id, name, category, expression, unit, description, builtin);
-        }
-    }
-
     private final Map<String, StatDefinition> registeredStats = new LinkedHashMap<>();
     private final FormulaHelper evaluator = new FormulaHelper();
 
@@ -46,101 +36,101 @@ public class PluggableStatEngine {
     private void registerBuiltinDefaults() {
         registerStat(new StatDefinition(
                 "custom_gini_wealth",
-                "Indice de Gini Richesse / PIB",
-                " Économie & Richesse",
+                "Wealth / GDP Gini Index",
+                "Economy & Wealth",
                 "GINI(wealth)",
                 "Coeff",
-                "Distribution d'inégalité de la richesse individuelle (0 = égalité absolue, 1 = inégalité totale)",
+                "Inequality distribution of individual wealth (0 = absolute equality, 1 = total inequality)",
                 true
         ));
 
         registerStat(new StatDefinition(
                 "custom_variance_wealth",
-                "Variance de Richesse Entre Individus",
-                " Économie & Richesse",
+                "Inter-Individual Wealth Variance",
+                "Economy & Wealth",
                 "VAR(wealth)",
-                "G$^2",
-                "Statistique de variance entre individus sur la variable richesse : à quel point les gens s'éloignent du schéma standard",
+                "kg^2",
+                "Statistical variance of wealth across cells/individuals relative to the global mean",
                 true
         ));
 
         registerStat(new StatDefinition(
                 "custom_stddev_food",
-                "Écart-Type Distribution Nourriture",
-                "🌾 Énergie & Matière",
+                "Food Distribution Standard Deviation",
+                "Energy & Matter",
                 "STDDEV(food)",
-                "t",
-                "Écart-type de la quantité de nourriture disponible par maille/individu par rapport à la moyenne",
+                "GJ",
+                "Standard deviation of available food stock per cell relative to the mean",
                 true
         ));
 
         registerStat(new StatDefinition(
                 "custom_food_per_capita",
-                "Nourriture Moyenne Par Habitant",
-                "🌾 Énergie & Matière",
+                "Mean Food per Capita",
+                "Energy & Matter",
                 "SUM(food) / COUNT(population)",
-                "t/hab",
-                "Formule calculée : Somme totale des réserves alimentaires divisée par le nombre de mailles/habitants",
+                "GJ/cap",
+                "Total food reserves divided by the active cell/population count",
                 true
         ));
 
         registerStat(new StatDefinition(
                 "custom_pop_density_variance",
-                "Variance Densité de Population",
-                "👥 Démographie & Santé",
+                "Population Density Variance",
+                "Demographics & Health",
                 "VAR(population)",
-                "hab^2",
-                "Variance de la répartition de densité de population entre les zones du terrarium",
+                "persons^2",
+                "Variance of population distribution across spatial cells",
                 true
         ));
 
         registerStat(new StatDefinition(
                 "custom_median_age",
-                "Ã‚ge Médian de la Population",
-                "👥 Démographie & Santé",
+                "Median Population Age",
+                "Demographics & Health",
                 "MEDIAN(age)",
-                "ans",
-                "Valeur médiane séparant la moitié la plus jeune de la moitié la plus -gée",
+                "yr",
+                "Median age separating the younger half from the older half of the population",
                 true
         ));
 
         registerStat(new StatDefinition(
                 "largest_org_complexity",
-                "Complexité de la Plus Grande Organisation",
-                "¸ Société & Institutions",
+                "Largest Polity Complexity",
+                "Society & Institutions",
                 "MAX(population * tech * (1 + giniindex))",
                 "Idx",
-                "Mesure de la complexité sociétale et administrative maximale atteinte par le plus grand empire/organisation",
+                "Maximum societal and administrative complexity reached by the largest polity",
                 true
         ));
 
         registerStat(new StatDefinition(
                 "largest_org_entropy",
-                "Entropie Générée par la Plus Grande Civilisation",
-                "⚡ Énergie & Matière",
+                "Largest Civilization Entropy Flux",
+                "Energy & Matter",
                 "MAX(population * tech * pollution)",
                 "J/K",
-                "Quantité d'entropie thermodynamique et de chaleur résiduelle générée par la plus grande civilisation",
+                "Thermodynamic entropy and waste heat generated by the largest civilization",
                 true
         ));
 
         registerStat(new StatDefinition(
                 "avg_tech_level",
-                "Niveau Technologique Moyen",
-                "¸ Société & Institutions",
+                "Mean Emergent Technology Index",
+                "Society & Institutions",
                 "AVG(tech)",
-                "Niv",
-                "Moyenne globale du niveau d'avancement scientifique et technologique à travers la grille",
+                "Idx",
+                "Global mean emergent exergy-technology index across the grid",
                 true
         ));
 
         registerStat(new StatDefinition(
                 "max_tech_level",
-                "Niveau Technologique Maximal",
-                "¸ Société & Institutions",
+                "Maximum Emergent Technology Index",
+                "Society & Institutions",
                 "MAX(tech)",
-                "Niv",
-                "Niveau technologique de pointe atteint par la cellule/civilisation la plus avancée",
+                "Idx",
+                "Peak emergent exergy-technology index attained by the most advanced cell",
                 true
         ));
     }

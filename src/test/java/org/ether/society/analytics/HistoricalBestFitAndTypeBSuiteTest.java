@@ -78,7 +78,7 @@ public class HistoricalBestFitAndTypeBSuiteTest {
                 "Industrial regime (15,000 kg/cap) must moderate Gini below agrarian peak (~0.38).");
 
         assertTrue(LeslieWhitePureEngine.calculateCulturalComplexity(100.0, 2.5) > 200.0, "White's law C = E * eta must scale complexity.");
-        assertTrue(org.ether.society.analytics.PostHocCliodynamicMetricsExtractor.computeKardashevScale(1e16 / 1e9, (long) 1e9) >= 1.0, "Type I threshold must be reached at 10^16 Watts.");
+        assertTrue(org.ether.society.analytics.CliodynamicFormulasRegistry.computeKardashevScale(1e16 / 1e9, (long) 1e9) >= 1.0, "Type I threshold must be reached at 10^16 Watts.");
     }
 
     /**

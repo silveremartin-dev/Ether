@@ -58,7 +58,7 @@ public class OceanTradeCouplingTest {
         cells.add(coastalHub2);
 
         // Healthy ocean baseline routes
-        List<TradeNetworkRouter.TradeRoute> normalRoutes = TradeNetworkRouter.generateTradeNetworks(cells, 2.0);
+        List<TradeNetworkRouter.TradeRoute> normalRoutes = TradeNetworkRouter.generateTradeNetworks(cells, 2.0, 1.0);
         assertNotNull(normalRoutes);
         assertFalse(TradeNetworkRouter.getLatestRoutes().isEmpty());
 
@@ -74,7 +74,7 @@ public class OceanTradeCouplingTest {
         assertTrue(coastalHub1.getBiomassFish() < 500.0);
 
         // Re-simulate trade networks under acidified ocean
-        List<TradeNetworkRouter.TradeRoute> acidifiedRoutes = TradeNetworkRouter.generateTradeNetworks(cells, 2.0);
+        List<TradeNetworkRouter.TradeRoute> acidifiedRoutes = TradeNetworkRouter.generateTradeNetworks(cells, 2.0, 1.0);
         assertNotNull(acidifiedRoutes);
     }
 }

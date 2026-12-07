@@ -149,8 +149,8 @@ public class Tier1AdvancedPhysicsTest {
         assertTrue(ageBP > 5500.0 && ageBP < 5900.0);
 
         // Delta 13C signatures
-        double d13CSavannah = RadiocarbonIsotopeEngine.determineIsotopicSignatureDelta13C(Biome.SAVANNAH);
-        double d13CForest = RadiocarbonIsotopeEngine.determineIsotopicSignatureDelta13C(Biome.FOREST);
+        double d13CSavannah = RadiocarbonIsotopeEngine.calculateContinuousDelta13C(25.0, 600.0);
+        double d13CForest = RadiocarbonIsotopeEngine.calculateContinuousDelta13C(18.0, 1500.0);
         assertTrue(d13CSavannah > d13CForest, "C4 savannah grasses must be less negative (-12 ‰) than C3 forest (-28 ‰)");
     }
 }

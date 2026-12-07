@@ -116,7 +116,7 @@ final class H3EngineLifecycleAndTickCoordinator {
         }
 
         // Deterministic scenario isolation: reset non-SPI router caches (SPI engines reset via SimulationPipeline -> SimulationEngineRegistry.resetAll)
-        org.ether.society.engines.tier2.theories.TradeNetworkRouter.resetState();
+        org.ether.society.engines.tier2.theories.TradeNetworkRouter.resetCumulativeStats();
 
         setupBuffersAndInitialStatistics(engine, cohortSize);
 

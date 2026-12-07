@@ -8,7 +8,7 @@ import java.util.Collections;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit Test Suite for {@link PostHocCliodynamicMetricsExtractor}.
+ * Unit Test Suite for {@link PostHocCliodynamicMetricDispatcher}.
  * Verifies exact dispatching for all 27 canonical cliodynamic telemetry indicators,
  * ensuring zero substring collision, proper deep-time pre-Neolithic baselines,
  * and accurate historical scaling across Antiquity, the Middle Ages, and the Industrial Era.
@@ -22,8 +22,8 @@ public class PostHocCliodynamicMetricsExtractorTest {
                 62_940_000L, 2500.0, 1.15, 73.0, 15000, java.util.Map.of("eliteOverproductionIndex", 1.25)
         );
 
-        double gwp = PostHocCliodynamicMetricsExtractor.computeMetric(snapRome, "grossWorldProduct", 165);
-        double eliteOverproduction = PostHocCliodynamicMetricsExtractor.computeMetric(snapRome, "eliteOverproductionIndex", 165);
+        double gwp = PostHocCliodynamicMetricDispatcher.computeMetric(snapRome, "grossWorldProduct", 165);
+        double eliteOverproduction = PostHocCliodynamicMetricDispatcher.computeMetric(snapRome, "eliteOverproductionIndex", 165);
 
         // GWP is in Billion Int$ (~11-12B), whereas Elite Overproduction is an index around 1.0 - 1.5
         assertTrue(gwp > 5.0 && gwp < 20.0, "GWP in 165 CE should be ~12 Billion 1990 Int$ but was " + gwp);
@@ -39,8 +39,8 @@ public class PostHocCliodynamicMetricsExtractorTest {
                 62_940_000L, 2500.0, 1.15, 73.0, 15000, java.util.Map.of("fossilSharePrimaryEnergy", 0.0)
         );
 
-        double energyEJ = PostHocCliodynamicMetricsExtractor.computeMetric(snapAntiquity, "primaryEnergy", 165);
-        double fossilSharePct = PostHocCliodynamicMetricsExtractor.computeMetric(snapAntiquity, "fossilSharePrimaryEnergy", 165);
+        double energyEJ = PostHocCliodynamicMetricDispatcher.computeMetric(snapAntiquity, "primaryEnergy", 165);
+        double fossilSharePct = PostHocCliodynamicMetricDispatcher.computeMetric(snapAntiquity, "fossilSharePrimaryEnergy", 165);
 
         assertTrue(energyEJ > 0.5 && energyEJ < 2.0, "Primary energy in 165 CE should be ~1 EJ but was " + energyEJ);
         assertEquals(0.0, fossilSharePct, 1e-6, "Fossil fuel share in Antiquity MUST be strictly 0.0%!");
@@ -58,23 +58,23 @@ public class PostHocCliodynamicMetricsExtractorTest {
         );
 
         // Agricultural EROEI must be 0.0 before agriculture (unrecorded or pre-Neolithic defaults to 0.0)
-        double agEroei = PostHocCliodynamicMetricsExtractor.computeMetric(snapLgm, "agriculturalEroei", -20000);
+        double agEroei = PostHocCliodynamicMetricDispatcher.computeMetric(snapLgm, "agriculturalEroei", -20000);
         assertEquals(0.0, agEroei, 1e-6, "Pre-Neolithic agricultural EROEI must be 0.0");
 
         // CO2 must be ~190 ppm at LGM (Dome C ice core)
-        double co2 = PostHocCliodynamicMetricsExtractor.computeMetric(snapLgm, "co2Concentration", -20000);
+        double co2 = PostHocCliodynamicMetricDispatcher.computeMetric(snapLgm, "co2Concentration", -20000);
         assertEquals(190.0, co2, 1e-3, "CO2 at LGM must be 190.0 ppm");
 
         // Biogeographical containment compliance must be 1.0 (100%)
-        double containment = PostHocCliodynamicMetricsExtractor.computeMetric(snapLgm, "zeroContainmentScore", -20000);
+        double containment = PostHocCliodynamicMetricDispatcher.computeMetric(snapLgm, "zeroContainmentScore", -20000);
         assertEquals(1.0, containment, 1e-6, "Zero-containment compliance at -20,000 BP must be 1.0");
 
         // Topsoil erosion baseline must be 0.03 t/ha/yr
-        double erosion = PostHocCliodynamicMetricsExtractor.computeMetric(snapLgm, "soilErosionRate", -20000);
+        double erosion = PostHocCliodynamicMetricDispatcher.computeMetric(snapLgm, "soilErosionRate", -20000);
         assertEquals(0.03, erosion, 1e-3, "Topsoil erosion in Paleolithic must be geological baseline 0.03 t/ha/yr");
 
         // Forest cover remaining must be 99%
-        double forest = PostHocCliodynamicMetricsExtractor.computeMetric(snapLgm, "deforestationRate", -20000);
+        double forest = PostHocCliodynamicMetricDispatcher.computeMetric(snapLgm, "deforestationRate", -20000);
         assertEquals(99.0, forest, 1e-3, "Pristine forest cover remaining must be 99.0%");
     }
 
@@ -89,19 +89,19 @@ public class PostHocCliodynamicMetricsExtractorTest {
         );
 
         // GWP ~3,180 Billion 1990 Int$ (Maddison observed ~3,260B)
-        double gwp = PostHocCliodynamicMetricsExtractor.computeMetric(snap1914, "grossWorldProduct", 1914);
+        double gwp = PostHocCliodynamicMetricDispatcher.computeMetric(snap1914, "grossWorldProduct", 1914);
         assertTrue(gwp >= 2500.0 && gwp <= 3800.0, "GWP in 1914 should be ~3,200 Billion Int$ but was " + gwp);
 
         // Primary Energy ~62 EJ (Smil observed ~62.8 EJ)
-        double energy = PostHocCliodynamicMetricsExtractor.computeMetric(snap1914, "primaryEnergy", 1914);
+        double energy = PostHocCliodynamicMetricDispatcher.computeMetric(snap1914, "primaryEnergy", 1914);
         assertTrue(energy >= 50.0 && energy <= 75.0, "Primary energy in 1914 should be ~62 EJ but was " + energy);
 
         // Urbanization ~23% (Bairoch observed ~21.6%)
-        double urban = PostHocCliodynamicMetricsExtractor.computeMetric(snap1914, "urbanizationRate", 1914);
+        double urban = PostHocCliodynamicMetricDispatcher.computeMetric(snap1914, "urbanizationRate", 1914);
         assertTrue(urban >= 18.0 && urban <= 28.0, "Urbanization in 1914 should be ~22% but was " + urban);
 
         // Information speed ~5.8e6 km/day
-        double speed = PostHocCliodynamicMetricsExtractor.computeMetric(snap1914, "informationSpeed", 1914);
+        double speed = PostHocCliodynamicMetricDispatcher.computeMetric(snap1914, "informationSpeed", 1914);
         assertTrue(speed >= 2.0e6 && speed <= 1.0e7, "Information speed in 1914 should be ~5.8e6 km/day but was " + speed);
     }
 

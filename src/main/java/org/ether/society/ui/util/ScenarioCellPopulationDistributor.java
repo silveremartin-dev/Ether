@@ -81,70 +81,36 @@ public final class ScenarioCellPopulationDistributor {
      * @param c target hexagonal cell
      * @return JavaFX Color representing bathymetry, topography, and population density
      */
+    private static final Color NULL_CELL_COL = Color.rgb(15, 23, 42);
+    private static final Color HEAT_ZERO = Color.rgb(30, 95, 165);
+    private static final Color HEAT_LOW = Color.rgb(16, 185, 129);
+    private static final Color HEAT_MED = Color.rgb(234, 179, 8);
+    private static final Color HEAT_HIGH = Color.rgb(249, 115, 22);
+    private static final Color HEAT_DENSE = Color.rgb(239, 68, 68);
+    private static final Color[] OCEAN_DEPTH_LUT = new Color[64];
+    static {
+        for (int i = 0; i < 64; i++) {
+            double depthRatio = i / 63.0;
+            OCEAN_DEPTH_LUT[i] = Color.rgb(
+                    Math.clamp((int) (30 - depthRatio * 20), 0, 255),
+                    Math.clamp((int) (95 - depthRatio * 75), 0, 255),
+                    Math.clamp((int) (165 - depthRatio * 115), 0, 255));
+        }
+    }
+
     public static Color getReliefAndDensityColor(H3Cell c) {
-        if (c == null) return Color.rgb(15, 23, 42);
-
+        if (c == null) return NULL_CELL_COL;
         double elev = c.getElevation() != null ? c.getElevation() : 0.0;
-        Biome b = c.getBiome();
-
-        Color baseTerrainCol;
-        if (elev <= 0) {
+        if (elev <= 0.0) {
             double depthRatio = Math.clamp(Math.abs(elev) / 4000.0, 0.0, 1.0);
-            int r = (int) (30 - depthRatio * 20);
-            int g = (int) (95 - depthRatio * 75);
-            int bCol = (int) (165 - depthRatio * 115);
-            baseTerrainCol = Color.rgb(Math.clamp(r, 0, 255), Math.clamp(g, 0, 255), Math.clamp(bCol, 0, 255));
-        } else {
-            double altRatio = Math.clamp(elev / 4500.0, 0.0, 1.0);
-            int r, g, bCol;
-            if (b == Biome.SNOW || elev > 3800) {
-                r = 235; g = 245; bCol = 255;
-            } else if (b == Biome.TUNDRA) {
-                r = 135; g = 155; bCol = 135;
-            } else if (b == Biome.DESERT) {
-                r = 215; g = 185; bCol = 125;
-            } else if (b == Biome.JUNGLE) {
-                r = 25; g = 100; bCol = 45;
-            } else if (b == Biome.FOREST) {
-                r = 35; g = 115; bCol = 50;
-            } else if (b == Biome.HILLS || (elev > 1200 && elev <= 2800)) {
-                r = 130 + (int)(altRatio * 40);
-                g = 120 - (int)(altRatio * 20);
-                bCol = 80;
-            } else if (b == Biome.MOUNTAINS || elev > 2800) {
-                r = 160 + (int)(altRatio * 50);
-                g = 155 + (int)(altRatio * 45);
-                bCol = 150 + (int)(altRatio * 45);
-            } else {
-                r = 65; g = 135; bCol = 55;
-            }
-
-            r = Math.clamp((int)(r * (0.85 + altRatio * 0.35)), 0, 255);
-            g = Math.clamp((int)(g * (0.85 + altRatio * 0.35)), 0, 255);
-            bCol = Math.clamp((int)(bCol * (0.85 + altRatio * 0.35)), 0, 255);
-            baseTerrainCol = Color.rgb(r, g, bCol);
+            return OCEAN_DEPTH_LUT[(int) (depthRatio * 63.0 + 0.5)];
         }
-
-        if (elev <= 0) {
-            return baseTerrainCol;
-        }
-
         long pop = c.getPopulation() != null ? c.getPopulation() : 0;
-
-        Color heatCol;
-        if (pop <= 0) {
-            heatCol = Color.rgb(30, 95, 165);
-        } else if (pop < 50) {
-            heatCol = Color.rgb(16, 185, 129);
-        } else if (pop < 500) {
-            heatCol = Color.rgb(234, 179, 8);
-        } else if (pop < 2500) {
-            heatCol = Color.rgb(249, 115, 22);
-        } else {
-            heatCol = Color.rgb(239, 68, 68);
-        }
-
-        return heatCol;
+        if (pop <= 0) return HEAT_ZERO;
+        if (pop < 50) return HEAT_LOW;
+        if (pop < 500) return HEAT_MED;
+        if (pop < 2500) return HEAT_HIGH;
+        return HEAT_DENSE;
     }
 
     /**

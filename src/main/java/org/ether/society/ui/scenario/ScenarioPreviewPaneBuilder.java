@@ -432,21 +432,26 @@ public class ScenarioPreviewPaneBuilder {
 
             double clipX = (cMinLng + 180.0) * scale + offX, clipY = (90.0 - cMaxLat) * scale + offY;
             double clipW = (cMaxLng - cMinLng) * scale, clipH = (cMaxLat - cMinLat) * scale;
-            gc.setStroke(Color.rgb(239, 68, 68, 0.95)); gc.setLineWidth(2.0);
+            gc.setStroke(CLIP_STROKE); gc.setLineWidth(2.0);
             gc.strokeRect(clipX, clipY, clipW, clipH);
-            gc.setFill(Color.rgb(239, 68, 68, 0.12)); gc.fillRect(clipX, clipY, clipW, clipH);
+            gc.setFill(CLIP_FILL); gc.fillRect(clipX, clipY, clipW, clipH);
         }
         if (isAreaSelecting) {
             double rx = Math.min(selStartX, selEndX), ry = Math.min(selStartY, selEndY);
             double rw = Math.abs(selEndX - selStartX), rh = Math.abs(selEndY - selStartY);
-            gc.setStroke(Color.rgb(56, 189, 248, 0.95)); gc.setLineWidth(1.5);
+            gc.setStroke(SEL_STROKE); gc.setLineWidth(1.5);
             gc.strokeRect(rx, ry, rw, rh);
-            gc.setFill(Color.rgb(56, 189, 248, 0.18)); gc.fillRect(rx, ry, rw, rh);
+            gc.setFill(SEL_FILL); gc.fillRect(rx, ry, rw, rh);
         }
 
         ScenarioPreviewCellColorHelper.updatePreviewDiagnostics(
                 previewStatusLabel, currentPreviewCells, idx, rawLayer, context);
     }
+
+    private static final Color CLIP_STROKE = Color.rgb(239, 68, 68, 0.95);
+    private static final Color CLIP_FILL = Color.rgb(239, 68, 68, 0.12);
+    private static final Color SEL_STROKE = Color.rgb(56, 189, 248, 0.95);
+    private static final Color SEL_FILL = Color.rgb(56, 189, 248, 0.18);
 
     private void exportPreviewImage() {
         if (previewCanvas == null) return;

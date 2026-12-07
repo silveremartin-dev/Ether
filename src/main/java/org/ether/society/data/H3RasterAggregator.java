@@ -343,8 +343,9 @@ public final class H3RasterAggregator {
         int res = Math.clamp(topo.h3Res() >= 0 ? topo.h3Res() : 4, 0, 10);
         for (int i = 0; i < n; i++) {
             H3Cell cell = cells.get(i);
-            if (cell == null || cell.getLatitude() == null || cell.getLongitude() == null) continue;
-            double lat = cell.getLatitude(), lng = cell.getLongitude();
+            if (cell == null) continue;
+            double lat = cell.getLatitudeOr(Double.NaN), lng = cell.getLongitudeOr(Double.NaN);
+            if (Double.isNaN(lat) || Double.isNaN(lng)) continue;
 
             if (elevBuf != null) {
                 cell.setElevation((areaElev != null && areaElev[i] > 0.0) ? (sumElev[i] / areaElev[i])

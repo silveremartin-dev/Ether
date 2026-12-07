@@ -299,7 +299,7 @@ public final class ThermodynamicMetricsHelper {
         if (energyMW <= 0) return 0.0;
         double watts = energyMW * 1e6;
         long pop = engine.getTotalPopulation();
-        return org.ether.society.analytics.PostHocCliodynamicMetricsExtractor.computeKardashevScale(watts / Math.max(1, pop), pop);
+        return org.ether.society.analytics.CliodynamicFormulasRegistry.computeKardashevScale(watts / Math.max(1, pop), pop);
     }
 
     /**

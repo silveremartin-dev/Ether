@@ -25,6 +25,13 @@ import java.util.List;
  */
 public class H3Flat2DRenderer {
 
+    private static final Color[] GRID_STROKE_LUT = new Color[16];
+    static {
+        for (int i = 0; i < 16; i++) {
+            GRID_STROKE_LUT[i] = Color.rgb(15, 23, 42, (i / 15.0) * 0.35);
+        }
+    }
+
     /**
      * Renders the 2D equirectangular hexagonal grid or continuous raster map onto the canvas.
      */
@@ -65,7 +72,7 @@ public class H3Flat2DRenderer {
 
             if (showHexGrid && radiusY >= 3.5) {
                 double strokeAlpha = Math.min(0.35, (radiusY - 3.5) / 3.5 * 0.35);
-                gc.setStroke(Color.rgb(15, 23, 42, strokeAlpha));
+                gc.setStroke(GRID_STROKE_LUT[Math.clamp((int) (strokeAlpha / 0.35 * 15.0 + 0.5), 0, 15)]);
                 gc.setLineWidth(0.8);
                 for (int i = startIndex; i < cells.size(); i++) {
                     H3Cell cell = cells.get(i);
@@ -94,7 +101,7 @@ public class H3Flat2DRenderer {
         // Discrete Hexagonal Polygon Rendering (when smoothMap == false)
         double cellRadiusY = Math.max(1.0, cellSize / 2.0);
         Color gridStrokeColor = (showHexGrid && cellRadiusY >= 3.5)
-                ? Color.rgb(15, 23, 42, Math.min(0.35, (cellRadiusY - 3.5) / 3.5 * 0.35)) : null;
+                ? GRID_STROKE_LUT[Math.clamp((int) (Math.min(0.35, (cellRadiusY - 3.5) / 3.5 * 0.35) / 0.35 * 15.0 + 0.5), 0, 15)] : null;
 
         for (int i = startIndex; i < cells.size(); i++) {
             H3Cell cell = cells.get(i);

@@ -92,38 +92,6 @@ public class ExecutionContextPanel extends BorderPane {
         public String getChunks() { return chunks.get(); }
     }
 
-    public static boolean isRustAvailable() {
-        return ExecutionContextHardwareHelper.isRustAvailable();
-    }
-
-    public static boolean isSimdAvailable() {
-        return ExecutionContextHardwareHelper.isSimdAvailable();
-    }
-
-    public static HardwareMode getRecommendedHardwareMode() {
-        return ExecutionContextHardwareHelper.getRecommendedHardwareMode();
-    }
-
-    public static HardwareMode getActiveHardwareMode() {
-        return ExecutionContextHardwareHelper.getActiveHardwareMode();
-    }
-
-    public static double getEstimatedCellTicksThroughput(HardwareMode mode) {
-        return ExecutionContextHardwareHelper.getEstimatedCellTicksThroughput(mode);
-    }
-
-    public static double estimateExecutionTimeSeconds(long startYear, long endYear, int cellCount, HardwareMode mode) {
-        return ExecutionContextHardwareHelper.estimateExecutionTimeSeconds(startYear, endYear, cellCount, mode);
-    }
-
-    public static String formatDuration(double seconds) {
-        return ExecutionContextHardwareHelper.formatDuration(seconds);
-    }
-
-    public static String getDetectedGpuName() {
-        return ExecutionContextHardwareHelper.getDetectedGpuName();
-    }
-
     @SuppressWarnings("unused")
     private final Runnable onLaunchSimulationCallback;
 

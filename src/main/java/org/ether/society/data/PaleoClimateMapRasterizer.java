@@ -346,93 +346,47 @@ public final class PaleoClimateMapRasterizer {
      * @param year historical epoch year
      * @return 16-bit grayscale temperature raster
      */
+    @FunctionalInterface
+    private interface ClimateScalarMapper {
+        double mapNormalized(double lat, double lon, double elevM);
+    }
+
+    private static BufferedImage rasterizeClimateScalarMap(ClimateScalarMapper mapper) {
+        int w = HistoricalMapGenerator.WIDTH, h = HistoricalMapGenerator.HEIGHT;
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_USHORT_GRAY);
+        short[] data = ((java.awt.image.DataBufferUShort) img.getRaster().getDataBuffer()).getData();
+        float[][] etopo = EtopoGeoTiffReader.loadEtopoGrid(w, h);
+        BufferedImage mask = HistoricalMapGenerator.loadElevationMask();
+        byte[] maskU8 = (mask != null && mask.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
+
+        IntStream.range(0, h).parallel().forEach(y -> {
+            double lat = 90.0 - (y + 0.5) / h * 180.0;
+            int rowOff = y * w;
+            for (int x = 0; x < w; x++) {
+                double lon = -180.0 + (x + 0.5) / w * 360.0;
+                double elevM = (etopo != null) ? etopo[y][x]
+                        : (maskU8 != null ? ((maskU8[rowOff + x] & 0xFF) > 0 ? 100.0 : -100.0)
+                        : ((mask != null && mask.getRaster().getSample(x, y, 0) > 0) ? 100.0 : -100.0));
+                double norm = Math.clamp(mapper.mapNormalized(lat, lon, elevM), 0.0, 1.0);
+                int u16 = (int) Math.clamp(Math.round(norm * 65535.0), 0L, 65535L);
+                data[rowOff + x] = (short) (u16 & 0xFFFF);
+            }
+        });
+        return img;
+    }
+
     public static BufferedImage rasterizeTemperatureMap(long year) {
-        int w = HistoricalMapGenerator.WIDTH, h = HistoricalMapGenerator.HEIGHT;
-        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_USHORT_GRAY);
-        short[] data = ((java.awt.image.DataBufferUShort) img.getRaster().getDataBuffer()).getData();
-        float[][] etopo = EtopoGeoTiffReader.loadEtopoGrid(w, h);
-        BufferedImage mask = HistoricalMapGenerator.loadElevationMask();
-        byte[] maskU8 = (mask != null && mask.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
-
-        IntStream.range(0, h).parallel().forEach(y -> {
-            double lat = 90.0 - (y + 0.5) / h * 180.0;
-            int rowOff = y * w;
-            for (int x = 0; x < w; x++) {
-                double lon = -180.0 + (x + 0.5) / w * 360.0;
-                double elevM = (etopo != null) ? etopo[y][x]
-                        : (maskU8 != null ? ((maskU8[rowOff + x] & 0xFF) > 0 ? 100.0 : -100.0)
-                        : ((mask != null && mask.getRaster().getSample(x, y, 0) > 0) ? 100.0 : -100.0));
-
-                double tempC = WorldClimEmpiricalRasterLoader.getTemperature(lat, lon, elevM, year);
-                double norm = Math.clamp((tempC + 50.0) / 100.0, 0.0, 1.0);
-                int u16 = (int) Math.clamp(Math.round(norm * 65535.0), 0L, 65535L);
-                data[rowOff + x] = (short) (u16 & 0xFFFF);
-            }
-        });
-        return img;
+        return rasterizeClimateScalarMap((lat, lon, elevM) ->
+                (WorldClimEmpiricalRasterLoader.getTemperature(lat, lon, elevM, year) + 50.0) / 100.0);
     }
 
-    /**
-     * Rasterizes the global precipitation map in 16-bit grayscale ({@link BufferedImage#TYPE_USHORT_GRAY}, [0..65535]) with perceptual square-root scaling.
-     *
-     * @param year historical epoch year
-     * @return 16-bit grayscale precipitation raster
-     */
     public static BufferedImage rasterizePrecipitationMap(long year) {
-        int w = HistoricalMapGenerator.WIDTH, h = HistoricalMapGenerator.HEIGHT;
-        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_USHORT_GRAY);
-        short[] data = ((java.awt.image.DataBufferUShort) img.getRaster().getDataBuffer()).getData();
-        float[][] etopo = EtopoGeoTiffReader.loadEtopoGrid(w, h);
-        BufferedImage mask = HistoricalMapGenerator.loadElevationMask();
-        byte[] maskU8 = (mask != null && mask.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
-
-        IntStream.range(0, h).parallel().forEach(y -> {
-            double lat = 90.0 - (y + 0.5) / h * 180.0;
-            int rowOff = y * w;
-            for (int x = 0; x < w; x++) {
-                double lon = -180.0 + (x + 0.5) / w * 360.0;
-                double elevM = (etopo != null) ? etopo[y][x]
-                        : (maskU8 != null ? ((maskU8[rowOff + x] & 0xFF) > 0 ? 100.0 : -100.0)
-                        : ((mask != null && mask.getRaster().getSample(x, y, 0) > 0) ? 100.0 : -100.0));
-
-                double rainMm = WorldClimEmpiricalRasterLoader.getPrecipitation(lat, lon, elevM, year);
-                double norm = Math.clamp(Math.sqrt(rainMm / 4000.0), 0.0, 1.0);
-                int u16 = (int) Math.clamp(Math.round(norm * 65535.0), 0L, 65535L);
-                data[rowOff + x] = (short) (u16 & 0xFFFF);
-            }
-        });
-        return img;
+        return rasterizeClimateScalarMap((lat, lon, elevM) ->
+                Math.sqrt(WorldClimEmpiricalRasterLoader.getPrecipitation(lat, lon, elevM, year) / 4000.0));
     }
 
-    /**
-     * Rasterizes the global seasonality amplitude map in 16-bit grayscale ({@link BufferedImage#TYPE_USHORT_GRAY}, [0..65535]).
-     *
-     * @param year historical epoch year
-     * @return 16-bit grayscale seasonality raster
-     */
     public static BufferedImage rasterizeSeasonalityMap(long year) {
-        int w = HistoricalMapGenerator.WIDTH, h = HistoricalMapGenerator.HEIGHT;
-        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_USHORT_GRAY);
-        short[] data = ((java.awt.image.DataBufferUShort) img.getRaster().getDataBuffer()).getData();
-        float[][] etopo = EtopoGeoTiffReader.loadEtopoGrid(w, h);
-        BufferedImage mask = HistoricalMapGenerator.loadElevationMask();
-        byte[] maskU8 = (mask != null && mask.getRaster().getDataBuffer() instanceof java.awt.image.DataBufferByte u8) ? u8.getData() : null;
-
-        IntStream.range(0, h).parallel().forEach(y -> {
-            double lat = 90.0 - (y + 0.5) / h * 180.0;
-            int rowOff = y * w;
-            for (int x = 0; x < w; x++) {
-                double lon = -180.0 + (x + 0.5) / w * 360.0;
-                double elevM = (etopo != null) ? etopo[y][x]
-                        : (maskU8 != null ? ((maskU8[rowOff + x] & 0xFF) > 0 ? 100.0 : -100.0)
-                        : ((mask != null && mask.getRaster().getSample(x, y, 0) > 0) ? 100.0 : -100.0));
-
-                double ampC = WorldClimEmpiricalRasterLoader.getSeasonality(lat, lon, elevM, year);
-                double norm = Math.clamp((ampC - 1.0) / 60.0, 0.0, 1.0);
-                int u16 = (int) Math.clamp(Math.round(norm * 65535.0), 0L, 65535L);
-                data[rowOff + x] = (short) (u16 & 0xFFFF);
-            }
-        });
-        return img;
+        return rasterizeClimateScalarMap((lat, lon, elevM) ->
+                (WorldClimEmpiricalRasterLoader.getSeasonality(lat, lon, elevM, year) - 1.0) / 60.0);
     }
 }

@@ -29,17 +29,17 @@ public class PluggableStatEngineTest {
     @DisplayName("Verify built-in default statistical formulas registration")
     public void testBuiltinDefaultsRegistered() {
         PluggableStatEngine engine = new PluggableStatEngine();
-        Collection<PluggableStatEngine.StatDefinition> stats = engine.getRegisteredStats();
+        Collection<StatDefinition> stats = engine.getRegisteredStats();
 
         assertNotNull(stats, "Registered stats must not be null");
         assertFalse(stats.isEmpty(), "Engine must initialize with built-in default stats");
 
-        PluggableStatEngine.StatDefinition giniStat = engine.getStat("custom_gini_wealth");
+        StatDefinition giniStat = engine.getStat("custom_gini_wealth");
         assertNotNull(giniStat, "custom_gini_wealth must be registered");
         assertTrue(giniStat.isBuiltin(), "Default stat must be marked as builtin");
         assertEquals("GINI(wealth)", giniStat.getExpression());
 
-        PluggableStatEngine.StatDefinition foodStat = engine.getStat("custom_food_per_capita");
+        StatDefinition foodStat = engine.getStat("custom_food_per_capita");
         assertNotNull(foodStat, "custom_food_per_capita must be registered");
     }
 
@@ -48,13 +48,13 @@ public class PluggableStatEngineTest {
     public void testCustomStatLifecycle() {
         PluggableStatEngine engine = new PluggableStatEngine();
 
-        PluggableStatEngine.StatDefinition customDef = new PluggableStatEngine.StatDefinition(
+        StatDefinition customDef = new StatDefinition(
                 "my_custom_indicator",
-                "Mon Indicateur Personnalisé",
+                "My Custom Indicator",
                 "Test Category",
                 "AVG(temperature) * 2.0",
                 "°C",
-                "Formule de test personnalisée",
+                "Custom test formula",
                 false
         );
 
@@ -118,7 +118,7 @@ public class PluggableStatEngineTest {
     public void testExportAndImport() throws Exception {
         PluggableStatEngine engine = new PluggableStatEngine();
 
-        PluggableStatEngine.StatDefinition customStat = new PluggableStatEngine.StatDefinition(
+        StatDefinition customStat = new StatDefinition(
                 "exported_metric",
                 "Exported Metric",
                 "Export",
@@ -139,7 +139,7 @@ public class PluggableStatEngineTest {
         PluggableStatEngine importedEngine = new PluggableStatEngine();
         importedEngine.importFormulasFromFile(tempProps);
 
-        PluggableStatEngine.StatDefinition retrieved = importedEngine.getStat("exported_metric");
+        StatDefinition retrieved = importedEngine.getStat("exported_metric");
         assertNotNull(retrieved, "Imported metric must be present in newly loaded engine");
         assertEquals("STDDEV(elevation)", retrieved.getExpression());
         assertEquals("m", retrieved.getUnit());

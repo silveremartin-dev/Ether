@@ -360,38 +360,44 @@ public class ColorLegend extends VBox {
         };
     }
 
+    private static final Color BAR_STROKE = Color.rgb(255, 255, 255, 0.35);
+    private static final Color CYAN_MEAN = Color.web("#38bdf8");
+    private static final double[] MEAN_TRI_Y = {BAR_Y - 4, BAR_Y - 4, BAR_Y};
+    private final double[] meanTriX = new double[3];
+    private ScientificColorMap cachedGradMap;
+    private LinearGradient cachedGrad;
+
     private void drawGradientBar(GraphicsContext gc, ModeStats st, String unit) {
         gc.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-        // 1. Draw Spectrum Bar Gradient based on current ScientificColorMap
-        List<Stop> stops = new ArrayList<>();
-        int stopCount = 8;
-        for (int s = 0; s <= stopCount; s++) {
-            double t = (double) s / stopCount;
-            Color sc = (scientificColorMap != null) ? scientificColorMap.getColor(t) : Color.color(t, 1.0 - t, 0.5);
-            stops.add(new Stop(t, sc));
+        if (cachedGrad == null || cachedGradMap != scientificColorMap) {
+            List<Stop> stops = new ArrayList<>(9);
+            int stopCount = 8;
+            for (int s = 0; s <= stopCount; s++) {
+                double t = (double) s / stopCount;
+                Color sc = (scientificColorMap != null) ? scientificColorMap.getColor(t) : Color.color(t, 1.0 - t, 0.5);
+                stops.add(new Stop(t, sc));
+            }
+            cachedGrad = new LinearGradient(BAR_X, BAR_Y, BAR_X + BAR_WIDTH, BAR_Y, false, CycleMethod.NO_CYCLE, stops);
+            cachedGradMap = scientificColorMap;
         }
 
-        LinearGradient grad = new LinearGradient(
-                BAR_X, BAR_Y, BAR_X + BAR_WIDTH, BAR_Y, false, CycleMethod.NO_CYCLE, stops
-        );
-
-        gc.setFill(grad);
+        gc.setFill(cachedGrad);
         gc.fillRoundRect(BAR_X, BAR_Y, BAR_WIDTH, BAR_HEIGHT, 3, 3);
-        gc.setStroke(Color.rgb(255, 255, 255, 0.35));
+        gc.setStroke(BAR_STROKE);
         gc.setLineWidth(0.8);
         gc.strokeRoundRect(BAR_X, BAR_Y, BAR_WIDTH, BAR_HEIGHT, 3, 3);
 
         double range = Math.max(1e-6, st.max - st.min);
 
-        // 2. Mean Indicator (Solid Cyan a–² pointing down + Solid Vertical Line)
         double meanNorm = Math.max(0.0, Math.min(1.0, (st.mean - st.min) / range));
         double meanX = BAR_X + meanNorm * BAR_WIDTH;
 
-        gc.setFill(Color.web("#38bdf8")); // Cyan
-        gc.fillPolygon(new double[]{meanX - 2.5, meanX + 2.5, meanX}, new double[]{BAR_Y - 4, BAR_Y - 4, BAR_Y}, 3);
+        gc.setFill(CYAN_MEAN);
+        meanTriX[0] = meanX - 2.5; meanTriX[1] = meanX + 2.5; meanTriX[2] = meanX;
+        gc.fillPolygon(meanTriX, MEAN_TRI_Y, 3);
 
-        gc.setStroke(Color.web("#38bdf8"));
+        gc.setStroke(CYAN_MEAN);
         gc.setLineWidth(1.2);
         gc.strokeLine(meanX, BAR_Y, meanX, BAR_Y + BAR_HEIGHT);
 

@@ -67,13 +67,6 @@ public final class TradeNetworkRouter extends AbstractSimulationEngine {
     /**
      * Resets cumulative trade statistics and active route cache for scenario isolation.
      */
-    public static void resetState() {
-        resetCumulativeStats();
-    }
-
-    /**
-     * Resets cumulative trade statistics and active route cache for scenario isolation.
-     */
     public static void resetCumulativeStats() {
         cumulativeTradedFood = 0.0;
         cumulativeTradedCapital = 0.0;
@@ -139,17 +132,6 @@ public final class TradeNetworkRouter extends AbstractSimulationEngine {
      */
     public static List<TradeRoute> getLatestRoutes() {
         return Collections.unmodifiableList(latestRoutes);
-    }
-
-    /**
-     * Backward-compatible delegation defaulting to annual time step ($\Delta t = 1.0$ year).
-     *
-     * @param cells     active populated cells
-     * @param techLevel baseline or average technology level
-     * @return list of active trade routes
-     */
-    public static List<TradeRoute> generateTradeNetworks(List<H3Cell> cells, double techLevel) {
-        return generateTradeNetworks(cells, techLevel, 1.0);
     }
 
     /**

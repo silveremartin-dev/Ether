@@ -45,7 +45,7 @@ public class CellTopologyWireCodec {
         }
 
         List<H3Cell> validCells = cells.stream().filter(java.util.Objects::nonNull).toList();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream(validCells.size() * 176);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream(validCells.size() * 256 + 64);
         DataOutputStream dos = new DataOutputStream(baos);
 
         try {

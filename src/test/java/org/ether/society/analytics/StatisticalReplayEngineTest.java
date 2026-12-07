@@ -7,6 +7,7 @@
 package org.ether.society.analytics;
 
 import org.ether.society.core.dod.PluggableStatEngine;
+import org.ether.society.core.dod.StatDefinition;
 import org.ether.society.database.H3Cell;
 import org.ether.society.model.Biome;
 import org.junit.jupiter.api.DisplayName;
@@ -62,8 +63,8 @@ class StatisticalReplayEngineTest {
         c3.setPopulation(4000);
         snapshots.put(300L, List.of(c3));
 
-        PluggableStatEngine.StatDefinition statDef =
-                new PluggableStatEngine.StatDefinition("pop_stat", "Pop", "Demographics", "sum(population)", "people", "Total Population", true);
+        StatDefinition statDef =
+                new StatDefinition("pop_stat", "Pop", "Demographics", "sum(population)", "people", "Total Population", true);
 
         StatisticalReplayEngine.ReconstitutedSeries series =
                 replayEngine.reconstituteFromSnapshots(statDef, snapshots, 100L, 250L);

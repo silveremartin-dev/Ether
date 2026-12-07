@@ -201,7 +201,7 @@ public final class CulturalKnowledgeMetricsHelper {
      * @return travel velocity in km/day
      */
     public double getInformationTravelSpeedKmPerDay() {
-        return org.ether.society.analytics.PostHocCliodynamicMetricsExtractor.computeInformationTravelSpeed(getEmergentTechnologyLevel());
+        return org.ether.society.analytics.CliodynamicFormulasRegistry.computeInformationTravelSpeed(getEmergentTechnologyLevel());
     }
 
     /**
@@ -213,7 +213,7 @@ public final class CulturalKnowledgeMetricsHelper {
         long pop = engine.getTotalPopulation();
         double powerWatts = (pop > 0) ? (aggregator.getEnergyCaptured() * 1e6) / pop : 100.0;
         double capPerCapita = (pop > 0) ? aggregator.getBuiltCapitalTotal() / pop : 1.0;
-        return org.ether.society.analytics.PostHocCliodynamicMetricsExtractor.computeEmergentTechnologyLevel(powerWatts, capPerCapita);
+        return org.ether.society.analytics.CliodynamicFormulasRegistry.computeEmergentTechnologyLevel(powerWatts, capPerCapita);
     }
 }
 

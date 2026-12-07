@@ -28,6 +28,9 @@ public final class H3SmoothMapRasterizer {
     private static final class RasterScratch {
         float[] rLand, gLand, bLand, wLand, rWater, gWater, bWater, wWater;
         int[] argb;
+        float[] kernelLut;
+        double lastKernelRadiusPx = -1.0;
+        int lastRInt = -1;
         void ensureAndZero(int n) {
             if (rLand == null || rLand.length < n) {
                 rLand = new float[n]; gLand = new float[n]; bLand = new float[n]; wLand = new float[n];
@@ -39,6 +42,31 @@ public final class H3SmoothMapRasterizer {
                 java.util.Arrays.fill(rWater, 0, n, 0f); java.util.Arrays.fill(gWater, 0, n, 0f);
                 java.util.Arrays.fill(bWater, 0, n, 0f); java.util.Arrays.fill(wWater, 0, n, 0f);
             }
+        }
+        float[] ensureKernelLut(double kernelRadiusPx, int rInt) {
+            int kSide = 2 * rInt + 1;
+            int need = kSide * kSide;
+            if (kernelLut != null && kernelLut.length >= need && lastRInt == rInt && Math.abs(lastKernelRadiusPx - kernelRadiusPx) < 1e-6) {
+                return kernelLut;
+            }
+            if (kernelLut == null || kernelLut.length < need) kernelLut = new float[need];
+            else java.util.Arrays.fill(kernelLut, 0, need, 0f);
+            double kernelRadiusSq = kernelRadiusPx * kernelRadiusPx;
+            double invKernelRadius = 1.0 / kernelRadiusPx;
+            for (int dy = -rInt; dy <= rInt; dy++) {
+                double dy2 = (double) dy * dy;
+                int kRow = (dy + rInt) * kSide;
+                for (int dx = -rInt; dx <= rInt; dx++) {
+                    double distSq = (double) dx * dx + dy2;
+                    if (distSq <= kernelRadiusSq) {
+                        float t = (float) (1.0 - Math.sqrt(distSq) * invKernelRadius);
+                        kernelLut[kRow + dx + rInt] = t * t;
+                    }
+                }
+            }
+            lastKernelRadiusPx = kernelRadiusPx;
+            lastRInt = rInt;
+            return kernelLut;
         }
     }
     private static final ThreadLocal<RasterScratch> SCRATCH = ThreadLocal.withInitial(RasterScratch::new);
@@ -72,22 +100,9 @@ public final class H3SmoothMapRasterizer {
         if (spanLat <= 0) spanLat = 180.0;
 
         double kernelRadiusPx = Math.max(2.5, ((double) width / Math.sqrt(cells.size())) * 1.5);
-        double kernelRadiusSq = kernelRadiusPx * kernelRadiusPx;
-        double invKernelRadius = 1.0 / kernelRadiusPx;
         int rInt = (int) Math.ceil(kernelRadiusPx);
         int kSide = 2 * rInt + 1;
-        float[] kernelLut = new float[kSide * kSide];
-        for (int dy = -rInt; dy <= rInt; dy++) {
-            double dy2 = (double) dy * dy;
-            int kRow = (dy + rInt) * kSide;
-            for (int dx = -rInt; dx <= rInt; dx++) {
-                double distSq = (double) dx * dx + dy2;
-                if (distSq <= kernelRadiusSq) {
-                    float t = (float) (1.0 - Math.sqrt(distSq) * invKernelRadius);
-                    kernelLut[kRow + dx + rInt] = t * t;
-                }
-            }
-        }
+        float[] kernelLut = sc.ensureKernelLut(kernelRadiusPx, rInt);
 
         for (int i = 0; i < cells.size(); i++) {
             H3Cell cell = cells.get(i);

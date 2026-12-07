@@ -215,16 +215,19 @@ final class ScenarioPreviewCellColorHelper {
             gc.fillRect(x - cellW * 0.5, y - cellH * 0.5, cellW + 0.6, cellH + 0.6);
 
             if (isCoastalCell && hasOcean) {
-                gc.setStroke(Color.rgb(254, 240, 138, 0.85));
+                gc.setStroke(COASTAL_STROKE);
                 gc.setLineWidth(Math.max(0.5, 1.0 * zoomFactor));
                 gc.strokeLine(x - cellW * 0.5, y, x + cellW * 0.5, y);
             } else if (isDatumCell) {
-                gc.setStroke(Color.rgb(251, 191, 36, 0.85));
+                gc.setStroke(DATUM_STROKE);
                 gc.setLineWidth(Math.max(0.5, 0.8 * zoomFactor));
                 gc.strokeLine(x - cellW * 0.4, y, x + cellW * 0.4, y);
             }
         }
     }
+
+    private static final Color COASTAL_STROKE = Color.rgb(254, 240, 138, 0.85);
+    private static final Color DATUM_STROKE = Color.rgb(251, 191, 36, 0.85);
 
     /**
      * Updates the status label below the preview canvas with spatial summary statistics for the active layer.

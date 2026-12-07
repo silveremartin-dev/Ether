@@ -251,9 +251,11 @@ public class H3BeaconOverlayRenderer {
                 double pulseRadius = coreRadius + cycle * (coreRadius * 1.6);
                 double alpha = Math.max(0.0, 1.0 - cycle);
 
-                gc.setStroke(Color.color(eventColor.getRed(), eventColor.getGreen(), eventColor.getBlue(), alpha));
+                gc.setGlobalAlpha(alpha);
+                gc.setStroke(eventColor);
                 gc.setLineWidth(2.5);
                 gc.strokeOval(screenX - pulseRadius / 2.0, screenY - pulseRadius / 2.0, pulseRadius, pulseRadius);
+                gc.setGlobalAlpha(1.0);
             }
 
             measureText.setFont(TITLE_FONT);

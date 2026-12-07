@@ -44,15 +44,18 @@ public final class ScenarioProceduralTensorRasterizer {
      */
     public static Image generateProceduralTensorRasterImage(int tensorIdx, int w, int h, double p1, double p2, double p3, long seed) {
         WritableImage img = new WritableImage(w, h);
-        PixelWriter pw = img.getPixelWriter();
+        int[] argb = new int[w * h];
         for (int y = 0; y < h; y++) {
             double lat = 90.0 - (y / (double) h) * 180.0;
+            int rowOff = y * w;
             for (int x = 0; x < w; x++) {
                 double lon = -180.0 + (x / (double) w) * 360.0;
                 Color c = evaluateProceduralTensorColor(tensorIdx, lat, lon, 500.0, p1, p2, p3, seed);
-                pw.setColor(x, y, c);
+                int r = (int) (c.getRed() * 255.0 + 0.5), g = (int) (c.getGreen() * 255.0 + 0.5), b = (int) (c.getBlue() * 255.0 + 0.5);
+                argb[rowOff + x] = 0xFF000000 | (r << 16) | (g << 8) | b;
             }
         }
+        img.getPixelWriter().setPixels(0, 0, w, h, javafx.scene.image.PixelFormat.getIntArgbInstance(), argb, 0, w);
         return img;
     }
 

@@ -22,6 +22,7 @@ import org.ether.society.persistence.EtherJsonHelper;
 import org.ether.society.ui.PresetControlBar;
 import org.ether.society.ui.planet.PlanetAstroSectionBuilder;
 import org.ether.society.ui.planet.PlanetClimateSectionBuilder;
+import org.ether.society.ui.planet.PlanetColorPaletteHelper;
 import org.ether.society.ui.planet.PlanetGeospatialExportHelper;
 import org.ether.society.ui.planet.PlanetPreviewPaneBuilder;
 import org.ether.society.ui.planet.PlanetTopographySectionBuilder;
@@ -297,7 +298,7 @@ public final class PlanetGeneratorDataAndValidationHelper {
         if (type == null) {
             PlanetGeospatialExportHelper.exportProceduralHeightmap(
                     owner, preset, generator, tSeed, pSeed, sSeed,
-                    PlanetPreviewPaneBuilder::getHypsometricColor);
+                    PlanetColorPaletteHelper::getHypsometricColor);
         } else {
             double co2Forcing = 3.0 * (Math.log(Math.max(1.0, preset.co2Ppm()) / 280.0) / Math.log(2.0));
             double pressureBoost = (preset.atmospherePressureAtm() - 1.0) * 8.0;
@@ -305,9 +306,9 @@ public final class PlanetGeneratorDataAndValidationHelper {
             double maxTemp = preset.averageTempC() + co2Forcing + pressureBoost + preset.temperatureGradient();
             PlanetGeospatialExportHelper.exportProceduralClimateMap(
                     owner, type, preset, generator, tSeed, pSeed, sSeed,
-                    temp -> PlanetPreviewPaneBuilder.getTemperatureColor(temp, minTemp, maxTemp),
-                    PlanetPreviewPaneBuilder::getPrecipitationColor,
-                    PlanetPreviewPaneBuilder::getSeasonalityColor);
+                    temp -> PlanetColorPaletteHelper.getTemperatureColor(temp, minTemp, maxTemp),
+                    PlanetColorPaletteHelper::getPrecipitationColor,
+                    PlanetColorPaletteHelper::getSeasonalityColor);
         }
     }
 

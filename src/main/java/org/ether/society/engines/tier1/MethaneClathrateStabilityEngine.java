@@ -227,8 +227,8 @@ public class MethaneClathrateStabilityEngine extends AbstractSimulationEngine {
             }
         }
 
-        if (activeDissociationCells > 0 && totalMethanePpmOutgassed > 0.01) {
-            logger.info("Methane Clathrate Engine: Dissociation across {} deep marine cells released {} ppm CH4 equivalent (Anomaly: +{} C).",
+        if (activeDissociationCells > 0 && totalMethanePpmOutgassed > 0.01 && logger.isDebugEnabled()) {
+            logger.debug("Methane Clathrate Engine: Dissociation across {} deep marine cells released {} ppm CH4 equivalent (Anomaly: +{} C).",
                     activeDissociationCells,
                     String.format(java.util.Locale.ROOT, "%.3f", totalMethanePpmOutgassed),
                     String.format(java.util.Locale.ROOT, "%.2f", globalBenthicWarmingAnomalyC));

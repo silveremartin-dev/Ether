@@ -115,13 +115,12 @@ public final class SmoothMath {
     public static double softplus(double x, double x0, double sharpness) {
         double k = Math.max(EPSILON, Math.abs(sharpness));
         double kx = k * (x - x0);
-        if (kx >= 40.0) {
-            return x - x0;
-        }
-        if (kx <= -40.0) {
-            return 0.0;
-        }
-        return Math.log1p(Math.exp(kx)) / k;
+        if (kx >= 40.0) return x - x0;
+        if (kx <= -40.0) return 0.0;
+        double u = Math.exp(kx);
+        if (kx <= -18.5) return (u * (1.0 - 0.5 * u)) / k;
+        if (kx >= -0.5) return Math.log(1.0 + u) / k;
+        return Math.log1p(u) / k;
     }
 
     /**
@@ -138,10 +137,11 @@ public final class SmoothMath {
         double k = Math.max(EPSILON, Math.abs(sharpness));
         double m = Math.max(a, b);
         double diff = -k * Math.abs(a - b);
-        if (diff <= -40.0) {
-            return m;
-        }
-        return m + Math.log1p(Math.exp(diff)) / k;
+        if (diff <= -40.0) return m;
+        double u = Math.exp(diff);
+        if (diff <= -18.5) return m + (u * (1.0 - 0.5 * u)) / k;
+        if (diff >= -0.5) return m + Math.log(1.0 + u) / k;
+        return m + Math.log1p(u) / k;
     }
 
     /**

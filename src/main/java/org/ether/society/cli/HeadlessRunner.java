@@ -129,8 +129,9 @@ public class HeadlessRunner {
             System.out.printf("Initializing grid with %,d cells (H3 Res: %d)...%n", cells.size(), effectiveRes);
             org.ether.society.config.SnapshotPolicy snapshotPolicy = opts.toSnapshotPolicy();
             effectivePerfConfig.setSnapshotPolicy(snapshotPolicy);
-            engine.setPerformanceConfig(effectivePerfConfig);
             engine.initializeFromScenario(scenario, cells);
+            // Re-apply CLI performance config AFTER initializeFromScenario so explicit RUST_NATIVE / threadCount / snapshotPolicy are preserved
+            engine.setPerformanceConfig(effectivePerfConfig);
             if (engine.getHistoryManager() != null) {
                 engine.getHistoryManager().configureSnapshotPolicy(snapshotPolicy, ticksToRun, cells.size());
             }

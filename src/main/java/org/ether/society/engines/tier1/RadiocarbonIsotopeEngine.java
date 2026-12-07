@@ -100,7 +100,7 @@ public class RadiocarbonIsotopeEngine extends AbstractSimulationEngine {
      * @return isotopic signature in ‰ vs VPDB
      */
     public static double calculateContinuousDelta13C(double tempC, double rainMm) {
-        // C4 quantum yield crossover occurs at T >= 22A°C with moderate-to-low rainfall (Ehleringer 1997)
+        // C4 quantum yield crossover occurs at T >= 22°C with moderate-to-low rainfall (Ehleringer 1997)
         double thermalAffinity = 1.0 / (1.0 + Math.exp(-0.35 * (tempC - 22.0)));
         double moistureAffinity = 1.0 / (1.0 + Math.exp(0.003 * (rainMm - 1200.0)));
         double c4Fraction = Math.clamp(thermalAffinity * moistureAffinity, 0.0, 1.0);
@@ -110,41 +110,14 @@ public class RadiocarbonIsotopeEngine extends AbstractSimulationEngine {
         return c4Fraction * delta13C_C4 + (1.0 - c4Fraction) * delta13C_C3;
     }
 
-    /**
-     * Fallback overload for legacy calls using {@link Biome}.
-     */
-    public static double determineIsotopicSignatureDelta13C(Biome biome) {
-        if (biome == null) return -26.0;
-        if (biome == Biome.OCEAN || biome == Biome.DEEP_OCEAN || biome == Biome.BEACH) return -1.5;
-        if (biome == Biome.SAVANNAH || biome == Biome.PLAINS) return calculateContinuousDelta13C(25.0, 600.0);
-        if (biome == Biome.JUNGLE || biome == Biome.FOREST) return calculateContinuousDelta13C(18.0, 1500.0);
-        return calculateContinuousDelta13C(14.0, 800.0);
-    }
-
     @Override
     public boolean supportsCellularDerivatives() {
-        return true;
+        return false;
     }
 
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         // Stable bulk soil organic carbon (12C) does not undergo 14C radioactive beta-decay (AGENTS.md §4 Conservation).
         // Radiocarbon 14C activity is strictly a diagnostic isotopic tracer via calculateRemainingC14Fraction().
-    }
-
-    /**
-     * Processes radiocarbon tracking and soil organic carbon isotopic signatures across DoD buffer.
-     */
-    public static void processIsotopicDecay(WorldBuffer buffer, double deltaYears) {
-        if (buffer == null || buffer.getCapacity() == 0) return;
-
-        float[] socArr = buffer.getSoilOrganicCarbon();
-        double decayFactor = Math.exp(-LAMBDA_14 * deltaYears);
-        int n = buffer.getCapacity();
-
-        for (int i = 0; i < n; i++) {
-            double soc = socArr[i];
-            socArr[i] = (float) Math.max(1.0, soc * decayFactor);
-        }
     }
 }

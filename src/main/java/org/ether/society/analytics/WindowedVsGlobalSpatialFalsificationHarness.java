@@ -85,7 +85,7 @@ public class WindowedVsGlobalSpatialFalsificationHarness {
             if (!reportDir.exists()) reportDir.mkdirs();
             File reportFile = new File(reportDir, "windowed_vs_global_academic_report.md");
             try (FileWriter fw = new FileWriter(reportFile, StandardCharsets.UTF_8)) {
-                fw.write(generateAcademicMarkdownReport(results));
+                fw.write(SpatialFalsificationReportGenerator.generateAcademicMarkdownReport(results));
             }
             logger.info("Academic Markdown Report written to: {}", reportFile.getAbsolutePath());
         } catch (Exception e) {
@@ -115,27 +115,27 @@ public class WindowedVsGlobalSpatialFalsificationHarness {
 
         // -----------------------------------------------------------------------------
         logger.info(">>> Running Benchmark 4: Pre-Columbian Americas (1000-1491 AD) Continental Isolation...");
-        results.add(runAmericas1491IsolationBenchmark());
+        results.add(HistoricalSpatialIsolationBenchmarks.runAmericas1491IsolationBenchmark());
 
         // -----------------------------------------------------------------------------
         logger.info(">>> Running Benchmark 5: Madagascar Island (500-1000 AD) Maritime Network Isolation...");
-        results.add(runMadagascarIslandBenchmark());
+        results.add(HistoricalSpatialIsolationBenchmarks.runMadagascarIslandBenchmark());
 
         // -----------------------------------------------------------------------------
         logger.info(">>> Running Benchmark 6: Tasmania Insular Isolation & Tech Dynamics...");
-        results.add(runTasmaniaIsolationBenchmark());
+        results.add(HistoricalSpatialIsolationBenchmarks.runTasmaniaIsolationBenchmark());
 
         // -----------------------------------------------------------------------------
         logger.info(">>> Running Benchmark 7: Easter Island (Rapa Nui) Ecological Overshoot...");
-        results.add(runEasterIslandBenchmark());
+        results.add(HistoricalSpatialIsolationBenchmarks.runEasterIslandBenchmark());
 
         // -----------------------------------------------------------------------------
         logger.info(">>> Running Benchmark 8: Medieval Iceland Subarctic Margin & Connectivity...");
-        results.add(runIcelandBenchmark());
+        results.add(HistoricalSpatialIsolationBenchmarks.runIcelandBenchmark());
 
         // -----------------------------------------------------------------------------
         logger.info(">>> Running Benchmark 9: Tokugawa Japan Sakoku Maritime Isolation...");
-        results.add(runTokugawaSakoku1639IsolationBenchmark());
+        results.add(HistoricalSpatialIsolationBenchmarks.runTokugawaSakoku1639IsolationBenchmark());
 
         return results;
     }
@@ -428,38 +428,6 @@ public class WindowedVsGlobalSpatialFalsificationHarness {
         }
         recRef.getSpatialSnapshots().clear();
         return list;
-    }
-
-    // =========================================================================
-    // HISTORICAL BENCHMARKS (DELEGATED TO HistoricalSpatialIsolationBenchmarks)
-    // =========================================================================
-
-    public static BenchmarkResult runAmericas1491IsolationBenchmark() {
-        return HistoricalSpatialIsolationBenchmarks.runAmericas1491IsolationBenchmark();
-    }
-
-    public static BenchmarkResult runMadagascarIslandBenchmark() {
-        return HistoricalSpatialIsolationBenchmarks.runMadagascarIslandBenchmark();
-    }
-
-    public static BenchmarkResult runTasmaniaIsolationBenchmark() {
-        return HistoricalSpatialIsolationBenchmarks.runTasmaniaIsolationBenchmark();
-    }
-
-    public static BenchmarkResult runEasterIslandBenchmark() {
-        return HistoricalSpatialIsolationBenchmarks.runEasterIslandBenchmark();
-    }
-
-    public static BenchmarkResult runIcelandBenchmark() {
-        return HistoricalSpatialIsolationBenchmarks.runIcelandBenchmark();
-    }
-
-    public static BenchmarkResult runTokugawaSakoku1639IsolationBenchmark() {
-        return HistoricalSpatialIsolationBenchmarks.runTokugawaSakoku1639IsolationBenchmark();
-    }
-
-    private static String generateAcademicMarkdownReport(List<BenchmarkResult> results) {
-        return SpatialFalsificationReportGenerator.generateAcademicMarkdownReport(results);
     }
 }
 

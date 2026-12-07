@@ -46,11 +46,14 @@ public class PermafrostThawEngine extends AbstractSimulationEngine {
         if (buffer == null || acc == null || dtYears <= 0.0) return;
         // Smooth C^infty cryogenic baseline gate & thaw activation (Schuur et al. 2015; zero discrete biome switch)
         float[] baseTempArr = buffer.getBaselineTemperature();
+        double temp = buffer.getTemperature()[i];
         double baseTemp = (baseTempArr != null && i < baseTempArr.length && !Float.isNaN(baseTempArr[i]))
                 ? baseTempArr[i]
-                : buffer.getTemperature()[i];
+                : temp;
+        if (baseTemp >= 17.5 || temp <= -9.3) return;
         double permafrostPresence = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(baseTemp, -1.0, 2.0);
-        double thawActivation = org.ether.society.core.math.SmoothMath.sigmoid(buffer.getTemperature()[i], 0.0, 1.0);
+        if (permafrostPresence <= 1e-4) return;
+        double thawActivation = org.ether.society.core.math.SmoothMath.sigmoid(temp, 0.0, 1.0);
         double thawRate = permafrostPresence * thawActivation;
         if (thawRate > 1e-4) {
             double dtSafe = Math.max(0.0001, dtYears);

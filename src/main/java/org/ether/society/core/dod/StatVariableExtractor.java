@@ -71,6 +71,65 @@ public final class StatVariableExtractor {
                     }
                     return diag;
                 }
+                case "gini":
+                case "giniindex":
+                    if (buffer.getGiniIndex() != null) return buffer.getGiniIndex();
+                    break;
+                case "aquifer":
+                case "freshwateraquifer":
+                    if (buffer.getFreshwaterAquifer() != null) return buffer.getFreshwaterAquifer();
+                    break;
+                case "waterresource":
+                    if (buffer.getWaterResource() != null) return buffer.getWaterResource();
+                    break;
+                case "wood":
+                case "woodresource":
+                    if (buffer.getWoodResource() != null) return buffer.getWoodResource();
+                    break;
+                case "metal":
+                case "metalresource":
+                    if (buffer.getMetalResource() != null) return buffer.getMetalResource();
+                    break;
+                case "clay":
+                case "clayresource":
+                    if (buffer.getClayResource() != null) return buffer.getClayResource();
+                    break;
+                case "soilcarbon":
+                case "soilorganiccarbon":
+                    if (buffer.getSoilOrganicCarbon() != null) return buffer.getSoilOrganicCarbon();
+                    break;
+                case "pollution":
+                case "pollutionlevel":
+                    if (buffer.getPollutionLevel() != null) return buffer.getPollutionLevel();
+                    break;
+                case "biomassnatural":
+                    if (buffer.getBiomassNatural() != null) return buffer.getBiomassNatural();
+                    break;
+                case "biomassagriculture":
+                    if (buffer.getBiomassAgriculture() != null) return buffer.getBiomassAgriculture();
+                    break;
+                case "coal":
+                case "resourcecoal":
+                    if (buffer.getResourceCoal() != null) return buffer.getResourceCoal();
+                    break;
+                case "oil":
+                case "resourceoil":
+                    if (buffer.getResourceOil() != null) return buffer.getResourceOil();
+                    break;
+                case "gas":
+                case "resourcegas":
+                    if (buffer.getResourceGas() != null) return buffer.getResourceGas();
+                    break;
+                case "uranium":
+                case "resourceuranium":
+                    if (buffer.getResourceUranium() != null) return buffer.getResourceUranium();
+                    break;
+                case "lifespan":
+                    if (buffer.getLifespan() != null) return buffer.getLifespan();
+                    break;
+                case "fertility":
+                    if (buffer.getFertility() != null) return buffer.getFertility();
+                    break;
                 default:
                     break;
             }

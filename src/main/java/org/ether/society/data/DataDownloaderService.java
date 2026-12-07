@@ -229,8 +229,8 @@ public class DataDownloaderService {
                     if (parent != null && !parent.exists()) {
                         parent.mkdirs();
                     }
-                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                        byte[] buf = new byte[16384];
+                    try (java.io.OutputStream fos = new java.io.BufferedOutputStream(new FileOutputStream(outFile), 65536)) {
+                        byte[] buf = new byte[65536];
                         int r;
                         while ((r = zis.read(buf)) != -1) {
                             fos.write(buf, 0, r);

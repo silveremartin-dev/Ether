@@ -12,7 +12,7 @@ import org.ether.society.analytics.ScenarioBenchmarkItem;
 import org.ether.society.i18n.I18n;
 import org.ether.society.generation.PlanetPreset;
 import org.ether.society.model.Scenario;
-import org.ether.society.ui.ExecutionContextPanel;
+import org.ether.society.ui.execution.ExecutionContextHardwareHelper;
 
 import java.util.Locale;
 
@@ -310,11 +310,11 @@ public class ScenarioSelectableItem implements ScenarioBenchmarkItem {
             int cellCount = scenario.getInitialHumanCount() > 0
                     ? (int) Math.min(5000, 50 + scenario.getInitialHumanCount() / 2000)
                     : 4096;
-            this.estimatedDurationSec = ExecutionContextPanel.estimateExecutionTimeSeconds(
+            this.estimatedDurationSec = ExecutionContextHardwareHelper.estimateExecutionTimeSeconds(
                     scenario.getStartDateYear(),
                     scenario.getEndDateYear(),
                     cellCount,
-                    ExecutionContextPanel.getActiveHardwareMode()
+                    ExecutionContextHardwareHelper.getActiveHardwareMode()
             );
             if (progress >= 1.0 || executed) {
                 this.remainingDurationSec = 0.0;
@@ -326,7 +326,7 @@ public class ScenarioSelectableItem implements ScenarioBenchmarkItem {
 
     public String getEstimatedDurationDisplay() {
         if (isExternalBaseline() || (progress >= 1.0 && executed)) return "-";
-        return ExecutionContextPanel.formatDuration(remainingDurationSec);
+        return ExecutionContextHardwareHelper.formatDuration(remainingDurationSec);
     }
 
     public String getStatusDisplay() {

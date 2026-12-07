@@ -14,6 +14,7 @@ import org.ether.society.engines.tier2.theories.*;
 import org.ether.society.engines.tier2.historical.*;
 import org.ether.society.engines.compiler.*;
 
+import org.ether.society.analytics.HistoricalSpatialIsolationBenchmarks;
 import org.ether.society.analytics.WindowedVsGlobalSpatialFalsificationHarness;
 import org.ether.society.analytics.WindowedVsGlobalSpatialFalsificationHarness.BenchmarkResult;
 import org.junit.jupiter.api.DisplayName;
@@ -140,7 +141,7 @@ public class WindowedVsGlobalSpatialFalsificationSuiteTest {
     public void testPreColumbianAmericas1000To1491ContinentalIsolation() {
         logger.info("=== Starting Test: Pre-Columbian Americas (1000-1491 AD) Continental Isolation ===");
 
-        BenchmarkResult r = WindowedVsGlobalSpatialFalsificationHarness.runAmericas1491IsolationBenchmark();
+        BenchmarkResult r = HistoricalSpatialIsolationBenchmarks.runAmericas1491IsolationBenchmark();
         assertNotNull(r);
 
         logger.info("Americas Isolation -> Pearson r = {}, Core MAPE = {}%, Centroid Shift = {} km",
@@ -166,7 +167,7 @@ public class WindowedVsGlobalSpatialFalsificationSuiteTest {
     public void testMadagascarIslandColonization() {
         logger.info("=== Starting Test: Madagascar Island Colonization (500-1000 AD) ===");
 
-        BenchmarkResult r = WindowedVsGlobalSpatialFalsificationHarness.runMadagascarIslandBenchmark();
+        BenchmarkResult r = HistoricalSpatialIsolationBenchmarks.runMadagascarIslandBenchmark();
         assertNotNull(r);
 
         logger.info("Madagascar -> Pearson r = {}, Core MAPE = {}%, Centroid Shift = {} km",
@@ -191,7 +192,7 @@ public class WindowedVsGlobalSpatialFalsificationSuiteTest {
     public void testTasmaniaIsolation() {
         logger.info("=== Starting Test: Tasmania Island Isolation ===");
 
-        BenchmarkResult r = WindowedVsGlobalSpatialFalsificationHarness.runTasmaniaIsolationBenchmark();
+        BenchmarkResult r = HistoricalSpatialIsolationBenchmarks.runTasmaniaIsolationBenchmark();
         assertNotNull(r);
         assertTrue(r.passed(), "Tasmania isolation benchmark must pass");
         assertTrue(r.pearsonCorrelation() >= 0.80, "Tasmania correlation must be >= 0.80");
@@ -210,7 +211,7 @@ public class WindowedVsGlobalSpatialFalsificationSuiteTest {
     public void testEasterIslandOvershoot() {
         logger.info("=== Starting Test: Easter Island Overshoot ===");
 
-        BenchmarkResult r = WindowedVsGlobalSpatialFalsificationHarness.runEasterIslandBenchmark();
+        BenchmarkResult r = HistoricalSpatialIsolationBenchmarks.runEasterIslandBenchmark();
         assertNotNull(r);
         assertTrue(r.passed(), "Easter Island benchmark must pass");
         assertTrue(r.pearsonCorrelation() >= 0.80, "Easter Island correlation must be >= 0.80");
@@ -229,7 +230,7 @@ public class WindowedVsGlobalSpatialFalsificationSuiteTest {
     public void testIcelandAgriculturalMargin() {
         logger.info("=== Starting Test: Medieval Iceland Agricultural Margin ===");
 
-        BenchmarkResult r = WindowedVsGlobalSpatialFalsificationHarness.runIcelandBenchmark();
+        BenchmarkResult r = HistoricalSpatialIsolationBenchmarks.runIcelandBenchmark();
         assertNotNull(r);
         assertTrue(r.passed(), "Medieval Iceland benchmark must pass");
         assertTrue(r.pearsonCorrelation() >= 0.80, "Medieval Iceland correlation must be >= 0.80");
@@ -239,7 +240,7 @@ public class WindowedVsGlobalSpatialFalsificationSuiteTest {
     public void testTokugawaJapanSakokuIsolation() {
         logger.info("=== Starting Test: Tokugawa Japan Sakoku Isolation (1639-1669 AD) ===");
 
-        BenchmarkResult r = WindowedVsGlobalSpatialFalsificationHarness.runTokugawaSakoku1639IsolationBenchmark();
+        BenchmarkResult r = HistoricalSpatialIsolationBenchmarks.runTokugawaSakoku1639IsolationBenchmark();
         assertNotNull(r);
         assertTrue(r.passed(), "Tokugawa Japan Sakoku isolation benchmark must pass");
         assertTrue(r.pearsonCorrelation() >= 0.85, "Tokugawa Japan correlation must be >= 0.85");

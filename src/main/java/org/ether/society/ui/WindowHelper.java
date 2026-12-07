@@ -423,7 +423,7 @@ public class WindowHelper {
      * @throws java.io.IOException if reading fails
      */
     public static Image loadImageSafely(java.io.File file) throws java.io.IOException {
-        try (java.io.InputStream is = java.nio.file.Files.newInputStream(file.toPath())) {
+        try (java.io.InputStream is = new java.io.BufferedInputStream(java.nio.file.Files.newInputStream(file.toPath()), 65536)) {
             return new Image(is);
         }
     }

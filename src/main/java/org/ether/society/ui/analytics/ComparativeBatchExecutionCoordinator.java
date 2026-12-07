@@ -14,6 +14,7 @@ import org.ether.society.analytics.HeadlessBatchRunner;
 import org.ether.society.analytics.SimulationRunRecord;
 import org.ether.society.analytics.SimulationRunRepository;
 import org.ether.society.i18n.I18n;
+import org.ether.society.ui.execution.ExecutionContextHardwareHelper;
 import org.ether.society.ui.ExecutionContextPanel;
 import org.ether.society.ui.Theme;
 import org.ether.society.ui.WindowHelper;
@@ -79,8 +80,8 @@ public final class ComparativeBatchExecutionCoordinator {
                 .filter(i -> !i.isExecuted() && !i.isExternalBaseline())
                 .mapToDouble(ScenarioSelectableItem::getRemainingDurationSec)
                 .sum();
-            String durStr = ExecutionContextPanel.formatDuration(totalEstSeconds);
-            String hwName = ExecutionContextPanel.getActiveHardwareMode().name();
+            String durStr = ExecutionContextHardwareHelper.formatDuration(totalEstSeconds);
+            String hwName = ExecutionContextHardwareHelper.getActiveHardwareMode().name();
 
             if (unexecutedCount == 1) {
                 warningLabel.setText(String.format(I18n.getOrDefault("analytics.warning.unexecuted_single_est", "⚠️ 1 scénario sélectionné non simulé | %,d ans | ⏱️ Temps estimé : %s (%s)"), totalUnexecutedYears, durStr, hwName));
@@ -158,8 +159,8 @@ public final class ComparativeBatchExecutionCoordinator {
         if (totalEstSeconds <= 0) {
             totalEstSeconds = targetItems.stream().mapToDouble(ScenarioSelectableItem::getEstimatedDurationSec).sum();
         }
-        String durStr = ExecutionContextPanel.formatDuration(totalEstSeconds);
-        String hwName = ExecutionContextPanel.getActiveHardwareMode().name();
+        String durStr = ExecutionContextHardwareHelper.formatDuration(totalEstSeconds);
+        String hwName = ExecutionContextHardwareHelper.getActiveHardwareMode().name();
         int cores = Runtime.getRuntime().availableProcessors();
 
         boolean isDark = Theme.getCurrentTheme() == Theme.DARK;
@@ -252,7 +253,7 @@ public final class ComparativeBatchExecutionCoordinator {
         isBatchCancelled.set(false);
         isBatchPaused.set(false);
 
-        ExecutionContextPanel.HardwareMode activeHw = ExecutionContextPanel.getActiveHardwareMode();
+        ExecutionContextPanel.HardwareMode activeHw = ExecutionContextHardwareHelper.getActiveHardwareMode();
         int availableCores = Runtime.getRuntime().availableProcessors();
         int threadCount = switch (activeHw) {
             case NATIVE_RUST, JAVA_VECTOR_SIMD -> Math.max(1, availableCores);
@@ -385,8 +386,8 @@ public final class ComparativeBatchExecutionCoordinator {
         if (overallProgress > 0.02 && elapsedMs > 400) {
             long totalEstMs = (long) (elapsedMs / overallProgress);
             long remainingMs = Math.max(0, totalEstMs - elapsedMs);
-            String elapsedStr = ExecutionContextPanel.formatDuration(elapsedMs / 1000.0);
-            String remainingStr = ExecutionContextPanel.formatDuration(remainingMs / 1000.0);
+            String elapsedStr = ExecutionContextHardwareHelper.formatDuration(elapsedMs / 1000.0);
+            String remainingStr = ExecutionContextHardwareHelper.formatDuration(remainingMs / 1000.0);
             etaLabel.setText(String.format("⏱️ %s | %s: %s (%.0f%%)", elapsedStr, I18n.getOrDefault("analytics.label.remaining", "Remaining"), remainingStr, overallProgress * 100.0));
         }
     }

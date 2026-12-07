@@ -97,38 +97,4 @@ public class SoilWaterRetentionEngine extends AbstractSimulationEngine {
             acc.dBiomassAgriculture += (float) (updated - agriBiomass);
         }
     }
-
-    /**
-     * Processes soil moisture and updates agricultural water availability across DoD buffer.
-     */
-    public static void processSoilWaterRetention(WorldBuffer buffer) {
-        if (buffer == null || buffer.getCapacity() == 0) return;
-
-        float[] bioHuman = buffer.getHumanPopulation();
-        float[] agriArr = buffer.getBiomassAgriculture();
-        float[] capArr = buffer.getResourceCapital();
-        float[] rainArr = buffer.getRainfall();
-        float[] elevArr = buffer.getElevation();
-        int n = buffer.getCapacity();
-
-        for (int i = 0; i < n; i++) {
-            double pop = bioHuman[i];
-            double agriBiomass = agriArr[i];
-            double cap = capArr[i];
-            if (agriBiomass <= 0.0 || pop <= 0.0 || (cap / Math.max(1.0, pop)) < 0.1) continue;
-
-            double rainfall = rainArr[i];
-            double elev = Math.max(0.0, elevArr[i]);
-            double slope = 0.03 + 0.35 * Math.tanh(elev / 2000.0);
-
-            double awcIndex = calculatePlantAvailableWaterIndex(rainfall, slope);
-            double capPerCap = cap / Math.max(1.0, pop);
-            double potentialBiomass = Math.max(50.0, pop * (400.0 + 150.0 * SmoothMath.softmin(4.0, Math.log1p(capPerCap / 50.0), 4.0)));
-            double waterStressFactor = 0.2 + 0.8 * awcIndex;
-            double targetYield = potentialBiomass * waterStressFactor;
-
-            double updated = agriBiomass + 0.25 * (targetYield - agriBiomass);
-            agriArr[i] = (float) Math.max(10.0, updated);
-        }
-    }
 }

@@ -42,7 +42,7 @@ public class CliodynamicsEngineTest {
 
         double initialAsabiyyah = Polity.getAsabiyyah();
 
-        CliodynamicsEngine.updateCliodynamics(List.of(Polity), List.of(cell1, cell2));
+        CliodynamicsEngine.updateCliodynamics(List.of(Polity), List.of(cell1, cell2), 1.0 / 12.0);
 
         assertTrue(Polity.getAsabiyyah() <= initialAsabiyyah, "Asabiyyah should decay under inequality and large territory");
         assertTrue(Polity.getEliteOverproduction() > 0.0, "Elite overproduction should increase with high Gini index");
@@ -67,7 +67,7 @@ public class CliodynamicsEngineTest {
 
         List<H3Cell> cells = List.of(origin, dest);
 
-        List<TradeNetworkRouter.TradeRoute> routes = TradeNetworkRouter.generateTradeNetworks(cells, 5.0);
+        List<TradeNetworkRouter.TradeRoute> routes = TradeNetworkRouter.generateTradeNetworks(cells, 5.0, 1.0);
         assertNotNull(routes, "Trade route list should not be null");
     }
 

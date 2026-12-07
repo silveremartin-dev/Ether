@@ -1,6 +1,7 @@
 package org.ether.society.ui;
 
 import org.ether.society.core.dod.PluggableStatEngine;
+import org.ether.society.core.dod.StatDefinition;
 import org.ether.society.database.H3Cell;
 import org.ether.society.i18n.I18n;
 
@@ -100,7 +101,7 @@ public class PluggableFormulaEditorDialog extends Stage {
         formulaListView.getSelectionModel().selectedItemProperty().addListener((obs, oldV, newV) -> {
             if (newV != null) {
                 String id = extractId(newV);
-                PluggableStatEngine.StatDefinition def = statEngine.getStat(id);
+                StatDefinition def = statEngine.getStat(id);
                 if (def != null) {
                     populateFields(def);
                 }
@@ -264,7 +265,7 @@ public class PluggableFormulaEditorDialog extends Stage {
         String systemBadge = I18n.getOrDefault("formula_editor.badge.system", " [SYSTEM]");
         String customBadge = I18n.getOrDefault("formula_editor.badge.custom", " [CUSTOM]");
 
-        for (PluggableStatEngine.StatDefinition def : statEngine.getRegisteredStats()) {
+        for (StatDefinition def : statEngine.getRegisteredStats()) {
             String builtinBadge = def.isBuiltin() ? systemBadge : customBadge;
             formulaListView.getItems().add(def.getName() + builtinBadge + " (" + def.getId() + ")");
         }
@@ -279,7 +280,7 @@ public class PluggableFormulaEditorDialog extends Stage {
         return item;
     }
 
-    private void populateFields(PluggableStatEngine.StatDefinition def) {
+    private void populateFields(StatDefinition def) {
         txtId.setText(def.getId());
         txtId.setEditable(!def.isBuiltin());
         txtName.setText(def.getName());
@@ -329,10 +330,10 @@ public class PluggableFormulaEditorDialog extends Stage {
             return;
         }
 
-        PluggableStatEngine.StatDefinition existing = statEngine.getStat(id);
+        StatDefinition existing = statEngine.getStat(id);
         boolean isBuiltin = existing != null && existing.isBuiltin();
 
-        PluggableStatEngine.StatDefinition def = new PluggableStatEngine.StatDefinition(id, name, cat, expr, unit, desc, isBuiltin);
+        StatDefinition def = new StatDefinition(id, name, cat, expr, unit, desc, isBuiltin);
         statEngine.registerStat(def);
         refreshFormulaList();
         new Alert(Alert.AlertType.INFORMATION, String.format(I18n.getOrDefault("formula_editor.alert.saved", "Formula '%s' saved successfully!"), name)).show();

@@ -129,8 +129,13 @@ public final class H3RasterBinningCoordinator {
             h3Core = H3Service.getInstance().getH3();
             for (int i = 0; i < cells.size(); i++) {
                 H3Cell c = cells.get(i);
-                if (c == null || c.getH3Index() == null || c.getH3Index() == 0L
-                        || c.getLatitude() == null || c.getLongitude() == null) {
+                if (c == null || c.getH3Index() == null || c.getH3Index() == 0L) {
+                    allValidH3 = false;
+                    break;
+                }
+                double lat = c.getLatitudeOr(Double.NaN);
+                double lng = c.getLongitudeOr(Double.NaN);
+                if (Double.isNaN(lat) || Double.isNaN(lng)) {
                     allValidH3 = false;
                     break;
                 }
@@ -139,8 +144,6 @@ public final class H3RasterBinningCoordinator {
                 if (detectedRes < 0) detectedRes = r;
                 rawKeys[i] = h3Idx;
 
-                double lat = c.getLatitude();
-                double lng = c.getLongitude();
                 if (lat < minLat) minLat = lat;
                 if (lat > maxLat) maxLat = lat;
                 if (lng < minLng) minLng = lng;

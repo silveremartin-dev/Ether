@@ -6,6 +6,7 @@
 package org.ether.society.analytics;
 
 import org.ether.society.core.dod.PluggableStatEngine;
+import org.ether.society.core.dod.StatDefinition;
 import org.ether.society.database.H3Cell;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -141,7 +142,7 @@ public class StatisticalReplayEngine {
      * Reconstructs a statistical time-series for a given formula across recorded snapshots.
      */
     public ReconstitutedSeries reconstituteFromSnapshots(
-            PluggableStatEngine.StatDefinition statDef,
+            StatDefinition statDef,
             NavigableMap<Long, List<H3Cell>> snapshots,
             long startTick,
             long endTick) {

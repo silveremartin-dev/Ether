@@ -65,7 +65,7 @@ public class RenewableEnergyPhysicsEngine extends AbstractSimulationEngine {
         if (windSpeedMetersPerSec <= 0.0) {
             return 0.0;
         }
-        return 0.5 * AIR_DENSITY_KG_PER_M3 * Math.pow(windSpeedMetersPerSec, 3.0) * BETZ_LIMIT_CP;
+        return 0.5 * AIR_DENSITY_KG_PER_M3 * (windSpeedMetersPerSec * windSpeedMetersPerSec * windSpeedMetersPerSec) * BETZ_LIMIT_CP;
     }
 
     /**

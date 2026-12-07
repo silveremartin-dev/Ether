@@ -230,14 +230,15 @@ public class EnvironmentalKernel {
 
             // Cultivated agrarian mechanical & irrigation intensification (never applied to wild NPP, and not crushed by climate 2.0 clamp;
             // synthetic Haber-Bosch nitrogen & Liebig NPK stoichiometry are solely owned by SoilNutrientNPKEngine)
-            float industrialBoost = 1.0f + 2.5f * (float) Math.tanh(capPerCap / 600.0f);
+            boolean hasCap = capPerCap > 0.0f;
+            float industrialBoost = hasCap ? (1.0f + 2.5f * (float) Math.tanh(capPerCap / 600.0f)) : 1.0f;
             float agroCropFactor = biophysicalClimateFactor * fodderFactor * industrialBoost;
-            float arableLandCap = 0.08f + 0.92f * (float) Math.tanh(capPerCap / 80.0f);
+            float arableLandCap = hasCap ? (0.08f + 0.92f * (float) Math.tanh(capPerCap / 80.0f)) : 0.08f;
 
             // Biophysical crop calorie ceiling per Res-4 reference area (177,049 ha; Lieth 1975 Miami NPP & Smil 2008 harvest index)
             float baseAgPotential = Math.clamp(npp * 1800.0f * slopeRetention * frostFactor, 500.0f, 3_600_000.0f);
             float maxAgPotential = baseAgPotential * areaScale * agroCropFactor * arableLandCap
-                    * (1.0f + 0.20f * (float) Math.log1p(capPerCap / 50.0f));
+                    * (hasCap ? (1.0f + 0.20f * (float) Math.log1p(capPerCap / 50.0f)) : 1.0f);
             float agDemandPotential = humanPop * 6.5f;
             float agRatio = (maxAgPotential > 0.0f) ? (agDemandPotential / maxAgPotential) : 0.0f;
             float agProd = (humanPop > 0.0f && maxAgPotential > 0.0f)
@@ -257,25 +258,26 @@ public class EnvironmentalKernel {
                         * SmoothMath.sigmoid(tempC, 2.0, 4.0);
                 float residenceYears = (float) (25.0 * forestAffinity + 4.0 * (1.0 - forestAffinity));
                 float analyticalCapacityTons = Math.max(10000.0f * areaScale, npp * refAreaKm2 * areaScale * residenceYears * 0.025f);
-                float foragerDependence = 1.0f - (float) Math.tanh(capPerCap / 25.0f);
+                float foragerDependence = hasCap ? (1.0f - (float) Math.tanh(capPerCap / 25.0f)) : 1.0f;
                 float minForagerBiomassTons = humanPop * 48.0f * foragerDependence;
                 float natCeiling = Math.max(bioNatArr[i], Math.max(analyticalCapacityTons, minForagerBiomassTons));
                 bioNatArr[i] = Math.min(natCeiling, bioNatArr[i] + naturalProd * 0.5f);
             }
             if (bioAgriArr != null && i < bioAgriArr.length) {
-                float cultivationShare = (float) Math.tanh(capPerCap / 15.0f);
-                float maxCellAgriKg = maxAgPotential / 0.0105f;
-                float perCapitaAgTarget = humanPop * (250.0f + 370.0f * cultivationShare) * cultivationShare;
-                float annualAgFluxKg = (agProd > 0.0f)
-                        ? Math.max(perCapitaAgTarget, (agProd / Math.max(0.0001f, dtInYears)) / 0.0105f * cultivationShare)
-                        : perCapitaAgTarget;
-                annualAgFluxKg = Math.min(maxCellAgriKg, annualAgFluxKg);
-                // Smooth C^1 agronomic relaxation toward carrying target so Tier 1/2 crop shocks (drought, salinization, blight) persist across ticks
                 float currentAgri = bioAgriArr[i];
-                float updatedAgri = (currentAgri <= 0.0f && annualAgFluxKg > 0.0f && dtInYears >= 0.05f)
-                        ? annualAgFluxKg * agRelaxation
-                        : currentAgri + (annualAgFluxKg - currentAgri) * agRelaxation;
-                bioAgriArr[i] = Math.clamp(updatedAgri, 0.0f, maxCellAgriKg);
+                if (humanPop > 0.0f || currentAgri > 0.0f) {
+                    float cultivationShare = hasCap ? (float) Math.tanh(capPerCap / 15.0f) : 0.0f;
+                    float maxCellAgriKg = maxAgPotential / 0.0105f;
+                    float perCapitaAgTarget = humanPop * (250.0f + 370.0f * cultivationShare) * cultivationShare;
+                    float annualAgFluxKg = (agProd > 0.0f)
+                            ? Math.max(perCapitaAgTarget, (agProd / Math.max(0.0001f, dtInYears)) / 0.0105f * cultivationShare)
+                            : perCapitaAgTarget;
+                    annualAgFluxKg = Math.min(maxCellAgriKg, annualAgFluxKg);
+                    float updatedAgri = (currentAgri <= 0.0f && annualAgFluxKg > 0.0f && dtInYears >= 0.05f)
+                            ? annualAgFluxKg * agRelaxation
+                            : currentAgri + (annualAgFluxKg - currentAgri) * agRelaxation;
+                    bioAgriArr[i] = Math.clamp(updatedAgri, 0.0f, maxCellAgriKg);
+                }
             }
         }
     }

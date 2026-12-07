@@ -150,13 +150,6 @@ public class CliodynamicsEngine extends AbstractSimulationEngine {
         }
     }
 
-    /**
-     * Legacy compatibility wrapper defaulting to 1 month time step.
-     */
-    public static void updateCliodynamics(List<Polity> nations, List<H3Cell> cells) {
-        updateCliodynamics(nations, cells, 1.0 / 12.0);
-    }
-
     @Override
     public java.util.Set<String> getSupportedTaxa() {
         return java.util.Set.of("HOMO_SAPIENS");

@@ -36,6 +36,12 @@ public class H3Globe3DRenderer {
     private static final Color ATMO_GLOW_MID = Color.rgb(14, 165, 233, 0.22);
     private static final Color ATMO_GLOW_OUTER = Color.rgb(56, 189, 248, 0.08);
     private static final Color HEX_GRID_STROKE = Color.rgb(15, 23, 42, 0.35);
+    private static final Color[] BORDER_STROKE_LUT = new Color[16];
+    static {
+        for (int i = 0; i < 16; i++) {
+            BORDER_STROKE_LUT[i] = Color.rgb(0, 0, 0, 0.04 + (i / 15.0) * 0.16);
+        }
+    }
 
     private static final double[] HEX_COS = new double[6];
     private static final double[] HEX_SIN = new double[6];
@@ -275,7 +281,7 @@ public class H3Globe3DRenderer {
         gc.clip();
 
         double borderAlpha = Math.clamp((screenCellRadius - 3.0) / 3.0 * 0.20, 0.04, 0.20);
-        gc.setStroke(Color.rgb(0, 0, 0, borderAlpha));
+        gc.setStroke(BORDER_STROKE_LUT[Math.clamp((int) ((borderAlpha - 0.04) / 0.16 * 15.0 + 0.5), 0, 15)]);
         gc.setLineWidth(0.4);
 
         for (int idx = 0; idx < count; idx++) {

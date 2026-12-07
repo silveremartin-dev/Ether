@@ -186,8 +186,8 @@ public final class SpatialTensorRasterRenderer {
         if (allValidH3 && detectedRes >= 0 && h3Ref != null) {
             final com.uber.h3core.H3Core h3Core = h3Ref;
             final int h3Res = detectedRes;
-            final int bgArgb = new Color(15, 23, 42).getRGB();
-            int[] outPixels = new int[targetW * targetH];
+            final int bgArgb = 0xFF0F172A;
+            int[] outPixels = ((java.awt.image.DataBufferInt) img.getRaster().getDataBuffer()).getData();
             java.util.stream.IntStream.range(0, targetH).parallel().forEach(py -> {
                 double pLat = 90.0 - ((py + 0.5) / targetH) * 180.0;
                 int rowOff = py * targetW;
@@ -198,7 +198,6 @@ public final class SpatialTensorRasterRenderer {
                     outPixels[rowOff + px] = (hit != null) ? cellColors[hit] : bgArgb;
                 }
             });
-            img.setRGB(0, 0, targetW, targetH, outPixels, 0, targetW);
         }
         return img;
     }
@@ -225,9 +224,7 @@ public final class SpatialTensorRasterRenderer {
         int targetH = height > 0 ? height : (referenceImage != null ? referenceImage.getHeight() : 1024);
 
         BufferedImage img = new BufferedImage(targetW, targetH, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g2 = img.createGraphics();
-        g2.setColor(Color.BLACK);
-        g2.fillRect(0, 0, targetW, targetH);
+        int[] imgPixels = ((java.awt.image.DataBufferInt) img.getRaster().getDataBuffer()).getData();
 
         long maxPop = 1L;
         for (H3Cell c : cells) {
@@ -278,7 +275,6 @@ public final class SpatialTensorRasterRenderer {
         if (allValidH3 && detectedRes >= 0 && h3Ref != null) {
             final com.uber.h3core.H3Core h3Core = h3Ref;
             final int h3Res = detectedRes;
-            int[] outPixels = new int[targetW * targetH];
             java.util.stream.IntStream.range(0, targetH).parallel().forEach(py -> {
                 double pLat = 90.0 - ((py + 0.5) / targetH) * 180.0;
                 int rowOff = py * targetW;
@@ -287,11 +283,9 @@ public final class SpatialTensorRasterRenderer {
                     long h3Idx = h3Core.latLngToCell(pLat, pLon, h3Res);
                     Integer hit = cellIndexMap.get(h3Idx);
                     int g = (hit != null) ? cellGrays[hit] : 0;
-                    outPixels[rowOff + px] = (g << 16) | (g << 8) | g;
+                    imgPixels[rowOff + px] = (g << 16) | (g << 8) | g;
                 }
             });
-            img.setRGB(0, 0, targetW, targetH, outPixels, 0, targetW);
-            g2.dispose();
             return img;
         }
 
@@ -301,32 +295,36 @@ public final class SpatialTensorRasterRenderer {
 
         for (int i = 0; i < cells.size(); i++) {
             H3Cell c = cells.get(i);
-            if (c == null || c.getLatitude() == null || c.getLongitude() == null) continue;
+            if (c == null) continue;
             int gray = cellGrays[i];
             if (gray <= 0) continue;
 
-            double lat = c.getLatitude();
-            double lng = c.getLongitude();
+            double lat = c.getLatitudeOr(Double.NaN);
+            double lng = c.getLongitudeOr(Double.NaN);
+            if (Double.isNaN(lat) || Double.isNaN(lng)) continue;
             int x = (int) Math.round(((lng + 180.0) / 360.0) * targetW);
             int y = (int) Math.round(((90.0 - lat) / 180.0) * targetH);
             double cosLat = Math.max(0.25, Math.cos(Math.toRadians(lat)));
             int rx = Math.max(r, (int) Math.round(r / cosLat));
             int ry = r;
+            int rx2 = rx * rx, ry2 = ry * ry, rx2ry2 = rx2 * ry2;
             for (int dy = -ry; dy <= ry; dy++) {
                 int py = y + dy;
                 if (py < 0 || py >= targetH) continue;
+                int rowOff = py * targetW;
+                int dy2rx2 = (dy * dy) * rx2;
                 for (int dx = -rx; dx <= rx; dx++) {
                     int px = x + dx;
                     if (px < 0 || px >= targetW) continue;
-                    if ((dx * dx) * (ry * ry) + (dy * dy) * (rx * rx) <= (rx * rx * ry * ry)) {
-                        int current = img.getRGB(px, py) & 0xFF;
-                        int blend = Math.max(current, gray);
-                        img.setRGB(px, py, (blend << 16) | (blend << 8) | blend);
+                    if ((dx * dx) * ry2 + dy2rx2 <= rx2ry2) {
+                        int current = imgPixels[rowOff + px] & 0xFF;
+                        if (gray > current) {
+                            imgPixels[rowOff + px] = (gray << 16) | (gray << 8) | gray;
+                        }
                     }
                 }
             }
         }
-        g2.dispose();
         return img;
     }
 
