@@ -22,8 +22,8 @@ public class AnthropologicalAndMaritimeEnginesTestSuite {
         DerivativeAccumulator acc = new DerivativeAccumulator();
         new AsymmetricColonialTradeEngine().accumulateCellularDerivatives(buf, 0, 1.0, 1.0, acc);
 
-        assertTrue(buf.getMetalResource()[0] < 100.0f,
-                "Asymmetric colonial trade must drain metal bullion from cell");
+        assertTrue(acc.dMetalResource < 0.0f,
+                "Asymmetric colonial trade must drain metal bullion from cell via derivative accumulator");
         assertTrue(acc.dResourceCapital > 0.0f,
                 "Asymmetric colonial trade must generate positive capital accumulation derivative");
     }

@@ -15,7 +15,7 @@ public class HistoricalAndHybridEnginesDirectTest {
     @Test
     public void testHandyNasaHybridEngine() {
         WorldBuffer buf = new WorldBuffer(1);
-        buf.getHumanPopulation()[0] = 50000.0f;
+        buf.getHumanPopulation()[0] = 500_000.0f; // High density (~282 hab/km^2 on Res 4) exceeding regeneration
         buf.getBiomassNatural()[0] = 50.0f;
 
         DerivativeAccumulator acc = new DerivativeAccumulator();

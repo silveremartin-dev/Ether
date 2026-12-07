@@ -79,7 +79,7 @@ public class HydrologicalEngineeringEngine extends AbstractSimulationEngine {
             }
 
             // 2. Endorheic basin desiccation via Budyko (1974) aridity index Phi = PET / P (replacing hardcoded rainfall/temp cliffs)
-            if (biome == lakeOrd) {
+            if (biomes[i] == lakeOrd) {
                 double pet = org.ether.society.core.dod.EnvironmentalKernel.calculatePriestleyTaylorPET(tempC);
                 double aridityIndex = pet / Math.max(10.0, rainfall);
                 double aralDiversionGate = org.ether.society.core.math.SmoothMath.sigmoid(aridityIndex, 2.0, 0.4)

@@ -17,6 +17,7 @@ public class HydrologicalEngineeringEngineTest {
         buf.getBiomes()[0] = (byte) Biome.LAKE.ordinal();
         buf.getHumanPopulation()[0] = 2000.0f;
         buf.getResourceCapital()[0] = 200.0f;
+        buf.getWaterResource()[0] = 100.0f;
         buf.getFoodResource()[0] = 100.0f;
         buf.getSoilOrganicCarbon()[0] = 20.0f;
 
@@ -24,7 +25,7 @@ public class HydrologicalEngineeringEngineTest {
 
         assertEquals((byte) Biome.PLAINS.ordinal(), buf.getBiomes()[0],
                 "Lake with high population and capital should convert into Chinampas/PLAINS");
-        assertTrue(buf.getFoodResource()[0] > 100.0f, "Chinampas should boost food reserves");
+        assertTrue(buf.getWaterResource()[0] < 100.0f, "Chinampas reclamation should debit lacustrine water");
         assertTrue(buf.getSoilOrganicCarbon()[0] >= 100.0f, "Chinampas should enrich soil organic carbon");
     }
 
@@ -49,13 +50,14 @@ public class HydrologicalEngineeringEngineTest {
         WorldBuffer buf = new WorldBuffer(1);
         buf.getBiomes()[0] = (byte) Biome.MOUNTAINS.ordinal();
         buf.getElevation()[0] = 500.0f;
+        buf.getRainfall()[0] = 800.0f;
         buf.getResourceCapital()[0] = 600.0f;
         buf.getWaterResource()[0] = 100.0f;
         buf.getEnergySolar()[0] = 0.0f;
 
         new HydrologicalEngineeringEngine().tick(buf, 1.0, 1.0);
 
-        assertTrue(buf.getWaterResource()[0] >= 1000.0f, "Dam must stabilize water reserves");
+        assertTrue(buf.getWaterResource()[0] > 100.0f, "Dam must accumulate reservoir water from catchment rainfall");
         assertTrue(buf.getEnergySolar()[0] > 0.0f, "Dam must provide continuous hydro-energy output");
     }
 

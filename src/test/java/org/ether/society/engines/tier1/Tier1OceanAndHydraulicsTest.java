@@ -87,10 +87,12 @@ public class Tier1OceanAndHydraulicsTest {
         org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
         buf.getBiomes()[0] = (byte) Biome.PLAINS.ordinal();
         buf.getRainfall()[0] = 800.0f;
-        buf.getBiomassAgriculture()[0] = 50.0f;
+        buf.getSoilOrganicCarbon()[0] = 20.0f;
+        buf.getWaterResource()[0] = 10.0f;
 
         new ManningStricklerHydrodynamicsEngine().tick(buf, 1.0, 12.0);
-        assertTrue(buf.getBiomassAgriculture()[0] > 50.0f, "Fertile floodplain must boost agricultural biomass");
+        assertTrue(buf.getSoilOrganicCarbon()[0] > 20.0f, "Fertile floodplain must deposit alluvial silt SOC");
+        assertTrue(buf.getWaterResource()[0] > 10.0f, "Fertile floodplain must replenish alluvial water reserves");
     }
 
     @Test
@@ -100,18 +102,20 @@ public class Tier1OceanAndHydraulicsTest {
         isolatedBuf.getBiomes()[0] = (byte) Biome.PLAINS.ordinal();
         isolatedBuf.getElevation()[0] = 25.0f;
         isolatedBuf.getRainfall()[0] = 100.0f;
-        isolatedBuf.getBiomassAgriculture()[0] = 50.0f;
+        isolatedBuf.getSoilOrganicCarbon()[0] = 20.0f;
+        isolatedBuf.getWaterResource()[0] = 10.0f;
         isolatedBuf.getHumanPopulation()[0] = (float) (5000);
 
         ManningStricklerHydrodynamicsEngine engine = new ManningStricklerHydrodynamicsEngine();
         engine.tick(isolatedBuf, 1.0, 12.0);
-        double bioIsolated = isolatedBuf.getBiomassAgriculture()[0];
+        double socIsolated = isolatedBuf.getSoilOrganicCarbon()[0];
 
         org.ether.society.core.dod.WorldBuffer watershedBuf = new org.ether.society.core.dod.WorldBuffer(5);
         watershedBuf.getBiomes()[0] = (byte) Biome.PLAINS.ordinal();
         watershedBuf.getElevation()[0] = 25.0f;
         watershedBuf.getRainfall()[0] = 100.0f;
-        watershedBuf.getBiomassAgriculture()[0] = 50.0f;
+        watershedBuf.getSoilOrganicCarbon()[0] = 20.0f;
+        watershedBuf.getWaterResource()[0] = 10.0f;
         watershedBuf.getHumanPopulation()[0] = (float) (5000);
         for (int i = 1; i < 5; i++) {
             watershedBuf.getBiomes()[i] = (byte) Biome.MOUNTAINS.ordinal();
@@ -120,12 +124,12 @@ public class Tier1OceanAndHydraulicsTest {
         }
 
         engine.tick(watershedBuf, 1.0, 12.0);
-        double bioCoupled = watershedBuf.getBiomassAgriculture()[0];
+        double socCoupled = watershedBuf.getSoilOrganicCarbon()[0];
 
-        assertTrue(bioCoupled >= bioIsolated,
+        assertTrue(socCoupled >= socIsolated,
                 "Lowland delta with upstream mountain catchment must receive higher or equal river discharge and fertile silt");
-        assertTrue(bioCoupled > 50.0, "Floodplain biomass must experience alluvial fertility boost");
-        assertTrue(bioCoupled <= 3000.0, "Floodplain agricultural biomass must respect upper physical carrying bound (3000.0)");
+        assertTrue(socCoupled > 20.0, "Floodplain soil organic carbon must experience alluvial silt enrichment");
+        assertTrue(socCoupled <= 120.0, "Floodplain SOC must respect upper physical bound (120.0)");
     }
 
     @Test

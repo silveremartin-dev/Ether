@@ -192,7 +192,7 @@ pub unsafe fn process_tier1_batch(
                     fallback_area_scale.max(1.0e-5)
                 };
                 if soc_ptr != 0 {
-                    let soc_deposit = softmin(2.0, discharge_q * 0.004 * dt_f64, 0.5) * overbank_gate;
+                    let soc_deposit = 2.0 * (discharge_q * 0.002 * dt_f64).tanh() * overbank_gate;
                     let cur_soc = (*(soc_ptr as *const f32).add(i)) as f64;
                     *(soc_ptr as *mut f32).add(i) = (cur_soc + soc_deposit).min(120.0) as f32;
                 }

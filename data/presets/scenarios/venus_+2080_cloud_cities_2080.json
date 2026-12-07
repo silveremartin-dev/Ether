@@ -119,11 +119,11 @@
   "maxLng" : 180.0,
   "boundaryMode" : "DYNAMIC_RESERVOIR",
   "name" : "Venusian Floating Cities: High Altitude Aerostats (2080)",
-  "description" : "\uD83D\uDFE1 SCÃ‰NARIO EXOPLANÃ‰TAIRE : AÃ©rostats Flottants & Extraction AtmosphÃ©rique VÃ©nusienne (2080 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (Tâ‚€)]\nCitÃ©s aÃ©rostatiques flottantes Ã  55 km d'altitude oÃ¹ la pression est de 1,0 atm et la tempÃ©rature de 25Â°C. Enveloppes en PTFE rÃ©sistant Ã  l'acide sulfurique et raffinage du carbone atmosphÃ©rique.\n\n[OBSERVABLES CLÃ‰S DU SCÃ‰NARIO]\nâ€¢ Exploitation de la flottabilitÃ© naturelle de l'air respirable (Nâ‚‚/Oâ‚‚) comme gaz sustentateur dans une atmosphÃ¨re de COâ‚‚ dense.\nâ€¢ RÃ©colte de vapeur d'eau et de composÃ©s soufrÃ©s par condensation en haute altitude.\nâ€¢ Ã‰quilibre aÃ©rostatique dynamique et rÃ©sistance Ã  la super-rotation zonale des vents.\n",
+  "description" : "\uD83D\uDFE1 SCÉNARIO EXOPLANÉTAIRE : Aérostats Flottants & Extraction Atmosphérique Vénusienne (2080 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (T₀)]\nCités aérostatiques flottantes à 55 km d'altitude où la pression est de 1,0 atm et la température de 25°C. Enveloppes en PTFE résistant à l'acide sulfurique et raffinage du carbone atmosphérique.\n\n[OBSERVABLES CLÉS DU SCÉNARIO]\n• Exploitation de la flottabilité naturelle de l'air respirable (N₂/O₂) comme gaz sustentateur dans une atmosphère de CO₂ dense.\n• Récolte de vapeur d'eau et de composés soufrés par condensation en haute altitude.\n• Équilibre aérostatique dynamique et résistance à la super-rotation zonale des vents.\n",
   "presetKey" : "venus_cloud_cities_2080",
   "referenceTrajectoryModel" : "SSP2",
   "planetPreset" : {
-    "name" : "VÃ©nus (Hesperos)",
+    "name" : "Vénus (Hesperos)",
     "resolution" : 4,
     "radiusKm" : 6051.8,
     "dayLengthHours" : 2802.0,
@@ -151,24 +151,24 @@
     "elevationUseImport" : true,
     "elevationMapSource" : "venus",
     "tempUseImport" : true,
-    "tempSource" : "\uD83D\uDFE1 VÃ©nus â€” Magellan SAR & Hypsometric Model",
+    "tempSource" : "\uD83D\uDFE1 Vénus — Magellan SAR & Hypsometric Model",
     "tempSeed" : 55655,
     "precipUseImport" : true,
-    "precipSource" : "\uD83D\uDFE1 VÃ©nus â€” H2SO4 Virga Cycle Model",
+    "precipSource" : "\uD83D\uDFE1 Vénus — H2SO4 Virga Cycle Model",
     "precipSeed" : 56555,
     "seasonUseImport" : true,
-    "seasonSource" : "\uD83D\uDFE1 VÃ©nus â€” Super-Rotation Low Variance Model",
+    "seasonSource" : "\uD83D\uDFE1 Vénus — Super-Rotation Low Variance Model",
     "seasonSeed" : 57555,
     "canonicalPlanet" : "venus",
     "tidalLocked" : false,
     "associatedEpochYear" : 2026,
-    "presetDescription" : "\uD83D\uDFE1 VENUS (Hesperos): Runaway greenhouse hellscape with 92 atm COâ‚‚ atmosphere, 465Â°C surface temperature, sulfuric acid clouds, active basaltic volcanism, and complete absence of liquid water."
+    "presetDescription" : "\uD83D\uDFE1 VENUS (Hesperos): Runaway greenhouse hellscape with 92 atm CO₂ atmosphere, 465°C surface temperature, sulfuric acid clouds, active basaltic volcanism, and complete absence of liquid water."
   },
   "ecologyPreset" : {
-    "name" : "VÃ©nus (Hesperos)",
-    "planetPresetName" : "VÃ©nus (Hesperos)",
+    "name" : "Vénus (Hesperos)",
+    "planetPresetName" : "Vénus (Hesperos)",
     "embeddedPlanetPreset" : {
-      "name" : "VÃ©nus (Hesperos)",
+      "name" : "Vénus (Hesperos)",
       "resolution" : 4,
       "radiusKm" : 6051.8,
       "dayLengthHours" : 2802.0,
@@ -196,18 +196,18 @@
       "elevationUseImport" : true,
       "elevationMapSource" : "venus",
       "tempUseImport" : true,
-      "tempSource" : "\uD83D\uDFE1 VÃ©nus â€” Magellan SAR & Hypsometric Model",
+      "tempSource" : "\uD83D\uDFE1 Vénus — Magellan SAR & Hypsometric Model",
       "tempSeed" : 55655,
       "precipUseImport" : true,
-      "precipSource" : "\uD83D\uDFE1 VÃ©nus â€” H2SO4 Virga Cycle Model",
+      "precipSource" : "\uD83D\uDFE1 Vénus — H2SO4 Virga Cycle Model",
       "precipSeed" : 56555,
       "seasonUseImport" : true,
-      "seasonSource" : "\uD83D\uDFE1 VÃ©nus â€” Super-Rotation Low Variance Model",
+      "seasonSource" : "\uD83D\uDFE1 Vénus — Super-Rotation Low Variance Model",
       "seasonSeed" : 57555,
       "canonicalPlanet" : "venus",
       "tidalLocked" : false,
       "associatedEpochYear" : 2026,
-      "presetDescription" : "\uD83D\uDFE1 VENUS (Hesperos): Runaway greenhouse hellscape with 92 atm COâ‚‚ atmosphere, 465Â°C surface temperature, sulfuric acid clouds, active basaltic volcanism, and complete absence of liquid water."
+      "presetDescription" : "\uD83D\uDFE1 VENUS (Hesperos): Runaway greenhouse hellscape with 92 atm CO₂ atmosphere, 465°C surface temperature, sulfuric acid clouds, active basaltic volcanism, and complete absence of liquid water."
     },
     "terrestrialBiomassGtC" : 0.0,
     "soilOrganicCarbonGtC" : 0.0,
@@ -220,7 +220,7 @@
     "seed" : 55555,
     "canonicalPlanet" : "venus",
     "associatedEpochYear" : 2026,
-    "presetDescription" : "\uD83D\uDFE1 VENUS (Hesperos): Runaway greenhouse hellscape with 92 atm COâ‚‚ atmosphere, 465Â°C surface temperature, sulfuric acid clouds, active basaltic volcanism, and complete absence of liquid water."
+    "presetDescription" : "\uD83D\uDFE1 VENUS (Hesperos): Runaway greenhouse hellscape with 92 atm CO₂ atmosphere, 465°C surface temperature, sulfuric acid clouds, active basaltic volcanism, and complete absence of liquid water."
   },
   "ecologyPresetName" : "Terre (Terran)",
   "useRealEarthData" : false,
@@ -249,5 +249,5 @@
   "proceduralLeadersEnabled" : false,
   "chronicleSingularityObserverEnabled" : false,
   "displayName" : "Venusian Floating Cities: High Altitude Aerostats (2080)",
-  "displayDescription" : "\uD83D\uDFE1 SCÃ‰NARIO EXOPLANÃ‰TAIRE : AÃ©rostats Flottants & Extraction AtmosphÃ©rique VÃ©nusienne (2080 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (Tâ‚€)]\nCitÃ©s aÃ©rostatiques flottantes Ã  55 km d'altitude oÃ¹ la pression est de 1,0 atm et la tempÃ©rature de 25Â°C. Enveloppes en PTFE rÃ©sistant Ã  l'acide sulfurique et raffinage du carbone atmosphÃ©rique.\n\n[OBSERVABLES CLÃ‰S DU SCÃ‰NARIO]\nâ€¢ Exploitation de la flottabilitÃ© naturelle de l'air respirable (Nâ‚‚/Oâ‚‚) comme gaz sustentateur dans une atmosphÃ¨re de COâ‚‚ dense.\nâ€¢ RÃ©colte de vapeur d'eau et de composÃ©s soufrÃ©s par condensation en haute altitude.\nâ€¢ Ã‰quilibre aÃ©rostatique dynamique et rÃ©sistance Ã  la super-rotation zonale des vents.\n"
+  "displayDescription" : "\uD83D\uDFE1 SCÉNARIO EXOPLANÉTAIRE : Aérostats Flottants & Extraction Atmosphérique Vénusienne (2080 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (T₀)]\nCités aérostatiques flottantes à 55 km d'altitude où la pression est de 1,0 atm et la température de 25°C. Enveloppes en PTFE résistant à l'acide sulfurique et raffinage du carbone atmosphérique.\n\n[OBSERVABLES CLÉS DU SCÉNARIO]\n• Exploitation de la flottabilité naturelle de l'air respirable (N₂/O₂) comme gaz sustentateur dans une atmosphère de CO₂ dense.\n• Récolte de vapeur d'eau et de composés soufrés par condensation en haute altitude.\n• Équilibre aérostatique dynamique et résistance à la super-rotation zonale des vents.\n"
 }

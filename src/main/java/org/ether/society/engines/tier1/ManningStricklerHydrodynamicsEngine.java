@@ -106,7 +106,7 @@ public class ManningStricklerHydrodynamicsEngine extends AbstractSimulationEngin
                 double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
                 float[] socArr = buf.getSoilOrganicCarbon();
                 if (socArr != null && i < socArr.length) {
-                    double socDeposit = SmoothMath.softmin(2.0, dischargeQ * 0.004 * dtYears, 0.5) * overbankGate;
+                    double socDeposit = 2.0 * Math.tanh(dischargeQ * 0.002 * dtYears) * overbankGate;
                     socArr[i] = (float) Math.min(120.0, socArr[i] + socDeposit);
                 }
                 double alluvialWater = SmoothMath.softmin(1000.0 * areaScale, dischargeQ * 2.5 * areaScale * overbankGate, 0.02);

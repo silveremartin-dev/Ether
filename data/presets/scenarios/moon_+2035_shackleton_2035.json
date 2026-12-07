@@ -119,7 +119,7 @@
   "maxLng" : 180.0,
   "boundaryMode" : "DYNAMIC_RESERVOIR",
   "name" : "Shackleton Lunar Base & Marius Hills Lava Tubes (2035)",
-  "description" : "âšª SCÃ‰NARIO EXOPLANÃ‰TAIRE : Base Lunaire Polaire & Tubes de Lave Sous-Terrain (2035 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (Tâ‚€)]\nImplantation humaine permanente au pÃ´le Sud lunaire (cratÃ¨re Shackleton) pour l'extraction de glace d'eau et sanctuarisation dans les tunnels de lave de Marius Hills sous vide absolu.\n\n[OBSERVABLES CLÃ‰S DU SCÃ‰NARIO]\nâ€¢ Exploitation industrielle de la glace polaire et de l'HÃ©lium-3 pour les rÃ©acteurs Ã  fusion.\nâ€¢ Habitats pressurisÃ©s enfouis dans les cavitÃ©s basaltiques assurant un blindage thermique et radiatif total.\nâ€¢ Hub logistique pour l'expansion cis-lunaire et les chantiers orbitaux.\n",
+  "description" : "⚪ SCÉNARIO EXOPLANÉTAIRE : Base Lunaire Polaire & Tubes de Lave Sous-Terrain (2035 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (T₀)]\nImplantation humaine permanente au pôle Sud lunaire (cratère Shackleton) pour l'extraction de glace d'eau et sanctuarisation dans les tunnels de lave de Marius Hills sous vide absolu.\n\n[OBSERVABLES CLÉS DU SCÉNARIO]\n• Exploitation industrielle de la glace polaire et de l'Hélium-3 pour les réacteurs à fusion.\n• Habitats pressurisés enfouis dans les cavités basaltiques assurant un blindage thermique et radiatif total.\n• Hub logistique pour l'expansion cis-lunaire et les chantiers orbitaux.\n",
   "presetKey" : "moon_shackleton_2035",
   "referenceTrajectoryModel" : "SSP2",
   "planetPreset" : {
@@ -151,18 +151,18 @@
     "elevationUseImport" : true,
     "elevationMapSource" : "moon",
     "tempUseImport" : true,
-    "tempSource" : "âšª Lune â€” LRO Diviner Thermal Radiometer",
+    "tempSource" : "⚪ Lune — LRO Diviner Thermal Radiometer",
     "tempSeed" : 88988,
     "precipUseImport" : true,
-    "precipSource" : "âšª Lune â€” LRO LEND Vacuum Exosphere",
+    "precipSource" : "⚪ Lune — LRO LEND Vacuum Exosphere",
     "precipSeed" : 89888,
     "seasonUseImport" : true,
-    "seasonSource" : "âšª Lune â€” Diurnal Insolation Amplitude Model",
+    "seasonSource" : "⚪ Lune — Diurnal Insolation Amplitude Model",
     "seasonSeed" : 90888,
     "canonicalPlanet" : "moon",
     "tidalLocked" : false,
     "associatedEpochYear" : 2026,
-    "presetDescription" : "âšª MOON (Selene): Airless cratered satellite with titanium-rich basaltic maria, anorthositic highlands, extreme diurnal thermal swings (-170Â°C to +120Â°C), and solar wind Helium-3 implantation."
+    "presetDescription" : "⚪ MOON (Selene): Airless cratered satellite with titanium-rich basaltic maria, anorthositic highlands, extreme diurnal thermal swings (-170°C to +120°C), and solar wind Helium-3 implantation."
   },
   "ecologyPreset" : {
     "name" : "Lune (Selene)",
@@ -196,18 +196,18 @@
       "elevationUseImport" : true,
       "elevationMapSource" : "moon",
       "tempUseImport" : true,
-      "tempSource" : "âšª Lune â€” LRO Diviner Thermal Radiometer",
+      "tempSource" : "⚪ Lune — LRO Diviner Thermal Radiometer",
       "tempSeed" : 88988,
       "precipUseImport" : true,
-      "precipSource" : "âšª Lune â€” LRO LEND Vacuum Exosphere",
+      "precipSource" : "⚪ Lune — LRO LEND Vacuum Exosphere",
       "precipSeed" : 89888,
       "seasonUseImport" : true,
-      "seasonSource" : "âšª Lune â€” Diurnal Insolation Amplitude Model",
+      "seasonSource" : "⚪ Lune — Diurnal Insolation Amplitude Model",
       "seasonSeed" : 90888,
       "canonicalPlanet" : "moon",
       "tidalLocked" : false,
       "associatedEpochYear" : 2026,
-      "presetDescription" : "âšª MOON (Selene): Airless cratered satellite with titanium-rich basaltic maria, anorthositic highlands, extreme diurnal thermal swings (-170Â°C to +120Â°C), and solar wind Helium-3 implantation."
+      "presetDescription" : "⚪ MOON (Selene): Airless cratered satellite with titanium-rich basaltic maria, anorthositic highlands, extreme diurnal thermal swings (-170°C to +120°C), and solar wind Helium-3 implantation."
     },
     "terrestrialBiomassGtC" : 0.0,
     "soilOrganicCarbonGtC" : 0.0,
@@ -220,7 +220,7 @@
     "seed" : 88888,
     "canonicalPlanet" : "moon",
     "associatedEpochYear" : 2026,
-    "presetDescription" : "âšª MOON (Selene): Airless cratered satellite with titanium-rich basaltic maria, anorthositic highlands, extreme diurnal thermal swings (-170Â°C to +120Â°C), and solar wind Helium-3 implantation."
+    "presetDescription" : "⚪ MOON (Selene): Airless cratered satellite with titanium-rich basaltic maria, anorthositic highlands, extreme diurnal thermal swings (-170°C to +120°C), and solar wind Helium-3 implantation."
   },
   "ecologyPresetName" : "Terre (Terran)",
   "useRealEarthData" : false,
@@ -249,5 +249,5 @@
   "proceduralLeadersEnabled" : false,
   "chronicleSingularityObserverEnabled" : false,
   "displayName" : "Shackleton Lunar Base & Marius Hills Lava Tubes (2035)",
-  "displayDescription" : "âšª SCÃ‰NARIO EXOPLANÃ‰TAIRE : Base Lunaire Polaire & Tubes de Lave Sous-Terrain (2035 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (Tâ‚€)]\nImplantation humaine permanente au pÃ´le Sud lunaire (cratÃ¨re Shackleton) pour l'extraction de glace d'eau et sanctuarisation dans les tunnels de lave de Marius Hills sous vide absolu.\n\n[OBSERVABLES CLÃ‰S DU SCÃ‰NARIO]\nâ€¢ Exploitation industrielle de la glace polaire et de l'HÃ©lium-3 pour les rÃ©acteurs Ã  fusion.\nâ€¢ Habitats pressurisÃ©s enfouis dans les cavitÃ©s basaltiques assurant un blindage thermique et radiatif total.\nâ€¢ Hub logistique pour l'expansion cis-lunaire et les chantiers orbitaux.\n"
+  "displayDescription" : "⚪ SCÉNARIO EXOPLANÉTAIRE : Base Lunaire Polaire & Tubes de Lave Sous-Terrain (2035 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (T₀)]\nImplantation humaine permanente au pôle Sud lunaire (cratère Shackleton) pour l'extraction de glace d'eau et sanctuarisation dans les tunnels de lave de Marius Hills sous vide absolu.\n\n[OBSERVABLES CLÉS DU SCÉNARIO]\n• Exploitation industrielle de la glace polaire et de l'Hélium-3 pour les réacteurs à fusion.\n• Habitats pressurisés enfouis dans les cavités basaltiques assurant un blindage thermique et radiatif total.\n• Hub logistique pour l'expansion cis-lunaire et les chantiers orbitaux.\n"
 }

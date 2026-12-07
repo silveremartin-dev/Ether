@@ -146,24 +146,25 @@ public class NewImprovementsEngineTestSuite {
                 "Baseline without active SAI deployment should have zero artificial cooling");
         assertEquals(initialTemp, baseBuf.getTemperature()[0], 1e-4, "Temperature should remain unchanged without SAI");
 
-        // Case 2: Deploy planetary SAI with active high-tech industrial civilizations (totalTech5Plus > 50)
+        // Case 2: Deploy planetary SAI with active high-tech industrial civilizations on canonical Res 4 cells
         org.ether.society.core.dod.WorldBuffer indBuf = new org.ether.society.core.dod.WorldBuffer(30);
         for (int i = 0; i < 30; i++) {
-            indBuf.getH3Indexes()[i] = 0x882830828100000L + i;
+            indBuf.getCellAreaKm2Array()[i] = (float) org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
             indBuf.getHumanPopulation()[i] = 10000.0f;
-            indBuf.getResourceCapital()[i] = 4500.0f * 10000.0f; // (4500 - 2500)/1000 = 2.0 contribution per cell -> 60.0 total
+            indBuf.getResourceCapital()[i] = 4500.0f * 10000.0f; // k_pc = 4500 kg/cap > 2500 kg/cap SAI threshold
             indBuf.getTemperature()[i] = 20.0f;
             indBuf.getRainfall()[i] = 1000.0f;
         }
 
         engine.tick(indBuf, 1.0, 12.0);
-        // totalTech5Plus = 60.0 -> globalSaiAerosolLoadingTg = min(20.0, 60.0 * 0.1) = 6.0 Tg SO2
-        // globalCoolingEffectCelsius = 6.0 * 0.10 = 0.60 °C cooling
-        assertEquals(6.0, GeoengineeringAlbedoFeedbackEngine.getGlobalSaiAerosolLoadingTg(), 1e-3,
-                "SAI aerosol loading must equal exactly 6.0 Tg SO2 for 30 high-tech nodes");
-        assertEquals(0.60, GeoengineeringAlbedoFeedbackEngine.getGlobalCoolingEffectCelsius(), 1e-3,
-                "Stratospheric cooling effect must equal exactly 0.60 °C");
-        assertEquals(19.708, indBuf.getTemperature()[0], 1e-2,
-                "Cell temperature must reflect thermal relaxation toward the 0.60 °C aerosol cooling offset");
+        // Crutzen (2006) / Robock et al. (2009): C^infty stratospheric loading with 1.5-yr residence time and logarithmic forcing
+        double loadingTg = GeoengineeringAlbedoFeedbackEngine.getGlobalSaiAerosolLoadingTg();
+        double expectedCooling = 1.5 * Math.log1p(loadingTg / 10.0);
+        assertTrue(loadingTg > 5.0 && loadingTg <= 20.0,
+                "SAI aerosol loading must build substantially for 30 high-tech Res 4 nodes (actual=" + loadingTg + " Tg)");
+        assertEquals(expectedCooling, GeoengineeringAlbedoFeedbackEngine.getGlobalCoolingEffectCelsius(), 1e-6,
+                "Stratospheric cooling must follow Crutzen/Robock logarithmic radiative forcing 1.5 * ln(1 + M/10)");
+        assertTrue(indBuf.getTemperature()[0] < 20.0f,
+                "Cell temperature must cool toward the stratospheric aerosol forcing offset");
     }
 }

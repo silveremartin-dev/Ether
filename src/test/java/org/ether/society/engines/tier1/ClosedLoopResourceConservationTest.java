@@ -29,21 +29,23 @@ public class ClosedLoopResourceConservationTest {
     @Test
     @DisplayName("Physical Energy Grid: No magic fossil power without local or imported coal deposits")
     void testNoMagicCoalPowerWithoutDeposits() {
-        H3Cell barrenCell = new H3Cell();
-        barrenCell.setPopulation(1000);
-        barrenCell.setResourceCapital(5_000_000.0); // Industrial steam capital (5000 kg/cap)
-        barrenCell.setResourceCoal(0.0); // Zero coal in subsoil
-        barrenCell.setResourceOil(0.0);
-        barrenCell.setResourceGas(0.0);
+        org.ether.society.core.dod.WorldBuffer barrenBuf = new org.ether.society.core.dod.WorldBuffer(1);
+        barrenBuf.getHumanPopulation()[0] = 1000.0f;
+        barrenBuf.getResourceCapital()[0] = 5_000_000.0f; // Industrial steam capital (5000 kg/cap)
+        barrenBuf.getMetalResource()[0] = 500.0f;
+        barrenBuf.getResourceCoal()[0] = 0.0f;
+        barrenBuf.getResourceOil()[0] = 0.0f;
+        barrenBuf.getResourceGas()[0] = 0.0f;
+        new ThermodynamicPrimeMoversEngine().tick(barrenBuf, 1.0, 12.0);
+        double powerBarrenW = PhysicalEnergyGridEngine.calculatePerCapitaMechanicalPowerWatts(barrenBuf, 0);
 
-        double powerBarrenW = PhysicalEnergyGridEngine.calculatePerCapitaMechanicalPowerWatts(barrenCell);
-
-        H3Cell richCoalCell = new H3Cell();
-        richCoalCell.setPopulation(1000);
-        richCoalCell.setResourceCapital(5_000_000.0); // Identical industrial capital
-        richCoalCell.setResourceCoal(5000.0); // Abundant coal deposit
-
-        double powerRichW = PhysicalEnergyGridEngine.calculatePerCapitaMechanicalPowerWatts(richCoalCell);
+        org.ether.society.core.dod.WorldBuffer richCoalBuf = new org.ether.society.core.dod.WorldBuffer(1);
+        richCoalBuf.getHumanPopulation()[0] = 1000.0f;
+        richCoalBuf.getResourceCapital()[0] = 5_000_000.0f;
+        richCoalBuf.getMetalResource()[0] = 500.0f;
+        richCoalBuf.getResourceCoal()[0] = 5000.0f;
+        new ThermodynamicPrimeMoversEngine().tick(richCoalBuf, 1.0, 12.0);
+        double powerRichW = PhysicalEnergyGridEngine.calculatePerCapitaMechanicalPowerWatts(richCoalBuf, 0);
 
         // Cell with coal deposits must generate significantly more power than barren cell
         assertTrue(powerRichW > powerBarrenW + 100.0,
@@ -65,7 +67,8 @@ public class ClosedLoopResourceConservationTest {
         buf.getResourceOil()[0] = initialOil;
 
         new ThermodynamicPrimeMoversEngine().tick(buf, 1.0, 12.0);
-        new PhysicalEnergyGridEngine().tick(buf, 1.0, 12.0);
+        // Per AGENTS.md Contract 4, ThermodynamicPrimeMoversEngine is the sole owner of thermal fuel debits
+        new ThermodynamicPrimeMoversEngine().tick(buf, 1.0, 12.0);
         new org.ether.society.core.dod.UrbanKernel().tick(buf, 1.0f);
 
         assertTrue(buf.getResourceCoal()[0] < initialCoal,
@@ -194,6 +197,7 @@ public class ClosedLoopResourceConservationTest {
         org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
         buf.getHumanPopulation()[0] = 10000.0f;
         buf.getResourceCapital()[0] = 50_000_000.0f;
+        buf.getMetalResource()[0] = 500.0f;
         buf.getResourceCoal()[0] = 500.0f;
         buf.getResourceOil()[0] = 500.0f;
         float initialGas = 500.0f;
@@ -201,7 +205,8 @@ public class ClosedLoopResourceConservationTest {
         buf.getResourceGas()[0] = initialGas;
         buf.getResourceUranium()[0] = initialUranium;
 
-        new PhysicalEnergyGridEngine().tick(buf, 1.0, 12.0);
+        // Per AGENTS.md Contract 4, ThermodynamicPrimeMoversEngine is the sole owner of thermal fuel debits
+        new ThermodynamicPrimeMoversEngine().tick(buf, 1.0, 12.0);
 
         assertTrue(buf.getResourceGas()[0] < initialGas, "Power grid must deplete natural gas reserves");
         assertTrue(buf.getResourceUranium()[0] < initialUranium, "Nuclear reactors must consume uranium");

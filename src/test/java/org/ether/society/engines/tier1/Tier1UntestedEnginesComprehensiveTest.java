@@ -236,7 +236,7 @@ public class Tier1UntestedEnginesComprehensiveTest {
         double mountainWork = PhysicsTransportEngine.calculateTransportWorkJoules(mountain);
 
         assertTrue(oceanWork < mountainWork, "Ocean transport work must be vastly lower than mountain work");
-        assertEquals(0.001 * 9.81 * 1000.0, oceanWork, 1e-3, "Ocean hydrodynamic drag work formula verification");
+        assertEquals(0.001 * org.ether.society.model.PhysicalConstants.STANDARD_GRAVITY_M_PER_S2 * 1000.0, oceanWork, 1e-3, "Ocean hydrodynamic drag work formula verification");
     }
 
     @Test

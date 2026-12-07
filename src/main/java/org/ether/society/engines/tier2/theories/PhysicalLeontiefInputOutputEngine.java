@@ -99,7 +99,7 @@ public class PhysicalLeontiefInputOutputEngine extends AbstractSimulationEngine 
 
         double structuralMaterialTonnes = currentMetal + nicheBiogenicSupportTonnes;
         double metalFeasibility = requiredMetalTonnes > 0 ? Math.min(1.0, structuralMaterialTonnes / requiredMetalTonnes) : 1.0;
-        double energyFeasibility = requiredEnergyGj > 0 ? Math.min(1.0, (currentEnergyGj + 0.1) / requiredEnergyGj) : 1.0;
+        double energyFeasibility = requiredEnergyGj > 0 ? Math.min(1.0, Math.max(0.0, currentEnergyGj) / requiredEnergyGj) : 1.0;
         double clayFeasibility = requiredClayTonnes > 0 ? Math.min(1.0, (currentClay + currentWood * 0.4 + 0.1) / requiredClayTonnes) : 1.0;
 
         double actualOutputRatio = Math.min(Math.min(metalFeasibility, energyFeasibility), clayFeasibility);

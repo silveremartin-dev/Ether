@@ -119,7 +119,7 @@
   "maxLng" : 180.0,
   "boundaryMode" : "DYNAMIC_RESERVOIR",
   "name" : "Martian Colonization: Chryse Domes & Jezero Crater (2050)",
-  "description" : "\uD83D\uDD34 SCÃ‰NARIO EXOPLANÃ‰TAIRE : Colonisation Martienne & DÃ´mes Sous RÃ©golithe (2050 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (Tâ‚€)]\nPremiers habitats humains permanents au cratÃ¨re Jezero et Chryse Planitia. Utilisation du cycle de Sabatier (mÃ©thanation COâ‚‚), extraction d'eau in-situ, dÃ´mes imprimÃ©s 3D en basalte et support de vie ECLSS en boucle fermÃ©e face Ã  une pression quasi-nulle (0,006 atm) et aux rayonnements ionisants.\n\n[OBSERVABLES CLÃ‰S DU SCÃ‰NARIO]\nâ€¢ DÃ©ploiement d'avant-postes pressurisÃ©s et croissance du stock de capital technique et d'Ã©nergie par habitant.\nâ€¢ Autarcie progressive grÃ¢ce Ã  l'ISRU (In-Situ Resource Utilization) et aux technologies combinatoires.\nâ€¢ RÃ©silience face aux tempÃªtes de poussiÃ¨re martiennes et aux risques de brÃ¨che structurelle.\n",
+  "description" : "\uD83D\uDD34 SCÉNARIO EXOPLANÉTAIRE : Colonisation Martienne & Dômes Sous Régolithe (2050 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (T₀)]\nPremiers habitats humains permanents au cratère Jezero et Chryse Planitia. Utilisation du cycle de Sabatier (méthanation CO₂), extraction d'eau in-situ, dômes imprimés 3D en basalte et support de vie ECLSS en boucle fermée face à une pression quasi-nulle (0,006 atm) et aux rayonnements ionisants.\n\n[OBSERVABLES CLÉS DU SCÉNARIO]\n• Déploiement d'avant-postes pressurisés et croissance du stock de capital technique et d'énergie par habitant.\n• Autarcie progressive grâce à l'ISRU (In-Situ Resource Utilization) et aux technologies combinatoires.\n• Résilience face aux tempêtes de poussière martiennes et aux risques de brèche structurelle.\n",
   "presetKey" : "mars_colony_2050",
   "referenceTrajectoryModel" : "SSP2",
   "planetPreset" : {
@@ -151,18 +151,18 @@
     "elevationUseImport" : true,
     "elevationMapSource" : "mars",
     "tempUseImport" : true,
-    "tempSource" : "\uD83D\uDD34 Mars â€” MGS TES Thermal Radiometry",
+    "tempSource" : "\uD83D\uDD34 Mars — MGS TES Thermal Radiometry",
     "tempSeed" : 98865,
     "precipUseImport" : true,
-    "precipSource" : "\uD83D\uDD34 Mars â€” Frost & Sublimation Model",
+    "precipSource" : "\uD83D\uDD34 Mars — Frost & Sublimation Model",
     "precipSeed" : 99765,
     "seasonUseImport" : true,
-    "seasonSource" : "\uD83D\uDD34 Mars â€” Orbital Eccentricity Insolation Model",
+    "seasonSource" : "\uD83D\uDD34 Mars — Orbital Eccentricity Insolation Model",
     "seasonSeed" : 100765,
     "canonicalPlanet" : "mars",
     "tidalLocked" : false,
     "associatedEpochYear" : 2026,
-    "presetDescription" : "\uD83D\uDD34 MARS (Ares): Hyper-arid desert world with thin COâ‚‚ atmosphere (0.006 atm), ancient volcanic shield volcanoes (Olympus Mons), canyon systems (Valles Marineris), and polar dry-ice caps."
+    "presetDescription" : "\uD83D\uDD34 MARS (Ares): Hyper-arid desert world with thin CO₂ atmosphere (0.006 atm), ancient volcanic shield volcanoes (Olympus Mons), canyon systems (Valles Marineris), and polar dry-ice caps."
   },
   "ecologyPreset" : {
     "name" : "Mars (Ares)",
@@ -196,18 +196,18 @@
       "elevationUseImport" : true,
       "elevationMapSource" : "mars",
       "tempUseImport" : true,
-      "tempSource" : "\uD83D\uDD34 Mars â€” MGS TES Thermal Radiometry",
+      "tempSource" : "\uD83D\uDD34 Mars — MGS TES Thermal Radiometry",
       "tempSeed" : 98865,
       "precipUseImport" : true,
-      "precipSource" : "\uD83D\uDD34 Mars â€” Frost & Sublimation Model",
+      "precipSource" : "\uD83D\uDD34 Mars — Frost & Sublimation Model",
       "precipSeed" : 99765,
       "seasonUseImport" : true,
-      "seasonSource" : "\uD83D\uDD34 Mars â€” Orbital Eccentricity Insolation Model",
+      "seasonSource" : "\uD83D\uDD34 Mars — Orbital Eccentricity Insolation Model",
       "seasonSeed" : 100765,
       "canonicalPlanet" : "mars",
       "tidalLocked" : false,
       "associatedEpochYear" : 2026,
-      "presetDescription" : "\uD83D\uDD34 MARS (Ares): Hyper-arid desert world with thin COâ‚‚ atmosphere (0.006 atm), ancient volcanic shield volcanoes (Olympus Mons), canyon systems (Valles Marineris), and polar dry-ice caps."
+      "presetDescription" : "\uD83D\uDD34 MARS (Ares): Hyper-arid desert world with thin CO₂ atmosphere (0.006 atm), ancient volcanic shield volcanoes (Olympus Mons), canyon systems (Valles Marineris), and polar dry-ice caps."
     },
     "terrestrialBiomassGtC" : 0.0,
     "soilOrganicCarbonGtC" : 0.0,
@@ -220,7 +220,7 @@
     "seed" : 98765,
     "canonicalPlanet" : "mars",
     "associatedEpochYear" : 2026,
-    "presetDescription" : "\uD83D\uDD34 MARS (Ares): Hyper-arid desert world with thin COâ‚‚ atmosphere (0.006 atm), ancient volcanic shield volcanoes (Olympus Mons), canyon systems (Valles Marineris), and polar dry-ice caps."
+    "presetDescription" : "\uD83D\uDD34 MARS (Ares): Hyper-arid desert world with thin CO₂ atmosphere (0.006 atm), ancient volcanic shield volcanoes (Olympus Mons), canyon systems (Valles Marineris), and polar dry-ice caps."
   },
   "ecologyPresetName" : "Terre (Terran)",
   "useRealEarthData" : false,
@@ -249,5 +249,5 @@
   "proceduralLeadersEnabled" : false,
   "chronicleSingularityObserverEnabled" : false,
   "displayName" : "Martian Colonization: Chryse Domes & Jezero Crater (2050)",
-  "displayDescription" : "\uD83D\uDD34 SCÃ‰NARIO EXOPLANÃ‰TAIRE : Colonisation Martienne & DÃ´mes Sous RÃ©golithe (2050 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (Tâ‚€)]\nPremiers habitats humains permanents au cratÃ¨re Jezero et Chryse Planitia. Utilisation du cycle de Sabatier (mÃ©thanation COâ‚‚), extraction d'eau in-situ, dÃ´mes imprimÃ©s 3D en basalte et support de vie ECLSS en boucle fermÃ©e face Ã  une pression quasi-nulle (0,006 atm) et aux rayonnements ionisants.\n\n[OBSERVABLES CLÃ‰S DU SCÃ‰NARIO]\nâ€¢ DÃ©ploiement d'avant-postes pressurisÃ©s et croissance du stock de capital technique et d'Ã©nergie par habitant.\nâ€¢ Autarcie progressive grÃ¢ce Ã  l'ISRU (In-Situ Resource Utilization) et aux technologies combinatoires.\nâ€¢ RÃ©silience face aux tempÃªtes de poussiÃ¨re martiennes et aux risques de brÃ¨che structurelle.\n"
+  "displayDescription" : "\uD83D\uDD34 SCÉNARIO EXOPLANÉTAIRE : Colonisation Martienne & Dômes Sous Régolithe (2050 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (T₀)]\nPremiers habitats humains permanents au cratère Jezero et Chryse Planitia. Utilisation du cycle de Sabatier (méthanation CO₂), extraction d'eau in-situ, dômes imprimés 3D en basalte et support de vie ECLSS en boucle fermée face à une pression quasi-nulle (0,006 atm) et aux rayonnements ionisants.\n\n[OBSERVABLES CLÉS DU SCÉNARIO]\n• Déploiement d'avant-postes pressurisés et croissance du stock de capital technique et d'énergie par habitant.\n• Autarcie progressive grâce à l'ISRU (In-Situ Resource Utilization) et aux technologies combinatoires.\n• Résilience face aux tempêtes de poussière martiennes et aux risques de brèche structurelle.\n"
 }

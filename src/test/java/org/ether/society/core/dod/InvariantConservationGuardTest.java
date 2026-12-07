@@ -29,11 +29,13 @@ class InvariantConservationGuardTest {
         var snapshot1 = guard.captureSnapshot(buffer);
 
         assertTrue(snapshot1.boundsValid());
-        assertEquals(650.0, snapshot1.totalBiomass(), 1e-4);
-        assertEquals(1000.0, snapshot1.totalEnergy(), 1e-4);
+        // Contract 2 SI mass balance: 100 humans * 65 kg + 50 t livestock * 1000 kg/t = 56,500 kg
+        assertEquals(56500.0, snapshot1.totalBiomass(), 1e-3);
+        // Contract 2 SI energy balance: 1000 GJ solar + 500 GJ foodResource = 1,500 GJ
+        assertEquals(1500.0, snapshot1.totalEnergy(), 1e-4);
 
-        // Simulate step: 50 units of food converted to 50 units of biomass (zero net loss)
-        buffer.getFoodResource()[0] = 450.0f;
+        // Simulate step: 3.25 t livestock (3,250 kg) converted into +50 humans (3,250 kg) -> zero net mass loss
+        buffer.getBiomassLivestock()[0] = 46.75f;
         buffer.getHumanPopulation()[0] = 150.0f;
 
         var snapshot2 = guard.captureSnapshot(buffer);

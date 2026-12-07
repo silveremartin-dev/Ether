@@ -49,6 +49,7 @@ public class Tier2CliodynamicPluginsTestSuite {
         // Create sample cells with varied demographics and resources
         for (int i = 0; i < 10; i++) {
             sampleBuffer.getH3Indexes()[i] = 1000L + i;
+            sampleBuffer.getCellAreaKm2Array()[i] = (float) org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
             sampleBuffer.getHumanPopulation()[i] = 1000.0f * (i + 1);
             sampleBuffer.getResourceCapital()[i] = 100.0f * (i + 1);
             sampleBuffer.getMetalResource()[i] = 500.0f;

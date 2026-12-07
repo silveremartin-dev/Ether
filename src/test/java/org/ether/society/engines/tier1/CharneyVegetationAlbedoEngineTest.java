@@ -54,21 +54,23 @@ public class CharneyVegetationAlbedoEngineTest {
         assertTrue(rainAnomalyArid < rainAnomalyAHP,
                 "Orbital monsoon anomaly must substantially weaken by -2000 BCE (observed: " + rainAnomalyArid + " mm/yr)");
 
-        // Set up a representative Saharan cell in WorldBuffer
+        // Set up a representative Saharan cell in WorldBuffer (biomassNatural stored in metric tonnes = g/m² * cellAreaKm2)
         org.ether.society.core.dod.WorldBuffer domain = new org.ether.society.core.dod.WorldBuffer(1);
-        domain.getBiomassNatural()[0] = 250.0f;
+        double cellAreaKm2 = domain.getCellAreaKm2(0);
+        domain.getBiomassNatural()[0] = (float) (250.0 * cellAreaKm2);
         domain.getRainfall()[0] = 350.0f;
 
         CharneyVegetationAlbedoEngine engine = new CharneyVegetationAlbedoEngine();
         for (double yr = -5000.0; yr <= -2000.0; yr += 50.0) {
+            domain.setCurrentYear(yr);
             engine.tick(domain, 50.0, 600.0);
         }
 
-        double bio = domain.getBiomassNatural()[0];
-        double vegFrac = Math.clamp(bio / CharneyVegetationAlbedoEngine.SAVANNA_MAX_BIOMASS, 0.0, 1.0);
+        double bioGPerM2 = domain.getBiomassNatural()[0] / cellAreaKm2;
+        double vegFrac = Math.clamp(bioGPerM2 / CharneyVegetationAlbedoEngine.SAVANNA_MAX_BIOMASS, 0.0, 1.0);
         double albedo = CharneyVegetationAlbedoEngine.calculateSurfaceAlbedo(vegFrac);
-        assertTrue(bio < 50.0,
-                "By -2000 BCE, Green Sahara biomass must have collapsed to desert levels (observed: " + bio + " g/m²)");
+        assertTrue(bioGPerM2 < 50.0,
+                "By -2000 BCE, Green Sahara biomass must have collapsed to desert levels (observed: " + bioGPerM2 + " g/m²)");
         assertTrue(albedo > 0.32,
                 "Surface albedo must rise to high desert reflectivity (observed: " + albedo + ")");
         assertTrue(domain.getRainfall()[0] < 120.0,

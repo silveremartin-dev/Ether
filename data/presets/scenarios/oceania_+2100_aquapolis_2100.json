@@ -119,11 +119,11 @@
   "maxLng" : 180.0,
   "boundaryMode" : "DYNAMIC_RESERVOIR",
   "name" : "Ocean World: Aquapolis & Abyssal Cities of Oceania (2100)",
-  "description" : "\uD83C\uDF0A SCÃ‰NARIO EXOPLANÃ‰TAIRE : PlanÃ¨te OcÃ©an & MÃ©gastructures Flottantes (2100 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (Tâ‚€)]\nMonde dÃ©pourvu de terres Ã©mergÃ©es couvert d'ocÃ©ans profonds de 10 km. Civilisation organisÃ©e en citÃ©s flottantes autonomes (Aquapolis), Ã©nergie thermique des mers (ETM) et forages hydrothermaux abyssaux.\n\n[OBSERVABLES CLÃ‰S DU SCÃ‰NARIO]\nâ€¢ Mariculture hyper-productive, fermes d'algues gÃ©nÃ©tiquement optimisÃ©es et extraction de minÃ©raux dissous.\nâ€¢ CitÃ©s modulaires auto-lestÃ©es rÃ©sistantes aux houles gÃ©antes et aux super-tempÃªtes ocÃ©aniques.\nâ€¢ Ã‰conomie maritime dÃ©centralisÃ©e et rÃ©seaux de transport sous-marin automatisÃ©s.\n",
+  "description" : "\uD83C\uDF0A SCÉNARIO EXOPLANÉTAIRE : Planète Océan & Mégastructures Flottantes (2100 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (T₀)]\nMonde dépourvu de terres émergées couvert d'océans profonds de 10 km. Civilisation organisée en cités flottantes autonomes (Aquapolis), énergie thermique des mers (ETM) et forages hydrothermaux abyssaux.\n\n[OBSERVABLES CLÉS DU SCÉNARIO]\n• Mariculture hyper-productive, fermes d'algues génétiquement optimisées et extraction de minéraux dissous.\n• Cités modulaires auto-lestées résistantes aux houles géantes et aux super-tempêtes océaniques.\n• Économie maritime décentralisée et réseaux de transport sous-marin automatisés.\n",
   "presetKey" : "oceania_aquapolis_2100",
   "referenceTrajectoryModel" : "SSP2",
   "planetPreset" : {
-    "name" : "Monde OcÃ©an (Oceania)",
+    "name" : "Monde Océan (Oceania)",
     "resolution" : 4,
     "radiusKm" : 7000.0,
     "dayLengthHours" : 21.0,
@@ -165,10 +165,10 @@
     "presetDescription" : "\uD83C\uDF0A OCEAN WORLD (Oceania): Panthalassic water world with 98% ocean coverage, no exposed continental cratons, deep pelagic ecosystems, and exclusive dependence on marine foraging."
   },
   "ecologyPreset" : {
-    "name" : "Monde OcÃ©an (Oceania)",
-    "planetPresetName" : "Monde OcÃ©an (Oceania)",
+    "name" : "Monde Océan (Oceania)",
+    "planetPresetName" : "Monde Océan (Oceania)",
     "embeddedPlanetPreset" : {
-      "name" : "Monde OcÃ©an (Oceania)",
+      "name" : "Monde Océan (Oceania)",
       "resolution" : 4,
       "radiusKm" : 7000.0,
       "dayLengthHours" : 21.0,
@@ -249,5 +249,5 @@
   "proceduralLeadersEnabled" : false,
   "chronicleSingularityObserverEnabled" : false,
   "displayName" : "Ocean World: Aquapolis & Abyssal Cities of Oceania (2100)",
-  "displayDescription" : "\uD83C\uDF0A SCÃ‰NARIO EXOPLANÃ‰TAIRE : PlanÃ¨te OcÃ©an & MÃ©gastructures Flottantes (2100 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (Tâ‚€)]\nMonde dÃ©pourvu de terres Ã©mergÃ©es couvert d'ocÃ©ans profonds de 10 km. Civilisation organisÃ©e en citÃ©s flottantes autonomes (Aquapolis), Ã©nergie thermique des mers (ETM) et forages hydrothermaux abyssaux.\n\n[OBSERVABLES CLÃ‰S DU SCÃ‰NARIO]\nâ€¢ Mariculture hyper-productive, fermes d'algues gÃ©nÃ©tiquement optimisÃ©es et extraction de minÃ©raux dissous.\nâ€¢ CitÃ©s modulaires auto-lestÃ©es rÃ©sistantes aux houles gÃ©antes et aux super-tempÃªtes ocÃ©aniques.\nâ€¢ Ã‰conomie maritime dÃ©centralisÃ©e et rÃ©seaux de transport sous-marin automatisÃ©s.\n"
+  "displayDescription" : "\uD83C\uDF0A SCÉNARIO EXOPLANÉTAIRE : Planète Océan & Mégastructures Flottantes (2100 ap. J.-C.)\n\n[DESCRIPTION DES CONDITIONS INITIALES (T₀)]\nMonde dépourvu de terres émergées couvert d'océans profonds de 10 km. Civilisation organisée en cités flottantes autonomes (Aquapolis), énergie thermique des mers (ETM) et forages hydrothermaux abyssaux.\n\n[OBSERVABLES CLÉS DU SCÉNARIO]\n• Mariculture hyper-productive, fermes d'algues génétiquement optimisées et extraction de minéraux dissous.\n• Cités modulaires auto-lestées résistantes aux houles géantes et aux super-tempêtes océaniques.\n• Économie maritime décentralisée et réseaux de transport sous-marin automatisés.\n"
 }
