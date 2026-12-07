@@ -854,39 +854,42 @@ public class LocalTriScenarioAuditTest {
     }
 
     @Test
-    @DisplayName("Execute Cycle 10 Real-Conditions Tri-Scenario Audit (536 CE, 1000 CE, 1800 CE, 40 yrs native)")
+    @DisplayName("Execute Cycle 10 Real-Conditions Tri-Scenario Audit (536 CE, 1000 CE, 1800 CE, Global H3 Res 4)")
     public void testExecuteTriCycle10RealConditionsAudit() throws IOException {
         System.out.println("================================================================================");
-        System.out.println("🚀 CYCLE 10 REAL-CONDITIONS TRI-SCENARIO AUDIT (536 CE, 1000 CE, 1800 CE)");
+        System.out.println("🚀 CYCLE 10 REAL-CONDITIONS TRI-SCENARIO AUDIT (536 CE, 1000 CE, 1800 CE | RES 4)");
         System.out.println("================================================================================");
 
         List<ScenarioAuditResult> results = new ArrayList<>();
 
-        // 1. Late Antique Little Ice Age & Justinian Plague (536 -> 576 CE, 40 yrs, native Global H3 Res 3, dt=30d)
-        results.add(executeScenarioRun(
+        // 1. Late Antique Little Ice Age & Justinian Plague (536 -> 556 CE, 20 yrs, Global H3 Res 4, dt=30d)
+        results.add(executeHighResScenarioRun(
                 "late_antique_ice_age",
-                536, 576,
+                536, 556,
                 1500,
-                -1,
-                "data/maps/ether/earth/580/earth_580_density.png"
+                4,
+                30.0,
+                "data/maps/ether/earth/560/earth_560_density.png"
         ));
 
-        // 2. Song Dynasty & Hydraulic Pre-Industrialization (1000 -> 1040 CE, 40 yrs, native Global H3 Res 3, dt=30d)
-        results.add(executeScenarioRun(
+        // 2. Song Dynasty & Hydraulic Pre-Industrialization (1000 -> 1020 CE, 20 yrs, Global H3 Res 4, dt=30d)
+        results.add(executeHighResScenarioRun(
                 "song_dynasty",
-                1000, 1040,
+                1000, 1020,
                 1500,
-                -1,
-                "data/maps/ether/earth/1040/earth_1040_density.png"
+                4,
+                30.0,
+                "data/maps/ether/earth/1020/earth_1020_density.png"
         ));
 
-        // 3. First Industrial Revolution & Fossil Energy (1800 -> 1840 CE, 40 yrs, native Global H3 Res 3, dt=30d)
-        results.add(executeScenarioRun(
+        // 3. First Industrial Revolution & Fossil Energy (1800 -> 1820 CE, 20 yrs, Global H3 Res 4, dt=30d)
+        results.add(executeHighResScenarioRun(
                 "industrial_1800",
-                1800, 1840,
+                1800, 1820,
                 1500,
-                -1,
-                "data/maps/ether/earth/1840/earth_1840_density.png"
+                4,
+                30.0,
+                "data/maps/ether/earth/1820/earth_1820_density.png"
         ));
 
         assertEquals(3, results.size());
@@ -899,8 +902,8 @@ public class LocalTriScenarioAuditTest {
             assertTrue(r.categoryAAnomalies().isEmpty(), "No Category A code bugs or crashes allowed in " + r.key());
         }
 
-        generateTriScenarioAuditReport(results, "LOCAL_CYCLE10_TRI_SCENARIO_AUDIT_REPORT.md",
-                "Cycle 10 Real-Conditions Tri-Scenario Audit (Late Antique 536->576 CE, Song 1000->1040 CE, Industrial 1800->1840 CE [Native Global Res 3, dt=30d])");
+        generateTriScenarioAuditReport(results, "LOCAL_CYCLE10_TRI_SCENARIO_RES4_AUDIT_REPORT.md",
+                "Cycle 10 Real-Conditions Tri-Scenario Audit (Late Antique 536->556 CE, Song 1000->1020 CE, Industrial 1800->1820 CE [Canonical Global H3 Res 4, dt=30d])");
     }
 
     @Test
