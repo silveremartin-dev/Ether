@@ -100,6 +100,23 @@ public final class SmoothMath {
     }
 
     /**
+     * Evaluates \(\ln(1 + x)\) to full IEEE-754 double precision (\(< 1\text{ ULP}\)) using Kahan's
+     * compensated identity (Higham 2002, §1.14.1, Theorem 1.13) backed by the C2 hardware intrinsic
+     * {@link Math#log(double)}, avoiding the un-intrinsified pure-Java {@code FdLibm$Log1p} path.
+     *
+     * @param x input value (\(x > -1\))
+     * @return \(\ln(1 + x)\)
+     */
+    public static double log1pExact(double x) {
+        if (x == 0.0) return 0.0;
+        if (x <= -1.0 || Double.isNaN(x)) return Math.log1p(x);
+        double y = 1.0 + x;
+        if (y == 1.0) return x;
+        if (x >= 0.5 || x <= -0.5) return Math.log(y);
+        return Math.log(y) * (x / (y - 1.0));
+    }
+
+    /**
      * Evaluates the \(C^\infty\) scaled softplus function, providing a globally differentiable
      * replacement for the \(C^0\) ramp \(\max(0, x - x_0)\).
      *
@@ -118,9 +135,7 @@ public final class SmoothMath {
         if (kx >= 40.0) return x - x0;
         if (kx <= -40.0) return 0.0;
         double u = Math.exp(kx);
-        if (kx <= -18.5) return (u * (1.0 - 0.5 * u)) / k;
-        if (kx >= -0.5) return Math.log(1.0 + u) / k;
-        return Math.log1p(u) / k;
+        return log1pExact(u) / k;
     }
 
     /**
@@ -139,9 +154,7 @@ public final class SmoothMath {
         double diff = -k * Math.abs(a - b);
         if (diff <= -40.0) return m;
         double u = Math.exp(diff);
-        if (diff <= -18.5) return m + (u * (1.0 - 0.5 * u)) / k;
-        if (diff >= -0.5) return m + Math.log(1.0 + u) / k;
-        return m + Math.log1p(u) / k;
+        return m + log1pExact(u) / k;
     }
 
     /**

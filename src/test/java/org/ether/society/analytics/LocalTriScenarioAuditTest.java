@@ -783,6 +783,36 @@ public class LocalTriScenarioAuditTest {
     }
 
     @Test
+    @DisplayName("Execute Single Antonine Plague 15-Year Verification Audit (165 -> 180 CE, native scenario resolution)")
+    public void testExecuteSingleAntoninePlagueVerificationAudit() throws IOException {
+        System.out.println("================================================================================");
+        System.out.println("🚀 SINGLE ANTONINE PLAGUE 15-YEAR VERIFICATION AUDIT (165 -> 180 CE, NATIVE RES)");
+        System.out.println("================================================================================");
+
+        List<ScenarioAuditResult> results = new ArrayList<>();
+
+        results.add(executeScenarioRun(
+                "antonine_plague_165",
+                165, 180,
+                1000,
+                -1,
+                "data/maps/ether/earth/180/earth_180_density.png"
+        ));
+
+        assertEquals(1, results.size());
+        ScenarioAuditResult r = results.get(0);
+        assertNotNull(r);
+        assertTrue(r.snapshotsCount() > 0, "Scenario " + r.key() + " must produce telemetry snapshots");
+        assertTrue(r.endPopulation() > 0, "Scenario " + r.key() + " population must remain positive");
+        assertFalse(Double.isNaN(r.endPopulation()), "Population must not be NaN");
+        assertFalse(Double.isInfinite(r.endPopulation()), "Population must not be Infinite");
+        assertTrue(r.categoryAAnomalies().isEmpty(), "No Category A code bugs or crashes allowed in " + r.key());
+
+        generateTriScenarioAuditReport(results, "LOCAL_ANTONINE_PLAGUE_VERIFICATION_AUDIT_REPORT.md",
+                "Antonine Plague 15-Year Verification Run (165->180 CE [Native Preset Res 6, dt=7d])");
+    }
+
+    @Test
     @DisplayName("Execute Tri-Scenario Local Physical Audit Group 2 (Fertile Crescent, Late Antique Ice Age, Industrial Revolution)")
     public void testExecuteTriScenarioAuditGroup2() throws IOException {
         System.out.println("================================================================================");

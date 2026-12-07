@@ -129,13 +129,16 @@ public class StreamPowerErosionEngine extends AbstractSimulationEngine {
         float[] bioNatArr = buffer.getBiomassNatural();
         float[] bioAgriArr = buffer.getBiomassAgriculture();
         float[] socArr = buffer.getSoilOrganicCarbon();
+        float[] cellAreaArr = buffer.getCellAreaKm2Array();
 
         byte oceanOrd = (byte) Biome.OCEAN.ordinal();
         byte deepOceanOrd = (byte) Biome.DEEP_OCEAN.ordinal();
-        int n = buffer.getCapacity();
+        int[] landIndices = buffer.getLandIndices();
+        int count = landIndices != null ? landIndices.length : buffer.getCapacity();
 
-        // Pass A: Upstream catchment slope incision
-        for (int i = 0; i < n; i++) {
+        // Pass A: Upstream catchment slope incision (terrestrial cells only)
+        for (int idx = 0; idx < count; idx++) {
+            int i = landIndices != null ? landIndices[idx] : idx;
             double elev = elevArr[i];
             byte biomeOrd = biomes[i];
             if (elev <= 0.0 || biomeOrd == oceanOrd || biomeOrd == deepOceanOrd) continue;
@@ -143,7 +146,8 @@ public class StreamPowerErosionEngine extends AbstractSimulationEngine {
             // Contract 2 & 3: convert biomassAgriculture [kg] to metric tonnes and normalize by cellAreaKm2 (t/km^2 == g/m^2)
             double naturalBioTons = Math.max(0.0, bioNatArr[i]);
             double agrBioTons = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(Math.max(0.0, bioAgriArr[i]));
-            double cellAreaKm2 = Math.max(0.01, buffer.getCellAreaKm2(i));
+            float rawArea = (cellAreaArr != null && i < cellAreaArr.length) ? cellAreaArr[i] : 0.0f;
+            double cellAreaKm2 = Math.max(0.01, (rawArea > 0.0f && Float.isFinite(rawArea)) ? rawArea : buffer.getCellAreaKm2(i));
             double totalBioDensityGPerM2 = (naturalBioTons + agrBioTons) / cellAreaKm2;
 
             // Smooth C^infty topographic slope from elevation (Whipple & Tucker 1999; zero discrete biome switch)
@@ -169,7 +173,8 @@ public class StreamPowerErosionEngine extends AbstractSimulationEngine {
         // Pass B: Lowland Floodplain and Estuarine Alluvial Silt Deposition (conserved over actual lowland cell count)
         if (totalErodedSoilM > 0.0 && erodingCellCount > 0) {
             int lowlandCount = 0;
-            for (int i = 0; i < n; i++) {
+            for (int idx = 0; idx < count; idx++) {
+                int i = landIndices != null ? landIndices[idx] : idx;
                 double elev = elevArr[i];
                 byte biomeOrd = biomes[i];
                 if (elev >= 0.0 && elev <= LOWLAND_FLOODPLAIN_ELEV_MAX_M && biomeOrd != oceanOrd && biomeOrd != deepOceanOrd) {
@@ -178,18 +183,17 @@ public class StreamPowerErosionEngine extends AbstractSimulationEngine {
             }
             if (lowlandCount > 0) {
                 double depositBudgetPerCell = totalErodedSoilM / lowlandCount;
-                for (int i = 0; i < n; i++) {
+                double siltDepositM = Math.min(0.003 * dtSafe, depositBudgetPerCell);
+                double socReplenishment = siltDepositM * 120.0;
+                for (int idx = 0; idx < count; idx++) {
+                    int i = landIndices != null ? landIndices[idx] : idx;
                     double elev = elevArr[i];
                     byte biomeOrd = biomes[i];
                     if (elev < 0.0 || elev > LOWLAND_FLOODPLAIN_ELEV_MAX_M) continue;
                     if (biomeOrd == oceanOrd || biomeOrd == deepOceanOrd) continue;
 
-                    double curSoc = socArr[i];
-                    double siltDepositM = Math.min(0.003 * dtSafe, depositBudgetPerCell);
                     elevArr[i] = (float) (elev + siltDepositM);
-
-                    double socReplenishment = siltDepositM * 120.0;
-                    socArr[i] = (float) Math.min(120.0, curSoc + socReplenishment);
+                    socArr[i] = (float) Math.min(120.0, socArr[i] + socReplenishment);
                 }
             }
         }

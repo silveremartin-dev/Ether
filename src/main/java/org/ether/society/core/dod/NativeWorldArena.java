@@ -32,6 +32,7 @@ public class NativeWorldArena implements AutoCloseable {
         private final MemorySegment ageSeg, birthsSeg, deathsSeg, genCountSeg, geneticsSeg, cultureSeg;
         private final MemorySegment ageStage0_14Seg, ageStage15_44Seg, ageStage45_64Seg, ageStage65PlusSeg;
         private java.lang.ref.WeakReference<WorldBuffer> lastTopologyWorldRef = null;
+        private java.lang.ref.WeakReference<AgentBuffer> lastSyncedAgentRef = null;
         private final int maxCultureDims = 32;
         private int lastSyncedAgentLimit = 0;
 
@@ -189,6 +190,7 @@ public class NativeWorldArena implements AutoCloseable {
             if (ab != null && agentStructSeg != null) {
                 int aCount = Math.min(agentCapacity, ab.getActiveSlotLimit());
                 agentStructSeg.set(ValueLayout.JAVA_LONG, 144, aCount);
+                boolean fullAgentSync = (lastSyncedAgentRef == null || lastSyncedAgentRef.get() != ab || ab.isFullNativeStateDirty());
                 if (ab.getHexIds() != null) {
                     MemorySegment.copy(ab.getHexIds(), 0, hexIdsSeg, ValueLayout.JAVA_INT, 0, aCount);
                     if (aCount < lastSyncedAgentLimit) {
@@ -198,29 +200,33 @@ public class NativeWorldArena implements AutoCloseable {
                     }
                     lastSyncedAgentLimit = aCount;
                 }
-                if (ab.getH3Indexes() != null) MemorySegment.copy(ab.getH3Indexes(), 0, agentH3Seg, ValueLayout.JAVA_LONG, 0, aCount);
                 copyIn(ab.getMass(), massSeg, aCount);
-                copyIn(ab.getEnergy(), energySeg, aCount);
-                copyIn(ab.getPerceivedImr(), perceivedImrSeg, aCount);
-                copyIn(ab.getAge(), ageSeg, aCount);
-                if (ab.getGenerationCount() != null) MemorySegment.copy(ab.getGenerationCount(), 0, genCountSeg, ValueLayout.JAVA_INT, 0, aCount);
-                copyIn(ab.getAgeStage0_14(), ageStage0_14Seg, aCount);
-                copyIn(ab.getAgeStage15_44(), ageStage15_44Seg, aCount);
-                copyIn(ab.getAgeStage45_64(), ageStage45_64Seg, aCount);
-                copyIn(ab.getAgeStage65Plus(), ageStage65PlusSeg, aCount);
-                float[][] gen = ab.getGenetics();
-                if (gen != null) {
-                    for (int d = 0; d < Math.min(4, gen.length); d++) {
-                        if (gen[d] != null) MemorySegment.copy(gen[d], 0, geneticsSeg, ValueLayout.JAVA_FLOAT, (long) d * agentCapacity * Float.BYTES, Math.min(aCount, gen[d].length));
+                if (fullAgentSync) {
+                    if (ab.getH3Indexes() != null) MemorySegment.copy(ab.getH3Indexes(), 0, agentH3Seg, ValueLayout.JAVA_LONG, 0, aCount);
+                    copyIn(ab.getEnergy(), energySeg, aCount);
+                    copyIn(ab.getPerceivedImr(), perceivedImrSeg, aCount);
+                    copyIn(ab.getAge(), ageSeg, aCount);
+                    if (ab.getGenerationCount() != null) MemorySegment.copy(ab.getGenerationCount(), 0, genCountSeg, ValueLayout.JAVA_INT, 0, aCount);
+                    copyIn(ab.getAgeStage0_14(), ageStage0_14Seg, aCount);
+                    copyIn(ab.getAgeStage15_44(), ageStage15_44Seg, aCount);
+                    copyIn(ab.getAgeStage45_64(), ageStage45_64Seg, aCount);
+                    copyIn(ab.getAgeStage65Plus(), ageStage65PlusSeg, aCount);
+                    float[][] gen = ab.getGenetics();
+                    if (gen != null) {
+                        for (int d = 0; d < Math.min(4, gen.length); d++) {
+                            if (gen[d] != null) MemorySegment.copy(gen[d], 0, geneticsSeg, ValueLayout.JAVA_FLOAT, (long) d * agentCapacity * Float.BYTES, Math.min(aCount, gen[d].length));
+                        }
                     }
-                }
-                float[][] cul = ab.getCulture();
-                if (cul != null) {
-                    int cDims = Math.min(maxCultureDims, cul.length);
-                    agentStructSeg.set(ValueLayout.JAVA_LONG, 104, (long) cDims);
-                    for (int d = 0; d < cDims; d++) {
-                        if (cul[d] != null) MemorySegment.copy(cul[d], 0, cultureSeg, ValueLayout.JAVA_FLOAT, (long) d * agentCapacity * Float.BYTES, Math.min(aCount, cul[d].length));
+                    float[][] cul = ab.getCulture();
+                    if (cul != null) {
+                        int cDims = Math.min(maxCultureDims, cul.length);
+                        agentStructSeg.set(ValueLayout.JAVA_LONG, 104, (long) cDims);
+                        for (int d = 0; d < cDims; d++) {
+                            if (cul[d] != null) MemorySegment.copy(cul[d], 0, cultureSeg, ValueLayout.JAVA_FLOAT, (long) d * agentCapacity * Float.BYTES, Math.min(aCount, cul[d].length));
+                        }
                     }
+                    ab.clearFullNativeStateDirty();
+                    lastSyncedAgentRef = new java.lang.ref.WeakReference<>(ab);
                 }
             }
         }

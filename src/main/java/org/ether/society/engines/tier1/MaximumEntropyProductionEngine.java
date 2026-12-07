@@ -135,9 +135,11 @@ public class MaximumEntropyProductionEngine extends AbstractSimulationEngine {
         }
         float[] tempArr = buffer.getTemperature();
         float[] rainArr = buffer.getRainfall();
+        float[] latArr = buffer.getLatitudes();
         long[] h3Arr = buffer.getH3Indexes();
         int n = buffer.getCapacity();
         double relaxAlpha = Math.min(1.0, 0.05 * dtYears);
+        double oneMinusAlpha = 1.0 - relaxAlpha;
 
         for (int i = 0; i < n; i++) {
             double currentRain = rainArr[i];
@@ -147,15 +149,12 @@ public class MaximumEntropyProductionEngine extends AbstractSimulationEngine {
             double tempC = tempArr[i];
             double incidentSurfaceSolarWM2 = MEAN_NET_SOLAR_FLUX_W_M2;
             if (h3Arr != null && h3Arr[i] != 0L) {
-                try {
-                    double latDeg = buffer.getLatitude(i);
-                    incidentSurfaceSolarWM2 = RenewableEnergyPhysicsEngine.calculateSurfaceSolarIrradianceWattsPerM2(latDeg);
-                } catch (Exception ignored) {
-                    incidentSurfaceSolarWM2 = MEAN_NET_SOLAR_FLUX_W_M2;
-                }
+                float cachedLat = latArr[i];
+                double latDeg = !Float.isNaN(cachedLat) ? cachedLat : buffer.getLatitude(i);
+                incidentSurfaceSolarWM2 = RenewableEnergyPhysicsEngine.calculateSurfaceSolarIrradianceWattsPerM2(latDeg);
             }
             double mepRainMm = calculateEquilibriumPrecipitationMmYr(tempC, incidentSurfaceSolarWM2 * 0.55);
-            double relaxedRain = currentRain * (1.0 - relaxAlpha) + mepRainMm * relaxAlpha;
+            double relaxedRain = currentRain * oneMinusAlpha + mepRainMm * relaxAlpha;
             rainArr[i] = (float) Math.max(10.0, relaxedRain);
         }
     }

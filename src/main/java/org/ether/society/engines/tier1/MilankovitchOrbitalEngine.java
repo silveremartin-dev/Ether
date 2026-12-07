@@ -157,6 +157,7 @@ public class MilankovitchOrbitalEngine extends AbstractSimulationEngine {
 
         float[] tempArr = buffer.getTemperature();
         float[] baseTempArr = buffer.getBaselineTemperature();
+        float[] latArr = buffer.getLatitudes();
         long[] h3Arr = buffer.getH3Indexes();
         int n = buffer.getCapacity();
 
@@ -168,11 +169,8 @@ public class MilankovitchOrbitalEngine extends AbstractSimulationEngine {
             double baselineTemp = baseTempArr[i];
             double lat = 0.0;
             if (h3Arr != null && h3Arr[i] != 0L) {
-                try {
-                    lat = buffer.getLatitude(i);
-                } catch (Exception ignored) {
-                    lat = 0.0;
-                }
+                float cachedLat = latArr[i];
+                lat = !Float.isNaN(cachedLat) ? cachedLat : buffer.getLatitude(i);
             }
             double latFactor = Math.cos(Math.toRadians(lat));
             // Polar amplification: higher latitudes experience greater orbital temperature shifts relative to baseline climate

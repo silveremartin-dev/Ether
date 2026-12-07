@@ -26,7 +26,7 @@ import org.ether.society.model.Biome;
  * @see H3CellPhysicsAndStateHelper
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class H3Cell extends H3CellSocioDemographicBase {
+public class H3Cell extends H3CellSocioDemographicBase implements Cloneable {
 
     private Long id;
     private Long h3Index;
@@ -169,6 +169,14 @@ public class H3Cell extends H3CellSocioDemographicBase {
 
     public H3Cell snapshot() {
         return H3CellStateSnapshotHelper.snapshot(this);
+    }
+
+    H3Cell copySnapshot() {
+        try {
+            return (H3Cell) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError("H3Cell implements Cloneable", e);
+        }
     }
 
     // =========================================================================

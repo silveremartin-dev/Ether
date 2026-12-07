@@ -272,39 +272,57 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
         double dtSafe = Math.max(0.0001, dtYears);
         double thermalRelaxationFactor = 1.0 - Math.exp(-dtSafe / 2.0);
         float[] tempArr = buffer.getTemperature();
+        float[] baseTempArr = buffer.getBaselineTemperature();
+        float[] latArr = buffer.getLatitudes();
+        float[] lngArr = buffer.getLongitudes();
         long[] h3Arr = buffer.getH3Indexes();
         int n = buffer.getCapacity();
+        int baseLen = baseTempArr != null ? baseTempArr.length : 0;
+        double northShift = state.northAtlanticCoolingShiftC();
+        double southShift = state.southernOceanWarmingShiftC();
 
         for (int i = 0; i < n; i++) {
             double lat = 0.0;
             double lng = 0.0;
             if (h3Arr != null && h3Arr[i] != 0L) {
-                lat = buffer.getLatitude(i);
-                lng = buffer.getLongitude(i);
+                float cachedLat = latArr[i];
+                if (!Float.isNaN(cachedLat)) {
+                    lat = cachedLat;
+                    float cachedLng = lngArr[i];
+                    lng = Float.isNaN(cachedLng) ? 0.0 : cachedLng;
+                } else {
+                    lat = buffer.getLatitude(i);
+                    lng = buffer.getLongitude(i);
+                }
             }
 
-            // 1. North Atlantic & Western European Spatial Envelope (40 N-75 N, -65 E to +35 E)
-            double northLatWeight = SmoothMath.sigmoid(lat, 40.0, 4.0) * (1.0 - SmoothMath.sigmoid(lat, 75.0, 4.0));
-            double northLonWeight = SmoothMath.sigmoid(lng, -65.0, 8.0) * (1.0 - SmoothMath.sigmoid(lng, 35.0, 8.0));
-            double northEnvelope = northLatWeight * northLonWeight;
-
-            // 2. Southern Ocean / South Atlantic Bipolar Seesaw Envelope (-70 S to -30 S, -60 E to +30 E)
-            double southLatWeight = SmoothMath.sigmoid(lat, -70.0, 5.0) * (1.0 - SmoothMath.sigmoid(lat, -30.0, 5.0));
-            double southLonWeight = SmoothMath.sigmoid(lng, -60.0, 10.0) * (1.0 - SmoothMath.sigmoid(lng, 30.0, 10.0));
-            double southEnvelope = southLatWeight * southLonWeight;
-
-            double curTemp = tempArr[i];
-            float[] baseTempArr = buffer.getBaselineTemperature();
-            double baseTemp = (baseTempArr != null && i < baseTempArr.length && !Float.isNaN(baseTempArr[i]))
-                    ? baseTempArr[i]
-                    : curTemp;
+            // Exact spatial bounding guards: sigmoid tail < 1e-3 outside these latitude/longitude bands
+            double northEnvelope = 0.0;
+            if (lat >= 10.0 && lng >= -125.0 && lng <= 95.0) {
+                double northLatWeight = SmoothMath.sigmoid(lat, 40.0, 4.0) * (1.0 - SmoothMath.sigmoid(lat, 75.0, 4.0));
+                if (northLatWeight > 1e-3) {
+                    double northLonWeight = SmoothMath.sigmoid(lng, -65.0, 8.0) * (1.0 - SmoothMath.sigmoid(lng, 35.0, 8.0));
+                    northEnvelope = northLatWeight * northLonWeight;
+                }
+            }
 
             if (northEnvelope > 1e-3) {
-                double targetTemp = baseTemp + state.northAtlanticCoolingShiftC() * northEnvelope;
+                double curTemp = tempArr[i];
+                double baseTemp = (i < baseLen && !Float.isNaN(baseTempArr[i])) ? baseTempArr[i] : curTemp;
+                double targetTemp = baseTemp + northShift * northEnvelope;
                 tempArr[i] = (float) (curTemp + (targetTemp - curTemp) * thermalRelaxationFactor);
-            } else if (southEnvelope > 1e-3) {
-                double targetTemp = baseTemp + state.southernOceanWarmingShiftC() * southEnvelope;
-                tempArr[i] = (float) (curTemp + (targetTemp - curTemp) * thermalRelaxationFactor);
+            } else if (lat <= 10.0 && lng >= -140.0 && lng <= 110.0) {
+                double southLatWeight = SmoothMath.sigmoid(lat, -70.0, 5.0) * (1.0 - SmoothMath.sigmoid(lat, -30.0, 5.0));
+                if (southLatWeight > 1e-3) {
+                    double southLonWeight = SmoothMath.sigmoid(lng, -60.0, 10.0) * (1.0 - SmoothMath.sigmoid(lng, 30.0, 10.0));
+                    double southEnvelope = southLatWeight * southLonWeight;
+                    if (southEnvelope > 1e-3) {
+                        double curTemp = tempArr[i];
+                        double baseTemp = (i < baseLen && !Float.isNaN(baseTempArr[i])) ? baseTempArr[i] : curTemp;
+                        double targetTemp = baseTemp + southShift * southEnvelope;
+                        tempArr[i] = (float) (curTemp + (targetTemp - curTemp) * thermalRelaxationFactor);
+                    }
+                }
             }
         }
     }

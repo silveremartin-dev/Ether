@@ -125,10 +125,12 @@ class EcologicalStoichiometryEngineTest {
             stoichEngine.tick(agriBuf, 1.0, 12.0);
 
             for (int i = 0; i < agriculturalMesh.size(); i++) {
-                float food = agriBuf.getFoodResource()[i];
-                assertTrue(food > 200.0f, "Agricultural stoichiometric conversion must generate food");
-                assertFalse(Float.isNaN(food), "Food resource must never be NaN");
-                assertFalse(Float.isInfinite(food), "Food resource must never be infinite");
+                float agri = agriBuf.getBiomassAgriculture()[i];
+                assertTrue(agri > 0.0f, "Agricultural stoichiometric modulation must preserve positive standing crops");
+                assertFalse(Float.isNaN(agri), "Agricultural biomass must never be NaN");
+                assertFalse(Float.isInfinite(agri), "Agricultural biomass must never be infinite");
+                assertEquals(200.0f, agriBuf.getFoodResource()[i], 1e-4f,
+                        "Per AGENTS.md Contract 4, EcologicalStoichiometryEngine modulates standing crops without harvesting foodResource");
             }
         }
     }
@@ -152,17 +154,17 @@ class EcologicalStoichiometryEngineTest {
 
         // Simulate 40 years of continuous agricultural exploitation without fertilization
         for (int yr = 1; yr <= 40; yr++) {
-            // Soil depletion: SOC slowly degrades under continuous plowing
+            // Soil depletion: SOC slowly degrades under continuous plowing; reset standing crop baseline each year
             for (int i = 0; i < 100; i++) {
                 farmBuf.getSoilOrganicCarbon()[i] = Math.max(5.0f, farmBuf.getSoilOrganicCarbon()[i] - 0.75f);
-                farmBuf.getFoodResource()[i] = 0.0f; // Reset annual harvest measurement
+                farmBuf.getBiomassAgriculture()[i] = 100.0f;
             }
 
             stoichEngine.tick(farmBuf, 1.0, 12.0);
 
             double sumYield = 0.0;
             for (int i = 0; i < 100; i++) {
-                sumYield += farmBuf.getFoodResource()[i];
+                sumYield += farmBuf.getBiomassAgriculture()[i];
             }
             annualYieldTrajectory.add(sumYield / 100.0);
         }
@@ -170,8 +172,8 @@ class EcologicalStoichiometryEngineTest {
         double initialYield = annualYieldTrajectory.get(0);
         double finalYield = annualYieldTrajectory.get(annualYieldTrajectory.size() - 1);
 
-        assertTrue(finalYield < initialYield, "Soil nutrient depletion must attenuate agricultural food output over decades");
-        assertTrue(finalYield > 0.0, "Residual soil nutrients must sustain positive baseline production");
+        assertTrue(finalYield < initialYield, "Soil nutrient depletion must attenuate standing crop stoichiometric yield over decades");
+        assertTrue(finalYield > 0.0, "Residual soil nutrients must sustain positive baseline crop biomass");
     }
 
     @Test

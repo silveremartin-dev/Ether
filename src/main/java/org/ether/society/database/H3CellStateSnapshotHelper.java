@@ -35,70 +35,8 @@ public final class H3CellStateSnapshotHelper {
      * @return cloned snapshot instance
      */
     public static H3Cell snapshot(H3Cell src) {
-        H3Cell copy = new H3Cell(src.getH3Index(), src.getLatitude(), src.getLongitude());
-        copy.setId(src.getId());
-        copy.setElevation(src.getElevation());
-        copy.setTemperature(src.getTemperature());
-        copy.setRainfall(src.getRainfall());
-        copy.setBiome(src.getBiome());
-        copy.setPopulation(src.getPopulation());
-        copy.setFoodResource(src.getFoodResource());
-        copy.setWaterResource(src.getWaterResource());
-        copy.setWoodResource(src.getWoodResource());
-        copy.setResourceMetal(src.getResourceMetal());
-        copy.setResourcePreciousMetal(src.getResourcePreciousMetal());
-        copy.setResourceCoal(src.getResourceCoal());
-        copy.setResourceOil(src.getResourceOil());
-        copy.setResourceGas(src.getResourceGas());
-        copy.setResourceUranium(src.getResourceUranium());
-        copy.setResourceRareEarths(src.getResourceRareEarths());
-        copy.setSoilOrganicCarbon(src.getSoilOrganicCarbon());
-        copy.setSoilSalinity(src.getSoilSalinity());
-        copy.setMantleHeatFlow(src.getMantleHeatFlow());
-        copy.setFreshwaterAquifer(src.getFreshwaterAquifer());
-        copy.setAccessibleAquifer(src.getAccessibleAquifer());
-        copy.setPollutionLevel(src.getPollutionLevel());
-        copy.setResourceClay(src.getResourceClay());
-        copy.setResourceWork(src.getResourceWork());
-        copy.setResourceCapital(src.getResourceCapital());
-        copy.setLifespan(src.getLifespan());
-        copy.setFertility(src.getFertility());
-        copy.setGiniIndex(src.getGiniIndex());
-        copy.setHomininSpecies(src.getHomininSpecies());
-        copy.setOwner(src.getOwner());
-        copy.setFluxPressure(src.getFluxPressure());
-        copy.setBoundaryCell(src.isBoundaryCell());
-        copy.setMovementFriction(src.getMovementFriction());
-        copy.setChokePointScore(src.getChokePointScore());
-        copy.setTransitTollRevenue(src.getTransitTollRevenue());
-        copy.setPopYouth(src.getPopYouth());
-        copy.setPopAdult(src.getPopAdult());
-        copy.setPopElderly(src.getPopElderly());
-        copy.setIsCoastal(src.getIsCoastal());
-        copy.setCoastalMarineResource(src.getCoastalMarineResource());
-        copy.setIsPolder(src.getIsPolder());
-        copy.setHasDam(src.getHasDam());
-        copy.setHasFloatingInfrastructure(src.getHasFloatingInfrastructure());
-
-        copy.setHumanPopulation(src.getHumanPopulation());
-        copy.setBiomassLivestock(src.getBiomassLivestock());
-        copy.setBiomassFish(src.getBiomassFish());
-        copy.setBiomassAgriculture(src.getBiomassAgriculture());
-        copy.setBiomassNatural(src.getBiomassNatural());
-        copy.setEnergyWind(src.getEnergyWind());
-        copy.setEnergySolar(src.getEnergySolar());
-        copy.setEnergyFire(src.getEnergyFire());
-        copy.setEnergySlaves(src.getEnergySlaves());
-        copy.setEnergyFoodConsumed(src.getEnergyFoodConsumed());
-
-        copy.setHabitatType(src.getHabitatType());
-        copy.setHabitatTier(src.getHabitatTier());
-        copy.setHabitatCapacity(src.getHabitatCapacity());
-        copy.setHabitatIntegrity(src.getHabitatIntegrity());
-        copy.setHabitatEnergyKw(src.getHabitatEnergyKw());
-        copy.setHabitatAgeYears(src.getHabitatAgeYears());
-
-        return copy;
+        if (src == null) return null;
+        return src.copySnapshot();
     }
 
     /**

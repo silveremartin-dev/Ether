@@ -36,6 +36,8 @@ public class CellTopologyWireCodec {
     private static final int MAGIC_HEADER = 0x45544854; // "ETHT" (Ether Topology)
     private static final byte PROTOCOL_VERSION = 1;
 
+    private static final byte[] PROTO_HUMAN_BYTES = "Proto-Human".getBytes(StandardCharsets.UTF_8);
+
     /**
      * Serializes cell topology and dynamic cellular state into a compact binary byte array.
      */
@@ -44,74 +46,12 @@ public class CellTopologyWireCodec {
             return new byte[0];
         }
 
-        List<H3Cell> validCells = cells.stream().filter(java.util.Objects::nonNull).toList();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream(validCells.size() * 256 + 64);
+        List<H3Cell> validCells = collectValidCells(cells);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream(validCells.size() * 200 + 64);
         DataOutputStream dos = new DataOutputStream(baos);
 
         try {
-            dos.writeInt(MAGIC_HEADER);
-            dos.writeByte(PROTOCOL_VERSION);
-            dos.writeInt(validCells.size());
-
-            for (H3Cell cell : validCells) {
-                dos.writeLong(cell.getH3Index() != null ? cell.getH3Index() : 0L);
-                dos.writeDouble(cell.getLatitude() != null ? cell.getLatitude() : 0.0);
-                dos.writeDouble(cell.getLongitude() != null ? cell.getLongitude() : 0.0);
-                dos.writeFloat(cell.getElevation() != null ? cell.getElevation().floatValue() : 0.0f);
-
-                byte biomeOrdinal = (byte) (cell.getBiome() != null ? cell.getBiome().ordinal() : Biome.PLAINS.ordinal());
-                dos.writeByte(biomeOrdinal);
-
-                dos.writeBoolean(Boolean.TRUE.equals(cell.getIsCoastal()));
-                dos.writeBoolean(Boolean.TRUE.equals(cell.getIsPolder()));
-                dos.writeBoolean(Boolean.TRUE.equals(cell.getHasFloatingInfrastructure()));
-
-                dos.writeFloat(cell.getMovementFriction() != null ? cell.getMovementFriction().floatValue() : 1.0f);
-                dos.writeFloat(cell.getDynamicAlbedo() != null ? cell.getDynamicAlbedo().floatValue() : 0.30f);
-                dos.writeFloat(cell.getMantleHeatFlow() != null ? cell.getMantleHeatFlow().floatValue() : 87.0f);
-                dos.writeFloat(cell.getSoilOrganicCarbon() != null ? cell.getSoilOrganicCarbon().floatValue() : 0.0f);
-                dos.writeFloat(cell.getFreshwaterAquifer() != null ? cell.getFreshwaterAquifer().floatValue() : 0.0f);
-                dos.writeFloat(cell.getAccessibleAquifer() != null ? cell.getAccessibleAquifer().floatValue() : 0.0f);
-                dos.writeFloat(cell.getResourceMetal() != null ? cell.getResourceMetal().floatValue() : 0.0f);
-                dos.writeFloat(cell.getResourcePreciousMetal() != null ? cell.getResourcePreciousMetal().floatValue() : 0.0f);
-                dos.writeFloat(cell.getResourceClay() != null ? cell.getResourceClay().floatValue() : 0.0f);
-                dos.writeFloat(cell.getResourceWork() != null ? cell.getResourceWork().floatValue() : 0.0f);
-                dos.writeFloat(cell.getCoastalMarineResource() != null ? cell.getCoastalMarineResource().floatValue() : 0.0f);
-
-                String lang = cell.getLanguageGroup() != null ? cell.getLanguageGroup() : "Proto-Human";
-                byte[] langBytes = lang.getBytes(StandardCharsets.UTF_8);
-                dos.writeShort(langBytes.length);
-                dos.write(langBytes);
-
-                // Full dynamic biophysical observables for post-hoc telemetry extraction
-                dos.writeInt(cell.getPopulationOr(0));
-                dos.writeDouble(cell.getHumanPopulation() != null ? cell.getHumanPopulation() : 0.0);
-                dos.writeFloat(cell.getBiomassAgriculture() != null ? cell.getBiomassAgriculture().floatValue() : 0.0f);
-                dos.writeFloat(cell.getBiomassNatural() != null ? cell.getBiomassNatural().floatValue() : 0.0f);
-                dos.writeFloat(cell.getBiomassLivestock() != null ? cell.getBiomassLivestock().floatValue() : 0.0f);
-                dos.writeFloat(cell.getBiomassFish() != null ? cell.getBiomassFish().floatValue() : 0.0f);
-                dos.writeFloat(cell.getTemperature() != null ? cell.getTemperature().floatValue() : 14.5f);
-                dos.writeFloat(cell.getRainfall() != null ? cell.getRainfall().floatValue() : 500.0f);
-                dos.writeFloat(cell.getFoodResource() != null ? cell.getFoodResource().floatValue() : 0.0f);
-                dos.writeFloat(cell.getWaterResource() != null ? cell.getWaterResource().floatValue() : 0.0f);
-                dos.writeFloat(cell.getWoodResource() != null ? cell.getWoodResource().floatValue() : 0.0f);
-                dos.writeFloat(cell.getResourceCapital() != null ? cell.getResourceCapital().floatValue() : 0.0f);
-                dos.writeFloat(cell.getEnergyWind() != null ? cell.getEnergyWind().floatValue() : 0.0f);
-                dos.writeFloat(cell.getEnergySolar() != null ? cell.getEnergySolar().floatValue() : 0.0f);
-                dos.writeFloat(cell.getEnergyFire() != null ? cell.getEnergyFire().floatValue() : 0.0f);
-                dos.writeFloat(cell.getEnergySlaves() != null ? cell.getEnergySlaves().floatValue() : 0.0f);
-                dos.writeFloat(cell.getEnergyFoodConsumed() != null ? cell.getEnergyFoodConsumed().floatValue() : 0.0f);
-                dos.writeFloat(cell.getLifespan() != null ? cell.getLifespan().floatValue() : 35.0f);
-                dos.writeFloat(cell.getFertility() != null ? cell.getFertility().floatValue() : 4.5f);
-                dos.writeFloat(cell.getGiniIndex() != null ? cell.getGiniIndex().floatValue() : 0.20f);
-                dos.writeFloat(cell.getResourceCoal() != null ? cell.getResourceCoal().floatValue() : 0.0f);
-                dos.writeFloat(cell.getResourceOil() != null ? cell.getResourceOil().floatValue() : 0.0f);
-                dos.writeFloat(cell.getResourceGas() != null ? cell.getResourceGas().floatValue() : 0.0f);
-                dos.writeFloat(cell.getResourceUranium() != null ? cell.getResourceUranium().floatValue() : 0.0f);
-                dos.writeFloat(cell.getSoilDepth() != null ? cell.getSoilDepth().floatValue() : 1.0f);
-                dos.writeFloat(cell.getTradeNetwork() != null ? cell.getTradeNetwork().floatValue() : 0.0f);
-            }
-
+            writeTopologyTo(dos, validCells);
             dos.flush();
             return baos.toByteArray();
         } catch (IOException e) {
@@ -120,22 +60,103 @@ public class CellTopologyWireCodec {
         }
     }
 
+    private static List<H3Cell> collectValidCells(List<H3Cell> cells) {
+        List<H3Cell> validCells = new ArrayList<>(cells.size());
+        for (int i = 0, n = cells.size(); i < n; i++) {
+            H3Cell c = cells.get(i);
+            if (c != null) validCells.add(c);
+        }
+        return validCells;
+    }
+
+    private static void writeTopologyTo(DataOutputStream dos, List<H3Cell> validCells) throws IOException {
+        dos.writeInt(MAGIC_HEADER);
+        dos.writeByte(PROTOCOL_VERSION);
+        dos.writeInt(validCells.size());
+
+        for (int i = 0, n = validCells.size(); i < n; i++) {
+            H3Cell cell = validCells.get(i);
+            Long h3 = cell.getH3Index();
+            dos.writeLong(h3 != null ? h3 : 0L);
+            dos.writeDouble(cell.getLatitudeOr(0.0));
+            dos.writeDouble(cell.getLongitudeOr(0.0));
+            dos.writeFloat((float) cell.getElevationOr(0.0));
+
+            Biome b = cell.getBiome();
+            dos.writeByte((byte) (b != null ? b.ordinal() : Biome.PLAINS.ordinal()));
+
+            dos.writeBoolean(Boolean.TRUE.equals(cell.getIsCoastal()));
+            dos.writeBoolean(Boolean.TRUE.equals(cell.getIsPolder()));
+            dos.writeBoolean(Boolean.TRUE.equals(cell.getHasFloatingInfrastructure()));
+
+            dos.writeFloat((float) cell.getMovementFrictionOr(1.0));
+            dos.writeFloat((float) cell.getDynamicAlbedoOr(0.30));
+            dos.writeFloat((float) cell.getMantleHeatFlowOr(87.0));
+            dos.writeFloat((float) cell.getSoilOrganicCarbonOr(0.0));
+            dos.writeFloat((float) cell.getFreshwaterAquiferOr(0.0));
+            dos.writeFloat((float) cell.getAccessibleAquiferOr(0.0));
+            dos.writeFloat((float) cell.getResourceMetalOr(0.0));
+            dos.writeFloat((float) cell.getResourcePreciousMetalOr(0.0));
+            dos.writeFloat((float) cell.getResourceClayOr(0.0));
+            dos.writeFloat((float) cell.getResourceWorkOr(0.0));
+            dos.writeFloat((float) cell.getCoastalMarineResourceOr(0.0));
+
+            String lang = cell.getLanguageGroup();
+            byte[] langBytes = (lang == null || "Proto-Human".equals(lang))
+                    ? PROTO_HUMAN_BYTES
+                    : lang.getBytes(StandardCharsets.UTF_8);
+            dos.writeShort(langBytes.length);
+            dos.write(langBytes);
+
+            // Full dynamic biophysical observables for post-hoc telemetry extraction
+            dos.writeInt(cell.getPopulationOr(0));
+            dos.writeDouble(cell.getHumanPopulationOr(0.0));
+            dos.writeFloat((float) cell.getBiomassAgricultureOr(0.0));
+            dos.writeFloat((float) cell.getBiomassNaturalOr(0.0));
+            dos.writeFloat((float) cell.getBiomassLivestockOr(0.0));
+            dos.writeFloat((float) cell.getBiomassFishOr(0.0));
+            dos.writeFloat((float) cell.getTemperatureOr(14.5));
+            dos.writeFloat((float) cell.getRainfallOr(500.0));
+            dos.writeFloat((float) cell.getFoodResourceOr(0.0));
+            dos.writeFloat((float) cell.getWaterResourceOr(0.0));
+            dos.writeFloat((float) cell.getWoodResourceOr(0.0));
+            dos.writeFloat((float) cell.getResourceCapitalOr(0.0));
+            dos.writeFloat((float) cell.getEnergyWindOr(0.0));
+            dos.writeFloat((float) cell.getEnergySolarOr(0.0));
+            dos.writeFloat((float) cell.getEnergyFireOr(0.0));
+            dos.writeFloat((float) cell.getEnergySlavesOr(0.0));
+            dos.writeFloat((float) cell.getEnergyFoodConsumedOr(0.0));
+            dos.writeFloat((float) cell.getLifespanOr(35.0));
+            dos.writeFloat((float) cell.getFertilityOr(4.5));
+            dos.writeFloat((float) cell.getGiniIndexOr(0.20));
+            dos.writeFloat((float) cell.getResourceCoalOr(0.0));
+            dos.writeFloat((float) cell.getResourceOilOr(0.0));
+            dos.writeFloat((float) cell.getResourceGasOr(0.0));
+            dos.writeFloat((float) cell.getResourceUraniumOr(0.0));
+            dos.writeFloat((float) cell.getSoilDepthOr(1.0));
+            dos.writeFloat((float) cell.getTradeNetworkOr(0.0));
+        }
+    }
+
     /**
-     * Saves compressed cell topology and dynamic snapshot state to a .bin.gz file.
+     * Saves compressed cell topology and dynamic snapshot state to a .bin.gz file via direct 64 KB streaming.
      */
     public static void saveToFile(Path targetFile, List<H3Cell> cells) throws IOException {
-        byte[] rawBytes = encodeTopology(cells);
         if (targetFile.getParent() != null) {
             Files.createDirectories(targetFile.getParent());
         }
-
-        try (OutputStream fos = Files.newOutputStream(targetFile);
-             GZIPOutputStream gzos = new GZIPOutputStream(fos)) {
-            gzos.write(rawBytes);
+        List<H3Cell> validCells = (cells == null || cells.isEmpty()) ? List.of() : collectValidCells(cells);
+        try (OutputStream fos = new BufferedOutputStream(Files.newOutputStream(targetFile), 65536);
+             GZIPOutputStream gzos = new GZIPOutputStream(fos, 65536);
+             DataOutputStream dos = new DataOutputStream(new BufferedOutputStream(gzos, 65536))) {
+            if (!validCells.isEmpty()) {
+                writeTopologyTo(dos, validCells);
+            }
+            dos.flush();
             gzos.finish();
         }
-        logger.info("Saved compressed world snapshot ({} cells, {} KB) -> {}",
-                cells.size(), rawBytes.length / 1024, targetFile.getFileName());
+        logger.info("Saved compressed world snapshot ({} cells) -> {}",
+                validCells.size(), targetFile.getFileName());
     }
 
     /**

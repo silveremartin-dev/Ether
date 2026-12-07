@@ -49,14 +49,14 @@ public class InfrastructureInertiaEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         if (dtYears <= 0.0) return;
+        double capital = buffer.getResourceCapital()[i];
+        if (capital <= 0.0) return;
         double metalKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(buffer.getMetalResource()[i]);
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double work = buffer.getInstitutionalComplexity()[i] * 100.0 * areaScale;
-        double capital = buffer.getResourceCapital()[i];
-        if (capital <= 0.0) return;
 
         double maintenanceRatio = (work + metalKg * 0.05) / capital;
-        double longevityFactor = 0.65 + 0.35 * Math.min(2.5, Math.log1p(maintenanceRatio * 5.0));
+        double longevityFactor = 0.65 + 0.35 * Math.min(2.5, org.ether.society.core.math.SmoothMath.log1pExact(maintenanceRatio * 5.0));
         double dynamicHalfLife = baseCapitalTurnoverHalfLifeYears * Math.clamp(longevityFactor, 0.5, 2.0);
         double decayFactor = Math.exp(-dtYears / dynamicHalfLife);
 

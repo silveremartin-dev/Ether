@@ -9,6 +9,7 @@ public class AgentBuffer {
     private final int capacity;
     /** Active slot high-water mark (exclusive upper bound of occupied cohorts, 0 = unknown/full capacity). */
     private int activeHighWaterMark = -1;
+    private boolean fullNativeStateDirty = true;
     
     // Position & Identification
     private final int[] hexIds; // Index into WorldBuffer
@@ -103,6 +104,15 @@ public class AgentBuffer {
     public void setActiveHighWaterMark(int highWaterMark) {
         this.activeHighWaterMark = Math.clamp(highWaterMark, 0, capacity);
     }
+
+    /** @return true if non-mass cohort fields (culture, genetics, age stages) were modified in Java since last native sync */
+    public boolean isFullNativeStateDirty() { return fullNativeStateDirty; }
+
+    /** Marks full cohort state dirty so the next native sync uploads all cohort arrays. */
+    public void markFullNativeStateDirty() { this.fullNativeStateDirty = true; }
+
+    /** Clears the full cohort state dirty flag after native sync. */
+    public void clearFullNativeStateDirty() { this.fullNativeStateDirty = false; }
 
     /**
      * Advances the active high-water mark when a cohort slot at {@code slotIndex} is newly populated.

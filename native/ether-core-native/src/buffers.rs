@@ -128,7 +128,7 @@ unsafe impl Send for WorldBufferRaw {}
 unsafe impl Sync for WorldBufferRaw {}
 
 /// Canonical Homo sapiens basal metabolic power (4.24 * 65^0.75 W, Kleiber-Brown MTE).
-pub const HOMO_SAPIENS_BASAL_W: f64 = 97.02267580684828;
+pub const HOMO_SAPIENS_BASAL_W: f64 = 97.0623661272884;
 
 /// Shared C^infty Smil exosomatic per-capita power law [W/person], single source of truth
 /// across `urban.rs` and `operators.rs` (matches `WorldBufferComponentAdapter.computeCellPowerWattsPerCapita`).

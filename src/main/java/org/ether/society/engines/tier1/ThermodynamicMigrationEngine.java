@@ -269,6 +269,7 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
                         agents.getH3Indexes()[idx] = world.getH3Indexes()[destIdx];
                     }
                     agents.recordActiveSlot(idx);
+                    agents.markFullNativeStateDirty();
                     mass[idx] = actuallyTransferred;
                     int src = cellHead[originIdx];
                     agents.getEnergy()[idx] = src != -1 ? agents.getEnergy()[src] : 80.0f;
