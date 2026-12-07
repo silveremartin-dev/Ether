@@ -854,6 +854,56 @@ public class LocalTriScenarioAuditTest {
     }
 
     @Test
+    @DisplayName("Execute Cycle 10 Real-Conditions Tri-Scenario Audit (536 CE, 1000 CE, 1800 CE, 40 yrs native)")
+    public void testExecuteTriCycle10RealConditionsAudit() throws IOException {
+        System.out.println("================================================================================");
+        System.out.println("🚀 CYCLE 10 REAL-CONDITIONS TRI-SCENARIO AUDIT (536 CE, 1000 CE, 1800 CE)");
+        System.out.println("================================================================================");
+
+        List<ScenarioAuditResult> results = new ArrayList<>();
+
+        // 1. Late Antique Little Ice Age & Justinian Plague (536 -> 576 CE, 40 yrs, native Global H3 Res 3, dt=30d)
+        results.add(executeScenarioRun(
+                "late_antique_ice_age",
+                536, 576,
+                1500,
+                -1,
+                "data/maps/ether/earth/580/earth_580_density.png"
+        ));
+
+        // 2. Song Dynasty & Hydraulic Pre-Industrialization (1000 -> 1040 CE, 40 yrs, native Global H3 Res 3, dt=30d)
+        results.add(executeScenarioRun(
+                "song_dynasty",
+                1000, 1040,
+                1500,
+                -1,
+                "data/maps/ether/earth/1040/earth_1040_density.png"
+        ));
+
+        // 3. First Industrial Revolution & Fossil Energy (1800 -> 1840 CE, 40 yrs, native Global H3 Res 3, dt=30d)
+        results.add(executeScenarioRun(
+                "industrial_1800",
+                1800, 1840,
+                1500,
+                -1,
+                "data/maps/ether/earth/1840/earth_1840_density.png"
+        ));
+
+        assertEquals(3, results.size());
+        for (ScenarioAuditResult r : results) {
+            assertNotNull(r);
+            assertTrue(r.snapshotsCount() > 0, "Scenario " + r.key() + " must produce telemetry snapshots");
+            assertTrue(r.endPopulation() > 0, "Scenario " + r.key() + " population must remain positive");
+            assertFalse(Double.isNaN(r.endPopulation()), "Population must not be NaN");
+            assertFalse(Double.isInfinite(r.endPopulation()), "Population must not be Infinite");
+            assertTrue(r.categoryAAnomalies().isEmpty(), "No Category A code bugs or crashes allowed in " + r.key());
+        }
+
+        generateTriScenarioAuditReport(results, "LOCAL_CYCLE10_TRI_SCENARIO_AUDIT_REPORT.md",
+                "Cycle 10 Real-Conditions Tri-Scenario Audit (Late Antique 536->576 CE, Song 1000->1040 CE, Industrial 1800->1840 CE [Native Global Res 3, dt=30d])");
+    }
+
+    @Test
     @DisplayName("Execute Tri-Scenario Local Physical Audit Group 2 (Fertile Crescent, Late Antique Ice Age, Industrial Revolution)")
     public void testExecuteTriScenarioAuditGroup2() throws IOException {
         System.out.println("================================================================================");
