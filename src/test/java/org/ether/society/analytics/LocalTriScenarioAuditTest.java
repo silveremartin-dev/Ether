@@ -907,6 +907,38 @@ public class LocalTriScenarioAuditTest {
     }
 
     @Test
+    @DisplayName("Execute Full Official 100-Year Industrial Revolution Audit (1800 -> 1900 CE, Global H3 Res 4)")
+    public void testExecuteIndustrial1800FullCenturyRes4Audit() throws IOException {
+        System.out.println("================================================================================");
+        System.out.println("🚀 FULL OFFICIAL 100-YEAR INDUSTRIAL REVOLUTION AUDIT (1800 -> 1900 CE | RES 4)");
+        System.out.println("================================================================================");
+
+        List<ScenarioAuditResult> results = new ArrayList<>();
+
+        // Full official preset horizon: First Industrial Revolution (1800 -> 1900 CE, 100 yrs, Global H3 Res 4, dt=30d, 1218 ticks)
+        results.add(executeHighResScenarioRun(
+                "industrial_1800",
+                1800, 1900,
+                1500,
+                4,
+                30.0,
+                "data/maps/ether/earth/1900/earth_1900_density.png"
+        ));
+
+        assertEquals(1, results.size());
+        ScenarioAuditResult r = results.get(0);
+        assertNotNull(r);
+        assertTrue(r.snapshotsCount() > 0, "Scenario " + r.key() + " must produce telemetry snapshots");
+        assertTrue(r.endPopulation() > 0, "Scenario " + r.key() + " population must remain positive");
+        assertFalse(Double.isNaN(r.endPopulation()), "Population must not be NaN");
+        assertFalse(Double.isInfinite(r.endPopulation()), "Population must not be Infinite");
+        assertTrue(r.categoryAAnomalies().isEmpty(), "No Category A code bugs or crashes allowed in " + r.key());
+
+        generateTriScenarioAuditReport(results, "LOCAL_INDUSTRIAL_1800_FULL_CENTURY_RES4_AUDIT_REPORT.md",
+                "Full Official 100-Year Industrial Revolution Audit (1800->1900 CE [Canonical Global H3 Res 4, dt=30d, 1218 ticks])");
+    }
+
+    @Test
     @DisplayName("Execute Tri-Scenario Local Physical Audit Group 2 (Fertile Crescent, Late Antique Ice Age, Industrial Revolution)")
     public void testExecuteTriScenarioAuditGroup2() throws IOException {
         System.out.println("================================================================================");
