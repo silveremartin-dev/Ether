@@ -154,9 +154,15 @@ public class XylemHydraulicCavitationEngine extends AbstractSimulationEngine {
 
         double dtSafe = Math.max(1e-4, dtYears);
         double rainfall = buffer.getRainfall()[i];
+        float[] waterArr = buffer.getWaterResource();
+        double waterAvail = (waterArr != null && i < waterArr.length) ? Math.max(0.0, waterArr[i]) : 0.0;
+        double effectiveMoisture = org.ether.society.core.math.SmoothMath.softmax(
+                rainfall,
+                org.ether.society.core.math.SmoothMath.softmin(1500.0, rainfall + waterAvail * 0.8, 0.02),
+                0.05);
         double tempC = buffer.getTemperature()[i];
         double petDemand = Math.max(100.0, (tempC + 10.0) * 25.0);
-        double moistureSaturation = Math.clamp((rainfall / petDemand) * 0.75, 0.02, 1.0);
+        double moistureSaturation = Math.clamp((effectiveMoisture / petDemand) * 0.75, 0.02, 1.0);
         if (moistureSaturation >= 0.45) return;
         double psiSoil = estimateSoilWaterPotentialMPa(moistureSaturation);
 

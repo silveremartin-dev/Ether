@@ -89,7 +89,7 @@ public final class TelemetryAstCompiler {
         reg("temperatureAnomaly", MASK_ENV_BIOME_SOIL, "co2Concentration");
         reg("carbonFootprint", 0, "energyCaptured", "fossilSharePrimaryEnergy");
 
-        reg("soilErosionRate", 0, "avgTechLevel");
+        reg("soilErosionRate", MASK_POP_FOOD_WATER | MASK_ENV_BIOME_SOIL, "avgTechLevel");
         reg("agriculturalEroei", 0, "avgTechLevel");
         reg("netSurplus", 0, "agriculturalEroei");
         reg("deforestationRate", MASK_POP_FOOD_WATER, "avgTechLevel");

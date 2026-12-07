@@ -67,7 +67,9 @@ public final class CellularMapComparisonMetrics {
                 || (groundTruthRaster.getRaster().getNumBands() == 1
                 && groundTruthRaster.getSampleModel().getSampleSize(0) == 16);
 
-        double[] obsMeans = org.ether.society.data.H3RasterAggregator.aggregateNormalizedScalarMeans(groundTruthRaster, cells);
+        double[] obsMeans = isPhysical16Bit
+                ? org.ether.society.data.H3RasterAggregator.aggregateDensityMeans(groundTruthRaster, cells)
+                : org.ether.society.data.H3RasterAggregator.aggregateNormalizedScalarMeans(groundTruthRaster, cells);
         double maxSimLog = 0.1;
         double maxObsLog = 0.1;
         double maxObsVal = 0.0;

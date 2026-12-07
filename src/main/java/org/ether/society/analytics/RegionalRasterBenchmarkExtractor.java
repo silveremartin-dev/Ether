@@ -278,8 +278,9 @@ public final class RegionalRasterBenchmarkExtractor {
             case "giniInequality" -> Math.clamp(globalVal * Math.pow(r.instRatio(), 0.5), 0.15, 0.85);
             case "eliteOverproductionIndex", "politicalStressIndex", "sociopoliticalInstability" ->
                     globalVal * r.instRatio();
-            case "asabiyyahSocialCohesion", "currencyDebasement" ->
+            case "asabiyyahSocialCohesion" ->
                     globalVal * (2.0 - Math.clamp(r.instRatio(), 0.5, 1.5));
+            case "currencyDebasement" -> globalVal;
             default -> globalVal;
         };
     }

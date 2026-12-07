@@ -375,7 +375,11 @@ public abstract class AbstractScenarioTensorAndEngineConfig implements Serializa
     private synchronized void ensureCulturalAffinityMatrixInitialized() {
         if (culturalAffinityMatrix != null && !culturalAffinityMatrix.isEmpty()) return;
         try {
-            String pKey = (this instanceof Scenario sc && sc.getPlanetPreset() != null) ? sc.getPlanetPreset().name() : "earth";
+            String pKey = (this instanceof Scenario sc && sc.getPlanetPreset() != null
+                    && sc.getPlanetPreset().getCanonicalPlanet() != null
+                    && !sc.getPlanetPreset().getCanonicalPlanet().isBlank())
+                    ? sc.getPlanetPreset().getCanonicalPlanet()
+                    : "earth";
             long startYear = (this instanceof Scenario sc) ? sc.getStartDateYear() : 0L;
             Map<String, Double> init = AutoEpochScenarioHelper.initializeCulturalAffinityMatrix(pKey, startYear);
             if (init != null && !init.isEmpty()) {

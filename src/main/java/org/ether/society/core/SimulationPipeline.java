@@ -233,8 +233,11 @@ public class SimulationPipeline implements AutoCloseable {
                     if (p != null) p.syncBufferIndices(cachedH3ToSlot);
                 }
                 java.util.Map<String, Boolean> states = activeScenario != null ? activeScenario.getTypeBEngineStates() : null;
-                if ((states == null || Boolean.TRUE.equals(states.get("CliodynamicsEngine")))
-                        && !TypeBEnginePassRunner.isSupersededByActiveStratum2("CliodynamicsEngine", activeScenario)) {
+                // Always update macro Polity state (asabiyyah, eliteOverproduction, politicalInstability) when
+                // CliodynamicsEngine or cellular-only TurchinGoldstoneSDTEngine is active.
+                if (states == null
+                        || Boolean.TRUE.equals(states.get("CliodynamicsEngine"))
+                        || Boolean.TRUE.equals(states.get("TurchinGoldstoneSDTEngine"))) {
                     org.ether.society.engines.tier2.theories.CliodynamicsEngine.updateCliodynamics(engine.getNations(), wb, dtYears);
                 }
                 if (states == null || Boolean.TRUE.equals(states.get("WarDiplomacyEngine"))) {

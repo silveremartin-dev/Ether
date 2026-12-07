@@ -813,6 +813,47 @@ public class LocalTriScenarioAuditTest {
     }
 
     @Test
+    @DisplayName("Execute Dual Cross-Confirmation Audit (Carolingian 800 CE & Black Death 1347 CE, native Res 3)")
+    public void testExecuteDualConfirmationAudit() throws IOException {
+        System.out.println("================================================================================");
+        System.out.println("🚀 DUAL CROSS-CONFIRMATION AUDIT (CAROLINGIAN 800 CE & BLACK DEATH 1347 CE)");
+        System.out.println("================================================================================");
+
+        List<ScenarioAuditResult> results = new ArrayList<>();
+
+        // 1. Steady-state medieval baseline: Carolingian Renaissance (800 -> 820 CE, native Global H3 Res 3, dt=30d)
+        results.add(executeScenarioRun(
+                "carolingian_800",
+                800, 820,
+                1500,
+                -1,
+                "data/maps/ether/earth/820/earth_820_density.png"
+        ));
+
+        // 2. Global pandemic shock: Black Death (1347 -> 1367 CE, native Global H3 Res 3, dt=30d)
+        results.add(executeScenarioRun(
+                "black_death_1347",
+                1347, 1367,
+                1500,
+                -1,
+                "data/maps/ether/earth/1360/earth_1360_density.png"
+        ));
+
+        assertEquals(2, results.size());
+        for (ScenarioAuditResult r : results) {
+            assertNotNull(r);
+            assertTrue(r.snapshotsCount() > 0, "Scenario " + r.key() + " must produce telemetry snapshots");
+            assertTrue(r.endPopulation() > 0, "Scenario " + r.key() + " population must remain positive");
+            assertFalse(Double.isNaN(r.endPopulation()), "Population must not be NaN");
+            assertFalse(Double.isInfinite(r.endPopulation()), "Population must not be Infinite");
+            assertTrue(r.categoryAAnomalies().isEmpty(), "No Category A code bugs or crashes allowed in " + r.key());
+        }
+
+        generateTriScenarioAuditReport(results, "LOCAL_DUAL_CONFIRMATION_AUDIT_REPORT.md",
+                "Dual Cross-Confirmation Run (Carolingian 800->820 CE & Black Death 1347->1367 CE [Native Global Res 3, dt=30d])");
+    }
+
+    @Test
     @DisplayName("Execute Tri-Scenario Local Physical Audit Group 2 (Fertile Crescent, Late Antique Ice Age, Industrial Revolution)")
     public void testExecuteTriScenarioAuditGroup2() throws IOException {
         System.out.println("================================================================================");

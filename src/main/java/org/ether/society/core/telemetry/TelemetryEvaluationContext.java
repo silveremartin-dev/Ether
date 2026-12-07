@@ -38,6 +38,7 @@ public final class TelemetryEvaluationContext {
     final double urbanPop;
     final double weightedSoilOrg;
     final int arableCells;
+    final double physicalSoilErosionPct;
     final float gini;
     final float gdp;
     final float lifeExp;
@@ -69,7 +70,7 @@ public final class TelemetryEvaluationContext {
                                       double waterSum, double bioNatSum, double bioAgrSum, double bioLivSum,
                                       double builtCapSum, double energyCapturedMw, double currentNonRenRes,
                                       int landCellCount, double landTempSum, int populatedCount, double urbanPop,
-                                      double weightedSoilOrg, int arableCells, float gini, float gdp,
+                                      double weightedSoilOrg, int arableCells, double physicalSoilErosionPct, float gini, float gdp,
                                       float lifeExp, float fertility, double agentBirthRate, double agentDeathRate,
                                       int polityCount, int cityStatesCount, double avgAsabiyyahPct, double meanPolityInstab,
                                       double meanEliteOverprodPolity, long largestUnitSize, int maxHierarchy,
@@ -95,6 +96,7 @@ public final class TelemetryEvaluationContext {
         this.urbanPop = urbanPop;
         this.weightedSoilOrg = weightedSoilOrg;
         this.arableCells = arableCells;
+        this.physicalSoilErosionPct = physicalSoilErosionPct;
         this.gini = gini;
         this.gdp = gdp;
         this.lifeExp = lifeExp;

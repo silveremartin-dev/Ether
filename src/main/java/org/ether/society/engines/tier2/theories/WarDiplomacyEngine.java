@@ -193,8 +193,8 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                         }
                     } else if (scenario != null) {
                         double curAff = scenario.getPairwiseAffinity(aggressor.getName(), defender.getName());
-                        double affinityDelta = (45.0 - curAff) * relaxAlpha;
-                        if (affinityDelta > 0.0) {
+                        double affinityDelta = (55.0 - curAff) * relaxAlpha;
+                        if (Math.abs(affinityDelta) > 1.0e-4) {
                             scenario.adjustPairwiseAffinity(aggressor.getName(), defender.getName(), affinityDelta);
                         }
                     }

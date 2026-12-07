@@ -371,9 +371,15 @@ public class PreComputePhase {
                 if (c.getFoodResource() == null || c.getFoodResource() < initialFoodGJ) {
                     c.setFoodResource(initialFoodGJ);
                 }
-                double minNaturalBiomassTons = (effectiveKPerCapita < 500.0) ? (pop * 48.0) : initialFoodGJ;
-                if (c.getBiomassNatural() == null || c.getBiomassNatural() < minNaturalBiomassTons) {
+                double minNaturalBiomassTons = (effectiveKPerCapita < 500.0)
+                        ? (pop * 48.0 * (1.0 - neolithicShare))
+                        : 0.0;
+                if (minNaturalBiomassTons > 0.0 && (c.getBiomassNatural() == null || c.getBiomassNatural() < minNaturalBiomassTons)) {
                     c.setBiomassNatural(minNaturalBiomassTons);
+                }
+                double minWoodReserveTons = pop * 2.0 * neolithicShare;
+                if (minWoodReserveTons > 0.0 && (c.getWoodResource() == null || c.getWoodResource() < minWoodReserveTons)) {
+                    c.setWoodResource(minWoodReserveTons);
                 }
                 double grainKgPerPerson = 620.0 * neolithicShare * (1.0 + 0.05 * org.ether.society.core.math.SmoothMath.softplus(effectiveKPerCapita - 500.0, 200.0));
                 c.setBiomassAgriculture(pop > 0 ? (pop * grainKgPerPerson) : 0.0);

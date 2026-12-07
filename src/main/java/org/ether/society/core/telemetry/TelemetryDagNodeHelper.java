@@ -157,7 +157,9 @@ final class TelemetryDagNodeHelper {
                 double co2 = m.getOrDefault("co2Concentration", 280.0);
                 yield CliodynamicFormulasRegistry.computeTemperatureAnomalyFromCo2(co2);
             }
-            case "soilErosionRate" -> CliodynamicFormulasRegistry.computeTopsoilErosionLoss(c.phiExergy());
+            case "soilErosionRate" -> c.physicalSoilErosionPct >= 0.0
+                    ? c.physicalSoilErosionPct
+                    : CliodynamicFormulasRegistry.computeTopsoilErosionLoss(c.phiExergy());
             case "agriculturalEroei" -> CliodynamicFormulasRegistry.computeAgriculturalEroei(c.phiExergy());
             case "netSurplus" -> {
                 double eroei = m.getOrDefault("agriculturalEroei", 1.0);

@@ -205,6 +205,8 @@ public final class CompiledTelemetryPlan {
         double weightedLifespan = 0.0;
         double weightedSoilOrg = 0.0;
         int arableCells = 0;
+        double weightedSoilErosionLoss = 0.0;
+        double soilErosionWeight = 0.0;
 
         double cellAreaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveMeanCellAreaKm2(world);
 
@@ -285,6 +287,15 @@ public final class CompiledTelemetryPlan {
                         if (soilDepArr != null && soilDepArr[i] > 0.05f && soilOrgArr != null && !Float.isNaN(soilOrgArr[i])) {
                             weightedSoilOrg += soilOrgArr[i];
                             arableCells++;
+                        }
+                        if (soilOrgArr != null && !Float.isNaN(soilOrgArr[i])) {
+                            double wEros = (humanPopulation != null ? Math.max(0.0, humanPopulation[i]) : 0.0)
+                                    + (bioAgrArr != null ? org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(Math.max(0.0, bioAgrArr[i])) : 0.0);
+                            if (wEros > 0.01) {
+                                double cellLossPct = Math.clamp((1.0 - (Math.max(0.0, soilOrgArr[i]) / 80.0)) * 75.0, 0.0, 75.0);
+                                weightedSoilErosionLoss += wEros * cellLossPct;
+                                soilErosionWeight += wEros;
+                            }
                         }
                     }
                 }
@@ -411,11 +422,15 @@ public final class CompiledTelemetryPlan {
         // -----------------------------------------------------------------
         // 3. Memoized DAG Intermediate & Metric Evaluation (Zero Recompute)
         // -----------------------------------------------------------------
+        double physicalSoilErosionPct = soilErosionWeight > 0.0
+                ? Math.clamp(weightedSoilErosionLoss / soilErosionWeight, 0.0, 75.0)
+                : -1.0;
+
         TelemetryEvaluationContext ctx = new TelemetryEvaluationContext(
                 n, popSum, totalPopLong, foodSum, foodPerCapita, waterSum,
                 bioNatSum, bioAgrSum, bioLivSum, builtCapSum, energyCapturedMw,
                 currentNonRenRes, landCellCount, landTempSum, populatedCount, urbanPop,
-                weightedSoilOrg, arableCells, gini, gdp, lifeExp, fertility,
+                weightedSoilOrg, arableCells, physicalSoilErosionPct, gini, gdp, lifeExp, fertility,
                 agentBirthRate, agentDeathRate, nations != null ? nations.size() : 0,
                 cityStatesCount, avgAsabiyyahPct, meanPolityInstab, meanEliteOverprodPolity,
                 largestUnitSize, maxHierarchy, initialPopulation, t0Co2Ppm, elapsedYears, engineTps,
