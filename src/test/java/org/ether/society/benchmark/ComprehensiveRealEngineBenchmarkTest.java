@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @version 1.0.0-beta.3
  */
 @Tag("benchmark")
+@Tag("academic-paper")
 public class ComprehensiveRealEngineBenchmarkTest {
     private static final Logger logger = LoggerFactory.getLogger(ComprehensiveRealEngineBenchmarkTest.class);
 

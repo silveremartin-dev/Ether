@@ -53,7 +53,7 @@
         <jacoco.skip>true</jacoco.skip>
         <maven-javadoc-plugin.version>3.6.3</maven-javadoc-plugin.version>
         <exec.commandlineArgs>--headless --ticks 300</exec.commandlineArgs>
-        <surefire.excludedGroups>manual,benchmark,academic-paper</surefire.excludedGroups>
+        <surefire.excludedGroups>academic-paper,benchmark,generation,inspection,manual</surefire.excludedGroups>
     </properties>
 
     <dependencies>
@@ -444,7 +444,7 @@
         <profile>
             <id>fast</id>
             <properties>
-                <surefire.excludedGroups>slow,manual,generation,inspection,benchmark,data-audit</surefire.excludedGroups>
+                <surefire.excludedGroups>slow,academic-paper,benchmark,generation,inspection,data-audit,manual</surefire.excludedGroups>
             </properties>
         </profile>
         <profile>
@@ -497,7 +497,7 @@
                             <forkCount>1</forkCount>
                             <reuseForks>true</reuseForks>
                             <argLine>-Xms2g -Xmx8g --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED</argLine>
-                            <groups>scientific,academic,academic-paper</groups>
+                            <groups>academic-paper</groups>
                             <excludedGroups>manual,generation,inspection</excludedGroups>
                         </configuration>
                     </plugin>

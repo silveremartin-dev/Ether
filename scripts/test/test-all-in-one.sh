@@ -26,7 +26,7 @@ fi
 
 echo ""
 echo "[2/4] Running Master Historical Bifurcation Suite..."
-if mvn test -Dtest="MasterHistoricalBifurcationSuite" -DfailIfNoSpecifiedTests=false; then
+if mvn test -Pacademic-paper -Dtest="MasterHistoricalBifurcationSuite" -DfailIfNoSpecifiedTests=false; then
     echo "[PASS] Master Historical Bifurcation Suite passed."
 else
     echo "[FAIL] Master Historical Bifurcation Suite failed!"
@@ -35,7 +35,7 @@ fi
 
 echo ""
 echo "[3/4] Running Empirical Residual and Metastability Suite..."
-if mvn test -Dtest="EmpiricalResidualBifurcationTest" -DfailIfNoSpecifiedTests=false; then
+if mvn test -Pacademic-paper -Dtest="EmpiricalResidualBifurcationTest" -DfailIfNoSpecifiedTests=false; then
     echo "[PASS] Empirical Residual Suite passed."
 else
     echo "[FAIL] Empirical Residual Suite failed!"
@@ -44,7 +44,7 @@ fi
 
 echo ""
 echo "[4/4] Running Historical Leader A/B Falsification Suite..."
-if mvn test -Dtest="HistoricalLeaderBifurcationTest" -DfailIfNoSpecifiedTests=false; then
+if mvn test -Pacademic-paper -Dtest="HistoricalLeaderBifurcationTest" -DfailIfNoSpecifiedTests=false; then
     echo "[PASS] Historical Leader Suite passed."
 else
     echo "[FAIL] Historical Leader Suite failed!"

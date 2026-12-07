@@ -46,8 +46,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0
  */
-@Tag("academic-paper")
 @org.junit.jupiter.api.Tag("slow")
+@Tag("academic-paper")
+@Tag("benchmark")
 public class H3SpatialResolutionConvergenceFalsificationTest {
 
     private static final String GROUND_TRUTH_RASTER = "data/maps/ether/earth/160/earth_160_density.png";

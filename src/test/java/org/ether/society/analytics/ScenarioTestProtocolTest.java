@@ -8,6 +8,7 @@ package org.ether.society.analytics;
 
 import org.ether.society.model.Scenario;
 import org.ether.society.persistence.ScenarioRepository;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * @author Silvere Martin-Michiellot
  */
+@Tag("slow")
 class ScenarioTestProtocolTest {
 
     private ScenarioTestProtocol protocolEngine;

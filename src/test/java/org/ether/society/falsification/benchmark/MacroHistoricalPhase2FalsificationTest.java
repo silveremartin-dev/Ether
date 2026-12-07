@@ -33,9 +33,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * 7. Great Acceleration (1950 CE)
  * 8. Out of Africa (-100,000 BP)
  */
-@Tag("academic")
-@Tag("scientific")
 @org.junit.jupiter.api.Tag("slow")
+@Tag("academic-paper")
+@Tag("benchmark")
 public class MacroHistoricalPhase2FalsificationTest {
 
     public record SimpleBenchmarkItem(String name, String runId) implements ScenarioBenchmarkItem {

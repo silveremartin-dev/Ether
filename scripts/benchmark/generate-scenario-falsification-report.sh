@@ -16,7 +16,7 @@ echo "--------------------------------------------------------------------------
 
 START_TIME=$(date +%s)
 
-mvn test -Dtest=ScenarioFalsificationReportTest -Druns="$RUNS" -Djacoco.skip=true
+mvn test -Pacademic-paper -Dtest=ScenarioFalsificationReportTest -Druns="$RUNS" -Djacoco.skip=true
 
 END_TIME=$(date +%s)
 ELAPSED=$((END_TIME - START_TIME))

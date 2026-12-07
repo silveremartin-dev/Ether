@@ -50,10 +50,10 @@ if ($WithCalibrationAndFreeRuns) {
         "WhitePaperCompiler#compileMasterWhitePaper"
     ) -join ","
     Write-Host "[1/2] Executing Complete Academic Falsification Suites (Pillars 4-8) & WhitePaperCompiler..." -ForegroundColor Yellow
-    mvn test -Pacademic-paper "-Dgroups=" "-Dtest=$suites" "-Djacoco.skip=true" -B
+    mvn test -Pacademic-paper "-Dtest=$suites" "-Djacoco.skip=true" -B
 } else {
     Write-Host "[1/2] Invoking WhitePaperCompiler harness from persisted saves/..." -ForegroundColor Yellow
-    mvn test "-Dgroups=" "-Dtest=WhitePaperCompiler#compileMasterWhitePaper" "-Djacoco.skip=true" -B
+    mvn test -Pacademic-paper "-Dtest=WhitePaperCompiler#compileMasterWhitePaper" "-Djacoco.skip=true" -B
 }
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Maven WhitePaperCompiler execution failed with exit code $LASTEXITCODE"

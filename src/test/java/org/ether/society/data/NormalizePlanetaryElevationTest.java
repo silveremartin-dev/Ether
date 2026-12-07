@@ -4,6 +4,7 @@
  */
 package org.ether.society.data;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -18,6 +19,7 @@ import java.util.Set;
  * for all extraterrestrial bodies (Moon, Mars, Venus, Mercury, Titan), leaving all biomes and
  * ecological layers untouched.
  */
+@Tag("slow")
 public class NormalizePlanetaryElevationTest {
 
     @Test

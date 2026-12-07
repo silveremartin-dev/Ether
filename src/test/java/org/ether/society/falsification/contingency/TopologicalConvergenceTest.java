@@ -41,9 +41,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @see InformationEntropyLeaderTest Experiment C — Shannon entropy gain
  * @see ArchetypeSubstitutionTest Experiment D — Cross-archetype permutation ranking
  */
-@Tag("academic")
-@Tag("scientific")
-@Tag("falsification")
+@Tag("academic-paper")
 public class TopologicalConvergenceTest {
 
     private static final int N_NULL    = 40;   // ensemble size for null/leader distributions

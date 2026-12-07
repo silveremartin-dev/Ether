@@ -20,7 +20,7 @@ if %ERRORLEVEL% neq 0 (
 
 echo.
 echo [2/4] Running Master Historical Bifurcation Suite...
-call mvn test -Dtest=MasterHistoricalBifurcationSuite -DfailIfNoSpecifiedTests=false
+call mvn test -Pacademic-paper -Dtest=MasterHistoricalBifurcationSuite -DfailIfNoSpecifiedTests=false
 if %ERRORLEVEL% neq 0 (
     echo [FAIL] Master Historical Bifurcation Suite failed!
     set /a FAILURES+=1
@@ -30,7 +30,7 @@ if %ERRORLEVEL% neq 0 (
 
 echo.
 echo [3/4] Running Empirical Residual and Metastability Suite...
-call mvn test -Dtest=EmpiricalResidualBifurcationTest -DfailIfNoSpecifiedTests=false
+call mvn test -Pacademic-paper -Dtest=EmpiricalResidualBifurcationTest -DfailIfNoSpecifiedTests=false
 if %ERRORLEVEL% neq 0 (
     echo [FAIL] Empirical Residual Suite failed!
     set /a FAILURES+=1
@@ -40,7 +40,7 @@ if %ERRORLEVEL% neq 0 (
 
 echo.
 echo [4/4] Running Historical Leader A/B Falsification Suite...
-call mvn test -Dtest=HistoricalLeaderBifurcationTest -DfailIfNoSpecifiedTests=false
+call mvn test -Pacademic-paper -Dtest=HistoricalLeaderBifurcationTest -DfailIfNoSpecifiedTests=false
 if %ERRORLEVEL% neq 0 (
     echo [FAIL] Historical Leader Suite failed!
     set /a FAILURES+=1

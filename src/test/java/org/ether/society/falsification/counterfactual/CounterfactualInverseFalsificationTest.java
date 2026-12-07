@@ -34,9 +34,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @version 1.0.0-beta.3
  */
 @DisplayName("🔬 Epistemic Laboratory: Counterfactual Inverse Falsification Suite")
-@Tag("academic")
-@Tag("scientific")
 @org.junit.jupiter.api.Tag("slow")
+@Tag("academic-paper")
 public class CounterfactualInverseFalsificationTest {
 
     @Test

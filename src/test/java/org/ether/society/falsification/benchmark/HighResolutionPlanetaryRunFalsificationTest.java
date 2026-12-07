@@ -27,9 +27,9 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * Verifies that full snapshots, compressed topologies, and telemetry files are generated in saves/.
  */
-@Tag("academic")
-@Tag("scientific")
 @org.junit.jupiter.api.Tag("slow")
+@Tag("academic-paper")
+@Tag("benchmark")
 public class HighResolutionPlanetaryRunFalsificationTest {
 
     @Test

@@ -37,9 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
-@Tag("academic")
-@Tag("scientific")
-@Tag("formal")
+@Tag("academic-paper")
 public class PropertyBasedPhysicalVerificationTest {
     private static final Logger logger = LoggerFactory.getLogger(PropertyBasedPhysicalVerificationTest.class);
     private static final int PROPERTY_SWEEP_ITERATIONS = 10_000;

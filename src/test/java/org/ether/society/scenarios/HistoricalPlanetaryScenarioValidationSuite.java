@@ -17,6 +17,7 @@ import org.ether.society.generation.ProceduralGenerator;
 import org.ether.society.h3.H3Service;
 import org.ether.society.model.Scenario;
 import org.ether.society.scenarios.HistoricalPlanetaryScenarioSupport.DispersalSummary;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @author Silvere Martin-Michiellot
  * @see HistoricalPlanetaryScenarioSupport
  */
+@Tag("slow")
 public class HistoricalPlanetaryScenarioValidationSuite {
 
     /** Diagnostic logger for planetary scenario validation telemetry. */

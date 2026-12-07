@@ -10,6 +10,7 @@ import org.ether.society.config.EtherPaths;
 import org.ether.society.model.Scenario;
 import org.ether.society.persistence.EtherJsonHelper;
 import org.ether.society.ui.analytics.ComparativeTelemetryDataLoader;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
@@ -28,6 +29,7 @@ import java.util.*;
  */
 @org.junit.jupiter.api.Tag("scientific")
 @org.junit.jupiter.api.Tag("slow")
+@Tag("academic-paper")
 public class ScenarioFalsificationReportTest {
 
     public record SimpleBenchmarkItem(String name, String runId) implements ScenarioBenchmarkItem {

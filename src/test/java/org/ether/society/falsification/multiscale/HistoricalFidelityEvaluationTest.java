@@ -27,9 +27,7 @@ import java.util.Map;
  * and demographic correlation ($R^2$, Pearson $r$) across discrete H3 resolutions
  * against empirical ground truth historical rasters (1800 AD Sovereign Polities & HYDE 3.4).
  */
-@Tag("academic")
-@Tag("scientific")
-@Tag("multiscale")
+@Tag("academic-paper")
 public class HistoricalFidelityEvaluationTest {
     private static final Logger logger = LoggerFactory.getLogger(HistoricalFidelityEvaluationTest.class);
 

@@ -41,9 +41,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-academic
  */
-@Tag("academic")
-@Tag("scientific")
-@Tag("inference")
+@Tag("academic-paper")
 public class BayesianIdentifiabilityAndSobolSensitivityTest {
 
     private static final Logger logger = LoggerFactory.getLogger(BayesianIdentifiabilityAndSobolSensitivityTest.class);

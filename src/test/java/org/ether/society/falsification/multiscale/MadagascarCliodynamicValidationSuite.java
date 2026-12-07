@@ -32,8 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
-@Tag("scientific")
 @DisplayName("Madagascar Insular Cliodynamic & Ecological Validation Suite")
+@Tag("slow")
 public class MadagascarCliodynamicValidationSuite extends IslandValidationBase {
 
     private static final Logger logger = LoggerFactory.getLogger(MadagascarCliodynamicValidationSuite.class);

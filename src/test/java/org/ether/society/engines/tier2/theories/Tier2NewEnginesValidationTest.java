@@ -21,8 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Validation test suite for newly integrated and renamed Tier 2 Type B engines.
  */
-@Tag("academic")
-@Tag("scientific")
+@Tag("academic-paper")
 public class Tier2NewEnginesValidationTest {
 
     private static void runDoD(org.ether.society.core.engine.SimulationEngineModule engine, List<H3Cell> cells, double dtYears) {

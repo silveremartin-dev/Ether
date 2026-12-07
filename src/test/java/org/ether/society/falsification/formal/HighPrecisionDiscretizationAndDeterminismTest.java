@@ -50,9 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @version 1.0.0-beta.3
  * @see DeterministicExecutionHashSupport
  */
-@Tag("academic")
-@Tag("scientific")
-@Tag("formal")
+@Tag("academic-paper")
 public class HighPrecisionDiscretizationAndDeterminismTest {
 
     /** Diagnostic logger for formal numerical drift and SHA-256 hash parity telemetry. */

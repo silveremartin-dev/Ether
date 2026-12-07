@@ -16,29 +16,29 @@ echo =================================================================
 
 if "%MODE%"=="master" (
     echo [1/1] Running Master Historical Bifurcation Suite (7 Scenarios + Theorems)...
-    call mvn test "-Dtest=MasterHistoricalBifurcationSuite"
+    call mvn test -Pacademic-paper "-Dtest=MasterHistoricalBifurcationSuite"
     goto end
 )
 
 if "%MODE%"=="residual" (
     echo [1/1] Running Empirical Residual ^& Metastability Suite...
-    call mvn test "-Dtest=EmpiricalResidualBifurcationTest"
+    call mvn test -Pacademic-paper "-Dtest=EmpiricalResidualBifurcationTest"
     goto end
 )
 
 if "%MODE%"=="leaders" (
     echo [1/1] Running Historical Leader A/B Falsification Suite...
-    call mvn test "-Dtest=HistoricalLeaderBifurcationTest"
+    call mvn test -Pacademic-paper "-Dtest=HistoricalLeaderBifurcationTest"
     goto end
 )
 
 if "%MODE%"=="all" (
     echo [1/3] Running Master Historical Bifurcation Suite...
-    call mvn test "-Dtest=MasterHistoricalBifurcationSuite"
+    call mvn test -Pacademic-paper "-Dtest=MasterHistoricalBifurcationSuite"
     echo [2/3] Running Empirical Residual Inversion Suite...
-    call mvn test "-Dtest=EmpiricalResidualBifurcationTest"
+    call mvn test -Pacademic-paper "-Dtest=EmpiricalResidualBifurcationTest"
     echo [3/3] Running Historical Leader A/B Falsification Suite...
-    call mvn test "-Dtest=HistoricalLeaderBifurcationTest"
+    call mvn test -Pacademic-paper "-Dtest=HistoricalLeaderBifurcationTest"
     goto end
 )
 

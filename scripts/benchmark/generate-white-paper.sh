@@ -62,10 +62,10 @@ START_TIME=$(date +%s)
 if [ "${FULL_PIPELINE}" = true ]; then
     SUITES="HistoricalScenarioCalibrationHarnessTest,CounterfactualInverseFalsificationTest,MasterHistoricalBifurcationSuite,LongHorizonFreeRunFalsificationTest,SpatialHoldoutCrossValidationTest,ScientificModelFalsificationAndValidationSuite,WhitePaperCompiler#compileMasterWhitePaper"
     echo "[1/2] Executing Complete Academic Falsification Suites (Pillars 4-8) & WhitePaperCompiler..."
-    mvn test -Pacademic-paper -Dgroups= "-Dtest=${SUITES}" -Djacoco.skip=true -B
+    mvn test -Pacademic-paper "-Dtest=${SUITES}" -Djacoco.skip=true -B
 else
     echo "[1/2] Invoking WhitePaperCompiler harness from persisted saves/..."
-    mvn test -Dgroups= "-Dtest=WhitePaperCompiler#compileMasterWhitePaper" -Djacoco.skip=true -B
+    mvn test -Pacademic-paper "-Dtest=WhitePaperCompiler#compileMasterWhitePaper" -Djacoco.skip=true -B
 fi
 
 END_TIME=$(date +%s)

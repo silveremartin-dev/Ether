@@ -19,7 +19,7 @@ Write-Host "--------------------------------------------------------------------
 
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
 
-mvn test "-Dtest=ScenarioFalsificationReportTest" "-Druns=$Runs" "-Djacoco.skip=true"
+mvn test -Pacademic-paper "-Dtest=ScenarioFalsificationReportTest" "-Druns=$Runs" "-Djacoco.skip=true"
 
 $sw.Stop()
 $elapsed = [math]::Round($sw.Elapsed.TotalSeconds, 2)

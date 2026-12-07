@@ -19,23 +19,23 @@ echo "================================================================="
 case "$MODE" in
     master)
         echo "[1/1] Running Master Historical Bifurcation Suite (7 Scenarios + Theorems)..."
-        mvn test -Dtest=MasterHistoricalBifurcationSuite
+        mvn test -Pacademic-paper -Dtest=MasterHistoricalBifurcationSuite
         ;;
     residual)
         echo "[1/1] Running Empirical Residual & Metastability Suite..."
-        mvn test -Dtest=EmpiricalResidualBifurcationTest
+        mvn test -Pacademic-paper -Dtest=EmpiricalResidualBifurcationTest
         ;;
     leaders)
         echo "[1/1] Running Historical Leader A/B Falsification Suite..."
-        mvn test -Dtest=HistoricalLeaderBifurcationTest
+        mvn test -Pacademic-paper -Dtest=HistoricalLeaderBifurcationTest
         ;;
     all)
         echo "[1/3] Running Master Historical Bifurcation Suite..."
-        mvn test -Dtest=MasterHistoricalBifurcationSuite
+        mvn test -Pacademic-paper -Dtest=MasterHistoricalBifurcationSuite
         echo "[2/3] Running Empirical Residual Inversion Suite..."
-        mvn test -Dtest=EmpiricalResidualBifurcationTest
+        mvn test -Pacademic-paper -Dtest=EmpiricalResidualBifurcationTest
         echo "[3/3] Running Historical Leader A/B Falsification Suite..."
-        mvn test -Dtest=HistoricalLeaderBifurcationTest
+        mvn test -Pacademic-paper -Dtest=HistoricalLeaderBifurcationTest
         ;;
     macro)
         echo "[PLANETARY BATCH] Running 41,162 H3 cell headless simulations..."

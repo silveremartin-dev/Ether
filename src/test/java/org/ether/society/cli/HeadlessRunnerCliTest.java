@@ -6,12 +6,14 @@ package org.ether.society.cli;
 
 import org.ether.society.network.ClusterCoordinator;
 import org.ether.society.config.SimulationPerformanceConfig;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@Tag("slow")
 public class HeadlessRunnerCliTest {
 
     @Test

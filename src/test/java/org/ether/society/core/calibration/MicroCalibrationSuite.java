@@ -10,6 +10,7 @@ import org.ether.society.core.headless.HeadlessSimulationRunner;
 import org.ether.society.database.H3Cell;
 import org.ether.society.model.Biome;
 import org.ether.society.model.Scenario;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Micro-calibration test suite for validating core physics, demographics, and ecology
  * on small geographic patches (1 to 30 H3 cells) and short temporal durations across key epochs.
  */
+@Tag("slow")
 public class MicroCalibrationSuite {
 
     private Configuration config;

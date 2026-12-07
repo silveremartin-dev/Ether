@@ -29,9 +29,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * evaluates 2D spatial density distributions against historical ground truth rasters,
  * and produces rigorous markdown epistemic audit reports.
  */
-@Tag("academic")
-@Tag("scientific")
 @org.junit.jupiter.api.Tag("slow")
+@Tag("academic-paper")
+@Tag("benchmark")
 public class CrisisMilestoneScenariosFalsificationTest {
 
     public record SimpleBenchmarkItem(String name, String runId) implements ScenarioBenchmarkItem {

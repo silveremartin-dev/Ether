@@ -22,6 +22,7 @@ import org.ether.society.h3.H3Service;
 import org.ether.society.model.Biome;
 import org.ether.society.model.Scenario;
 import org.ether.society.engines.tier2.historical.*;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * @author Silvere Martin-Michiellot
  */
+@Tag("academic-paper")
 public class OutofAfricaGlobalDispersalSimulationTest {
 
     private static final Logger logger = LoggerFactory.getLogger(OutofAfricaGlobalDispersalSimulationTest.class);

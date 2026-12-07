@@ -6,6 +6,7 @@ package org.ether.society.benchmark;
 
 import org.ether.society.core.dod.*;
 import org.ether.society.model.Biome;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
@@ -31,6 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @version 1.0.0-beta.3
  */
 @org.junit.jupiter.api.Tag("benchmark")
+@Tag("benchmark")
+@Tag("academic-paper")
 public class RustVsJavaPerformanceBenchmarkTest {
     private static final Logger logger = LoggerFactory.getLogger(RustVsJavaPerformanceBenchmarkTest.class);
 

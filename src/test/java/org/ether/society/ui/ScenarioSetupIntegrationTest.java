@@ -8,6 +8,7 @@ import javafx.application.Platform;
 import org.ether.society.database.H3Cell;
 import org.ether.society.generation.PlanetPreset;
 import org.ether.society.model.Scenario;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Automated Integration Test Suite verifying ScenarioSetupPanel setup,
  * dynamic cell preview rendering, state propagation, and callback synchronization.
  */
+@Tag("slow")
 public class ScenarioSetupIntegrationTest {
 
     private static boolean jfxInitialized = false;

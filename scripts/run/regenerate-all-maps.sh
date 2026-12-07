@@ -31,7 +31,7 @@ echo ""
 echo "[*] Launching Master Cartographic Batch Regeneration Suite via Maven..."
 echo ""
 
-mvn test -Dtest=BatchRegenerateAllScenarioMapsTest -DfailIfNoSpecifiedTests=false
+mvn test -Dgroups=generation -DexcludedGroups= -Dtest=BatchRegenerateAllScenarioMapsTest -DfailIfNoSpecifiedTests=false
 
 echo ""
 echo "==============================================================================="

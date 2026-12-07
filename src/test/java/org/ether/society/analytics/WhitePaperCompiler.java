@@ -3,6 +3,7 @@ package org.ether.society.analytics;
 import org.ether.society.config.EtherPaths;
 import org.ether.society.persistence.EtherJsonHelper;
 import org.ether.society.ui.analytics.ComparativeTelemetryDataLoader;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
@@ -29,6 +30,7 @@ import java.util.stream.Collectors;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.5
  */
+@Tag("academic-paper")
 public class WhitePaperCompiler {
 
     public record SimpleBenchmarkItem(String name, String runId) implements ScenarioBenchmarkItem {

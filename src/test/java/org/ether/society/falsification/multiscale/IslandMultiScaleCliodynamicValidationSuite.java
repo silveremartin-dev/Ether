@@ -41,9 +41,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
-@Tag("academic")
-@Tag("scientific")
-@Tag("multiscale")
+@Tag("slow")
 public class IslandMultiScaleCliodynamicValidationSuite extends IslandValidationBase {
 
     @Test

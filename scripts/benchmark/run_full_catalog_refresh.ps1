@@ -70,7 +70,7 @@ if (Test-Path "saves") {
 # Recompile Master White Paper & Academic Manuscript Appendix
 if ($RecompilePaper) {
     Write-Host "`n>>> Recompiling All-Scenario White Paper & Academic Manuscript Synthesis..." -ForegroundColor Yellow
-    mvn test "-Dtest=WhitePaperCompiler#compileMasterWhitePaper" "-Djacoco.skip=true" -DfailIfNoTests=false -B
+    mvn test -Pacademic-paper "-Dtest=WhitePaperCompiler#compileMasterWhitePaper" "-Djacoco.skip=true" -DfailIfNoTests=false -B
 }
 
 Write-Host "`n================================================================================" -ForegroundColor Cyan

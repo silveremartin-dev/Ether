@@ -45,8 +45,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>All benchmarks directly invoke production engines on genuine H3Cell spatial structures,
  * eliminating detached ad-hoc arithmetic loops and enforcing physical conservation.</p>
  */
-@Tag("academic")
-@Tag("scientific")
+@Tag("academic-paper")
 public class ScientificModelFalsificationAndValidationSuite {
     private static final Logger logger = LoggerFactory.getLogger(ScientificModelFalsificationAndValidationSuite.class);
 

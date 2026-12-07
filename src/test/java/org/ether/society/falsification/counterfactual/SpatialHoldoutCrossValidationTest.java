@@ -60,11 +60,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
-@Tag("scientific")
-@Tag("falsification")
-@Tag("counterfactual")
-@Tag("pillar6")
 @org.junit.jupiter.api.Tag("slow")
+@Tag("academic-paper")
 public class SpatialHoldoutCrossValidationTest {
 
     private Scenario loadBuiltInScenario(String presetKey, String fallbackNameFragment) {

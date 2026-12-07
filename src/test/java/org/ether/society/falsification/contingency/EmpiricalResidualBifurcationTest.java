@@ -42,9 +42,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *    wells (metastable states) until an activation pulse $\Delta E \ge E_{\text{barrier}}$
  *    (provided by an extreme geophysical or biographical outlier) forces the phase transition.
  */
-@Tag("academic")
-@Tag("scientific")
-@Tag("falsification")
+@Tag("academic-paper")
 public class EmpiricalResidualBifurcationTest {
 
     private static final int N_CELLS = 20;

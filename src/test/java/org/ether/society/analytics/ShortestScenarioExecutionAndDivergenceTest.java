@@ -22,8 +22,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
-@Tag("scientific")
 @org.junit.jupiter.api.Tag("slow")
+@Tag("academic-paper")
 public class ShortestScenarioExecutionAndDivergenceTest {
 
     @Test

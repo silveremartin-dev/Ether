@@ -9,6 +9,7 @@ package org.ether.society.benchmark;
 import org.ether.society.core.dod.AgentBuffer;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.database.H3Cell;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +30,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
+@Tag("benchmark")
+@Tag("slow")
 public class MultiCenturyIntermediateReliabilityTest extends AbstractCliodynamicBenchmarkTest {
 
     @Test

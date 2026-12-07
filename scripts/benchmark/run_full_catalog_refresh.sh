@@ -21,7 +21,7 @@ mvn test -Pacademic-paper -Dtest=MacroHistoricalPhase2FalsificationTest#testExec
 mvn test -Pacademic-paper -Dtest=MacroHistoricalPhase3FalsificationTest#testExecutePhase3Scenarios "${RES_FLAG}" -Djacoco.skip=true -DtestFailureIgnore=true -B
 mvn test -Pacademic-paper -Dtest=MacroFutureAndExoFalsificationTest#testExecuteFutureAndExoScenarios "${RES_FLAG}" -Djacoco.skip=true -DtestFailureIgnore=true -B
 
-mvn test -Dtest=WhitePaperCompiler#compileMasterWhitePaper -Djacoco.skip=true -B
+mvn test -Pacademic-paper -Dtest=WhitePaperCompiler#compileMasterWhitePaper -Djacoco.skip=true -B
 
 echo "================================================================================"
 echo " ✔ FULL 51-PRESET CATALOG EXECUTION COMPLETED SUCCESSFULLY"

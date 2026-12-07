@@ -10,6 +10,7 @@ import org.ether.society.core.headless.HeadlessSimulationRunner;
 import org.ether.society.database.H3Cell;
 import org.ether.society.model.Biome;
 import org.ether.society.model.Scenario;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Validates reproduction rates, age pyramid dynamics, resource conservation,
  * and physical/demographic consistency over 40 to 100 years.
  */
+@Tag("slow")
 public class LongHorizonEcosystemCalibrationTest {
 
     private Configuration config;

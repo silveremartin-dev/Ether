@@ -21,8 +21,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Verifies multi-scenario before/after calibration on continuous non-bifurcating historical regimes,
  * cartographic tensor comparison, root cause drift decomposition, and multi-scale sensitivity matrices.
  */
-@Tag("scientific")
 @org.junit.jupiter.api.Tag("slow")
+@Tag("academic-paper")
 public class HistoricalScenarioCalibrationHarnessTest {
     private static final Logger logger = LoggerFactory.getLogger(HistoricalScenarioCalibrationHarnessTest.class);
 

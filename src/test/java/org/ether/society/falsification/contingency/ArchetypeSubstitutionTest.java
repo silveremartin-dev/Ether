@@ -40,9 +40,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @see TopologicalConvergenceTest Experiment B — Wasserstein distributional convergence
  * @see InformationEntropyLeaderTest Experiment C — Shannon entropy information gain
  */
-@Tag("academic")
-@Tag("scientific")
-@Tag("falsification")
+@Tag("academic-paper")
 public class ArchetypeSubstitutionTest {
 
     private static final int N_CELLS = 20;

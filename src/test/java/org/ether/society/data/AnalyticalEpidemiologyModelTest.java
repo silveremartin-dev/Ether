@@ -6,6 +6,7 @@
  */
 package org.ether.society.data;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * epidemic outbreak pulses (Justinian, Black Death, Columbian exchange, Spanish Flu),
  * and spatial bounds.
  */
+@Tag("slow")
 class AnalyticalEpidemiologyModelTest {
 
     @Test

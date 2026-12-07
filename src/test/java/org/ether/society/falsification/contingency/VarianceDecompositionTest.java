@@ -47,9 +47,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @see InformationEntropyLeaderTest Experiment C — Shannon entropy gain
  * @see ArchetypeSubstitutionTest Experiment D — Permutation / identity invariance
  */
-@Tag("academic")
-@Tag("scientific")
-@Tag("falsification")
+@Tag("academic-paper")
 public class VarianceDecompositionTest {
 
     private static final int N_RUNS = 40;        // Monte-Carlo ensemble size (per arm)

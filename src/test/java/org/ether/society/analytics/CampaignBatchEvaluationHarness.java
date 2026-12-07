@@ -3,6 +3,7 @@ package org.ether.society.analytics;
 import org.ether.society.ui.analytics.ComparativeTelemetryDataLoader;
 import org.ether.society.config.EtherPaths;
 import org.ether.society.persistence.EtherJsonHelper;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
@@ -16,6 +17,7 @@ import java.util.stream.Collectors;
 /**
  * Automated batch harness to evaluate all 45 scenario runs against Historical Ground Truth benchmarks.
  */
+@Tag("academic-paper")
 public class CampaignBatchEvaluationHarness {
 
     public record SimpleBenchmarkItem(String name, String runId) implements ScenarioBenchmarkItem {

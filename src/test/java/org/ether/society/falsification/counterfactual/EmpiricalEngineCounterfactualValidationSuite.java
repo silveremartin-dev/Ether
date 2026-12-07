@@ -35,9 +35,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @version 1.0.0-beta.3
  */
 @DisplayName("🔬 Empirical Engine Counterfactual & Multi-Metric Benchmarking Suite")
-@Tag("academic")
-@Tag("scientific")
 @org.junit.jupiter.api.Tag("slow")
+@Tag("academic-paper")
 public class EmpiricalEngineCounterfactualValidationSuite {
     private static final Logger logger = LoggerFactory.getLogger(EmpiricalEngineCounterfactualValidationSuite.class);
 

@@ -32,9 +32,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
-@Tag("academic")
-@Tag("scientific")
 @org.junit.jupiter.api.Tag("slow")
+@Tag("academic-paper")
+@Tag("benchmark")
 public class MacroFutureAndExoFalsificationTest {
 
     public record SimpleBenchmarkItem(String name, String runId) implements ScenarioBenchmarkItem {

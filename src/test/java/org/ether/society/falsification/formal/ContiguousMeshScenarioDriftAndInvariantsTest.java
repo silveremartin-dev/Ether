@@ -40,9 +40,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
-@Tag("academic")
-@Tag("scientific")
-@Tag("formal")
+@Tag("academic-paper")
 public class ContiguousMeshScenarioDriftAndInvariantsTest {
 
     private static final Logger logger = LoggerFactory.getLogger(ContiguousMeshScenarioDriftAndInvariantsTest.class);

@@ -15,6 +15,7 @@ import org.ether.society.database.H3Cell;
 import org.ether.society.generation.PlanetPreset;
 import org.ether.society.generation.ProceduralGenerator;
 import org.ether.society.model.Scenario;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
+@Tag("slow")
 public class FullPipelineEngineAndTelemetryEndToEndTest {
 
     private SimulationEngineRegistry registry;

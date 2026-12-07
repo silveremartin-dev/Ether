@@ -52,9 +52,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @see HistoricalRuptureArmEvaluator
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-@Tag("academic")
-@Tag("scientific")
-@Tag("falsification")
+@Tag("academic-paper")
 public class MasterHistoricalBifurcationSuite {
 
     /** Formatted tabular benchmark summary lines emitted after suite completion. */

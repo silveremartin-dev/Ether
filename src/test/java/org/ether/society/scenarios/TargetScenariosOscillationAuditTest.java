@@ -7,6 +7,7 @@ import org.ether.society.analytics.ScenarioBenchmarkItem;
 import org.ether.society.analytics.SimulationRunRecord;
 import org.ether.society.analytics.SimulationRunRepository;
 import org.ether.society.model.Scenario;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * - Historical benchmark divergence (MAPE against HYDE/Maddison/Seshat)
  * - Boundary invariants, anomalies and bugs.
  */
+@Tag("slow")
 public class TargetScenariosOscillationAuditTest {
 
     @Test

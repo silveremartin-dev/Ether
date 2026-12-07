@@ -32,9 +32,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * compares 2D spatial density distributions against historical rasters via MapComparisonMetrics,
  * and automatically produces comprehensive academic audit reports.
  */
-@Tag("academic")
-@Tag("scientific")
 @org.junit.jupiter.api.Tag("slow")
+@Tag("academic-paper")
+@Tag("benchmark")
 public class MacroHistoricalEpochsFalsificationTest {
 
     public record SimpleBenchmarkItem(String name, String runId) implements ScenarioBenchmarkItem {

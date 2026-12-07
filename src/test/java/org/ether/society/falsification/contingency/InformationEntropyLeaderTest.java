@@ -46,9 +46,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @see TopologicalConvergenceTest Experiment B — Wasserstein distributional distance
  * @see ArchetypeSubstitutionTest Experiment D — Identity invariance permutation test
  */
-@Tag("academic")
-@Tag("scientific")
-@Tag("falsification")
+@Tag("academic-paper")
 public class InformationEntropyLeaderTest {
 
     private static final int N_RUNS    = 50;   // Monte-Carlo ensemble (for robust histogram)

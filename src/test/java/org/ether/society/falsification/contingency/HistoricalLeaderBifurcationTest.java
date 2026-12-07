@@ -24,9 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Scientific validation & A/B Counterfactual Falsification Test Suite
  * for historical contingency leaders and cliodynamic bifurcations in Ether.
  */
-@Tag("academic")
-@Tag("scientific")
-@Tag("falsification")
+@Tag("academic-paper")
 public class HistoricalLeaderBifurcationTest {
 
     private EventSystem eventSystem;
