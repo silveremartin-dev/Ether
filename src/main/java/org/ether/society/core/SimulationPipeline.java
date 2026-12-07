@@ -197,15 +197,15 @@ public class SimulationPipeline implements AutoCloseable {
         worldBuffer.captureInitialBiomassNaturalIfUnset();
 
         // --- Phase 1b: Stratum 1 Biophysical Engines (Thermodynamics, Degradation, Pollution, Metallurgy) ---
+        boolean useRustNative = perfConfig != null
+                && perfConfig.getExecutionEngineMode() == org.ether.society.config.SimulationPerformanceConfig.ExecutionEngineMode.RUST_NATIVE;
         profiler.beginPhase("3b_Tier1Biophysical");
-        typeBPassRunner.executeActiveTier1Engines(worldBuffer, dtYears, dtMonthly, activeScenario);
+        typeBPassRunner.executeActiveTier1Engines(worldBuffer, dtYears, dtMonthly, activeScenario, useRustNative);
         profiler.endPhase("3b_Tier1Biophysical");
 
         // --- Phase 1c: Stratum 2 Universal Cross-Taxa Collective Law Operators ---
         profiler.beginPhase("3c_CollectiveLawOperators");
-        boolean useRustStratum2 = perfConfig != null
-                && perfConfig.getExecutionEngineMode() == org.ether.society.config.SimulationPerformanceConfig.ExecutionEngineMode.RUST_NATIVE;
-        typeBPassRunner.executeActiveCollectiveLawOperators(worldBuffer, dtYears, dtMonthly, activeScenario, useRustStratum2, cachedNativeArena);
+        typeBPassRunner.executeActiveCollectiveLawOperators(worldBuffer, dtYears, dtMonthly, activeScenario, useRustNative, cachedNativeArena);
         profiler.endPhase("3c_CollectiveLawOperators");
 
         // --- Phase 2: Active Cliodynamic Sub-Systems (Data-Oriented DoD) ---

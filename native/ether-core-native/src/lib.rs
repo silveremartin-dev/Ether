@@ -8,10 +8,12 @@ pub mod environmental;
 pub mod flux;
 pub mod operators;
 pub mod prng;
+pub mod tier1_batch;
 pub mod urban;
 
 use buffers::{AgentBufferRaw, WorldBufferRaw};
 use operators::Stratum2BuffersRaw;
+use tier1_batch::Tier1BatchBuffersRaw;
 use std::ffi::c_float;
 
 /// Complete FFI Export: Advances the full demographic & metabolic cycle in Rust.
@@ -124,4 +126,15 @@ pub unsafe extern "C" fn ether_phase1_tick(
     urban::process_urban(w, dt_years);
     flux::process_flux(w, dt_seconds);
     culture::process_culture_full(w, a, dt_years, diffusion_rate, forcing_rate, mutation_rate, culture_seed, tick_counter);
+}
+
+/// Complete FFI Export: Executes enabled Tier 1 whole-buffer biophysical engines in parallel Rayon passes.
+#[no_mangle]
+pub unsafe extern "C" fn ether_tier1_batch_tick(
+    world_ptr: *mut WorldBufferRaw,
+    t1_ptr: *mut Tier1BatchBuffersRaw,
+    dt_years: c_float,
+) {
+    if world_ptr.is_null() || t1_ptr.is_null() { return; }
+    tier1_batch::process_tier1_batch(&mut *world_ptr, &mut *t1_ptr, dt_years);
 }

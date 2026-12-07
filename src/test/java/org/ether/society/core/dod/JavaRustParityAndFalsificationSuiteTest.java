@@ -552,4 +552,44 @@ public class JavaRustParityAndFalsificationSuiteTest {
                     "Allometrically scaled taxon age must match between Java and Rust at index " + i);
         }
     }
+
+    @Test
+    @DisplayName("9. Tier 1 Biophysical Batch (MEP, Manning, StreamPower, AMOC, Albedo): Java vs. Rust Exact Parity")
+    public void testTier1BatchJavaRustParity() {
+        assertTrue(NativeRustBridge.isTier1BatchNativeAvailable(), "Rust Tier 1 batch symbol must be bound");
+        for (int i = 0; i < capacity; i++) {
+            float soc = 25.0f + (i % 15);
+            javaStdWorld.getSoilOrganicCarbon()[i] = soc;
+            rustWorld.getSoilOrganicCarbon()[i] = soc;
+            float lat = -60.0f + i * 1.2f;
+            float lng = -50.0f + i * 1.0f;
+            javaStdWorld.getLatitudes()[i] = lat;
+            javaStdWorld.getLongitudes()[i] = lng;
+            javaStdWorld.getH3Indexes()[i] = 0x841e805ffffffffL;
+            rustWorld.getLatitudes()[i] = lat;
+            rustWorld.getLongitudes()[i] = lng;
+            rustWorld.getH3Indexes()[i] = 0x841e805ffffffffL;
+        }
+        double dtYears = 0.25;
+        org.ether.society.engines.tier1.ThermohalineStommelAMOCEngine.resetState();
+        new org.ether.society.engines.tier1.MaximumEntropyProductionEngine().tick(javaStdWorld, dtYears, dtYears);
+        new org.ether.society.engines.tier1.ManningStricklerHydrodynamicsEngine().tick(javaStdWorld, dtYears, dtYears);
+        new org.ether.society.engines.tier1.StreamPowerErosionEngine().tick(javaStdWorld, dtYears, dtYears);
+        new org.ether.society.engines.tier1.ThermohalineStommelAMOCEngine().tick(javaStdWorld, dtYears, dtYears);
+        new org.ether.society.engines.tier1.AlbedoClimateEngine().tick(javaStdWorld, dtYears, dtYears);
+
+        org.ether.society.engines.tier1.ThermohalineStommelAMOCEngine.resetState();
+        int fullMask = NativeTier1BatchDispatcher.BIT_MEP | NativeTier1BatchDispatcher.BIT_MANNING
+                | NativeTier1BatchDispatcher.BIT_STREAM_POWER | NativeTier1BatchDispatcher.BIT_AMOC
+                | NativeTier1BatchDispatcher.BIT_ALBEDO;
+        assertTrue(NativeTier1BatchDispatcher.executeTier1Batch(rustWorld, fullMask, dtYears));
+
+        for (int i = 0; i < capacity; i++) {
+            assertEquals(javaStdWorld.getRainfall()[i], rustWorld.getRainfall()[i], 0.05f, "MEP rainfall parity at " + i);
+            assertEquals(javaStdWorld.getWaterResource()[i], rustWorld.getWaterResource()[i], 0.05f, "Manning water parity at " + i);
+            assertEquals(javaStdWorld.getElevation()[i], rustWorld.getElevation()[i], 0.01f, "StreamPower elevation parity at " + i);
+            assertEquals(javaStdWorld.getSoilOrganicCarbon()[i], rustWorld.getSoilOrganicCarbon()[i], 0.05f, "SOC parity at " + i);
+            assertEquals(javaStdWorld.getTemperature()[i], rustWorld.getTemperature()[i], 0.02f, "AMOC+Albedo temperature parity at " + i);
+        }
+    }
 }

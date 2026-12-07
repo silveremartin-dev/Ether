@@ -54,6 +54,7 @@ public class NativeRustBridge {
     static MethodHandle cultureTickFullHandle = null;
     static MethodHandle stratum2TickHandle = null;
     static MethodHandle phase1TickHandle = null;
+    static MethodHandle tier1BatchTickHandle = null;
     private static final ThreadLocal<NativeWorldArena> THREAD_STRATUM2_ARENA = new ThreadLocal<>();
 
     static {
@@ -158,6 +159,13 @@ public class NativeRustBridge {
                     logger.debug("ether_phase1_tick bound successfully.");
                 });
 
+                // 8. ether_tier1_batch_tick(world_ptr, t1_ptr, dt_years)
+                lookup.find("ether_tier1_batch_tick").ifPresent(addr -> {
+                    tier1BatchTickHandle = linker.downcallHandle(addr, FunctionDescriptor.ofVoid(
+                            ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_FLOAT));
+                    logger.debug("ether_tier1_batch_tick bound successfully.");
+                });
+
                 nativeAvailable = (envTickHandle != null && urbanTickHandle != null && fluxTickHandle != null
                         && demogTickHandle != null && cultureTickHandle != null);
 
@@ -191,6 +199,15 @@ public class NativeRustBridge {
      */
     public static boolean isStratum2NativeAvailable() {
         return nativeAvailable && stratum2TickHandle != null;
+    }
+
+    /**
+     * Checks if the Native Rust Tier 1 whole-buffer biophysical batch downcall is bound and ready.
+     *
+     * @return {@code true} if {@code ether_tier1_batch_tick} is available
+     */
+    public static boolean isTier1BatchNativeAvailable() {
+        return nativeAvailable && tier1BatchTickHandle != null;
     }
 
     /**
