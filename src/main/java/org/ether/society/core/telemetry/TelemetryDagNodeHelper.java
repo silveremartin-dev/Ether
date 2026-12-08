@@ -82,6 +82,14 @@ final class TelemetryDagNodeHelper {
                     : CliodynamicFormulasRegistry.computeGrossWorldProduct(c.popLong, m.getOrDefault("avgTechLevel", c.phiExergy()));
             case "gini" -> (double) c.gini;
             case "landGini" -> Math.clamp(c.gini * 1.12, 0.15, 0.85);
+            case "inequalityExtractionRatio" -> CliodynamicFormulasRegistry.computeInequalityExtractionRatioPct(
+                    c.gini, c.powerWattsPerCapita());
+            case "eliteWealthMultiple" -> {
+                double ier = m.getOrDefault("inequalityExtractionRatio",
+                        CliodynamicFormulasRegistry.computeInequalityExtractionRatioPct(c.gini, c.powerWattsPerCapita()));
+                long refPop = c.largestUnitSize > 0L ? c.largestUnitSize : c.popLong;
+                yield CliodynamicFormulasRegistry.computeEliteWealthMultiple(c.gini, ier, c.powerWattsPerCapita(), refPop);
+            }
             case "lifeExpectancy" -> (double) c.lifeExp;
             case "fertilityRate" -> (double) c.fertility;
             case "urbanizationRate" -> {
@@ -155,7 +163,11 @@ final class TelemetryDagNodeHelper {
             }
             case "temperatureAnomaly" -> {
                 double co2 = m.getOrDefault("co2Concentration", 280.0);
-                yield CliodynamicFormulasRegistry.computeTemperatureAnomalyFromCo2(co2);
+                double co2Anomaly = CliodynamicFormulasRegistry.computeTemperatureAnomalyFromCo2(co2);
+                // Glacial ice-sheet albedo Earth System Sensitivity amplification (PALAEOSENS 2012; Hansen et al. 2008):
+                // activates smoothly below 250 ppm CO2 (e.g. LGM 190 ppm -> -3.07 C instead of Myhre-only -1.66 C).
+                double glacialAlbedoBoost = 1.0 + 0.85 * SmoothMath.sigmoid(245.0 - co2, 0.0, 10.0);
+                yield co2Anomaly * glacialAlbedoBoost;
             }
             case "soilErosionRate" -> c.physicalSoilErosionPct >= 0.0
                     ? c.physicalSoilErosionPct

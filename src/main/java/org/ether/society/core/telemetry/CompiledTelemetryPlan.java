@@ -292,7 +292,16 @@ public final class CompiledTelemetryPlan {
                             double wEros = (humanPopulation != null ? Math.max(0.0, humanPopulation[i]) : 0.0)
                                     + (bioAgrArr != null ? org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(Math.max(0.0, bioAgrArr[i])) : 0.0);
                             if (wEros > 0.01) {
-                                double cellLossPct = Math.clamp((1.0 - (Math.max(0.0, soilOrgArr[i]) / 80.0)) * 75.0, 0.0, 75.0);
+                                double cellTemp = (tempArr != null && !Float.isNaN(tempArr[i])) ? tempArr[i] : 15.0;
+                                float[] rainArr = world.getRainfall();
+                                double cellRain = (rainArr != null && i < rainArr.length) ? rainArr[i] : 500.0;
+                                double cellWater = (waterArr != null && i < waterArr.length) ? waterArr[i] : 0.0;
+                                double effMoist = org.ether.society.core.math.SmoothMath.softmax(
+                                        cellRain, org.ether.society.core.math.SmoothMath.softmin(1500.0, cellRain + cellWater * 0.8, 0.02), 0.05);
+                                double socNat = org.ether.society.core.PreComputePhase.computeNaturalEquilibriumSoc(
+                                        cellTemp, effMoist, elevArr[i], 1.0);
+                                double refSoc = Math.max(10.0, socNat);
+                                double cellLossPct = Math.clamp((1.0 - (Math.max(0.0, soilOrgArr[i]) / refSoc)) * 100.0, 0.0, 75.0);
                                 weightedSoilErosionLoss += wEros * cellLossPct;
                                 soilErosionWeight += wEros;
                             }

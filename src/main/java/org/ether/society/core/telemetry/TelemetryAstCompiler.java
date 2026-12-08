@@ -61,6 +61,8 @@ public final class TelemetryAstCompiler {
         // Statistical kernel reductions (only triggered when explicitly subscribed)
         reg("gini", MASK_POP_FOOD_WATER | MASK_ENERGY_CAPITAL | MASK_STAT_GINI);
         reg("landGini", MASK_POP_FOOD_WATER | MASK_ENERGY_CAPITAL | MASK_STAT_GINI, "gini");
+        reg("inequalityExtractionRatio", MASK_POP_FOOD_WATER | MASK_ENERGY_CAPITAL | MASK_STAT_GINI, "gini", "energyPerCapita");
+        reg("eliteWealthMultiple", MASK_POP_FOOD_WATER | MASK_ENERGY_CAPITAL | MASK_STAT_GINI | MASK_POLITIES, "gini", "inequalityExtractionRatio", "energyPerCapita");
         reg("gdp", MASK_POP_FOOD_WATER | MASK_ENERGY_CAPITAL | MASK_STAT_GDP);
         reg("grossWorldProduct", MASK_POP_FOOD_WATER | MASK_ENERGY_CAPITAL | MASK_STAT_GDP, "population", "avgTechLevel", "gdp");
         reg("lifeExpectancy", MASK_POP_FOOD_WATER | MASK_ENERGY_CAPITAL | MASK_STAT_LIFE_EXP);

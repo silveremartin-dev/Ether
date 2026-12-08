@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @version 1.0.0-beta.3
  */
 @Tag("slow")
+@Tag("academic-paper")
 public class ArchipelagoMaritimeValidationSuite extends IslandValidationBase {
 
     @Test

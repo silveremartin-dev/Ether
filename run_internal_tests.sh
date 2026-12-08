@@ -29,8 +29,8 @@ case "$TARGET" in
         mvn test "-Dtest=org.ether.society.core.**.*Test"
         ;;
     --all)
-        echo "[RUN] Executing all internal test suites (excluding heavy academic/benchmarks)..."
-        mvn test
+        echo "[RUN] Executing all internal fast test suites (excluding slow/academic/benchmarks/data-audit)..."
+        mvn test -Pfast
         ;;
     *)
         echo "[CUSTOM] Executing custom internal test target: $TARGET"

@@ -26,10 +26,10 @@ jobs:
           cache: 'maven'
       
       - name: Build with Maven
-        run: mvn clean install -B
+        run: mvn clean install -Pfast -B
       
       - name: Run tests
-        run: mvn test
+        run: mvn test -Pfast
       
       - name: Generate coverage report
         run: mvn jacoco:report

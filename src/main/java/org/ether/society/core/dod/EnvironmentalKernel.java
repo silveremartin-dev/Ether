@@ -266,7 +266,14 @@ public class EnvironmentalKernel {
             if (bioAgriArr != null && i < bioAgriArr.length) {
                 float currentAgri = bioAgriArr[i];
                 if (humanPop > 0.0f || currentAgri > 0.0f) {
-                    float cultivationShare = hasCap ? (float) Math.tanh(capPerCap / 15.0f) : 0.0f;
+                    // Biophysical agricultural emergence (Richerson et al. 2001; Binford 1968; Boserup 1965):
+                    // prevents phantom cultivation at Paleolithic flint-tool capital (k_pc ~ 4 kg/cap) & low density
+                    double cellAreaKm2 = Math.max(0.01, world.getCellAreaKm2(i));
+                    double popDensityKm2 = humanPop / cellAreaKm2;
+                    double climateAgriGate = SmoothMath.sigmoid(npp, 450.0, 120.0) * frostFactor;
+                    double capGate = hasCap ? SmoothMath.sigmoid(capPerCap, 28.0, 3.5) : 0.0;
+                    double packGate = SmoothMath.sigmoid(popDensityKm2, 1.20, 0.18);
+                    float cultivationShare = (float) (climateAgriGate * Math.max(capGate, packGate));
                     float maxCellAgriKg = maxAgPotential / 0.0105f;
                     float perCapitaAgTarget = humanPop * (250.0f + 370.0f * cultivationShare) * cultivationShare;
                     float annualAgFluxKg = (agProd > 0.0f)

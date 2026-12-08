@@ -39,7 +39,7 @@ case "$MODE" in
         ;;
     macro)
         echo "[PLANETARY BATCH] Running 41,162 H3 cell headless simulations..."
-        mvn exec:java -Dexec.mainClass="org.ether.society.core.headless.HeadlessBatchRunner"
+        mvn exec:java -Dexec.mainClass="org.ether.society.analytics.HeadlessBatchRunner"
         ;;
     *)
         echo "Unknown mode: $MODE. Choose from: master, residual, leaders, all, macro"

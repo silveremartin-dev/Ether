@@ -297,7 +297,12 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
         if bio_agri_ptr != 0 {
             let bio_agri_val = *((bio_agri_ptr as *mut f32).add(i));
             if pop > 0.0 || bio_agri_val > 0.0 {
-                let cultivation_share = if has_cap { (((cap_per_cap / 15.0) as f64).tanh()) as f32 } else { 0.0 };
+                let cell_area_km2 = ((area_scale as f64) * 1770.49).max(0.01);
+                let pop_density_km2 = (pop as f64) / cell_area_km2;
+                let climate_agri_gate = sigmoid(npp as f64, 450.0, 120.0) * (frost_factor as f64);
+                let cap_gate = if has_cap { sigmoid(cap_per_cap as f64, 28.0, 3.5) } else { 0.0 };
+                let pack_gate = sigmoid(pop_density_km2, 1.20, 0.18);
+                let cultivation_share = (climate_agri_gate * cap_gate.max(pack_gate)) as f32;
                 let max_cell_agri_kg = max_ag_potential / 0.0105;
                 let per_capita_ag_target = pop * (250.0 + 370.0 * cultivation_share) * cultivation_share;
                 let annual_ag_flux_kg = if ag_prod > 0.0 {

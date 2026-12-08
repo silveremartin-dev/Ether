@@ -54,9 +54,9 @@ call mvn test "-Dtest=org.ether.society.core.**.*Test"
 goto FINISH
 
 :RUN_ALL
-echo [RUN] Executing all internal test suites [excluding heavy academic/benchmarks]...
+echo [RUN] Executing all internal fast test suites [excluding slow/academic/benchmarks/data-audit]...
 set MAVEN_OPTS=--add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED
-call mvn test
+call mvn test -Pfast
 goto FINISH
 
 :RUN_CUSTOM

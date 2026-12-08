@@ -144,6 +144,7 @@ public final class H3BufferAndEventCoordinator {
                             polity.addCell(c);
                         }
                     }
+                    initializePolityStateFromTerritory(polity);
                     nations.add(polity);
                 }
             }
@@ -153,6 +154,50 @@ public final class H3BufferAndEventCoordinator {
         } catch (Exception e) {
             logger.warn("HistoricalStateRegistry query skipped for year {}: {}", year, e.getMessage());
         }
+    }
+
+    /**
+     * Initializes a polity's cliodynamic &amp; fiscal state ({@code stateCapacity}, {@code asabiyyah},
+     * {@code eliteOverproduction}, {@code politicalInstability}, {@code treasuryBullion}) directly from
+     * its real territorial observables instead of hardcoded constructor defaults.
+     */
+    private static void initializePolityStateFromTerritory(Polity polity) {
+        if (polity == null || polity.getTerritory().isEmpty()) return;
+        double totalAreaKm2 = 0.0;
+        double totalPop = 0.0;
+        double totalCap = 0.0;
+        double weightedGini = 0.0;
+        double totalPrecious = 0.0;
+        for (H3Cell c : polity.getTerritory()) {
+            if (c == null) continue;
+            totalAreaKm2 += org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(c, 0.0);
+            double p = c.getPopulationOr(0);
+            if (p > 0.0) {
+                totalPop += p;
+                totalCap += c.getResourceCapitalOr(0.0);
+                weightedGini += p * c.getGiniIndexOr(0.35);
+            }
+            totalPrecious += c.getResourcePreciousMetalOr(0.0);
+        }
+        double meanKpc = totalPop > 0.0 ? (totalCap / totalPop) : 100.0;
+        double meanGini = totalPop > 0.0 ? (weightedGini / totalPop) : 0.35;
+
+        double stateCap = Math.clamp(
+                0.25 + 0.55 * org.ether.society.core.math.SmoothMath.sigmoid(meanKpc, 600.0, 400.0), 0.20, 0.90);
+        double areaPenalty = 0.08 * Math.log10(1.0 + totalAreaKm2 / 5.0e5);
+        double scalePressure = 0.15 * Math.tanh(totalPop / 1.0e7);
+        double asabiyyah = Math.clamp(0.82 - areaPenalty - scalePressure, 0.30, 0.85);
+        double eoi = Math.clamp(
+                0.85 + 0.80 * Math.max(0.0, meanGini - 0.25) / 0.25 + 0.15 * Math.tanh(totalPop / 2.0e7), 0.80, 2.50);
+        double instability = Math.clamp(
+                0.18 + 0.22 * (1.0 - asabiyyah) + 0.15 * Math.max(0.0, eoi - 1.0), 0.10, 0.70);
+        double bullionKg = Math.max(50.0, totalPop * 1.0e-4 * (0.5 + stateCap) + totalPrecious * 0.01);
+
+        polity.setStateCapacity(stateCap);
+        polity.setAsabiyyah(asabiyyah);
+        polity.setEliteOverproduction(eoi);
+        polity.setPoliticalInstability(instability);
+        polity.setTreasuryBullion(bullionKg);
     }
 
     /**

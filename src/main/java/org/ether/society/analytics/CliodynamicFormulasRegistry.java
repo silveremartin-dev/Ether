@@ -398,8 +398,9 @@ public final class CliodynamicFormulasRegistry {
      * @return dispatch propagation velocity in kilometers per day (km/day)
      */
     public static double computeInformationTravelSpeed(double phiExergy) {
-        // 1. Biological and mechanical courier transport (strictly bounded in [28.0, 120.0] km/day)
-        double vMaterial = 28.0 + 92.0 * Math.tanh(Math.max(0.0, phiExergy - 0.88) * 1.5);
+        // 1. Biological and mechanical courier transport (Paleolithic pedestrian 4 km/day -> equine relay <= 120 km/day)
+        double courierRelay = SmoothMath.sigmoid(phiExergy, 0.98, 0.03);
+        double vMaterial = 4.0 + 24.0 * courierRelay + 92.0 * Math.tanh(Math.max(0.0, phiExergy - 0.95) * 1.5);
 
         // 2. Electromagnetic wave signal velocity (Morse wire -> Hertzian radio -> light in fiber)
         double telegraphSpeed = 28_000.0;
@@ -407,8 +408,8 @@ public final class CliodynamicFormulasRegistry {
         double opticalSpeed = 2.59e7 / (1.0 + Math.exp(-(phiExergy - 2.80) / 0.06));
         double vWave = telegraphSpeed + radioSpeed + opticalSpeed;
 
-        // 3. Thermodynamic channel transition fraction (RES-01: sigmoid(Phi, 2.25, 0.07))
-        double phiWave = SmoothMath.sigmoid(phiExergy, 2.25, 0.07);
+        // 3. Thermodynamic channel transition fraction (tightened width 0.025 prevents pre-industrial telegraph leakage)
+        double phiWave = SmoothMath.sigmoid(phiExergy, 2.25, 0.025);
 
         // 4. Harmonic Amdahl mean across material and electromagnetic channels
         double vEffective = 1.0 / (((1.0 - phiWave) / vMaterial) + (phiWave / vWave));
@@ -450,6 +451,49 @@ public final class CliodynamicFormulasRegistry {
         double pNorm = Math.max(0.0, phiExergy - 1.02) / 0.30;
         double cost = 18.0 + 1400.0 / (1.0 + Math.pow(pNorm, 3.0));
         return Math.clamp(cost, 15.0, 1418.0);
+    }
+
+    /**
+     * Evaluates the Milanovic–Lindert–Williamson (2007, 2011) Inequality Extraction Ratio (IER in \([0, 100]\,\%\)):
+     * $$\alpha = \frac{\mu}{s}, \qquad G^*(\alpha) = 1 - \frac{s}{\mu}, \qquad \text{IER} = \frac{G}{G^*(\alpha)} \times 100$$
+     * where \(\mu\) is mean per-capita exergy/output power \([\text{W/cap}]\) and \(s = 348\,\text{W/cap}\) is the
+     * physiological somatic + domestic hearth subsistence floor.
+     *
+     * @param gini                observed Gini coefficient in \([0, 1]\)
+     * @param powerWattsPerCapita mean per-capita power dissipation \([\text{W/cap}]\)
+     * @return Inequality Extraction Ratio in \([0.0, 100.0]\,\%\)
+     */
+    public static double computeInequalityExtractionRatioPct(double gini, double powerWattsPerCapita) {
+        final double subsistenceWatts = 348.0;
+        double mu = Math.max(subsistenceWatts, powerWattsPerCapita);
+        double alpha = mu / subsistenceWatts;
+        if (alpha <= 1.01 || gini <= 0.0) {
+            return 0.0;
+        }
+        double gMax = (alpha - 1.0) / alpha;
+        return Math.clamp((gini / Math.max(0.05, gMax)) * 100.0, 0.0, 100.0);
+    }
+
+    /**
+     * Evaluates the Scheidel (2017, <i>The Great Leveler</i>) Apex Elite Wealth Multiple (\(W_{\text{apex}} / y_{\text{base}}\)):
+     * estimates how many subsistence-wage equivalents the apex ruler/elite fortune commands within the largest polity.
+     *
+     * @param gini                observed Gini coefficient in \([0, 1]\)
+     * @param ierPct              Inequality Extraction Ratio in \([0, 100]\,\%\)
+     * @param powerWattsPerCapita mean per-capita power dissipation \([\text{W/cap}]\)
+     * @param largestPolityPop    population of the largest sovereign polity (or total pop if stateless)
+     * @return dimensionless apex wealth multiple (\(\ge 1.0\))
+     */
+    public static double computeEliteWealthMultiple(double gini, double ierPct, double powerWattsPerCapita, long largestPolityPop) {
+        final double subsistenceWatts = 348.0;
+        double surplusRatio = Math.max(0.0, (powerWattsPerCapita / subsistenceWatts) - 1.0);
+        if (surplusRatio <= 1.0e-4 || ierPct <= 0.0 || largestPolityPop <= 10L) {
+            return 1.0;
+        }
+        double gClamped = Math.clamp(gini, 0.0, 0.99);
+        // Apex concentration share of extracted polity surplus (capitalized at ~10x annual income)
+        double apexMultiple = 1.0 + 0.05 * (gClamped * gClamped) * (double) largestPolityPop * surplusRatio * (ierPct / 100.0);
+        return Math.clamp(apexMultiple, 1.0, 1.0e9);
     }
 
     public static double computeLifeExpectancy(double phiExergy, double food) {

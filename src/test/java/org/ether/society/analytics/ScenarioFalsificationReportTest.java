@@ -27,7 +27,7 @@ import java.util.*;
  * against historical ground truth datasets (HYDE 3.4, Maddison, EPICA, Seshat),
  * and generates the standardized cliodynamic falsification audit report.</p>
  */
-@org.junit.jupiter.api.Tag("scientific")
+@org.junit.jupiter.api.Tag("academic-paper")
 @org.junit.jupiter.api.Tag("slow")
 @Tag("academic-paper")
 public class ScenarioFalsificationReportTest {

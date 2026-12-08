@@ -44,7 +44,7 @@ if "%MODE%"=="all" (
 
 if "%MODE%"=="macro" (
     echo [PLANETARY BATCH] Running 41,162 H3 cell headless simulations...
-    call mvn exec:java "-Dexec.mainClass=org.ether.society.core.headless.HeadlessBatchRunner"
+    call mvn exec:java "-Dexec.mainClass=org.ether.society.analytics.HeadlessBatchRunner"
     goto end
 )
 
