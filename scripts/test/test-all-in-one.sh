@@ -17,7 +17,7 @@ echo ""
 FAILURES=0
 
 echo "[1/4] Running Java Compilation and Unit Tests..."
-if mvn test -Dtest="*Test" -DfailIfNoSpecifiedTests=false; then
+if mvn test -Pfast -Dtest="*Test" -DfailIfNoSpecifiedTests=false; then
     echo "[PASS] Unit tests completed successfully."
 else
     echo "[FAIL] Unit tests encountered errors!"

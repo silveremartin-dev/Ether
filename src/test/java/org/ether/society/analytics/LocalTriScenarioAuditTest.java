@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li><b>Medieval Hydraulic Pre-Industrialization</b>: {@code earth_+1000_song_dynasty} (1000-1020 CE, 20 years)</li>
  *   <li><b>Post-Feudal Pandemic &amp; Wage Inversion</b>: {@code earth_+1347_black_death_1347} (1347-1367 CE, 20 years)</li>
  * </ol>
- * Audits all 27 canonical 1D cliodynamic state variables, 2D cartographic raster fidelity (SSIM, Pearson r, RMSE),
+ * Audits all 29 canonical 1D cliodynamic state variables, 2D cartographic raster fidelity (SSIM, Pearson r, RMSE),
  * before/after cultural affinity matrix transformations, and categorizes all observed anomalies into Categories A, B, and C.
  * </p>
  *
@@ -1137,7 +1137,7 @@ public class LocalTriScenarioAuditTest {
             catA.add("Cultural affinity matrix uninitialized (0 pairwise entities loaded)");
         }
 
-        // Full 27-Variable Cliodynamic Audit
+        // Full 29-Variable Cliodynamic Audit
         Map<String, Double> mapes = new LinkedHashMap<>();
         List<GroundTruthAuditGenerator.VariableDriftAnalysis> drifts = new ArrayList<>();
 
@@ -1408,7 +1408,7 @@ public class LocalTriScenarioAuditTest {
             }
 
             // 3. 1D Cliodynamic Variables Audit
-            sb.append("#### 📈 1D Historical State Variables (Full 27-Variable Cliodynamic Audit):\n\n");
+            sb.append("#### 📈 1D Historical State Variables (Full 29-Variable Cliodynamic Audit):\n\n");
             if (!r.drifts().isEmpty()) {
                 sb.append("##### 🌿 Tier 1 Direct Biophysical Observables (Conserved Mass, Energy & Population):\n\n");
                 sb.append("| Audited Variable | MAPE (%) | Pearson r | Status | Drift Onset | Peak Discrepancy | Responsible Engine |\n");

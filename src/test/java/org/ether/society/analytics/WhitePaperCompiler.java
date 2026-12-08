@@ -160,15 +160,15 @@ public class WhitePaperCompiler {
     );
 
     private void writeVisualSynthesisChartsSection(PrintWriter pw) {
-        pw.println("## 📈 1.4 VISUAL SYNTHESIS: ALL-SCENARIO FIDELITY, 27 VARIABLES & 2D CARTOGRAPHIC QUALITY CURVES");
+        pw.println("## 📈 1.4 VISUAL SYNTHESIS: ALL-SCENARIO FIDELITY, 29 VARIABLES & 2D CARTOGRAPHIC QUALITY CURVES");
         pw.println();
         pw.println("![1. Master All-Scenario Fidelity Curve & Continuous Epistemic Tolerance Envelope](images/charts/chart1_45_scenarios_fidelity_curve.png)");
         pw.println();
-        pw.println("![2. Quality Profile of All 27 Canonical State Variables](images/charts/chart2_27_variables_quality_profile.png)");
+        pw.println("![2. Quality Profile of All 29 Canonical State Variables](images/charts/chart2_27_variables_quality_profile.png)");
         pw.println();
         pw.println("![3. 2D Cartographic Raster Fidelity & 9D Geocultural Tensor Quality Curves](images/charts/chart3_cartographic_2d_quality_curves.png)");
         pw.println();
-        pw.println("![4. Multi-Scenario x 27-Variable Empirical MAPE Discrepancy Heatmap Matrix](images/charts/chart4_multi_scenario_heatmap_matrix.png)");
+        pw.println("![4. Multi-Scenario x 29-Variable Empirical MAPE Discrepancy Heatmap Matrix](images/charts/chart4_multi_scenario_heatmap_matrix.png)");
         pw.println();
         pw.println("![5. Pillars 6 & 7 Synthesis: Multi-Century Free-Runs, 5 Spatial Hold-Outs & 8 Canonical Debates](images/charts/chart5_pillars_6_and_7_validation_summary.png)");
         pw.println();

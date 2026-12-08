@@ -119,6 +119,18 @@ public final class H3BufferAndEventCoordinator {
                 return;
             }
 
+            double[] instRaster = PreComputePhase.decodeNormalizedTensorLayer(currentScenario, 6, cells);
+            java.util.Map<Long, Double> instByH3 = null;
+            if (instRaster != null) {
+                instByH3 = new java.util.HashMap<>(cells.size() * 2);
+                for (int idx = 0; idx < cells.size(); idx++) {
+                    H3Cell c = cells.get(idx);
+                    if (c != null && c.getH3Index() != null) {
+                        instByH3.put(c.getH3Index(), instRaster[idx]);
+                    }
+                }
+            }
+
             for (HistoricalStateRegistry.PolityState ps : epoch.polities()) {
                 H3Cell coreCell = null;
                 double minDistanceSq = Double.MAX_VALUE;
@@ -144,7 +156,7 @@ public final class H3BufferAndEventCoordinator {
                             polity.addCell(c);
                         }
                     }
-                    initializePolityStateFromTerritory(polity);
+                    initializePolityStateFromTerritory(polity, instByH3);
                     nations.add(polity);
                 }
             }
@@ -161,12 +173,13 @@ public final class H3BufferAndEventCoordinator {
      * {@code eliteOverproduction}, {@code politicalInstability}, {@code treasuryBullion}) directly from
      * its real territorial observables instead of hardcoded constructor defaults.
      */
-    private static void initializePolityStateFromTerritory(Polity polity) {
+    private static void initializePolityStateFromTerritory(Polity polity, java.util.Map<Long, Double> instByH3) {
         if (polity == null || polity.getTerritory().isEmpty()) return;
         double totalAreaKm2 = 0.0;
         double totalPop = 0.0;
         double totalCap = 0.0;
         double weightedGini = 0.0;
+        double weightedInst = 0.0;
         double totalPrecious = 0.0;
         for (H3Cell c : polity.getTerritory()) {
             if (c == null) continue;
@@ -176,14 +189,20 @@ public final class H3BufferAndEventCoordinator {
                 totalPop += p;
                 totalCap += c.getResourceCapitalOr(0.0);
                 weightedGini += p * c.getGiniIndexOr(0.35);
+                if (instByH3 != null && c.getH3Index() != null) {
+                    weightedInst += p * Math.clamp(instByH3.getOrDefault(c.getH3Index(), 0.5), 0.0, 1.0);
+                }
             }
             totalPrecious += c.getResourcePreciousMetalOr(0.0);
         }
         double meanKpc = totalPop > 0.0 ? (totalCap / totalPop) : 100.0;
         double meanGini = totalPop > 0.0 ? (weightedGini / totalPop) : 0.35;
+        double meanInst = (instByH3 != null && totalPop > 0.0) ? (weightedInst / totalPop) : -1.0;
 
+        double kpcStateCap = 0.25 + 0.55 * org.ether.society.core.math.SmoothMath.sigmoid(meanKpc, 600.0, 400.0);
         double stateCap = Math.clamp(
-                0.25 + 0.55 * org.ether.society.core.math.SmoothMath.sigmoid(meanKpc, 600.0, 400.0), 0.20, 0.90);
+                meanInst >= 0.0 ? (0.55 * kpcStateCap + 0.45 * (0.20 + 0.70 * meanInst)) : kpcStateCap,
+                0.20, 0.90);
         double areaPenalty = 0.08 * Math.log10(1.0 + totalAreaKm2 / 5.0e5);
         double scalePressure = 0.15 * Math.tanh(totalPop / 1.0e7);
         double asabiyyah = Math.clamp(0.82 - areaPenalty - scalePressure, 0.30, 0.85);

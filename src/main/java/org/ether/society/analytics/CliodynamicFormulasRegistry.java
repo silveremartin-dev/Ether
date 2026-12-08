@@ -408,8 +408,8 @@ public final class CliodynamicFormulasRegistry {
         double opticalSpeed = 2.59e7 / (1.0 + Math.exp(-(phiExergy - 2.80) / 0.06));
         double vWave = telegraphSpeed + radioSpeed + opticalSpeed;
 
-        // 3. Thermodynamic channel transition fraction (tightened width 0.025 prevents pre-industrial telegraph leakage)
-        double phiWave = SmoothMath.sigmoid(phiExergy, 2.25, 0.025);
+        // 3. Thermodynamic channel transition fraction (RES-01: sigmoid(Phi, 2.25, 0.07))
+        double phiWave = SmoothMath.sigmoid(phiExergy, 2.25, 0.07);
 
         // 4. Harmonic Amdahl mean across material and electromagnetic channels
         double vEffective = 1.0 / (((1.0 - phiWave) / vMaterial) + (phiWave / vWave));

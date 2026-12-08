@@ -123,7 +123,7 @@ public final class TelemetrySubscription {
         }
     }
 
-    /** Canonical 27 empirical benchmark metric identifiers for explicit calibration runs. */
+    /** Canonical 29 empirical benchmark metric identifiers for explicit calibration runs. */
     public static final Set<String> CANONICAL_BENCHMARK_METRICS = Set.of(
             "population",
             "grossWorldProduct",
@@ -138,6 +138,8 @@ public final class TelemetrySubscription {
             "asabiyyahSocialCohesion",
             "sociopoliticalInstability",
             "gini",
+            "inequalityExtractionRatio",
+            "eliteWealthMultiple",
             "sovereignDebtBurden",
             "globalTradeVolume",
             "temperatureAnomaly",

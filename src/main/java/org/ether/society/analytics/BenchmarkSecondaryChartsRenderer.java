@@ -38,7 +38,7 @@ final class BenchmarkSecondaryChartsRenderer {
         Graphics2D g = createAntiAliasedGraphics(img, width, height);
 
         drawHeader(g, width,
-                "4. MULTI-SCENARIO × 27-VARIABLE DISCREPANCY MATRIX (MAPE % HEATMAP)",
+                "4. MULTI-SCENARIO × 29-VARIABLE DISCREPANCY MATRIX (MAPE % HEATMAP)",
                 "Systematic Discrepancy Heatmap | Green: High Fidelity (MAPE < 10%) | Amber: In-Tolerance (10-25%) | Crimson: Out-of-Tolerance (>25%)");
 
         List<BenchmarkSynthesisChartGenerator.VariableQualityEntry> vars = BenchmarkChartSeriesBuilder.build27VariableQualityEntries();

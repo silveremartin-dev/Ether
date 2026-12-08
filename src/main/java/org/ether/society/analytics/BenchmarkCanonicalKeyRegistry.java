@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Canonical 27-variable benchmark keys registry for comparative analytics.
+ * Canonical 29-variable benchmark keys registry for comparative analytics.
  *
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
@@ -39,6 +39,8 @@ public final class BenchmarkCanonicalKeyRegistry {
         m.put("🤝 Asabiyyah Social Cohesion (asabiyyahSocialCohesion)", "asabiyyahSocialCohesion");
         m.put("📉 Sociopolitical Instability (sociopoliticalInstability)", "sociopoliticalInstability");
         m.put("⚖️ Gini Inequality (giniInequality)", "giniInequality");
+        m.put("🏛️ Inequality Extraction Ratio (inequalityExtractionRatio)", "inequalityExtractionRatio");
+        m.put("💎 Apex Elite Wealth Multiple (eliteWealthMultiple)", "eliteWealthMultiple");
         m.put("📜 Sovereign Debt Burden (sovereignDebtBurden)", "sovereignDebtBurden");
         m.put("🚢 Global Trade Volume (globalTradeVolume)", "globalTradeVolume");
         m.put("🌡️ Temperature Anomaly (temperatureAnomaly)", "temperatureAnomaly");
@@ -57,7 +59,7 @@ public final class BenchmarkCanonicalKeyRegistry {
     }
 
     /**
-     * Builds or retrieves the ordered map of display labels to canonical 27-variable benchmark keys.
+     * Builds or retrieves the ordered map of display labels to canonical 29-variable benchmark keys.
      *
      * @return unmodifiable map of display labels to technical metric keys
      */

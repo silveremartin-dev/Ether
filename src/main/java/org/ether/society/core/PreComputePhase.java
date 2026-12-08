@@ -339,31 +339,56 @@ public class PreComputePhase {
 
     /**
      * Computes natural climatic equilibrium Soil Organic Carbon (\(\text{tC/ha}\)) from temperature,
-     * effective moisture, and elevation (Jenny 1941; Jobbágy &amp; Jackson 2000; Q10 decomposition law).
+     * effective moisture, elevation, and latitudinal seasonality (Jenny 1941; Post et al. 1982;
+     * Jobbágy &amp; Jackson 2000; Q10 decomposition law).
      *
      * @param tempC             surface temperature in Celsius
      * @param effectiveMoisture effective moisture / precipitation in mm/yr
      * @param elevationM        elevation above datum in meters
+     * @param absLatDeg         absolute latitude in degrees \([0, 90]\) governing seasonal amplitude
      * @param planetarySocScale planetary biosphere scaling factor ({@code soilOrganicCarbonGtC / 1500.0}, 0 on barren worlds)
      * @return natural equilibrium SOC in \(\text{tC/ha}\)
      */
-    public static double computeNaturalEquilibriumSoc(double tempC, double effectiveMoisture, double elevationM, double planetarySocScale) {
+    public static double computeNaturalEquilibriumSoc(double tempC, double effectiveMoisture, double elevationM,
+                                                      double absLatDeg, double planetarySocScale) {
         if (planetarySocScale <= 0.0 || elevationM < 0.0) {
             return 0.0;
         }
         double npp = org.ether.society.core.dod.EnvironmentalKernel.calculateMiamiNPP((float) tempC, (float) effectiveMoisture);
         double posElev = Math.max(0.0, elevationM);
         double slopeRetention = 1.0 / (1.0 + (posElev / 1800.0) * (posElev / 1800.0));
-        // Q10 microbial decomposition rate slows in cool climates (storing richer boreal/temperate carbon)
-        double q10Decomp = Math.max(0.18, 0.45 * Math.pow(2.0, (Math.clamp(tempC, -15.0, 40.0) - 10.0) / 10.0));
+        // Q10 microbial decomposition rate slows in cool climates; mid-latitude seasonal frost preserves humus
+        double seasonalityFactor = 1.0 - 0.12 * Math.sin(Math.toRadians(Math.clamp(absLatDeg * 2.0, 0.0, 180.0)));
+        double q10Decomp = Math.max(0.18, 0.45 * Math.pow(2.0, (Math.clamp(tempC, -15.0, 40.0) - 10.0) / 10.0) * seasonalityFactor);
         double frostGate = org.ether.society.core.math.SmoothMath.sigmoid(tempC, -8.0, 3.0);
         double rawSoc = (npp / 30.0) / q10Decomp * slopeRetention * frostGate * planetarySocScale;
         return Math.clamp(rawSoc, 0.0, 180.0 * planetarySocScale);
     }
 
     /**
-     * Seeds initial physical state parameters ($K_0$, soil carbon/depth/salinity, lifespan, fertility,
-     * Gini, metal, friction, cohorts) across cells from climate, ecology preset, and empirical rasters.
+     * Decodes a normalized \([0, 1]\) scalar raster layer stored in {@link Scenario#getCustomTensorMapBase64(int)}
+     * and aggregates it onto H3 cells via spherical raster binning.
+     */
+    public static double[] decodeNormalizedTensorLayer(Scenario scenario, int tensorSlot, List<H3Cell> cells) {
+        if (scenario == null || cells == null || cells.isEmpty()) return null;
+        String b64 = scenario.getCustomTensorMapBase64(tensorSlot);
+        if (b64 == null || b64.isBlank()) return null;
+        try {
+            byte[] bytes = java.util.Base64.getDecoder().decode(b64);
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+            if (img == null) return null;
+            double[] vals = org.ether.society.data.H3RasterAggregator.aggregateNormalizedScalarMeans(img, cells);
+            return (vals != null && vals.length == cells.size()) ? vals : null;
+        } catch (Exception e) {
+            logger.debug("Tensor raster slot {} decoding skipped: {}", tensorSlot, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Seeds initial physical state parameters ($K_0$, soil carbon/depth/salinity/clay, trade network,
+     * lifespan, fertility, Gini, metal, friction, cohorts) across cells from climate, latitude seasonality,
+     * ecology preset, and empirical epoch rasters (slots 4..8).
      */
     private void seedInitialPhysicalState(List<H3Cell> cells) {
         if (cells == null || cells.isEmpty()) return;
@@ -375,38 +400,30 @@ public class PreComputePhase {
                 : 1500.0;
         double planetarySocScale = planetarySocGtC / 1500.0;
 
-        // Spatialize initial physical capital per capita using empirical technology raster (tensor slot 4) when present,
-        // conserving the exact population-weighted global mean capitalK0.
+        // Decode empirical epoch rasters: 4=technology, 5=tradenetwork, 6=institutional, 7=ecological, 8=pathogen
+        double[] rawTech = decodeNormalizedTensorLayer(scenario, 4, cells);
+        double[] rawTrade = decodeNormalizedTensorLayer(scenario, 5, cells);
+        double[] rawInst = decodeNormalizedTensorLayer(scenario, 6, cells);
+        double[] rawEco = decodeNormalizedTensorLayer(scenario, 7, cells);
+        double[] rawPathogen = decodeNormalizedTensorLayer(scenario, 8, cells);
+
         double[] techWeights = null;
         double techPopWeightedMean = 1.0;
-        String techB64 = scenario.getCustomTensorMapBase64(4);
-        if (techB64 != null && !techB64.isBlank()) {
-            try {
-                byte[] bytes = java.util.Base64.getDecoder().decode(techB64);
-                java.awt.image.BufferedImage techImg = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
-                if (techImg != null) {
-                    double[] rawTech = org.ether.society.data.H3RasterAggregator.aggregateNormalizedScalarMeans(techImg, cells);
-                    if (rawTech != null && rawTech.length == cells.size()) {
-                        techWeights = new double[cells.size()];
-                        double wPopSum = 0.0;
-                        double totPop = 0.0;
-                        for (int idx = 0; idx < cells.size(); idx++) {
-                            H3Cell c = cells.get(idx);
-                            // Nonlinear spread (0.20 + 1.60 * tech^1.5) differentiates industrial cores from agrarian peripheries
-                            double w = 0.20 + 1.60 * Math.pow(Math.clamp(rawTech[idx], 0.0, 1.0), 1.5);
-                            techWeights[idx] = w;
-                            if (c != null && c.getPopulation() != null && c.getPopulation() > 0) {
-                                wPopSum += c.getPopulation() * w;
-                                totPop += c.getPopulation();
-                            }
-                        }
-                        if (totPop > 0.0 && wPopSum > 1.0e-6) {
-                            techPopWeightedMean = wPopSum / totPop;
-                        }
-                    }
+        if (rawTech != null) {
+            techWeights = new double[cells.size()];
+            double wPopSum = 0.0;
+            double totPop = 0.0;
+            for (int idx = 0; idx < cells.size(); idx++) {
+                H3Cell c = cells.get(idx);
+                double w = 0.20 + 1.60 * Math.pow(Math.clamp(rawTech[idx], 0.0, 1.0), 1.5);
+                techWeights[idx] = w;
+                if (c != null && c.getPopulation() != null && c.getPopulation() > 0) {
+                    wPopSum += c.getPopulation() * w;
+                    totPop += c.getPopulation();
                 }
-            } catch (Exception e) {
-                logger.debug("Technology raster capital spatialization skipped: {}", e.getMessage());
+            }
+            if (totPop > 0.0 && wPopSum > 1.0e-6) {
+                techPopWeightedMean = wPopSum / totPop;
             }
         }
 
@@ -423,13 +440,19 @@ public class PreComputePhase {
             if (c.getResourceMetal() == null || c.getResourceMetal() <= 0.0) {
                 c.setResourceMetal(cellCapital * 0.15);
             }
+            if (rawTrade != null && (c.getTradeNetwork() == null || c.getTradeNetwork() <= 0.0)) {
+                c.setTradeNetwork(Math.clamp(rawTrade[idx], 0.0, 1.0) * 100.0);
+            }
             double effectiveKPerCapita = pop > 0 ? (cellCapital / pop) : effectiveK0;
             if (pop > 0 && (c.getWaterResource() == null || c.getWaterResource() < 300.0)) {
                 c.setWaterResource(Math.max(c.getWaterResourceOr(0.0), 500.0));
             }
             double neolithicShare = org.ether.society.core.math.SmoothMath.sigmoid(effectiveKPerCapita, 11.0, 2.0);
+            double absLat = Math.abs(c.getLatitudeOr(0.0));
+            double temp = c.getTemperatureOr(15.0);
+            double rain = c.getRainfallOr(500.0);
 
-            // Biophysical soil depth, organic carbon (Jenny / Jobbagy-Jackson), and evaporative salinity
+            // Biophysical soil depth, organic carbon (Jenny / Jobbagy-Jackson + ecological raster), clay, and salinity
             boolean isWaterOrIce = c.getBiome() == Biome.OCEAN || c.getBiome() == Biome.DEEP_OCEAN
                     || c.getBiome() == Biome.GLACIER || c.getElevationOr(0.0) < 0.0;
             if (isWaterOrIce) {
@@ -437,8 +460,6 @@ public class PreComputePhase {
                 c.setSoilOrganicCarbon(0.0);
                 c.setSoilSalinity(0.0);
             } else {
-                double temp = c.getTemperatureOr(15.0);
-                double rain = c.getRainfallOr(500.0);
                 double water = c.getWaterResourceOr(0.0);
                 double elev = Math.max(0.0, c.getElevationOr(0.0));
                 double effectiveMoisture = org.ether.society.core.math.SmoothMath.softmax(
@@ -451,32 +472,51 @@ public class PreComputePhase {
                         : (0.05 * slopeRetention);
                 c.setSoilDepth(depthM);
 
-                double socNat = computeNaturalEquilibriumSoc(temp, effectiveMoisture, elev, planetarySocScale);
                 double areaKm2 = Math.max(1.0, org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(c, 0.0));
+                if (c.getResourceClay() == null || c.getResourceClay() <= 0.0) {
+                    double areaScale = areaKm2 / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
+                    c.setResourceClay(Math.clamp(depthM * weathering * 350.0 * areaScale, 0.0, 1200.0 * areaScale));
+                }
+
+                double socNat = computeNaturalEquilibriumSoc(temp, effectiveMoisture, elev, absLat, planetarySocScale);
                 double popDensityKm2 = pop / areaKm2;
-                double tillageDepletion = 0.28 * neolithicShare * Math.tanh(popDensityKm2 / 30.0);
-                c.setSoilOrganicCarbon(Math.max(0.0, socNat * (1.0 - tillageDepletion)));
+                double densityTillage = 0.28 * neolithicShare * Math.tanh(popDensityKm2 / 30.0);
+                double ecoDepletion = (rawEco != null)
+                        ? (0.35 * neolithicShare * Math.clamp(rawEco[idx], 0.0, 1.0))
+                        : densityTillage;
+                double combinedDepletion = Math.clamp(0.5 * densityTillage + 0.5 * ecoDepletion, 0.0, 0.65);
+                c.setSoilOrganicCarbon(Math.max(0.0, socNat * (1.0 - combinedDepletion)));
 
                 double pet = Math.max(100.0, (temp + 10.0) * 25.0);
-                double aridityExcess = Math.max(0.0, (pet / Math.max(20.0, rain)) - 2.5);
+                // Subtropical evaporative seasonality peaks around 15-35 deg latitude
+                double subtropSeason = 1.0 + 0.35 * Math.exp(-Math.pow((absLat - 25.0) / 12.0, 2.0));
+                double aridityExcess = Math.max(0.0, ((pet * subtropSeason) / Math.max(20.0, rain)) - 2.5);
                 double salinity = Math.clamp(0.08 * Math.tanh(aridityExcess / 4.0) * (1.0 - Math.min(1.0, elev / 800.0)), 0.0, 0.25);
                 c.setSoilSalinity(salinity);
             }
 
-            // Biophysical demographic & socioeconomic observables derived from k_pc (replacing flat 40.0 / 6.0 / 0.0 defaults)
+            // Biophysical demographic & socioeconomic observables coupled to k_pc, pathogen/climate load, and institutional raster
+            double tropicalVectorBurden = org.ether.society.core.math.SmoothMath.sigmoid(temp, 20.0, 4.0)
+                    * org.ether.society.core.math.SmoothMath.sigmoid(rain, 600.0, 250.0);
+            double pathogenLoad = (rawPathogen != null) ? Math.clamp(rawPathogen[idx], 0.0, 1.0) : tropicalVectorBurden;
+            double medicalShield = org.ether.society.core.math.SmoothMath.sigmoid(effectiveKPerCapita, 8000.0, 3000.0);
+            double pathogenPenaltyYears = 5.5 * pathogenLoad * (1.0 - 0.85 * medicalShield);
             double initLifespan = Math.clamp(
                     26.0 + 6.2 * Math.log1p(effectiveKPerCapita / 120.0)
-                            + 22.0 * org.ether.society.core.math.SmoothMath.sigmoid(effectiveKPerCapita, 15000.0, 4000.0),
-                    22.0, 82.0);
+                            + 22.0 * org.ether.society.core.math.SmoothMath.sigmoid(effectiveKPerCapita, 15000.0, 4000.0)
+                            - pathogenPenaltyYears,
+                    20.0, 84.0);
             c.setLifespan(initLifespan);
             double initFertility = Math.clamp(
                     5.8 - 3.9 * org.ether.society.core.math.SmoothMath.sigmoid(effectiveKPerCapita, 4500.0, 2200.0),
                     1.5, 6.2);
             c.setFertility(initFertility);
+            double instBoost = (rawInst != null) ? (0.06 * Math.clamp(rawInst[idx], 0.0, 1.0) * neolithicShare) : 0.0;
             double initGini = Math.clamp(
                     0.19 + 0.25 * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(effectiveKPerCapita - 15.0, 1.0) / 260.0)
-                            + 0.11 * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(effectiveKPerCapita - 550.0, 1.0) / 1200.0),
-                    0.18, 0.65);
+                            + 0.11 * Math.tanh(org.ether.society.core.math.SmoothMath.softplus(effectiveKPerCapita - 550.0, 1.0) / 1200.0)
+                            + instBoost,
+                    0.18, 0.72);
             c.setGiniIndex(initGini);
             if (c.getBiomassLivestock() == null || c.getBiomassLivestock() <= 0.0) {
                 c.setBiomassLivestock(pop > 0 ? (pop * 0.25 * neolithicShare) : 0.0);

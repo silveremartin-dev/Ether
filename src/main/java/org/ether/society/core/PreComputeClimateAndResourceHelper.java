@@ -242,17 +242,27 @@ final class PreComputeClimateAndResourceHelper {
                 coastal = true;
             }
             cell.setIsCoastal(coastal);
+            double areaKm2Fish = org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, 0.0);
+            double areaScaleFish = Math.max(0.05, areaKm2Fish / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
+            double aquaticScale = (scenario != null && scenario.getEcologyPreset() != null)
+                    ? Math.max(0.0, scenario.getEcologyPreset().aquaticBiomassGtC() / 6.0)
+                    : 1.0;
+            double absLat = Math.abs(cell.getLatitudeOr(0.0));
+            // Upwelling & marine NPP productivity peaks in temperate/subpolar shelves and drops under polar sea ice
+            double marineTempFactor = org.ether.society.core.math.SmoothMath.sigmoid(cell.getTemperatureOr(12.0), -1.5, 2.5);
+            double upwellingFactor = 0.65 + 0.55 * Math.sin(Math.toRadians(Math.clamp(absLat * 2.0, 0.0, 180.0)));
             if (coastal) {
                 if (cell.getCoastalMarineResource() == null || cell.getCoastalMarineResource() == 0.0) {
                     double bathyElevation = cell.getElevationOr(0.0);
-                    double shelfUpwelling = 800.0 + (1.0 - Math.clamp(bathyElevation / 150.0, 0.0, 1.0)) * 200.0;
+                    double shelfUpwelling = (800.0 + (1.0 - Math.clamp(bathyElevation / 150.0, 0.0, 1.0)) * 200.0)
+                            * areaScaleFish * upwellingFactor * marineTempFactor * aquaticScale;
                     cell.setCoastalMarineResource(shelfUpwelling);
                 }
                 if (cell.getBiomassFish() == null || cell.getBiomassFish() == 0.0) {
-                    cell.setBiomassFish(1200.0);
+                    cell.setBiomassFish(1200.0 * areaScaleFish * upwellingFactor * marineTempFactor * aquaticScale);
                 }
             } else if (biome == Biome.LAKE && (cell.getBiomassFish() == null || cell.getBiomassFish() == 0.0)) {
-                cell.setBiomassFish(800.0);
+                cell.setBiomassFish(800.0 * areaScaleFish * marineTempFactor * aquaticScale);
             }
         }
 

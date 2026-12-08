@@ -276,6 +276,8 @@ public final class RegionalRasterBenchmarkExtractor {
             case "lifeExpectancyAtBirth" ->
                     Math.clamp(20.0 + (globalVal - 20.0) * Math.sqrt(Math.max(0.25, r.techRatio())), 18.0, 85.0);
             case "giniInequality" -> Math.clamp(globalVal * Math.pow(r.instRatio(), 0.5), 0.15, 0.85);
+            case "inequalityExtractionRatio" -> Math.clamp(globalVal * Math.pow(r.instRatio(), 0.35), 0.0, 100.0);
+            case "eliteWealthMultiple" -> Math.max(1.0, globalVal * r.popFraction() * r.instRatio());
             case "eliteOverproductionIndex", "politicalStressIndex", "sociopoliticalInstability" ->
                     globalVal * r.instRatio();
             case "asabiyyahSocialCohesion" ->

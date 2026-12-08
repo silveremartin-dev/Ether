@@ -25,7 +25,7 @@ import java.util.function.Function;
 /**
  * Markdown Audit & Inter-Scenario Comparative Report Builder for {@link GroundTruthAuditGenerator}.
  *
- * <p>Synthesizes multi-scenario ground-truth rankings, comparative gap matrices across all 27
+ * <p>Synthesizes multi-scenario ground-truth rankings, comparative gap matrices across all 29
  * canonical cliodynamic benchmark variables, hypothesis-testing summary tables (Cohen's \(d\),
  * 95% confidence intervals, interquartile ranges), and pairwise root-cause divergence analyses.</p>
  *
@@ -43,7 +43,7 @@ final class GroundTruthAuditReportBuilder {
     }
 
     /**
-     * Builds the ordered map of display labels to canonical 27-variable benchmark keys.
+     * Builds the ordered map of display labels to canonical 29-variable benchmark keys.
      */
     public static Map<String, String> buildCanonicalBenchmarkKeyMap() {
         return BenchmarkCanonicalKeyRegistry.getCanonicalBenchmarkKeyMap();
@@ -171,7 +171,7 @@ final class GroundTruthAuditReportBuilder {
                     -1, "");
         }
 
-        // Build unified variable catalog (27 canonical variables + extra common metrics when comparing simulated runs)
+        // Build unified variable catalog (29 canonical variables + extra common metrics when comparing simulated runs)
         Map<String, String> variableMap = new LinkedHashMap<>(buildCanonicalBenchmarkKeyMap());
         if (!baseline.isGroundTruth() && !baseline.isPredictive()) {
             for (ComparableTrajectory tgt : targets) {

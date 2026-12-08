@@ -298,8 +298,10 @@ public final class CompiledTelemetryPlan {
                                 double cellWater = (waterArr != null && i < waterArr.length) ? waterArr[i] : 0.0;
                                 double effMoist = org.ether.society.core.math.SmoothMath.softmax(
                                         cellRain, org.ether.society.core.math.SmoothMath.softmin(1500.0, cellRain + cellWater * 0.8, 0.02), 0.05);
+                                float[] latArr = world.getLatitudes();
+                                double absLat = (latArr != null && i < latArr.length) ? Math.abs(latArr[i]) : 30.0;
                                 double socNat = org.ether.society.core.PreComputePhase.computeNaturalEquilibriumSoc(
-                                        cellTemp, effMoist, elevArr[i], 1.0);
+                                        cellTemp, effMoist, elevArr[i], absLat, 1.0);
                                 double refSoc = Math.max(10.0, socNat);
                                 double cellLossPct = Math.clamp((1.0 - (Math.max(0.0, soilOrgArr[i]) / refSoc)) * 100.0, 0.0, 75.0);
                                 weightedSoilErosionLoss += wEros * cellLossPct;

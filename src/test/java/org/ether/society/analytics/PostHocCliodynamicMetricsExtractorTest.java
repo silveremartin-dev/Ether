@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit Test Suite for {@link PostHocCliodynamicMetricDispatcher}.
- * Verifies exact dispatching for all 27 canonical cliodynamic telemetry indicators,
+ * Verifies exact dispatching for all 29 canonical cliodynamic telemetry indicators,
  * ensuring zero substring collision, proper deep-time pre-Neolithic baselines,
  * and accurate historical scaling across Antiquity, the Middle Ages, and the Industrial Era.
  */
@@ -280,5 +280,30 @@ public class PostHocCliodynamicMetricsExtractorTest {
 
         assertTrue(augustanPurity > distressedPurity,
                 "High stability must produce higher coin purity than fiscal distress!");
+    }
+
+    @Test
+    @DisplayName("Verify Milanovic Inequality Extraction Ratio (IER) & Scheidel Apex Wealth Multiple across 29 canonical variables")
+    public void testMilanovicIerAndScheidelWealthMultiple() {
+        assertEquals(29, BenchmarkCanonicalKeyRegistry.getCanonicalBenchmarkKeyMap().size(),
+                "Canonical benchmark key registry must expose 29 variables");
+        assertEquals(29, org.ether.society.core.telemetry.TelemetrySubscription.CANONICAL_BENCHMARK_METRICS.size(),
+                "Canonical benchmark subscription must expose 29 variables");
+
+        // Paleolithic: at subsistence floor (348 W/cap) -> 0% extraction, 1x wealth multiple
+        double paleoIer = CliodynamicFormulasRegistry.computeInequalityExtractionRatioPct(0.19, 348.0);
+        double paleoMult = CliodynamicFormulasRegistry.computeEliteWealthMultiple(0.19, paleoIer, 348.0, 500L);
+        assertEquals(0.0, paleoIer, 1e-6, "Paleolithic IER must be 0%");
+        assertEquals(1.0, paleoMult, 1e-6, "Paleolithic wealth multiple must be 1x");
+
+        // Roman Empire (680 W/cap, Gini = 0.43, N = 60M) vs Modern Industrial (3500 W/cap, same Gini = 0.43)
+        double romanIer = CliodynamicFormulasRegistry.computeInequalityExtractionRatioPct(0.43, 680.0);
+        double modernIer = CliodynamicFormulasRegistry.computeInequalityExtractionRatioPct(0.43, 3500.0);
+        assertTrue(romanIer >= 75.0 && romanIer <= 100.0, "Roman Empire IER must be in [75, 100]%, got: " + romanIer);
+        assertTrue(modernIer >= 40.0 && modernIer <= 55.0, "Modern industrial IER must be in [40, 55]%, got: " + modernIer);
+        assertTrue(romanIer > modernIer, "Roman Empire must exhibit higher IER than modern society at identical Gini!");
+
+        double romanMult = CliodynamicFormulasRegistry.computeEliteWealthMultiple(0.43, romanIer, 680.0, 60_000_000L);
+        assertTrue(romanMult > 100_000.0, "Roman apex wealth multiple must exceed 10^5x subsistence, got: " + romanMult);
     }
 }

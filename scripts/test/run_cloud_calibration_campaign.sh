@@ -19,7 +19,7 @@ echo "==============================================================" | tee -a "
 
 # Run calibration suite with large heap & incubation vector module
 export MAVEN_OPTS="-Xms4g -Xmx24g --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED"
-mvn test -Dtest=HistoricalScenarioCalibrationHarnessTest -DargLine="-Xms4g -Xmx24g --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED" 2>&1 | tee -a "$LOG_FILE"
+mvn test -Pacademic-paper -Dtest=HistoricalScenarioCalibrationHarnessTest -DargLine="-Xms4g -Xmx24g --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED" 2>&1 | tee -a "$LOG_FILE"
 
 echo "==============================================================" | tee -a "$LOG_FILE"
 echo "  ✨ ETHER MASTER CLOUD CAMPAIGN FINISHED: $(date)" | tee -a "$LOG_FILE"

@@ -10,7 +10,7 @@ echo.
 set FAILURES=0
 
 echo [1/4] Running Java Compilation and Unit Tests...
-call mvn test -Dtest=*Test -DfailIfNoSpecifiedTests=false
+call mvn test -Pfast -Dtest=*Test -DfailIfNoSpecifiedTests=false
 if %ERRORLEVEL% neq 0 (
     echo [FAIL] Unit tests encountered errors!
     set /a FAILURES+=1

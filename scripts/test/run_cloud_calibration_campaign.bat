@@ -17,7 +17,7 @@ echo ============================================================== >> "%LOG_FIL
 echo [INFO] Logging output to %LOG_FILE%
 
 set MAVEN_OPTS=-Xms4g -Xmx24g --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED
-call mvn test "-Dtest=HistoricalScenarioCalibrationHarnessTest" "-DargLine=-Xms4g -Xmx24g --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED" >> "%LOG_FILE%" 2>&1
+call mvn test -Pacademic-paper "-Dtest=HistoricalScenarioCalibrationHarnessTest" "-DargLine=-Xms4g -Xmx24g --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED" >> "%LOG_FILE%" 2>&1
 
 echo ============================================================== >> "%LOG_FILE%"
 echo   ✨ ETHER MASTER CLOUD CAMPAIGN FINISHED: %DATE% %TIME% >> "%LOG_FILE%"

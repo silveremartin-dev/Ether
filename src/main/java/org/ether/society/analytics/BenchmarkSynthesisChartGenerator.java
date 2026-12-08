@@ -22,7 +22,7 @@ import static org.ether.society.analytics.BenchmarkChartStylingHelper.*;
  * <h1>BenchmarkSynthesisChartGenerator</h1>
  * <p>
  * High-DPI scientific chart generator producing publication-grade visual synthesis figures
- * across all 45 historical, paleoclimatic, prospective, and planetary scenarios, all 27
+ * across all 45 historical, paleoclimatic, prospective, and planetary scenarios, all 29
  * canonical telemetry variables, 2D cartographic density and 9D geocultural tensor rasters,
  * and the 7 Epistemological Validation Pillars.
  * </p>
@@ -52,7 +52,7 @@ public final class BenchmarkSynthesisChartGenerator {
     ) {}
 
     /**
-     * Data record for one of the 27 canonical benchmark telemetry variables.
+     * Data record for one of the 29 canonical benchmark telemetry variables.
      */
     public record VariableQualityEntry(
             String shortName,
@@ -173,7 +173,7 @@ public final class BenchmarkSynthesisChartGenerator {
         Graphics2D g = createAntiAliasedGraphics(img, width, height);
 
         drawHeader(g, width,
-                "2. QUALITY PROFILE OF ALL 27 CANONICAL STATE VARIABLES (TIER 1 & TIER 2)",
+                "2. QUALITY PROFILE OF ALL 29 CANONICAL STATE VARIABLES (TIER 1 & TIER 2)",
                 "Mean Empirical Fidelity (100% - MAPE), Inter-Scenario Interquartile Spread [Q1, Q3] & Ontological Tier Grouping Across Historical Runs");
 
         List<VariableQualityEntry> vars = BenchmarkChartSeriesBuilder.build27VariableQualityEntries();

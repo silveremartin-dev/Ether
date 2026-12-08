@@ -108,6 +108,19 @@ public final class PostHocCliodynamicMetricDispatcher {
                 }
                 return CliodynamicFormulasRegistry.computeInformationTravelSpeed(tech);
             }
+            case "inequalityExtractionRatio" -> {
+                double g = snap.hasValue("gini") ? snap.getValue("gini") : 0.35;
+                double eCapW = snap.hasValue("energyPerCapita") ? snap.getValue("energyPerCapita") : 348.0;
+                return CliodynamicFormulasRegistry.computeInequalityExtractionRatioPct(g, eCapW);
+            }
+            case "eliteWealthMultiple" -> {
+                double g = snap.hasValue("gini") ? snap.getValue("gini") : 0.35;
+                double eCapW = snap.hasValue("energyPerCapita") ? snap.getValue("energyPerCapita") : 348.0;
+                double ier = snap.hasValue("inequalityExtractionRatio")
+                        ? snap.getValue("inequalityExtractionRatio")
+                        : CliodynamicFormulasRegistry.computeInequalityExtractionRatioPct(g, eCapW);
+                return CliodynamicFormulasRegistry.computeEliteWealthMultiple(g, ier, eCapW, pop);
+            }
             default -> {
                 // Ground-truth invariant: unsimulated or unrecorded metrics default to 0.0 (AGENTS.md A§8 & A§10)
                 return snap.getValue(metricKey);
