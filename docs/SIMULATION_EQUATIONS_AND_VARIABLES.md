@@ -1888,3 +1888,17 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
 - **Memory Footprint**: $M_{\text{RAM}} \approx \frac{N_{\text{pop}}}{m_{\text{target}}} \times 220\,\text{bytes}$ (covering Java `AgentBuffer` SoA arrays + native Rust FFM mirror arena).
 - **Recommended Era Defaults**: $30\text{–}50$ (Paleolithic), $150$ (Neolithic Dunbar baseline), $500\text{–}2\,000$ (Bronze Age to Early Modern), $5\,000\text{–}20\,000$ (Industrial to 20th Century), $25\,000\text{–}50\,000$ (Modern Anthropocene $N \ge 8\times 10^9$ & Futures).
 - **Hard Capacity & OOM Safety Floor**: `AgentBuffer` is capped at $10\,000\,000$ cohort slots ($\approx 2.2\,\text{GB}$ combined Java + Rust FFM). If a user explicitly requests $N_{\text{pop}} / m_{\text{target}} > 10^7$, `ScenarioSanityValidator` displays a live RAM warning with the minimum safe $m_{\text{target}}$; at runtime, `DODDataGenerator.initializeAgentBuffer(...)` enforces a lossless safety floor $m_{\text{eff}} = \max(m_{\text{target}}, \lceil N_{\text{pop}} / (C_{\max} - N_{\text{cells,pop}}) \rceil)$ (logged as a `WARN`) and propagates $m_{\text{eff}}$ to `DemographicKernel.setTargetCohortSize(...)` so 100% of population mass is conserved without silent truncation or Tick-1 cascade mitosis.
+
+#### 17. Inequality Possibility Frontier, Extraction Ratio (IER) & Apex Wealth Multiple (`CliodynamicFormulasRegistry`, `TelemetryDagNodeHelper`)
+* **Model Classification**: Tier 2 Diagnostic Observable (Canonical 29-Variable Benchmark Suite)
+* **Academic Literature Reference**: Milanovic, B., Lindert, P. H., & Williamson, J. G. (2007, 2011). *Pre-Industrial Inequality*. The Economic Journal, 121(551), 255–272 (DOI: `10.1111/j.1468-0297.2010.02403.x`); Scheidel, W. (2017). *The Great Leveler: Violence and the History of Inequality from the Stone Age to the Twenty-First Century*. Princeton University Press.
+* **Governing Equations**:
+  $$\alpha = \frac{\mu}{s}, \qquad G^*(\alpha) = \frac{\alpha - 1}{\alpha} = 1 - \frac{s}{\mu}, \qquad \text{IER} = \operatorname{clamp}\!\left(\frac{G}{G^*(\alpha)} \times 100,\; 0,\; 100\right)\;[\%]$$
+  $$M_{\text{apex}} = \frac{W_{\text{apex}}}{y_{\text{base}}} = 1 + c_{\text{Pareto}}\,G^2\,N_{\text{largest}}\,\max(0, \alpha - 1)\,\frac{\text{IER}}{100}$$
+* **Parameters & Physical Units**:
+  * $\mu = P_{\text{watts}} / N$ [$\text{W/cap}$]: Mean per-capita total exergy/power dissipation.
+  * $s = 348.0\,\text{W/cap}$: Physiological somatic metabolism ($97\,\text{W}$ basal + $39\,\text{W}$ activity) plus domestic survival hearth ($212\,\text{W}$) subsistence floor (Smil 2017).
+  * $G \in [0, 1]$: Observed Gini coefficient (`StatisticsKernel.calculateGini`).
+  * $\text{IER} \in [0, 100]\,\%$: Share of the maximum physically extractable surplus above subsistence captured by the elite ($0\%$ in foraging societies; $75\text{–}100\%$ in mature agrarian empires such as Rome/Byzantium; $35\text{–}45\%$ in modern industrial economies).
+  * $M_{\text{apex}} \ge 1.0$: Dimensionless apex ruler/elite fortune multiple relative to baseline subsistence income (macroscopic Pareto tail closure $c_{\text{Pareto}} = 0.05$ documented in `PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md` Entry 39).
+* **Computational Complexity**: $O(1)$ per telemetry snapshot.

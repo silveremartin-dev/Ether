@@ -706,3 +706,48 @@ To guarantee full epistemic transparency, a **three-pass independent audit** acr
 * **Physical Units**: Dimensionless ratios $\Pi_K, \Pi_P$, power $[\text{W/cap}]$, energy flux $[\text{GJ/yr}]$, physical capital $[\text{kg}]$.
 * **Root Cause of Divergence**: `TargetScenariosOscillationAuditTest` on `world_wars_totalitarian_1914` revealed a transient `18,523 EJ` primary energy flash and `8.69M` GWP spike caused by linear `installedCapacityScale(Pi_K)` feeding linear `exergySurplusRatio(Pi_P)`.
 * **Empirical Validation Grounding**: Verified on all 5 canonical scenarios in `TargetScenariosOscillationAuditTest` (`world_wars_totalitarian_1914`: Pop `1.80B -> 2.07B` [MAPE 2.72%, 0 flips], Primary Energy `82.7 -> 78.0 EJ` [0 flips], GWP `1,533 -> 2,187` [0 flips]; plus `pax_romana_augustus_0`, `antonine_plague_165`, `black_death_1347`, `ramesses_ii` all 100% STABLE) and `CrossTaxaUniversalLawsTest` + `cargo test --release`.
+
+---
+
+### 38. Biophysical & Epoch-Raster Cellular/Polity Initialization Closures (Elimination of 15 Uniform Global Constants)
+
+* **Models & Authors**: Jenny, H. (1941, *Factors of Soil Formation*); Post, W. M., et al. (1982, *Nature* 298:156, DOI: `10.1038/298156a0`); Jobbágy, E. G., & Jackson, R. B. (2000, *Ecol. Appl.* 10:423, DOI: `10.1890/1051-0761(2000)010[0423:TVDOSO]2.0.CO;2`); Sachs, J., & Malaney, P. (2002, *Nature* 415:680, DOI: `10.1038/415680a`); Taagepera (1978); Turchin (2003).
+* **Canonical Published Formulation**: Soil pedogenesis, organic carbon accumulation, evaporative salinization, coastal upwelling fisheries, vector-borne mortality, and state capacity are spatially heterogeneous functions of climate, topography, biosphere inventory, and historical land-use rather than uniform planetary constants (`soilOrganicCarbon = 25.0`, `soilDepth = 1.0`, `soilSalinity = 0.0`, `lifespan = 40.0`, `fertility = 6.0`, `gini = 0.0`, `tradeNetwork = 0.0`, `biomassFish = 1200`, uniform `capitalK0`, and `Polity` defaults `0.8 / 1.0 / 0.50 / 0.10 / 0.0`).
+* **Calibrated Simulation Formulation**:
+  * **Natural Equilibrium Soil Organic Carbon (`PreComputePhase.computeNaturalEquilibriumSoc` & `CompiledTelemetryPlan`)**:
+    $$\text{SOC}_{\text{nat}}(T, P_{\text{eff}}, z, |\phi|) = \operatorname{clamp}\!\left(\frac{\text{NPP}_{\text{Miami}}(T, P_{\text{eff}})/30}{0.45 \cdot 2^{(T-10)/10}\,(1 - 0.12\sin(2|\phi|))} \cdot \frac{\sigma(T; -8, 3)}{1 + (z/1800)^2} \cdot \frac{\text{SOC}_{\text{planet}}}{1500},\; 0,\; 180\,\frac{\text{SOC}_{\text{planet}}}{1500}\right)$$
+    depleted at $t_0$ by $d_{\text{anth}} = 0.5\big(0.28\,\sigma_{\text{neo}}\tanh(\rho/30)\big) + 0.5\big(0.35\,\sigma_{\text{neo}}\,r_{\text{eco}}\big)$ using epoch raster slot 7 (`_ecological.png`). `soilErosionRate` evaluates $(1 - \text{SOC}/\max(10, \text{SOC}_{\text{nat}}))\times 100$.
+  * **Soil Depth, Silicate Clay & Evaporative Salinity (`PreComputePhase`)**:
+    $$h_{\text{soil}} = (0.10 + 1.90\,w_{\text{weath}})\frac{1}{1+(z/1800)^2}, \qquad M_{\text{clay}} = 350\,h_{\text{soil}}\,w_{\text{weath}}\,s_{\text{area}}, \qquad S_{\text{sal}} = 0.08\tanh\!\left(\frac{\max(0, \text{PET}\cdot s_{\text{subtrop}}/P - 2.5)}{4}\right)\left(1 - \min(1, z/800)\right)$$
+  * **Raster-Spatialized Physical Capital, Trade, Lifespan, Fertility & Gini (`PreComputePhase`)**:
+    * `resourceCapital`: weighted by $w_i = 0.20 + 1.60\,r_{\text{tech},i}^{1.5}$ (slot 4 `_technology.png`), normalized to preserve exact population-weighted global mean $K_0$.
+    * `tradeNetwork`: $100\,r_{\text{trade},i}$ (slot 5 `_tradenetwork.png`).
+    * `lifespan`: baseline $e_0(k_{\text{pc}})$ minus pathogen/tropical vector penalty $5.5\,r_{\text{path},i}\,(1 - 0.85\,\sigma(k_{\text{pc}}; 8000, 3000))$ (slot 8 `_pathogen.png`).
+    * `giniIndex`: baseline $G(k_{\text{pc}}) + 0.06\,r_{\text{inst},i}\,\sigma_{\text{neo}}$ (slot 6 `_institutional.png`).
+  * **Scale-Invariant Coastal/Lacustrine Fisheries (`PreComputeClimateAndResourceHelper`)**: scaled by $s_{\text{area}}$, `aquaticBiomassGtC / 6.0`, marine temperature gate $\sigma(T; -1.5, 2.5)$, and latitudinal upwelling $0.65 + 0.55\sin(2|\phi|)$.
+  * **Territorial `Polity` Initialization (`H3BufferAndEventCoordinator.initializePolityStateFromTerritory`)**: computes `stateCapacity` (55% $k_{\text{pc}}$ + 45% mean slot-6 `_institutional.png`), `asabiyyah` ($0.82 - 0.08\log_{10}(1 + A/5\times 10^5) - 0.15\tanh(N/10^7)$), `eliteOverproduction`, `politicalInstability`, and non-zero `treasuryBullion` ($\ge 50\,\text{kg}$) directly from territorial cells.
+* **Physical Units**: $\text{SOC}$ [$\text{tC/ha}$], $h_{\text{soil}}$ [$\text{m}$], $M_{\text{clay}}, B_{\text{fish}}$ [$\text{t}$], $e_0$ [$\text{yr}$], $K$ [$\text{kg}$], `treasuryBullion` [$\text{kg}$].
+* **Root Cause of Divergence**: Full codebase audit revealed 15 state variables starting at uniform global constants across all epochs and planets (causing 51.6% LGM soil erosion at $t_0$, global 1800 CE coal boom-bust, and tick-0 polity bankruptcy).
+* **Known Limitations & A Priori Parameterization Disclosure**:
+  1. **Seasonality Proxy**: `computeNaturalEquilibriumSoc` and `soilSalinity` approximate seasonality via $|\phi|$ (`sin(2|lat|)`, subtropical Gaussian) because `H3Cell` does not yet persist the WorldClim Bio4 `_seasonality.png` scalar per cell. Storing `seasonality` directly on `H3Cell`/`WorldBuffer` is recommended as a future structural upgrade.
+  2. **A Priori Macroscopic Closure Weights**: The mixing coefficients (`0.20 + 1.60 * tech^1.5`, `0.5/0.5` tillage-ecological blend, `5.5 yr` pathogen penalty, `0.55/0.45` institutional blend, and `Polity` equilibrium intercepts) are Category B macroscopic closures—not micro-econometrically estimated constants—and require cross-epoch validation across `-20,000 BP` to `2025 CE`.
+
+---
+
+### 39. Biophysical Agricultural Emergence Gate, Paleolithic `UrbanKernel` Offset, Glacial ESS Albedo & Pareto Apex Wealth Closure
+
+* **Subsystems**: `EnvironmentalKernel.java` / `environmental.rs`, `UrbanKernel.java` / `urban.rs`, `TelemetryDagNodeHelper.java`, `CliodynamicFormulasRegistry.java`.
+* **Models & Authors**: Richerson, P. J., Boyd, R., & Bettinger, R. L. (2001, *Am. Antiq.* 66:387, DOI: `10.2307/2694241`); Binford (1968); Boserup (1965); PALAEOSENS Project Members (2012, *Nature* 491:683, DOI: `10.1038/nature11574`); Hansen et al. (2008); Scheidel (2014, 2017); Milanovic, Lindert & Williamson (2011).
+* **Calibrated Simulation Formulations**:
+  1. **Biophysical `cultivationShare` (`EnvironmentalKernel` & `environmental.rs`)**: Replaced `tanh(k_pc / 15)` (which leaked 26% cultivated agriculture at $k_{\text{pc}} = 4\,\text{kg/cap}$ in `-20,000 BP`) with:
+     $$f_{\text{cult}} = \sigma(\text{NPP}; 450, 120)\,f_{\text{frost}}(T)\cdot\max\!\big(\sigma(k_{\text{pc}}; 28.0, 3.5),\;\sigma(\rho; 1.20, 0.18)\big)$$
+  2. **Paleolithic `UrbanKernel` Power Offset (`UrbanKernel` & `urban.rs`)**: Shifted mechanical/industrial $\Pi_P$ onsets above the $348\,\text{W/cap}$ ($\Pi_P = 3.588$) Paleolithic somatic+hearth baseline to $\Pi_P = 4.30$ (scale $1.20$), $\Pi_P = 4.80$ (scale $1.40$), and $\Pi_P = 7.50$ (scale $18.0$) so small Paleolithic fluctuations cannot trigger a coal/oil singularity.
+  3. **Glacial Ice-Sheet Albedo ESS Factor (`TelemetryDagNodeHelper`)**: Multiplies Myhre $\text{CO}_2$ anomaly by $1 + 0.85\,\sigma(245 - C_{\text{CO}_2}; 0, 10)$ below $250\,\text{ppm}$ to reflect paleoclimate Earth System Sensitivity ($\approx -3.07^\circ\text{C}$ at $190\,\text{ppm}$ LGM).
+  4. **Pedestrian Floor & Pareto Apex Multiple (`CliodynamicFormulasRegistry`)**: Lowered Paleolithic material courier floor in `computeInformationTravelSpeed` from `28.0` to `4.0 km/day` via `4 + 24*sigmoid(Phi, 0.98, 0.03)` while keeping electromagnetic `phiWave` width at `0.07` (RES-01); parameterized Scheidel apex wealth multiple with macroscopic Pareto tail factor $c_{\text{Pareto}} = 0.05\,G^2$.
+* **Root Cause of Divergence**: Google Colab LGM run (`-20,000 BP`, `lgm_solutrean`) exposed phantom agriculture at $k_{\text{pc}} = 4\,\text{kg/cap}$ triggering an industrial singularity in `-19,639 BP` ($\Phi = 2.80$, $173.9\text{M}$ pop), Myhre-only LGM cooling (`-1.66 C` vs `-2.77 C`), and `28.1 km/day` Paleolithic information speed.
+* **Known Limitations**:
+  1. **Missing Spatial Agricultural Diffusion ($g_{\text{diff}}$)**: `EnvironmentalKernel` currently evaluates emergence locally (`capGate` or `packGate`) without Ring-1 neighbor agricultural wave-of-advance diffusion (Ammerman & Cavalli-Sforza 1984; Diamond 1997 East–West axis).
+  2. **Scalar vs. 2D Surface `temperatureAnomaly`**: Glacial ESS amplification is a global $\text{CO}_2$-driven proxy rather than integrating the true 2D `WorldBuffer.temperature` surface anomaly directly.
+  3. **Empirical Sigmoid Width in `informationSpeed`**: The electromagnetic transition width `0.07` (RES-01) is an empirically calibrated logistic width validated against 1850 telegraph benchmarks (`PostHocCliodynamicMetricsExtractorTest`), not a first-principles physical derivation.
+  4. **Macroscopic Pareto Constant**: `c_Pareto = 0.05` in `computeEliteWealthMultiple` approximates top-tail concentration without agent-level wealth distributions.
+* **Empirical Validation Grounding**: Verified via `PostHocCliodynamicMetricsExtractorTest` (10/10, 29 canonical variables), `ArchitectureConstitutionTest` (4/4), `AutoEpochScenarioTest` (8/8), `Cycle9BiophysicalEquationsTest` (12/12), `CrossTaxaUniversalLawsTest` (16/16), and `cargo test --release` (2/2).
