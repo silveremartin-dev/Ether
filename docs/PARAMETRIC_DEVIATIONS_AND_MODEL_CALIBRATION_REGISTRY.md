@@ -752,3 +752,31 @@ To guarantee full epistemic transparency, a **three-pass independent audit** acr
   3. **Empirical Sigmoid Width in `informationSpeed`**: The electromagnetic transition width `0.07` (RES-01) is an empirically calibrated logistic width validated against 1850 telegraph benchmarks (`PostHocCliodynamicMetricsExtractorTest`), not a first-principles physical derivation.
   4. **Macroscopic Pareto Constant**: `c_Pareto = 0.05` in `computeEliteWealthMultiple` approximates top-tail concentration without agent-level wealth distributions.
 * **Empirical Validation Grounding**: Verified via `PostHocCliodynamicMetricsExtractorTest` (10/10, 29 canonical variables), `ArchitectureConstitutionTest` (4/4), `AutoEpochScenarioTest` (8/8), `Cycle9BiophysicalEquationsTest` (12/12), `CrossTaxaUniversalLawsTest` (16/16), and `cargo test --release` (2/2).
+
+---
+
+### 40. Category A vs. Category B Epistemic Audit of Paleolithic Stability, Pedogenic Soil Production & Forager IER Closures
+
+* **Subsystems**: `CollectiveExergyCapitalOperator.java` / `operators.rs`, `MetallurgyEnthalpyEngine.java`, `PreComputeBiophysicalInitHelper.java`, `DeforestationErosionEngine.java`, `StreamPowerErosionEngine.java` / `tier1_batch.rs`, `CliodynamicFormulasRegistry.java`.
+* **Models & Authors**: Ayres, R. U., & Warr, B. (2009, *The Economic Growth Engine*); Heimsath, A. M., Dietrich, W. E., Nishiizumi, K., & Finkel, R. C. (1997, *Nature* 388:358–361, DOI: `10.1038/41056`); Montgomery, D. R. (2007, *PNAS* 104(33):13268–13272, DOI: `10.1073/pnas.0611508104`); Borgerhoff Mulder, M., et al. (2009, *Science* 326:682–688, DOI: `10.1126/science.1178336`); Milanovic, B., Lindert, P. H., & Williamson, J. G. (2011, *Econ. J.* 121:255–272, DOI: `10.1111/j.1468-0297.2010.02403.x`); Wischmeier & Smith (1978).
+* **Strict Category A vs. Category B Separation** (per `AGENTS.md` §8.3):
+  1. **`CollectiveExergyCapitalOperator` & `operators.rs`**:
+     * *Category A defect fixed*: `softplus(Pi_P - 3.6, 5.0)` leaked $+0.1325 \times 97 \approx +12.9\,\text{W/cap}$ of phantom exergy surplus directly at the Paleolithic somatic+hearth baseline ($\Pi_P = 3.5876$) and diverged from `UrbanKernel`'s onset ($\Pi_P = 4.30$).
+     * *Category B closure parameters*: Power onset $\Pi_P = 4.30$ (sharpness `12.0`) and sedentary capital gate $\sigma(\Pi_K; 0.45, 0.12)$ ($\sim 29\,\text{kg/cap}$ for humans) are macroscopic H3 closure thresholds, **not** published constants from Ayres & Warr (2009).
+  2. **`MetallurgyEnthalpyEngine`**:
+     * *Category A defect fixed*: `curCap / areaScale` used extensive cell capital instead of intensive per-capita capital `capPerCapita` ($\text{kg/cap}$), triggering Chalcolithic smelting on any 100-person Paleolithic band.
+     * *Category B closure parameters*: Per-capita pyrotechnological furnace threshold $\sigma(k_{\text{pc}}; 65.0, 12.0)$ ($\text{kg/cap}$) is a macroscopic closure representing permanent kilns/crucibles/bellows rather than a micro-thermochemical constant.
+  3. **`PreComputeBiophysicalInitHelper`**:
+     * *Category A defect fixed*: `neolithicShare` (`11.0 kg/cap`) contradicted `EnvironmentalKernel.capGate` (`28.0 kg/cap`), seeding Neolithic cereals at $t_0$ in `-20,000 BP`.
+     * *Category B closure parameters*: Aligned to $\sigma(k_{\text{pc}}; 28.0, 3.5)$ (Entry 38/39).
+  4. **`StreamPowerErosionEngine` / `tier1_batch.rs` & `DeforestationErosionEngine`**:
+     * *Literature-grounded physics*: Natural pedogenic soil production $P_{\text{soil}} = 10^{-4}\,\text{m/yr}$ ($0.1\,\text{mm/yr}$, Heimsath et al. 1997; Montgomery 2007) subtracted prior to net topsoil SOC loss ($\Delta z_{\text{net}} = \max(0, \Delta z - P_{\text{soil}}\Delta t)$); RUSLE erosion in `DeforestationErosionEngine` gated on actual canopy loss $1 - B_{\text{nat}}/B_{\text{nat},0}$ or active tillage.
+     * *Category B closure parameters*: Tillage exposure half-saturation `50.0 * areaScale` [$\text{t}$] and exponential SOC-to-incision coupling `exp(-50.0 * netTopsoilLossM)` are macroscopic H3 closures.
+  5. **`CliodynamicFormulasRegistry.computeInequalityExtractionRatioPct` (Milanovic IER)**:
+     * *Category A defect fixed*: Dividing interpersonal forager wealth Gini (`~0.19`, Borgerhoff Mulder et al. 2009) by income-IPF $G^*(\alpha) = 0.054$ at $p = 368\,\text{W/cap}$ saturated IER to `100%` for egalitarian Paleolithic bands.
+     * *Category B closure parameters*: Smooth extractive-regime filter $\sigma(G; 0.24, 0.015)\,\sigma(\alpha; 1.15, 0.03)$ is a macroscopic closure (not in Milanovic et al. 2011) that evaluates to $\approx 0$ for egalitarian foraging bands and $\equiv 1.000$ for all agrarian, classical, and modern economies ($\alpha \ge 1.4, G \ge 0.30$).
+* **Physical Units**: Dimensionless ratios $\Pi_P, \Pi_K, \alpha, G$, capital density $[\text{kg/cap}]$, soil production rate $[\text{m/yr}]$, biomass $[\text{t}]$, IER $[\%]$.
+* **Known Limitations**:
+  1. **Dense-Refugia `packGate` Sensitivity**: In `lgm_solutrean` (`-20,000 → -19,500 BP`), high-density LGM refugia exceeding `packGate = 1.20 hab/km²` still initiate localized proto-Neolithic agriculture (`k_pc` stabilizing at `~172 kg/cap` instead of `< 15 kg/cap`, with `soilErosionRate ~ 63.8%` from tillage). A future mechanistic replacement should couple agricultural emergence to Holocene climatic stability ($\text{Var}(T, P)$, Richerson et al. 2001) rather than static density alone.
+  2. **Threshold Elimination Roadmap**: All Category B sigmoid thresholds listed above (`Pi_P = 4.30`, `Pi_K = 0.45`, `65 kg/cap`, `G = 0.24`) remain candidates for replacement by explicit thermodynamic/micro-founded state variables (e.g., separate income vs. wealth Gini, explicit kiln/hearth temperature distribution).
+* **Empirical Validation Grounding**: Verified across `lgm_solutrean` (`-20,000 → -19,500 BP`: `fossilShare = 0.00%`, `lifeExpectancy = 29.03 yr` vs `29.01 yr` ref [`d = 0.019, ns`], `literacy = 0.84%`, `2D Pearson r = +0.868`), `CrossTaxaUniversalLawsTest` (16/16), `PostHocCliodynamicMetricsExtractorTest` (10/10), `ClosedLoopResourceConservationTest` (15/15), and `cargo test --release` (2/2).
