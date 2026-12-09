@@ -164,6 +164,8 @@ public class EnvironmentalKernel {
         tickWithDtYears(world, dtYears);
     }
 
+    private float[] bioAgriSnapshot;
+
     private void tickWithDtYears(WorldBuffer world, float dtYears) {
         float[] food = world.getFoodResource();
         float[] temp = world.getTemperature();
@@ -185,6 +187,15 @@ public class EnvironmentalKernel {
         float[] livestockArr = world.getBiomassLivestock();
         float[] bioNatArr = world.getBiomassNatural();
         float[] bioAgriArr = world.getBiomassAgriculture();
+        // Jacobi pre-tick snapshot for order-independent Ring-1 diffusion (matches Rust Rayon parallel pass)
+        float[] bioAgriPrev = null;
+        if (bioAgriArr != null && bioAgriArr.length > 0) {
+            if (bioAgriSnapshot == null || bioAgriSnapshot.length < bioAgriArr.length) {
+                bioAgriSnapshot = new float[bioAgriArr.length];
+            }
+            System.arraycopy(bioAgriArr, 0, bioAgriSnapshot, 0, bioAgriArr.length);
+            bioAgriPrev = bioAgriSnapshot;
+        }
 
         for (int idx = 0; idx < landIndices.length; idx++) {
             int i = landIndices[idx];
@@ -266,14 +277,34 @@ public class EnvironmentalKernel {
             if (bioAgriArr != null && i < bioAgriArr.length) {
                 float currentAgri = bioAgriArr[i];
                 if (humanPop > 0.0f || currentAgri > 0.0f) {
-                    // Biophysical agricultural emergence (Richerson et al. 2001; Binford 1968; Boserup 1965):
-                    // prevents phantom cultivation at Paleolithic flint-tool capital (k_pc ~ 4 kg/cap) & low density
+                    // Biophysical agricultural emergence & Ring-1 wave-of-advance diffusion
+                    // (Richerson et al. 2001; Binford 1968; Boserup 1965; Ammerman & Cavalli-Sforza 1984; Diamond 1997)
                     double cellAreaKm2 = Math.max(0.01, world.getCellAreaKm2(i));
                     double popDensityKm2 = humanPop / cellAreaKm2;
                     double climateAgriGate = SmoothMath.sigmoid(npp, 450.0, 120.0) * frostFactor;
                     double capGate = hasCap ? SmoothMath.sigmoid(capPerCap, 28.0, 3.5) : 0.0;
                     double packGate = SmoothMath.sigmoid(popDensityKm2, 1.20, 0.18);
-                    float cultivationShare = (float) (climateAgriGate * Math.max(capGate, packGate));
+                    double neighborDiffGate = 0.0;
+                    int[] nbrFlat = world.getNeighborIndexes();
+                    if (nbrFlat != null && nbrFlat.length >= (i + 1) * 6) {
+                        int base = i * 6;
+                        for (int k = 0; k < 6; k++) {
+                            int nb = nbrFlat[base + k];
+                            if (nb >= 0 && nb < world.getCapacity() && bioAgriPrev != null && bioAgriPrev[nb] > 0.0f) {
+                                double nbAreaScale = Math.max(1.0e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, nb));
+                                double nbAgriFrac = Math.tanh(bioAgriPrev[nb] / (10_000.0 * nbAreaScale));
+                                double dTemp = Math.abs(tempC - temp[nb]);
+                                double dRain = Math.abs(rain[i] - rain[nb]);
+                                // Diamond (1997) East-West climatic compatibility corridor
+                                double climCompat = Math.exp(-(dTemp / 8.0) - (dRain / 600.0));
+                                double cand = nbAgriFrac * climCompat;
+                                if (cand > neighborDiffGate) {
+                                    neighborDiffGate = cand;
+                                }
+                            }
+                        }
+                    }
+                    float cultivationShare = (float) (climateAgriGate * Math.max(Math.max(capGate, packGate), 0.85 * neighborDiffGate));
                     float maxCellAgriKg = maxAgPotential / 0.0105f;
                     float perCapitaAgTarget = humanPop * (250.0f + 370.0f * cultivationShare) * cultivationShare;
                     float annualAgFluxKg = (agProd > 0.0f)

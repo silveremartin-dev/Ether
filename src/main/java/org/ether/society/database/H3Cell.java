@@ -65,6 +65,8 @@ public class H3Cell extends H3CellSocioDemographicBase implements Cloneable {
     private double soilOrganicCarbon = 25.0;
     private double soilSalinity = 0.0;
     private double soilDepth = 1.0;
+    /** WorldClim Bio4 normalized thermal seasonality index in \([0.0, 1.0]\) (-1.0 if unset). */
+    private double seasonality = -1.0;
     private double tradeNetwork = 0.0;
     private double resourceCoal = 0.0;
     private double resourceOil = 0.0;
@@ -287,6 +289,9 @@ public class H3Cell extends H3CellSocioDemographicBase implements Cloneable {
     public void setSoilSalinity(Double val) { this.soilSalinity = val != null ? val : 0.0; }
     public Double getSoilDepth() { return soilDepth; }
     public void setSoilDepth(Double val) { this.soilDepth = val != null ? val : 1.0; }
+    public Double getSeasonality() { return seasonality; }
+    public void setSeasonality(Double val) { this.seasonality = val != null ? val : -1.0; }
+    public double getSeasonalityOr(double defaultValue) { return seasonality >= 0.0 ? seasonality : defaultValue; }
     public Double getTradeNetwork() { return tradeNetwork; }
     public void setTradeNetwork(Double val) { this.tradeNetwork = val != null ? val : 0.0; }
     public Double getResourceCoal() { return resourceCoal; }

@@ -15,15 +15,10 @@ import org.ether.society.database.H3Cell;
 import org.ether.society.database.H3CellPhysicsAndStateHelper;
 import org.ether.society.database.Polity;
 import org.ether.society.model.Biome;
-import org.ether.society.ui.analytics.SpatialTensorRasterRenderer;
-
-import java.awt.image.BufferedImage;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Immutable, pre-compiled Directed Acyclic Graph (DAG) evaluation plan for live and snapshot telemetry.
@@ -300,8 +295,11 @@ public final class CompiledTelemetryPlan {
                                         cellRain, org.ether.society.core.math.SmoothMath.softmin(1500.0, cellRain + cellWater * 0.8, 0.02), 0.05);
                                 float[] latArr = world.getLatitudes();
                                 double absLat = (latArr != null && i < latArr.length) ? Math.abs(latArr[i]) : 30.0;
+                                double cellSeason = (cells != null && i < cells.size() && cells.get(i) != null && cells.get(i).getSeasonality() != null)
+                                        ? cells.get(i).getSeasonality()
+                                        : Math.sin(Math.toRadians(Math.clamp(absLat * 2.0, 0.0, 180.0)));
                                 double socNat = org.ether.society.core.PreComputePhase.computeNaturalEquilibriumSoc(
-                                        cellTemp, effMoist, elevArr[i], absLat, 1.0);
+                                        cellTemp, effMoist, elevArr[i], cellSeason, 1.0);
                                 double refSoc = Math.max(10.0, socNat);
                                 double cellLossPct = Math.clamp((1.0 - (Math.max(0.0, soilOrgArr[i]) / refSoc)) * 100.0, 0.0, 75.0);
                                 weightedSoilErosionLoss += wEros * cellLossPct;
@@ -490,25 +488,8 @@ public final class CompiledTelemetryPlan {
 
         double avgTechOut = memo.getOrDefault("avgTechLevel", ctx.phiExergy());
 
-        return new TelemetryEvaluationResult(
-                tick,
-                year,
-                outMetrics,
-                spatialOut,
-                culturalOut,
-                totalPopLong,
-                foodSum,
-                waterSum,
-                bioNatSum,
-                builtCapSum,
-                energyCapturedMw,
-                avgTechOut,
-                gini,
-                gdp,
-                lifeExp,
-                fertility,
-                populatedCount,
-                agePyramid,
-                densityBins);
+        return new TelemetryEvaluationResult(tick, year, outMetrics, spatialOut, culturalOut,
+                totalPopLong, foodSum, waterSum, bioNatSum, builtCapSum, energyCapturedMw,
+                avgTechOut, gini, gdp, lifeExp, fertility, populatedCount, agePyramid, densityBins);
     }
 }

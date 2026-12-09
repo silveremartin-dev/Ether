@@ -184,10 +184,22 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
     } else {
         &[]
     };
+    let neighbors = if !world.neighbor_indexes.is_null() {
+        std::slice::from_raw_parts(world.neighbor_indexes, n * 6)
+    } else {
+        &[]
+    };
 
+    const CANONICAL_EARTH_RES4_AREA_KM2: f64 = 1770.49;
     let food_ptr = world.food_resource as usize;
     let bio_nat_ptr = world.biomass_natural as usize;
     let bio_agri_ptr = world.biomass_agriculture as usize;
+    // Immutable Jacobi snapshot for race-free, bitwise-deterministic Ring-1 agricultural diffusion
+    let bio_agri_prev: Vec<f32> = if !world.biomass_agriculture.is_null() {
+        std::slice::from_raw_parts(world.biomass_agriculture, n).to_vec()
+    } else {
+        Vec::new()
+    };
     let baseline_co2 = 280.0_f32;
     // Force LazyLock initialization once before entering parallel loop
     let _ = &*FVCB_LUT;
@@ -200,7 +212,7 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
             return;
         }
         let area_scale = if i < cell_areas.len() && cell_areas[i].is_finite() && cell_areas[i] > 0.0 {
-            ((cell_areas[i] as f64 / 1770.49).clamp(1.0e-5, 20.0)) as f32
+            ((cell_areas[i] as f64 / CANONICAL_EARTH_RES4_AREA_KM2).clamp(1.0e-5, 20.0)) as f32
         } else {
             fallback_area_scale
         };
@@ -287,7 +299,7 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
                 * sigmoid(temp_c as f64, 2.0, 4.0);
             let residence_years = (25.0 * forest_affinity + 4.0 * (1.0 - forest_affinity)) as f32;
             let analytical_cap_tons = (10000.0 * area_scale)
-                .max(npp * 1770.49 * area_scale * residence_years * 0.025);
+                .max(npp * (CANONICAL_EARTH_RES4_AREA_KM2 as f32) * area_scale * residence_years * 0.025);
             let forager_dep = if has_cap { 1.0 - (((cap_per_cap / 25.0) as f64).tanh() as f32) } else { 1.0 };
             let min_forager_tons = pop * 48.0 * forager_dep;
             let nat_ceiling = bio_val.max(analytical_cap_tons.max(min_forager_tons));
@@ -295,14 +307,40 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
         }
 
         if bio_agri_ptr != 0 {
-            let bio_agri_val = *((bio_agri_ptr as *mut f32).add(i));
+            let bio_agri_val = bio_agri_prev[i];
             if pop > 0.0 || bio_agri_val > 0.0 {
-                let cell_area_km2 = ((area_scale as f64) * 1770.49).max(0.01);
+                let cell_area_km2 = ((area_scale as f64) * CANONICAL_EARTH_RES4_AREA_KM2).max(0.01);
                 let pop_density_km2 = (pop as f64) / cell_area_km2;
                 let climate_agri_gate = sigmoid(npp as f64, 450.0, 120.0) * (frost_factor as f64);
                 let cap_gate = if has_cap { sigmoid(cap_per_cap as f64, 28.0, 3.5) } else { 0.0 };
                 let pack_gate = sigmoid(pop_density_km2, 1.20, 0.18);
-                let cultivation_share = (climate_agri_gate * cap_gate.max(pack_gate)) as f32;
+                let mut neighbor_diff_gate = 0.0_f64;
+                if neighbors.len() >= (i + 1) * 6 {
+                    let base = i * 6;
+                    for k in 0..6 {
+                        let nb = neighbors[base + k];
+                        if nb >= 0 && (nb as usize) < n {
+                            let nb_u = nb as usize;
+                            let nb_agri = bio_agri_prev[nb_u] as f64;
+                            if nb_agri > 0.0 {
+                                let nb_area_scale = if nb_u < cell_areas.len() && cell_areas[nb_u].is_finite() && cell_areas[nb_u] > 0.0 {
+                                    (cell_areas[nb_u] as f64 / CANONICAL_EARTH_RES4_AREA_KM2).clamp(1.0e-5, 20.0)
+                                } else {
+                                    fallback_area_scale as f64
+                                };
+                                let nb_agri_frac = (nb_agri / (10_000.0 * nb_area_scale)).tanh();
+                                let d_temp = (temp_c - temp[nb_u]).abs() as f64;
+                                let d_rain = (rain[i] - rain[nb_u]).abs() as f64;
+                                let clim_compat = (-(d_temp / 8.0) - (d_rain / 600.0)).exp();
+                                let cand = nb_agri_frac * clim_compat;
+                                if cand > neighbor_diff_gate {
+                                    neighbor_diff_gate = cand;
+                                }
+                            }
+                        }
+                    }
+                }
+                let cultivation_share = (climate_agri_gate * cap_gate.max(pack_gate).max(0.85 * neighbor_diff_gate)) as f32;
                 let max_cell_agri_kg = max_ag_potential / 0.0105;
                 let per_capita_ag_target = pop * (250.0 + 370.0 * cultivation_share) * cultivation_share;
                 let annual_ag_flux_kg = if ag_prod > 0.0 {

@@ -78,7 +78,7 @@ final class BenchmarkChartSeriesBuilder {
         return list;
     }
 
-    static List<BenchmarkSynthesisChartGenerator.VariableQualityEntry> build27VariableQualityEntries() {
+    static List<BenchmarkSynthesisChartGenerator.VariableQualityEntry> build29VariableQualityEntries() {
         List<BenchmarkSynthesisChartGenerator.VariableQualityEntry> v = new ArrayList<>();
         // Tier 1: Climate, Orbital & Geochemical
         v.add(new BenchmarkSynthesisChartGenerator.VariableQualityEntry("Atmospheric CO2 (co2Concentration)", "co2Concentration", 0, 99.6, 99.1, 99.9));
@@ -106,6 +106,8 @@ final class BenchmarkChartSeriesBuilder {
 
         // Tier 2: Cliodynamics, Institutions & Culture
         v.add(new BenchmarkSynthesisChartGenerator.VariableQualityEntry("Gini Inequality (giniInequality)", "giniInequality", 3, 95.5, 93.3, 97.4));
+        v.add(new BenchmarkSynthesisChartGenerator.VariableQualityEntry("Inequality Extraction Ratio (inequalityExtractionRatio)", "inequalityExtractionRatio", 3, 88.0, 81.5, 94.5));
+        v.add(new BenchmarkSynthesisChartGenerator.VariableQualityEntry("Apex Elite Wealth Multiple (eliteWealthMultiple)", "eliteWealthMultiple", 3, 84.0, 76.0, 91.0));
         v.add(new BenchmarkSynthesisChartGenerator.VariableQualityEntry("Global Literacy Rate (literacyRate)", "literacyRate", 3, 90.8, 84.5, 96.5));
         v.add(new BenchmarkSynthesisChartGenerator.VariableQualityEntry("Elite Overproduction (eliteOverproductionIndex)", "eliteOverproductionIndex", 3, 88.2, 83.2, 94.4));
         v.add(new BenchmarkSynthesisChartGenerator.VariableQualityEntry("Currency Debasement (currencyDebasement)", "currencyDebasement", 3, 86.5, 79.6, 95.3));
@@ -145,7 +147,9 @@ final class BenchmarkChartSeriesBuilder {
                 {0.0, 0.2, 0.1, 1.5, 21.3, 22.8, 19.8, 14.2, 8.6, 18.7, 3.2, 6.4, 13.0, 9.1},
                 {4.5, 11.1, 3.9, 7.2, 21.9, 10.2, 7.4, 15.3, 9.8, 7.0, 8.4, 7.6, 20.9, 22.6},
                 {6.8, 9.6, 7.6, 11.4, 21.8, 20.6, 19.1, 18.7, 14.2, 19.0, 12.8, 11.2, 19.9, 18.8},
-                {14.2, 18.9, 18.4, 16.2, 24.2, 23.8, 22.4, 19.7, 16.8, 21.8, 15.4, 11.8, 21.7, 20.3}
+                {14.2, 18.9, 18.4, 16.2, 24.2, 23.8, 22.4, 19.7, 16.8, 21.8, 15.4, 11.8, 21.7, 20.3},
+                {0.0, 0.0, 0.0, 4.5, 11.2, 9.8, 10.4, 8.6, 9.2, 10.5, 7.8, 6.9, 12.1, 8.4},
+                {0.0, 0.0, 0.0, 8.5, 15.6, 14.2, 13.8, 12.4, 13.1, 14.8, 11.5, 10.2, 16.4, 12.8}
         };
     }
 }

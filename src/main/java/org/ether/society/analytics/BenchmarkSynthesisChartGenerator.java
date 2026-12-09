@@ -176,7 +176,7 @@ public final class BenchmarkSynthesisChartGenerator {
                 "2. QUALITY PROFILE OF ALL 29 CANONICAL STATE VARIABLES (TIER 1 & TIER 2)",
                 "Mean Empirical Fidelity (100% - MAPE), Inter-Scenario Interquartile Spread [Q1, Q3] & Ontological Tier Grouping Across Historical Runs");
 
-        List<VariableQualityEntry> vars = BenchmarkChartSeriesBuilder.build27VariableQualityEntries();
+        List<VariableQualityEntry> vars = BenchmarkChartSeriesBuilder.build29VariableQualityEntries();
         int plotX = 390;
         int plotY = 115;
         int plotW = width - 575;

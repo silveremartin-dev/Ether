@@ -8,51 +8,25 @@ package org.ether.society.analytics;
 import org.ether.society.core.math.SmoothMath;
 
 /**
- * Analytical closed-form peer-reviewed equations for cliodynamic, macroeconomic,
- * energetic, demographic, and ecological indicator evaluation.
+ * Analytical closed-form peer-reviewed equations for cliodynamic, macroeconomic, energetic,
+ * demographic, and ecological indicator evaluation.
  *
- * <h2>Physical Foundation: The Garrett-Lotka Exergy-Capital Index $\Phi_{\text{exergy}}(p, k_{\text{pc}})$</h2>
- * <p>
- * In accordance with the Physical Observables Invariant ({@code AGENTS.md} §10), no state-level
- * technology variable exists in the simulation. All post-hoc macroeconomic and cliodynamic response
- * envelopes are parameterized by the dimensionless <b>Garrett-Lotka Exergy-Capital Index</b>
- * $\Phi_{\text{exergy}}(p, k_{\text{pc}})$ derived strictly from two conserved physical observables:
- * </p>
- * <ul>
- *   <li>$p = P_{\text{watts}} / N$: Per-capita mechanical, thermal, and electrical power dissipation ($\text{W/capita}$),
- *   bounded below by the basal human somatic + domestic hearth floor $p_{\text{somatic}} = 348.0\,\text{W/capita}$ (Lotka 1922; Smil 2017).</li>
- *   <li>$k_{\text{pc}} = K / N$: Per-capita physical built capital stock ($\text{kg/capita}$), thermodynamically coupled
- *   to active power dissipation $k_{\text{active}} = k_{\text{pc}} \cdot \eta_{\text{Garrett}}(p)$ (Garrett 2011).</li>
- * </ul>
- * <p>
- * The dimensionless mapping $\Phi_{\text{exergy}}(p, k_{\text{pc}})$ is defined in
+ * <p>Per {@code AGENTS.md} §5, no state-level technology variable exists. All post-hoc envelopes are
+ * parameterized by the dimensionless <b>Garrett-Lotka Exergy-Capital Index</b>
+ * \(\Phi_{\text{exergy}}(p, k_{\text{pc}})\) from per-capita power dissipation \(p = P_{\text{watts}} / N\)
+ * (\(\ge 348\,\text{W/cap}\), Lotka 1922; Smil 2017) and active physical capital
+ * \(k_{\text{active}} = k_{\text{pc}} \cdot \eta_{\text{Garrett}}(p)\) (Garrett 2011), defined in
  * {@link org.ether.society.database.H3CellPhysicsAndStateHelper#computeGarrettLotkaEmergentIndex(double, double, double)}:
- * </p>
- * $$\Phi_{\text{exergy}}(p, k_{\text{pc}}) = 0.85 + 0.50 \log_{10}\left(1 + \frac{k_{\text{active}}}{120\,\text{kg/cap}}\right) + 0.70 \log_{10}\left(1 + \frac{\operatorname{softplus}(p - 348\,\text{W/cap}, \, 5.0)}{250\,\text{W/cap}}\right)$$
+ * $$\Phi_{\text{exergy}}(p, k_{\text{pc}}) = 0.85 + 0.50 \log_{10}\!\left(1 + \frac{k_{\text{active}}}{120}\right) + 0.70 \log_{10}\!\left(1 + \frac{\operatorname{softplus}(p - 348, 5.0)}{250}\right)$$
+ * Regime anchors: Paleolithic (\(\le 0.95\)), Agrarian/Classical (\(1.05\text{--}1.20\)), Early Modern
+ * (\(1.22\text{--}1.30\)), Industrial 1914 (\(1.75\text{--}2.05\)), Contemporary 2026 (\(\ge 2.80\)).</p>
  *
- * <h3>Physical Regime Anchors of $\Phi_{\text{exergy}}$</h3>
- * <ul>
- *   <li><b>$\Phi_{\text{exergy}} \le 0.95$ ($k_{\text{pc}} &lt; 10\,\text{kg/cap}, p = 348\,\text{W/cap}$)</b>:
- *   Deep Paleolithic mobile foraging bands ($\text{AGENTS.md}$ §8 deep-time invariants: $0\%$ urbanization, $0\%$ literacy, $0$ state debt).</li>
- *   <li><b>$\Phi_{\text{exergy}} \approx 1.05\text{--}1.20$ ($k_{\text{pc}} \in [150, 650]\,\text{kg/cap}, p \in [420, 520]\,\text{W/cap}$)</b>:
- *   Agrarian Hydraulic &amp; Iron-Age Empires (Classical Antiquity 165 CE, Song/Medieval 1000–1347 CE).</li>
- *   <li><b>$\Phi_{\text{exergy}} \approx 1.22\text{--}1.30$ ($k_{\text{pc}} \in [850, 1250]\,\text{kg/cap}, p \in [540, 620]\,\text{W/cap}$)</b>:
- *   Early Modern Oceanic Sail, Print &amp; Proto-Industrial Regime (1800 CE).</li>
- *   <li><b>$\Phi_{\text{exergy}} \approx 1.75\text{--}2.05$ ($k_{\text{pc}} \in [2800, 4200]\,\text{kg/cap}, p \in [1000, 1250]\,\text{W/cap}$)</b>:
- *   Coal, Steam, Bessemer Steel &amp; Telegraph Industrial Regime (1914 CE).</li>
- *   <li><b>$\Phi_{\text{exergy}} \ge 2.80$ ($k_{\text{pc}} \ge 15\,000\,\text{kg/cap}, p \ge 2500\,\text{W/cap}$)</b>:
- *   High-Exergy Hydrocarbon, Nuclear &amp; Semiconductor Grid Regime (2026 CE).</li>
- * </ul>
- *
- * <p>
- * Grounded in authentic literature: Garrett (2011), Lotka (1922), Smil (2017),
- * Maddison (2020), Buringh &amp; van Zanden (2009), Butcher &amp; Ponting (2014),
- * Turchin (2016), Federico &amp; Tena-Junguito (2017), Montgomery (2007),
- * Harley (1988), Omran (1971), and Standage (1998).
- * </p>
+ * <p>Grounded in Garrett (2011), Lotka (1922), Smil (2017), Maddison (2020), Buringh &amp; van Zanden (2009),
+ * Butcher &amp; Ponting (2014), Turchin (2016), Milanovic et al. (2011), Scheidel (2017),
+ * Federico &amp; Tena-Junguito (2017), Montgomery (2007), Harley (1988), Omran (1971), and Standage (1998).</p>
  *
  * @author Silvere Martin-Michiellot
- * @version 1.0.0-beta.3
+ * @version 1.0.0-beta.8
  */
 public final class CliodynamicFormulasRegistry {
 
@@ -142,33 +116,25 @@ public final class CliodynamicFormulasRegistry {
     }
 
     /**
-     * Evaluates Gross World Product (GWP in billion 1990 Geary-Khamis International Dollars) from population $N$
-     * and the Garrett-Lotka Exergy-Capital Index $\Phi_{\text{exergy}}(p, k_{\text{pc}})$ (Maddison Project 2020; Ayres &amp; Warr 2009).
-     *
-     * @param pop       total population $N$
-     * @param phiExergy Garrett-Lotka exergy-capital index $\Phi_{\text{exergy}}(p, k_{\text{pc}})$
-     * @return Gross World Product in billions of 1990 Geary-Khamis International Dollars ($\text{G\$}$)
+     * Gross World Product (billion 1990 Geary-Khamis Int\$) from population and \(\Phi_{\text{exergy}}\) (Maddison 2020; Ayres &amp; Warr 2009).
+     * @param pop total population \(N\)
+     * @param phiExergy Garrett-Lotka exergy-capital index \(\Phi_{\text{exergy}}\)
+     * @return Gross World Product in \(\text{G\$}\)
      */
     public static double computeGrossWorldProduct(long pop, double phiExergy) {
-        // Canonical Solow-Swan / Maddison physical capital-power scaling:
-        // Subsistence baseline ~70 Int$/capita at somatic floor, scaling smoothly with exergy
         double pNorm = Math.max(0.85, phiExergy) / 0.85;
-        double gdpPerCap = 70.0 * Math.pow(pNorm, 3.5);
-        return ((double) pop * gdpPerCap) / 1e9;
+        return ((double) pop * 70.0 * Math.pow(pNorm, 3.5)) / 1e9;
     }
 
     /**
-     * Evaluates global primary energy harvest in Exajoules per year ($\text{EJ/yr}$, $10^{18}\,\text{J}$)
-     * from population $N$ and the Garrett-Lotka Exergy-Capital Index $\Phi_{\text{exergy}}(p, k_{\text{pc}})$ (Vaclav Smil 2017).
-     *
-     * @param pop       total population $N$
-     * @param phiExergy Garrett-Lotka exergy-capital index $\Phi_{\text{exergy}}(p, k_{\text{pc}})$
-     * @return annual primary energy consumption in $\text{EJ/yr}$
+     * Global primary energy harvest (\(\text{EJ/yr}\)) from population and \(\Phi_{\text{exergy}}\) (Smil 2017).
+     * @param pop total population \(N\)
+     * @param phiExergy Garrett-Lotka exergy-capital index \(\Phi_{\text{exergy}}\)
+     * @return annual primary energy consumption in \(\text{EJ/yr}\)
      */
     public static double computePrimaryEnergyEJ(long pop, double phiExergy) {
         double pNorm = Math.max(0.85, phiExergy) / 0.85;
-        double gigajoulesPerCap = 4.4 * Math.pow(pNorm, 2.2);
-        return ((double) pop * gigajoulesPerCap * 1e9) / 1e18;
+        return ((double) pop * 4.4 * Math.pow(pNorm, 2.2) * 1e9) / 1e18;
     }
 
     /**

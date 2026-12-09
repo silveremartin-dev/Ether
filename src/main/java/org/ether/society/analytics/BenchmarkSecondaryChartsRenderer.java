@@ -41,7 +41,7 @@ final class BenchmarkSecondaryChartsRenderer {
                 "4. MULTI-SCENARIO × 29-VARIABLE DISCREPANCY MATRIX (MAPE % HEATMAP)",
                 "Systematic Discrepancy Heatmap | Green: High Fidelity (MAPE < 10%) | Amber: In-Tolerance (10-25%) | Crimson: Out-of-Tolerance (>25%)");
 
-        List<BenchmarkSynthesisChartGenerator.VariableQualityEntry> vars = BenchmarkChartSeriesBuilder.build27VariableQualityEntries();
+        List<BenchmarkSynthesisChartGenerator.VariableQualityEntry> vars = BenchmarkChartSeriesBuilder.build29VariableQualityEntries();
         String[] epochs = {
                 "-50k Sahul", "-20k LGM", "-8k Fertile", "-1500 Olmec",
                 "165 Rome", "536 LALIA", "632 Islam", "1000 Song",
