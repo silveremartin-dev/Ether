@@ -267,7 +267,8 @@ pub fn process_stratum2_operators(
             // --- Operator 2 (bit 1): CollectiveExergyCapitalOperator ---
             if (mask & 2) != 0 {
                 let useful_eff = 0.08 + 0.34 * (pi_k / 35.0 + 0.08 * log_pi_i).tanh();
-                let exergy_surplus = 25.0 * (softplus(pi_p - 3.6, 5.0) / 25.0).tanh();
+                let sedentary_gate = sigmoid(pi_k, 0.45, 0.12);
+                let exergy_surplus = 25.0 * (softplus(pi_p - 4.30, 12.0) / 25.0).tanh() * sedentary_gate;
                 let mut cap_deep_kg = 0.0;
                 if exergy_surplus > 1.0e-4 {
                     let coal = unsafe { if !w.resource_coal.is_null() { (*w.resource_coal.add(i)).max(0.0) as f64 } else { 0.0 } };

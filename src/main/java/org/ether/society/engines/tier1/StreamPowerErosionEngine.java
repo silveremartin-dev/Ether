@@ -164,9 +164,14 @@ public class StreamPowerErosionEngine extends AbstractSimulationEngine {
                 totalErodedSoilM += deltaElev;
                 erodingCellCount++;
 
-                double curSoc = socArr[i];
-                double socLoss = curSoc * (1.0 - Math.exp(-50.0 * deltaElev));
-                socArr[i] = (float) Math.max(2.0, curSoc - socLoss);
+                // Heimsath et al. (1997) & Montgomery (2007): undisturbed slopes balance ~0.1 mm/yr natural pedogenic soil formation;
+                // net topsoil SOC loss occurs only when fluvial incision exceeds natural soil production.
+                double netTopsoilLossM = Math.max(0.0, deltaElev - 0.0001 * dtSafe);
+                if (netTopsoilLossM > 0.0) {
+                    double curSoc = socArr[i];
+                    double socLoss = curSoc * (1.0 - Math.exp(-50.0 * netTopsoilLossM));
+                    socArr[i] = (float) Math.max(2.0, curSoc - socLoss);
+                }
             }
         }
 

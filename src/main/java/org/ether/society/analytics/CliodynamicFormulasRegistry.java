@@ -437,7 +437,9 @@ public final class CliodynamicFormulasRegistry {
             return 0.0;
         }
         double gMax = (alpha - 1.0) / alpha;
-        return Math.clamp((gini / Math.max(0.05, gMax)) * 100.0, 0.0, 100.0);
+        // Distinguish coercive surplus extraction from egalitarian forager interpersonal wealth Gini (~0.19, Borgerhoff Mulder 2009)
+        double extractiveRegime = SmoothMath.sigmoid(gini, 0.24, 0.015) * SmoothMath.sigmoid(alpha, 1.15, 0.03);
+        return Math.clamp(((gini * extractiveRegime) / Math.max(0.05, gMax)) * 100.0, 0.0, 100.0);
     }
 
     /**

@@ -62,7 +62,9 @@ public class MetallurgyEnthalpyEngine extends AbstractSimulationEngine {
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         double fuelAvailability = Math.tanh(woodBiomass / (25.0 * areaScale))
                 + Math.tanh(coalReserve / (5.0 * areaScale)) * SmoothMath.sigmoid(capPerCapita, 80.0, 25.0);
-        double furnaceGate = SmoothMath.sigmoid(curCap / areaScale, 10.0, 3.0)
+        // Pyrotechnological smelting furnace threshold requires permanent per-capita kiln/crucible capital (k_pc >= 65 kg/cap),
+        // preventing Paleolithic mobile bands (k_pc ~ 4 kg/cap) from triggering extractive metallurgy ex nihilo (AGENTS.md §5.3).
+        double furnaceGate = SmoothMath.sigmoid(capPerCapita, 65.0, 12.0)
                 * SmoothMath.sigmoid(rawMetalOre / areaScale, 1.0, 0.4)
                 * Math.min(1.0, fuelAvailability);
 

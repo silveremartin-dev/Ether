@@ -41,16 +41,24 @@ public class DeforestationErosionEngine extends AbstractSimulationEngine {
         if (dtYears <= 0.0) return;
         double safeDt = Math.max(0.0001, dtYears);
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-        double effectiveCanopyEq = Math.max(buffer.getBiomassNatural()[i], buffer.getWoodResource()[i]) / areaScale;
+        double currentBioNat = Math.max(0.0, buffer.getBiomassNatural()[i]);
+        double effectiveCanopyEq = Math.max(currentBioNat, buffer.getWoodResource()[i]) / areaScale;
+        float[] baseBioArr = buffer.getBaselineBiomassNatural();
+        double baseBioNat = (baseBioArr != null && i < baseBioArr.length) ? Math.max(0.0, baseBioArr[i]) : 0.0;
+        double agrBioTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(Math.max(0.0, buffer.getBiomassAgriculture()[i]));
         double soc = buffer.getSoilOrganicCarbon()[i];
         double rain = buffer.getRainfall()[i];
         double elev = buffer.getElevation()[i];
 
-        // Smooth C^infty RUSLE C-factor & topographic/rainfall erosivity (Wischmeier & Smith 1978; Renard et al. 1997)
+        // Smooth C^infty RUSLE C-factor & topographic/rainfall erosivity (Wischmeier & Smith 1978; Renard et al. 1997):
+        // accelerated erosion requires canopy loss relative to natural climatic baseline or active agricultural tillage.
         double bareSoilGate = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(effectiveCanopyEq, 100.0, 30.0);
+        double canopyLossRatio = (baseBioNat > 1.0) ? Math.clamp(1.0 - (currentBioNat / baseBioNat), 0.0, 1.0) : 1.0;
+        double tillageExposure = Math.tanh(agrBioTonnes / (50.0 * areaScale));
+        double disturbanceGate = Math.max(canopyLossRatio, tillageExposure);
         double slopeGate = org.ether.society.core.math.SmoothMath.sigmoid(elev, 200.0, 60.0);
         double rainGate = org.ether.society.core.math.SmoothMath.sigmoid(rain, 400.0, 100.0);
-        double erosionGate = bareSoilGate * slopeGate * rainGate;
+        double erosionGate = bareSoilGate * disturbanceGate * slopeGate * rainGate;
         if (erosionGate > 1e-4 && soc > 2.0) {
             double annualDecayRate = (rain / 1000.0) * 0.12 * erosionGate;
             double newSoc = 2.0 + (soc - 2.0) * Math.exp(-annualDecayRate * safeDt);

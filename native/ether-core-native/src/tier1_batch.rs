@@ -251,9 +251,13 @@ pub unsafe fn process_tier1_batch(
                         *(elev_ptr as *mut f32).add(i) = (elev - delta_elev).max(0.0) as f32;
                         eroded_acc += delta_elev;
                         cnt_acc += 1;
-                        let cur_soc = (*(soc_ptr as *const f32).add(i)) as f64;
-                        let soc_loss = cur_soc * (1.0 - (-50.0 * delta_elev).exp());
-                        *(soc_ptr as *mut f32).add(i) = (cur_soc - soc_loss).max(2.0) as f32;
+                        // Heimsath et al. (1997) & Montgomery (2007): net topsoil SOC loss occurs only above ~0.1 mm/yr soil formation
+                        let net_topsoil_loss_m = (delta_elev - 0.0001 * dt_safe).max(0.0);
+                        if net_topsoil_loss_m > 0.0 {
+                            let cur_soc = (*(soc_ptr as *const f32).add(i)) as f64;
+                            let soc_loss = cur_soc * (1.0 - (-50.0 * net_topsoil_loss_m).exp());
+                            *(soc_ptr as *mut f32).add(i) = (cur_soc - soc_loss).max(2.0) as f32;
+                        }
                     }
                     (eroded_acc, cnt_acc)
                 },

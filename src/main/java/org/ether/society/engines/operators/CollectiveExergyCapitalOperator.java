@@ -97,9 +97,11 @@ public class CollectiveExergyCapitalOperator extends AbstractSimulationEngine {
         // 1. Ayres-Warr (2009) useful exergy conversion efficiency rising with Pi_K and non-rival know-how Pi_I
         double usefulWorkEfficiency = 0.08 + 0.34 * Math.tanh(piK / 35.0 + 0.08 * logPiI);
 
-        // 2. Autocatalytic extended-phenotype capital deepening above somatic/hearth floor (Pi_P > 3.6)
-        // Sublinear saturation prevents runaway exponential feedback while remaining bounded by Carnot-Krausmann closure
-        double exergySurplusRatio = 25.0 * Math.tanh(SmoothMath.softplus(piP - 3.6, 5.0) / 25.0);
+        // 2. Autocatalytic extended-phenotype capital deepening above true exosomatic prime-mover floor (Pi_P > 4.30)
+        // Aligned with UrbanKernel (piP > 4.30) and sedentary capital threshold (Pi_K >= 0.45, ~29 kg/cap for humans)
+        // so mobile Paleolithic bands (k_pc ~ 4 kg/cap, hearth Pi_P ~ 3.59-3.85) never trigger industrial capital runaway.
+        double sedentaryGate = SmoothMath.sigmoid(piK, 0.45, 0.12);
+        double exergySurplusRatio = 25.0 * Math.tanh(SmoothMath.softplus(piP - 4.30, 12.0) / 25.0) * sedentaryGate;
         double capitalDeepeningKg = 0.0;
         if (exergySurplusRatio > 1.0e-4) {
             double infoProductivityMultiplier = 1.0 + 0.18 * logPiI;

@@ -178,7 +178,9 @@ final class PreComputeBiophysicalInitHelper {
             if (pop > 0 && (c.getWaterResource() == null || c.getWaterResource() < 300.0)) {
                 c.setWaterResource(Math.max(c.getWaterResourceOr(0.0), 500.0));
             }
-            double neolithicShare = SmoothMath.sigmoid(effectiveKPerCapita, 11.0, 2.0);
+            // Aligned with EnvironmentalKernel capGate (28.0 kg/cap, width 3.5) so Paleolithic bands (k_pc ~ 4-15 kg/cap)
+            // never receive phantom Neolithic cereal seeding at t=0.
+            double neolithicShare = SmoothMath.sigmoid(effectiveKPerCapita, 28.0, 3.5);
             double absLat = Math.abs(c.getLatitudeOr(0.0));
             double latSeasonFallback = Math.sin(Math.toRadians(Math.clamp(absLat * 2.0, 0.0, 180.0)));
             double cellSeasonality = (rawSeasonality != null) ? Math.clamp(rawSeasonality[idx], 0.0, 1.0) : latSeasonFallback;
