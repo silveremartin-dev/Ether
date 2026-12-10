@@ -148,6 +148,33 @@ class EtherV2ReversibleAndGrandRunTest {
         // Cell 1 (Rome Aeolipile) must NOT cross into industrial steam power density
         assertTrue(wb.getConverterPowerDensity()[1] < 40.0f,
                 "Roman Aeolipile control must not ignite steam industrialization, got psi=" + wb.getConverterPowerDensity()[1]);
+
+        // Regression test: Medieval 1347 CE cell with coal + oil + 680 kg/cap over 20 years must stay strictly non-industrial
+        WorldBuffer med = new WorldBuffer(1);
+        med.getElevation()[0] = 100.0f;
+        med.getTemperature()[0] = 11.0f;
+        med.getRainfall()[0] = 800.0f;
+        med.getHumanPopulation()[0] = 100_000.0f;
+        med.getResourceCapital()[0] = 68_000_000.0f; // 680 kg/cap
+        med.getThetaCraft()[0] = 0.14f;
+        med.getRealWageBasket()[0] = 1.6f;
+        med.getResourceCoal()[0] = 5_000_000.0f;
+        med.getResourceOil()[0] = 1_000_000.0f;
+        med.getCoalOutcropFraction()[0] = 0.15f;
+        med.getMetalResource()[0] = 50_000.0f;
+        med.getWoodResource()[0] = 2_000_000.0f;
+        med.getClayResource()[0] = 500_000.0f;
+        med.getInformationBits()[0] = 140_000.0f; // logPiI ~ 4.95
+        med.getCellAreaKm2Array()[0] = 1770.49f;
+
+        for (int t = 0; t < 240; t++) {
+            capKernel.tick(med, SimulationTimeStep.ofDays(30.4375));
+        }
+        double medKpc = med.getTotalBuiltCapitalKg(0) / med.getHumanPopulation()[0];
+        double medFossilShare = med.getFossilEnergyFlux()[0] / Math.max(1.0, med.getEnergyFire()[0]);
+        assertTrue(medKpc < 1200.0, "Medieval 1347 CE cell must not experience autocatalytic capital runaway, got kpc=" + medKpc);
+        assertTrue(med.getConverterPowerDensity()[0] < 25.0f, "Medieval 1347 CE cell must remain in organic/waterwheel psiConv regime, got " + med.getConverterPowerDensity()[0]);
+        assertTrue(medFossilShare < 0.05, "Medieval 1347 CE cell must not burn industrial fossil share, got " + medFossilShare);
     }
 
     @Test

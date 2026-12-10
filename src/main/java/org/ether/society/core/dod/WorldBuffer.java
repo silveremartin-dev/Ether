@@ -667,18 +667,35 @@ public class WorldBuffer {
     }
 
     /**
-     * Initializes bi-class capital from legacy {@code resourceCapital} if both classes are still zero.
+     * Initializes bi-class capital, converter power-to-mass density {@code psi_conv}, and non-rival
+     * {@code informationBits} from legacy {@code resourceCapital} when starting a scenario at \(t_0\)
+     * (purely from physical observables {@code k_pc} and {@code Pi_K}, zero calendar gating).
      */
     public void ensureBiClassCapitalInitialized() {
+        org.ether.society.model.OrganismBiophysicalProfile organism = getOrganismProfile();
+        double basalInfo = Math.max(1.0, organism.basalInformationBitsPerIndividual());
         for (int i = 0; i < capacity; i++) {
             float kTot = resourceCapital[i];
             if (kTot > 0.0f && capitalStructural[i] <= 0.0f && capitalConverter[i] <= 0.0f) {
                 float pop = Math.max(1.0f, humanPopulation[i]);
                 float kpc = kTot / pop;
+                double piK = organism.computeExtendedPhenotypeRatio(kTot, pop);
                 // Pre-industrial capital is ~95% structural, industrial shifts up to ~25% active converters
                 float convShare = (float) (0.02 + 0.23 * Math.tanh(Math.max(0.0, kpc - 200.0) / 1800.0));
                 capitalStructural[i] = kTot * (1.0f - convShare);
                 capitalConverter[i] = kTot * convShare;
+                // Initialize converter power-to-mass density psi_conv [W/kg] smoothly from Pi_K (Smil 2017):
+                // Paleolithic ~2 W/kg -> Medieval ~15 W/kg -> 1800 Steam ~70 W/kg -> 1914-1950 Industrial ~250-550 W/kg
+                double initPsi = 2.0
+                        + 16.0 * Math.tanh(piK / 12.0)
+                        + 180.0 * org.ether.society.core.math.SmoothMath.sigmoid(piK, 48.0, 8.0)
+                        + 400.0 * org.ether.society.core.math.SmoothMath.sigmoid(piK, 140.0, 18.0);
+                converterPowerDensity[i] = (float) Math.clamp(initPsi, 1.5, 15_000.0);
+                // Initialize non-rival informationBits at T0 if unset so industrial epochs do not start at Paleolithic know-how
+                if (informationBits[i] < basalInfo) {
+                    double initInfo = basalInfo * (1.0 + 9.0 * Math.pow(Math.max(0.0, piK), 1.15));
+                    informationBits[i] = (float) Math.clamp(initInfo, basalInfo, basalInfo * 1.0e7);
+                }
             }
         }
     }

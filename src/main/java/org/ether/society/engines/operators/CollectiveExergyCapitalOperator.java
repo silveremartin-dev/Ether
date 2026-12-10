@@ -73,6 +73,11 @@ public class CollectiveExergyCapitalOperator extends AbstractSimulationEngine {
         if (buffer == null || dtYears <= 0.0) {
             return;
         }
+        // Single responsibility: when Ether v2 Law 3 (ThermodynamicCapitalKernel) is active on this cell,
+        // yield completely to avoid double-counting resourceCapital and metalExtractionFlux.
+        if (buffer.getUsefulWorkFlux() != null && buffer.getUsefulWorkFlux()[i] > 0.0f) {
+            return;
+        }
         double relax = (dtYears == cachedMetalRelaxDt) ? cachedMetalRelax : (1.0 - Math.exp(-2.0 * dtYears));
         double pop = buffer.getHumanPopulation()[i];
         if (pop <= 0.001) {

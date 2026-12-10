@@ -83,6 +83,11 @@ public class NonRivalInformationOperator extends AbstractSimulationEngine {
         if (buffer == null || dtYears <= 0.0 || buffer.getInformationBits() == null) {
             return;
         }
+        // Single responsibility: when Ether v2 Law 3/5 (ThermodynamicCapitalKernel + NetworkFlowKernel) is active,
+        // NetworkFlowKernel owns Kremer-Henrich-Spolaore non-rival knowledge evolution along anisotropic G_ij.
+        if (buffer.getUsefulWorkFlux() != null && buffer.getUsefulWorkFlux()[i] > 0.0f) {
+            return;
+        }
         double pop = buffer.getHumanPopulation()[i];
         double infoCurrent = Math.max(0.0, buffer.getInformationBits()[i]);
         OrganismBiophysicalProfile organism = buffer.getOrganismProfile();
