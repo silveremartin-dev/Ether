@@ -2,7 +2,7 @@
 
 **Paper Title**: *Thermodynamic Grounding and Empirical Falsification in Planetary Cliodynamics: The Architecture of the Ether Simulation Engine*  
 **Lead Author**: Silvere Martin-Michiellot  
-**Date**: September 2026  
+**Date**: December 2026 (`v1.0.0-beta.8`)  
 **Document**: Submission Guidelines, Journal Targets, Peer Reviewer Nominations & Editorial Cover Letter Template  
 
 ---
@@ -53,7 +53,8 @@ Deposit the manuscript on open-access pre-print servers to secure academic prece
 
 ### Step 2: Code & Data Repository Archive
 Top journals strictly mandate reproducible code and data availability:
-* Tag the exact release version of the GitHub repository: `v1.0.0-falsification-paper`.
+* Tag the exact release version of the GitHub repository (current baseline: `v1.0.0-beta.8`).
+* Regenerate the complete empirical corpus & manuscript end-to-end via `./scripts/benchmark/generate-white-paper.sh --full-academic-pipeline` (executes all 8 core `-Pacademic-paper` suites including `UnifiedReportAndEngineContributionTest` Leave-One-Out attribution and `WhitePaperCompiler#compileMasterWhitePaper`, or run Section **5D** in `scripts/colab/ether_colab_runner.ipynb`).
 * Archive the source code, tests, and benchmark JSON on **Zenodo** ([https://zenodo.org](https://zenodo.org)) to obtain an immutable software DOI (e.g. `10.5281/zenodo.XXXXXXX`).
 * Ensure all benchmark datasets (`historical_cliodynamic_benchmarks.json`, Seshat data loaders, HYDE 3.4 scripts) are referenced in the *Data Availability Statement*.
 
@@ -109,7 +110,7 @@ To address this crisis, our paper introduces Ether, an open-source, discrete glo
 
 Benchmarked across deep historical time (-100,000 BP to present) against the Seshat Global History Databank, the Maddison Project Database (2020), and HYDE 3.4, our manuscript:
 - Demonstrates that sociological hypotheses hold only within strictly bounded thermodynamic envelopes;
-- Evaluates 20 procedural engines with rigorous effect sizes (|d| >= 0.80) and empirical R² fits;
+- Evaluates 140 modular engines (61 Tier 1 biophysical invariants + 79 Tier 2 cliodynamic models) across 51 scenarios and 29 canonical observables with rigorous effect sizes (|d| >= 0.80), Leave-One-Out engine attribution, and 2D spatial SSIM/Pearson fits;
 - Provides an unvarnished audit of model limitations and a five-year computational roadmap.
 
 All source code, automated falsification suites, and benchmark datasets are open-source and archived with a persistent DOI on Zenodo, ensuring 100% bit-identical reproducibility under strict IEEE-754 deterministic conditions.
@@ -125,5 +126,5 @@ Sincerely,
 Silvere Martin-Michiellot
 Lead Developer & Corresponding Author
 Department of Computational History & Cliodynamics, Ether Research Initiative
-Email: [silvere.martin-michiellot@ether-sim.org]
+Email: silvere.martin@gmail.com
 ```

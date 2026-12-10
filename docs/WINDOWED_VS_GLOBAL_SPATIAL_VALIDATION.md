@@ -2,19 +2,19 @@
 
 **Technical Specification, Mathematical Derivations & Epistemic Validation Protocol**  
 *Ether Computational Cliodynamics & Planetary Physics Laboratory*  
-*Date: October 2026*  
+*Date: December 2026 (`v1.0.0-beta.8`)*  
 *Status: Verified Scientific Reference & Automated Benchmark Standard*
 
 ---
 
 ## Abstract
 
-When simulating complex human societies across centuries or millennia, computational scalability demands the ability to execute regional sub-grid simulations (*Windowed Scenarios*) without computing the entire planetary surface ($41,000+$ H3 cells at Resolution 3 to $200,000+$ cells at Resolution 5). However, truncating the spatial continuum introduces fundamental boundary value challenges: artificial reflection of demographic waves, unphysical mass loss or accumulation, and severed exogenous trade and memetic networks.
+When simulating complex human societies across centuries or millennia, computational scalability demands the ability to execute regional sub-grid simulations (*Windowed Scenarios*) without computing the entire planetary surface ($41\,162$ H3 cells at Resolution 3 to $2\,016\,842$ cells at Resolution 5). However, truncating the spatial continuum introduces fundamental boundary value challenges: artificial reflection of demographic waves, unphysical mass loss or accumulation, and severed exogenous trade and memetic networks.
 
 This document establishes the formal mathematical, physical, and cliodynamic validation framework comparing **Windowed Regional Simulations** against **Full Planetary Sphere Ground Truth** ($S_{\text{global}}$). 
 
 The specification is structured into two fundamental chapters:
-1. **Chapter 1: Mathematical Domain Truncation & Numerical Drift Control**: Analytical boundary formulations (Closed Barrier Neumann, Dynamic Reservoir, Sponge Absorption Layer), multi-resolution spatial ($H_3 \in \{1, 2, 3, 4\}$) and temporal ($\Delta t \in \{1\text{ d}, 7\text{ d}, 30\text{ d}, 365\text{ d}\}$) convergence benchmarks, and Google Cloud Platform (GCP) cluster execution cost profiles.
+1. **Chapter 1: Mathematical Domain Truncation & Numerical Drift Control**: Analytical boundary formulations (Closed Barrier Neumann, Dynamic Reservoir, Sponge Absorption Layer), multi-resolution spatial ($H_3 \in \{3, 4, 5, 6, 7\}$) and temporal ($\Delta t \in \{1\text{ d}, 7\text{ d}, 30.4375\text{ d}, 365.25\text{ d}\}$) convergence benchmarks, and Google Cloud Platform (GCP) cluster execution cost profiles.
 2. **Chapter 2: Historical Biogeographical & Maritime Isolation Case Studies**: Concrete empirical applications demonstrating the epistemic utility of windowed vs. global comparisons:
    - *Case Study A: Pre-Columbian Americas (1491 AD)* — Hemispheric continental isolation, autonomous Andean-Mesoamerican trade axis, and trans-oceanic quarantine.
    - *Case Study B: Madagascar & Indian Ocean Maritime Network (500–1500 AD)* — Island colonization dynamics, Austronesian-Bantu demographic synthesis, and maritime trade inflow vs. pure geographic insular isolation.
@@ -115,22 +115,22 @@ $$I_{\text{refl}}(t) = \frac{\bar{\rho}(\Gamma_{\text{margin}}, t)}{\bar{\rho}(\
 
 ## 1.3 Multi-Resolution Spatial & Temporal Sweeps
 
-In Ether 1.0, low spatial resolutions (Res 1–2) are strictly excluded from scientific production due to boundary sponge layer volume artifacts (where boundary margins occupy $>40\%$ of the domain). The engine enforces a **minimum spatial resolution of Res 3**, with **Res 4 and Res 5 preferred (Res 5 prioritized for fine-grained cliodynamics)**:
+In Ether `1.0.0-beta.8`, low spatial resolutions (Res 1–2) are strictly excluded from scientific production due to boundary sponge layer volume artifacts (where boundary margins occupy $>40\%$ of the domain). Every cell in `WorldBuffer` and Native Rust (`WorldBufferRaw`) carries its exact spherical area `cell_area_km2` (`AGENTS.md §3 Contract 3`, `LIM-04` closed). The engine enforces a **minimum spatial resolution of Res 3**, with **Res 4 (Canonical Global)** and **Res 5–6 (Regional Windowed)** prioritized:
 
-| Spatial Resolution (H3) | Global Cell Count | Windowed ROI Cells | Mean Inter-Cell Spacing | Recommended Temporal Step | Empirical Domain Suitability |
+| Spatial Resolution (H3) | True Global H3 Cell Count | Typical Windowed ROI Cells | Mean Inter-Cell Spacing | Recommended Temporal Step | Empirical Domain Suitability |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Res 3 (Minimum Permitted)** | ~4,100 | 280 – 850 | ~170 km | $\Delta t = 30.0\text{ days}$ (Monthly) | Fast multi-millennial sweeps & continental macro-trends |
-| **Res 4 (Preferred High-Fi)** | ~28,800 | 2,000 – 6,000 | ~65 km | $\Delta t = 7.0\text{ to }30.0\text{ days}$ | Standard civilizational & imperial dynamics |
-| **Res 5 (Prioritized Gold Standard)** | ~201,000 | 14,000 – 42,000 | ~25 km | $\Delta t = 1.0\text{ to }7.0\text{ days}$ | Micro-regional cliodynamics, river valleys & trade corridors |
-| **Res 6 (Ultra-Fine Regional)** | ~1,400,000 | 100,000 – 300,000 | ~9.5 km | $\Delta t = 1.0\text{ day}$ (Daily CFL) | Regional windowed sub-grids (e.g. Nile Valley, Levant) |
-| **Res 7 (Hyper-Local Focused Window)** | ~9,800,000 | 700,000 – 2,100,000 | ~3.6 km | $\Delta t = 1.0\text{ day}$ (Daily CFL) | Micro-topographical & insular overshoot studies |
+| **Res 3 (Minimum Permitted)** | 41,162 | 280 – 850 | ~110 km | $\Delta t = 30.4375\text{ days}$ (Synodic Month) | Fast multi-millennial sweeps & CI smoke tests |
+| **Res 4 (Canonical Global)** | 288,122 | 2,000 – 6,000 | ~42 km | $\Delta t = 7.0\text{ to }30.4375\text{ days}$ | Standard planetary civilizational & imperial dynamics |
+| **Res 5 (Prioritized Regional)** | 2,016,842 | 14,000 – 42,000 | ~16 km | $\Delta t = 1.0\text{ to }7.0\text{ days}$ | Micro-regional cliodynamics, river valleys & trade corridors |
+| **Res 6 (Ultra-Fine Regional)** | 14,117,882 | 28,000 – 300,000 | ~6 km | $\Delta t = 1.0\text{ day}$ (Daily CFL) | Regional windowed sub-grids (e.g. Nile Valley, Levant) |
+| **Res 7 (Hyper-Local Window)** | 98,825,162 | 100,000 – 2,100,000 | ~2.3 km | $\Delta t = 1.0\text{ day}$ (Daily CFL) | Micro-topographical & insular overshoot studies |
 
-### Temporal Discretization Sensitivity Spectrum:
+### Temporal Discretization Sensitivity Spectrum (`SimulationTimeCoordinator` Julian Clock):
 - **Daily ($\Delta t = 1.0\text{ d}$)**: Required for CFL advection stability ($v_{\max} \Delta t / \Delta x \le 0.5$) and daily wet-bulb temperature lethality ($T_{\text{wb}} > 35^\circ\text{C}$).
 - **Weekly ($\Delta t = 7.0\text{ d}$)**: Optimal for fine commodity transport and rapid SEIR epidemic transmission waves.
-- **Monthly ($\Delta t = 30.0\text{ d}$ — Standard Baseline)**: Invariant reference baseline for biophysical photosynthesis, soil water table Darcy flow, and demographic cohort aging.
-- **Quarterly ($\Delta t = 90.0\text{ d}$)**: Seasonal agricultural harvest and agrarian tax collection cycles.
-- **Annual ($\Delta t = 365.25\text{ d}$)**: Macro-economic infrastructure turnover ($\tau \approx 40\text{ yrs}$) and deep geological ore grade degradation.
+- **Monthly ($\Delta t = 30.4375\text{ d}$ — Synodic Month Standard)**: Invariant reference baseline for biophysical photosynthesis, soil water table Darcy flow, and demographic cohort aging.
+- **Quarterly ($\Delta t = 91.3125\text{ d}$)**: Seasonal agricultural harvest and agrarian tax collection cycles.
+- **Annual ($\Delta t = 365.25\text{ d}$ — Julian Year)**: Macro-economic infrastructure turnover ($\tau \approx 40\text{ yrs}$) and deep geological ore grade degradation.
 
 ---
 
@@ -150,7 +150,7 @@ Batch validation campaigns comparing full-sphere vs. windowed runs across parame
 | **Standard Multi-Resolution** (5 Scenarios, Res 3–5, Monthly/Quarterly, 500 yrs) | ~4,800,000 | **~18 – 28 minutes** | **$0.35** | **$1.45** |
 | **Full Scientific Campaign** (8 Scenarios, Res 3–7, 5 Time-steps, 3000 yrs) | ~28,500,000 | **~75 – 110 minutes** | **$1.35** | **$5.80** |
 
-### 1.4.1 Empirical Validation Campaign Results (`WindowedVsGlobalSpatialFalsificationHarness` on GCP `ether-master`)
+### 1.4.1 Empirical Validation Campaign Results (`WindowedVsGlobalSpatialFalsificationSuiteTest` on GCP `ether-master`)
 
 The automated benchmark harness executed the complete multi-scale campaign on Google Cloud Compute Engine (`ether-master`, 16 GB heap), producing the following empirical validation matrix:
 
@@ -411,7 +411,7 @@ Colonized during the Viking Age (~874 AD), Iceland represents an extreme margina
 
 ## 2.6 Integration within the Ether Epistemic Laboratory Suite
 
-All 5 continental and insular isolation case studies are permanently integrated into the automated continuous integration suite via [`WindowedVsGlobalSpatialFalsificationSuiteTest.java`](file:///c:/Silvere/Encours/Developpement/Ether/src/test/java/org/ether/society/procedural/WindowedVsGlobalSpatialFalsificationSuiteTest.java):
+All 5 continental and insular isolation case studies are permanently integrated into the automated continuous integration suite via [`WindowedVsGlobalSpatialFalsificationSuiteTest.java`](`src/test/java/org/ether/society/falsification/multiscale/WindowedVsGlobalSpatialFalsificationSuiteTest.java`):
 * `testPreColumbianAmericas1000To1491ContinentalIsolation()` verifies continental boundary invariance pre-1492.
 * `testMadagascarIslandColonization()` verifies maritime trade network gradient effects.
 * `testTasmaniaIsolation()` verifies extreme insular isolation and demographic stability.

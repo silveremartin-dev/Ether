@@ -2,7 +2,7 @@
 
 > **Reference & Comparative Analysis Document**  
 > *Prepared for the Ether Project — Human-Planetary Cliodynamic and Thermodynamic Simulation*  
-> **Status**: Official | **Target Version**: Ether.0
+> **Status**: Official | **Target Version**: Ether `1.0.0-beta.8`
 
 ---
 
@@ -25,20 +25,20 @@ This document presents an in-depth analysis of Ether's objectives, strengths, an
 ### A. Ether — Spatial Cliodynamic & Thermodynamic Simulation
 
 > [!NOTE]
-> **Ether Positioning**: A physical-first simulation engine spanning a continuous temporal horizon from 100,000 BCE to future prospective epochs (2100+). It couples the first law of thermodynamics (Joules, Carnot limits, Net EROEI, SOC, N-P-K stoichiometry, aquifer replenishment) with 30 pluggable cliodynamic engines.
+> **Ether Positioning**: A physical-first simulation engine spanning a continuous temporal horizon from `-100,000 BP` to `2025 CE` (historical baseline) and future prospective epochs (`2100+`). It couples **61 Tier 1 biophysical conservation engines** (Joules, Carnot limits, Net EROEI, SOC, N-P-K stoichiometry, aquifer replenishment) with **79 Tier 2 cliodynamic engines** across **51 scenarios** and **29 canonical observables**.
 
 #### 1. Objectives
 - Simulate the deterministic and stochastic co-evolution of human civilization and the biosphere without artificial heuristic shortcuts or abstract financial proxies.
 - Provide continuous fine-grained spatial resolution (Uber H3 grid from 175,000 to 10,000,000 hexagonal cells) coupling local biomes, topographic friction, maritime trade corridors, and frontier dynamics.
-- Empirically validate equations across deep historical time (10,000 BCE to 2026 CE) via automated statistical metrics ($R^2$, RMSE) calibrated against Seshat, Maddison, HYDE 3.4, and COW datasets.
+- Empirically validate equations across deep historical time (`-100,000 BP` to `2025 CE`) via automated statistical metrics (MAPE, Pearson $r$, Cohen's $d$, 2D SSIM, RMSE) calibrated against Seshat, Maddison 2020, HYDE 3.4, ERA5, EPICA, and Milanovic/Scheidel inequality datasets across **29 canonical observables**.
 - Provide an autonomous planetary cybernetic regulator with Model Predictive Control (Archon Engine / MPC).
 
 #### 2. Strengths
 - **Continuous Global Spatial Resolution (Uber H3 Grid)**: Enables emergent city formation, realistic trade networks, strategic maritime chokepoints, and spatial diffusion of innovations and epidemics.
 - **Strict Thermodynamic Grounding**: Avoids arbitrary monetary proxies; directly calculates energy balances in Joules, net EROEI yields, Carnot efficiency ceilings ($\eta_{\text{Carnot}} = 1 - T_C/T_H$), entropic dissipation of recycled metals, and real depletion of soil nutrients (N-P-K/SOC) and groundwater aquifers.
 - **Unrivaled Temporal Depth (100k BP to 2100+)**: Seamlessly simulates paleoclimatic transitions, the hunter-gatherer to agriculture transition, imperial rise and collapse cycles, up through post-industrial and technological singularity trajectories.
-- **Catalog of 30 Cliodynamic Engines (Type B Registry)**: Native integration of foundational models (Turchin Asabiyyah & Elite Overproduction, Ostrom Commons, Smil Material Inertia, Henrich Tasmanian Loss, Scott Agrarian Fragility, HANDY Collapse, World3, etc.).
-- **High Computational Performance & Hardware Acceleration (DOD, CPU JIT, GPU OpenCL/TornadoVM)**: Achieves over 1.19 million cell-updates per second on planetary grids.
+- **Catalog of 140 Modular Engines (61 Tier 1 + 79 Tier 2)**: Native integration of foundational models (Turchin Asabiyyah & Elite Overproduction, Ostrom Commons, Smil Material Inertia, Henrich Tasmanian Loss, Scott Agrarian Fragility, HANDY Collapse, World3, etc.) organized into a Three-Stratum Architecture.
+- **High Computational Performance & Hardware Acceleration (DOD SoA, Java 25 SIMD Vector API, Native Rust Project Panama FFM)**: Zero-copy FFI downcalls to compiled AVX-512/Rayon Rust (`libether_core_native`) with per-cell spherical `cell_area_km2`.
 
 #### 3. Limitations & Trade-Offs
 - **Reduced National Administrative Complexity**: Unlike IFs or T21, Ether does not model the fine-grained public accounting of specific modern government ministries (e.g., precise national education budgets or pay-as-you-go pension schedules).
@@ -134,11 +134,11 @@ The matrix below summarizes the architectural and functional characteristics of 
 | **Spatial Resolution** | **Uber H3 Hex Grid** (175k–10M cells) | National Aggregate (0D per country) | **180+ Countries** (Multi-country matrices) | Geo Grid (Land/Biomes) + Eco Regions | Global Aggregate (0D) or ~10 Regions |
 | **Temporal Horizon** | **-100,000 BP to 2100+** (Deep History & Future) | 2000 – 2050 (SDG Horizons) | 1960 – 2100 (Modern Horizons) | 1970 – 2100 (IPCC / SSP Scenarios) | 1970 – 2100 (Transition Scenarios) |
 | **Physical & Thermodynamic Grounding** | **Strict (Joules, EROEI, Carnot, SOC, NPK)** | Partial (Physical resources & energy) | Intermediate (Energy demands & stocks) | **Very High (Carbon, Biomass, Climate)** | Moderate (Physical stocks & boundaries) |
-| **Cliodynamics & Political Instability** | **30 Type B Engines** (Turchin, Scott, Ostrom...) | Limited (Basic social variables) | Integrated (Governance indices & forecasts) | None (Environmental/economic focus) | Limited (Social tension index) |
+| **Cliodynamics & Political Instability** | **140 Engines (61 Tier 1 + 79 Tier 2)** (Turchin, Scott, Ostrom...) | Limited (Basic social variables) | Integrated (Governance indices & forecasts) | None (Environmental/economic focus) | Limited (Social tension index) |
 | **Economic & Financial Sphere** | **Physicalist** (Capital, Energy, Supply/Demand) | National Macro (GDP, Sectors) | **Highly Detailed** (SAM, Econometrics, Trade) | MAGNET/TIMER Models (Macro/Energy) | Macro-Financial SFC (Debt, Capital) |
 | **Governance & Archon Engine (AI)** | **Closed-Loop MPC** (Cybernetic Regulation) | Manual policy levers | Advanced policy scenario sliders | Predefined SSP scenario pathways | Policy intervention scenario runs |
-| **Historical Empirical Validation** | **Automated** ($R^2$, RMSE on -10k to 2026) | Ad-hoc country calibration | **Massive (5,000+ series 1960–2026)** | Historical environmental calibration | World3/Earth4All fit (1970–2020) |
-| **Hardware Acceleration / JIT Compiler** | **Yes** (DOD SoA, CPU JIT, OpenCL/GPU) | No (Standard System Dynamics) | No (Sequential CPU execution) | No (Complex coupled codebases) | No (0D System Dynamics) |
+| **Historical Empirical Validation** | **Automated** (29 observables, `-100k BP` to `2025 CE`, 2D SSIM) | Ad-hoc country calibration | **Massive (5,000+ series 1960–2025)** | Historical environmental calibration | World3/Earth4All fit (1970–2020) |
+| **Hardware Acceleration** | **Yes** (DOD SoA, Java 25 SIMD, Native Rust Panama FFM) | No (Standard System Dynamics) | No (Sequential CPU execution) | No (Complex coupled codebases) | No (0D System Dynamics) |
 | **Accessibility & Software Model** | **Open Source / Local / JavaFX Desktop** | Proprietary / Consulting Engagements | Free / Desktop & Web (Pardee Center) | Academic / Institutional Research | Open Source / Vensim & Stella Models |
 
 ---
@@ -152,7 +152,7 @@ The matrix below summarizes the architectural and functional characteristics of 
 │   Spatial Resolution                                                        │
 │        ▲                                                                    │
 │        │                                                                    │
-│   HIGH │                                 ✦ ETHER ()                     │
+│   HIGH │                                 ✦ ETHER (v1.0.0-beta.8)         │
 │        │                                 (H3 Hexagons, Phys/Cliodynamics)   │
 │        │                                                                    │
 │        │                                    IMAGE                           │

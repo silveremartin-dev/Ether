@@ -1,9 +1,9 @@
 # Canonical Domain Validity Conditions Catalog for Tier 2 Type B Engines
 
 **Author**: Silvere Martin-Michiellot  
-**Version**: 1.0.0-beta.3  
-**Status**: Canonical Architectural Specification (`AGENTS.md §8.2, §11.3, §12.4, §13`)  
-**Implementation**: `AutoEpochScenarioHelper.calibrateTypeBEngines(String planetKey, long year)` & `ScenarioEngineCatalog.getOptionalEngines()`
+**Version**: 1.0.0-beta.8  
+**Status**: Canonical Architectural Specification (`AGENTS.md §2, §7`)  
+**Implementation**: `AutoEpochScenarioHelper.calibrateTypeBEngines(String planetKey, long year, String taxonId)` & `ScenarioEngineRegistry.getOptionalEngines()`
 
 ---
 
@@ -112,10 +112,10 @@ These 13 engines formalize the Industrial Revolution, coal-steam and electric pr
 | 52 | `HotellingResourceDepletionEngine` | `tier2.theories` | Hotelling (1931) *J. Polit. Econ.* | $[1800\text{ CE}, 2200\text{ CE}]$ | Exhaustible mineral/fossil markets | Commercial extraction of finite crustal stocks with forward interest rates $r$ | Scarcity rent $P(t) = P_0 e^{rt}$ and rising marginal extraction cost | `true` if `isEarth && year >= 1800 && year <= 2200` |
 | 53 | `UrbanThermodynamicsEngine` | `tier1` | Oke (1982) *Q. J. R. Meteorol. Soc.* *(Consolidated into Stratum 2)* | $[1850\text{ CE}, 2200\text{ CE}]$ | High-density industrial metropolises | Impervious asphalt/concrete/steel urban canyons ($k_{\text{pc}} \ge 500\text{ kg/cap}$) | Anthropogenic waste heat and Urban Heat Island ($\Delta T_{\text{UHI}}$) | Consolidated (`CollectiveEcologyAndSanitationOperator`) |
 | 54 | `SmilMaterialTransitionsPureEngine` | `tier2.historical` | Smil (2014, 2019) *Four Pillars of Modern Civilization* *(Consolidated into Stratum 2)* | $[1850\text{ CE}, 2200\text{ CE}]$ | Industrial economies | Blast furnaces, Portland cement kilns, Haber-Bosch ammonia, plastics | Multi-decadal physical capital inertia of heavy material transitions | Consolidated (`CollectiveExergyCapitalOperator`) |
-| 56 | `CordenNearyDutchDiseaseEngine` | `tier2.theories` | Corden & Neary (1982) *Econ. J.*; Auty (1993) | $[1850\text{ CE}, 2060\text{ CE}]$ | Resource-exporting nations | High hydrocarbon/mineral export windfalls relative to traded manufacturing | Real exchange rate appreciation crowding out domestic manufacturing during the fossil era | `true` if `isEarth && year >= 1850 && year <= 2060` |
-| 57 | `LewisDualSectorTurningPointEngine` | `tier2.theories` | Lewis (1954) *Manchester School* | $[1850\text{ CE}, 2050\text{ CE}]$ | Industrializing economies | Rural subsistence peasant surplus migrating to urban factories ($k_{\text{pc}} \ge 250\text{ kg/cap}$) | Exhaustion of rural peasant labor surplus (completed globally by mid-21st century) | `true` if `isEarth && year >= 1850 && year <= 2050` |
-| 58 | `JevonsParadoxEngine` | `tier2.theories` | Jevons (1865) *The Coal Question*; Saunders (1992) | $[1865\text{ CE}, 2200\text{ CE}]$ | Industrial energy systems | High-efficiency steam/internal-combustion/electric transducers ($k_{\text{pc}} \ge 350\text{ kg/cap}$) | Elastic industrial demand where efficiency gains expand total exergy consumption | `true` if `isEarth && year >= 1865 && year <= 2200` |
-| 59 | `BagehotFractionalReserveEngine` | `tier2.theories` | Bagehot (1873) *Lombard Street*; Bernanke (1983) | $[1873\text{ CE}, 2200\text{ CE}]$ | Modern banking systems | Fractional-reserve commercial banks and a Central Bank Lender of Last Resort | Credit multiplier expansion and liquidity crisis stabilization | `true` if `isEarth && year >= 1873 && year <= 2200` |
+| 55 | `CordenNearyDutchDiseaseEngine` | `tier2.theories` | Corden & Neary (1982) *Econ. J.*; Auty (1993) | $[1850\text{ CE}, 2060\text{ CE}]$ | Resource-exporting nations | High hydrocarbon/mineral export windfalls relative to traded manufacturing | Real exchange rate appreciation crowding out domestic manufacturing during the fossil era | `true` if `isEarth && year >= 1850 && year <= 2060` |
+| 56 | `LewisDualSectorTurningPointEngine` | `tier2.theories` | Lewis (1954) *Manchester School* | $[1850\text{ CE}, 2050\text{ CE}]$ | Industrializing economies | Rural subsistence peasant surplus migrating to urban factories ($k_{\text{pc}} \ge 250\text{ kg/cap}$) | Exhaustion of rural peasant labor surplus (completed globally by mid-21st century) | `true` if `isEarth && year >= 1850 && year <= 2050` |
+| 57 | `JevonsParadoxEngine` | `tier2.theories` | Jevons (1865) *The Coal Question*; Saunders (1992) | $[1865\text{ CE}, 2200\text{ CE}]$ | Industrial energy systems | High-efficiency steam/internal-combustion/electric transducers ($k_{\text{pc}} \ge 350\text{ kg/cap}$) | Elastic industrial demand where efficiency gains expand total exergy consumption | `true` if `isEarth && year >= 1865 && year <= 2200` |
+| 58 | `BagehotFractionalReserveEngine` | `tier2.theories` | Bagehot (1873) *Lombard Street*; Bernanke (1983) | $[1873\text{ CE}, 2200\text{ CE}]$ | Modern banking systems | Fractional-reserve commercial banks and a Central Bank Lender of Last Resort | Credit multiplier expansion and liquidity crisis stabilization | `true` if `isEarth && year >= 1873 && year <= 2200` |
 
 ---
 
@@ -184,7 +184,7 @@ Consequently, all 15 engines in Category VI are **systematically unchecked (`fal
 | **High Middle Ages (Song/Europe)** | $1200\text{ CE}$ | `earth` | 37 | 49 | + Co-governance guilds, polders & gunpowder military revolution |
 | **Columbian Exchange** | $1500\text{ CE}$ | `earth` | 40 | 46 | + Gutenberg print, colonial trade & Crosby Columbian exchange |
 | **Industrial Revolution** | $1800\text{ CE}$ | `earth` | 47 | 39 | + Pomeranz coal/ghost acreage, Ricardo rent, Kondratiev, LINEX exergy (- Scott archaic grain state, - Barfield steppe, - Crosby shock) |
-| **Belle Époque / Gold Standard** | $1900\text{ CE}$ | `earth` | 57 | 29 | + Public sanitation, Lewis turning point, Jevons, Bagehot, Leontief, supply chains, cybernetics, Shannon information (- Frontier Asabiyyah) |
+| **Belle Époque / Gold Standard** | $1900\text{ CE}$ | `earth` | 56 | 29 | + Lewis turning point, Jevons, Bagehot, Leontief, supply chains, cybernetics, Shannon information (- Frontier Asabiyyah; sanitation consolidated into Stratum 2) |
 | **Great Acceleration** | $1950\text{ CE}$ | `earth` | 60 | 26 | + Ecotoxicology, nuclear safety, marine submersion, MIT World3 (- Pomeranz 19th-c. divergence) |
 | **Contemporary Anthropocene Baseline** | $2025\text{ CE}$ | `earth` | 55 | 31 | + Kurzweil semiconductors, Cliodynamic advisor (- Draft animal fodder, - Ricardo landlord rent, - Protestant ethic, - Colonial trade, - Innis raw frontier staples, - Gutenberg paper press) |
 | **Mid-21st Century Transition** | $2050\text{ CE}$ | `earth` | 55 | 31 | Last decade of Lewis rural peasant labor surplus; Moore's Law silicon scaling & MIT World3 active |

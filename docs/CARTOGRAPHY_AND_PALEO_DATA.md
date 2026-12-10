@@ -1,9 +1,9 @@
 # ðŸ—ºï¸ Planetary Cartography, Paleoclimate & Empirical GIS Data Pipeline
 
-**Document Version:** 2.0.0-unified  
+**Document Version:** 2.1.0 (`v1.0.0-beta.8`)  
 **Classification:** Geospatial Data Pipeline, Paleoclimate Forcing & Scientific Provenance  
-**Standard:** Cartographic Tensor Provenance Directives (`AGENTS.md`)  
-**Package Target:** `org.ether.gis.*`, `org.ether.society.data.*`  
+**Standard:** Cartographic Tensor Provenance Directives (`AGENTS.md §9`)  
+**Package Target:** `org.ether.society.data.*`, `org.ether.society.core.*`  
 
 ---
 
@@ -18,7 +18,7 @@
 
 ## 1. Geospatial Ingestion Architecture & Uber H3 Mapping
 
-Ether ingests global geophysical, paleoclimatic, mineralogical, and demographic datasets across Earth, the Moon, and Mars, normalizing them onto a continuous **Uber H3 hexagonal discrete global grid system (DGGS)**:
+Ether ingests global geophysical, paleoclimatic, mineralogical, and demographic datasets across **6 planetary bodies** (`earth`, `mars`, `mercury`, `moon`, `titan`, `venus`, plus procedural exoplanet presets), normalizing them onto a continuous **Uber H3 hexagonal discrete global grid system (DGGS)**:
 
 ```
 â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
@@ -44,35 +44,14 @@ Ether ingests global geophysical, paleoclimatic, mineralogical, and demographic 
 
 ## 2. The 25 Cartographic Simulation Tensor Layers
 
-Every historical epoch (from -100,000 BP to present-day) is encoded across 25 standardized spatial tensor layers:
+Every historical epoch directory (`data/maps/ether/<planet>/<year>/`, from `-100,000 BP` to `2025+ CE`) is encoded across **25 standardized PNG raster layers** (**19 continuous 16-bit grayscale scalar PNGs** + **6 categorical 24-bit RGB PNGs**), accompanied by `provenance_and_sources.json`, `README.md`, `cultural_registry.json`, and `state_1d.json`:
 
-| Layer Category | Layer Name | Physical Units | Primary Empirical Source |
+| Format | Layer Category | Exact Raster Filenames (`<planet>_<year>_<layer>.png`) | Primary Empirical Source |
 | :--- | :--- | :--- | :--- |
-| **Geophysical** | `elevation` | Meters ($m$) | NOAA ETOPO 2022, GEBCO 2023 |
-| | `bathymetry` | Meters ($m$) | GEBCO Gridded Bathymetry Data |
-| | `heat_flux` | $mW / m^2$ | International Heat Flow Commission (IHFC) |
-| | `crustal_age` | Million years ($Myr$) | MÃ¼ller et al. (2019) Oceanic Lithosphere |
-| **Hydrological** | `aquifer_volume` | Cubic kilometers ($km^3$) | UNESCO WHYMAP, BGR Global Groundwater |
-| | `water_table_depth`| Meters ($m$) | Fan et al. (Science 2013) Global Water Table |
-| | `river_discharge` | $m^3 / s$ | Global Runoff Data Centre (GRDC) |
-| **Pedological** | `soil_nitrogen` | $g / kg$ soil | SoilGrids 2.0 (ISRIC), FAO Harmonized Soil |
-| | `soil_phosphorus`| $mg / kg$ soil | Global Soil Phosphorus Distribution (Yang et al.) |
-| | `soil_potassium` | $mg / kg$ soil | ISRIC World Soil Information |
-| | `soil_organic_carbon`| % dry mass | Harmonized World Soil Database (HWSD v2.0) |
-| **Mineralogical** | `iron_copper_ore`| % mass fraction | USGS Mineral Resources Data System (MRDS) |
-| | `coal_reserves` | Million tons ($Mt$) | World Energy Council, BGR Energy Study |
-| | `hydrocarbon_reserves`| Barrels oil equiv. | USGS World Petroleum Assessment |
-| | `uranium_thorium`| ppm mass concentration| IAEA World Distribution of Uranium (NFCIS) |
-| **Bioclimatic** | `temperature` | Â°Celsius (Â°C) | ERA5-Land (ECMWF), PMIP4 Paleoclimate |
-| | `rainfall` | $mm / year$ | GPCC Global Precipitation, WorldClim 2.1 |
-| | `biomes` | Discrete Biome Enum | Olson et al. (WWF Terrestrial Ecoregions) |
-| | `natural_vegetation`| Fractional Cover (0-1)| Copernicus Land Cover (100m) |
-| **Anthropogenic** | `population_density`| Inhabitants / $km^2$ | HYDE 3.4 (Klein Goldewijk et al.), UN WPP |
-| | `agricultural_land`| Fractional Cover (0-1)| FAOSTAT, HYDE 3.4 Cropland & Pasture |
-| | `technology_level`| Discrete Tech Index | Maddison Historical Tech Diffusion Index |
-| | `sovereignty_id` | Integer Polity ID | Euratlas Historical GIS, CShapes 2.0 |
-| | `trade_connectivity`| Graph Centrality Index| Maritime Silk Road & Roman Itineraria Corridors |
-| | `asabiyyah_cohesion`| Scalar Index (0-1) | Turchin Seshat Structural-Demographic Tensor |
+| **16-bit Grayscale (19)** | **Geophysical & Bioclimatic (4)** | `elevation`, `temperature`, `precipitation`, `seasonality` *(WorldClim Bio4, ingested by `PreComputeBiophysicalInitHelper`)* | NOAA ETOPO 2022, GEBCO, ERA5, PMIP4, WorldClim 2.1 |
+| **16-bit Grayscale (19)** | **Mineral & Energy Reserves (10)** | `coal`, `oil`, `gas`, `uranium`, `helium3`, `iron_copper`, `precious_metals`, `rare_earths`, `geothermal`, `aquifers` | USGS MRDS, BGR, IAEA NFCIS, IHFC, UNESCO WHYMAP |
+| **16-bit Grayscale (19)** | **Demographic & Geocultural Scalars (5)** | `density`, `technology`, `institutional`, `ecological`, `pathogen` | HYDE 3.4, Maddison 2020, Seshat, Omran/Preston |
+| **24-bit RGB (6)** | **Categorical Geocultural & Biome Layers (6)** | `biomes`, `isogloss`, `kinship`, `rituals`, `sovereignty`, `tradenetwork` | WWF Olson Ecoregions, Glottolog 4.8, D-PLACE, Seshat, Cliopatria, Scheidel ORBIS |
 
 ---
 
@@ -97,7 +76,7 @@ Ether strictly decouples speculative heuristics from empirical foundations by an
 
 ## 4. Paleoclimate Forcing & Quaternary Reconstructions
 
-During deep-time simulations (e.g. `out_of_africa_100k` or `younger_dryas_10900bce`), climate is driven by astronomical orbital parameters, ice sheet boundaries, and topological migration vectors:
+During deep-time simulations (e.g. `earth_-100000_out_of_africa` or `earth_-10900_younger_dryas`), climate is driven by astronomical orbital parameters, ice sheet boundaries, and topological migration vectors:
 
 1. **Milankovitch Orbital Cycles**:
    * **Eccentricity** ($e$, $\sim 100\,000\text{ yr}$ and $\sim 405\,000\text{ yr}$): Modulates seasonal insolation extremes.
@@ -109,7 +88,7 @@ During deep-time simulations (e.g. `out_of_africa_100k` or `younger_dryas_10900b
      * **Sundaland**: Submerged shelf connecting Indochina, Sumatra, Java, and Borneo.
      * **Doggerland**: Dry land bridge across the North Sea connecting Britain to continental Europe.
    * In Ether, when global sea levels fluctuate, H3 hexagonal cells dynamically toggle between terrestrial (`elevation >= 0`) and maritime (`elevation < 0`), shifting friction and carrying capacities accordingly.
-3. **Vector Geometries & Paleolithic Dispersal Corridors (`data/ether/earth/history/paleo/`)**:
+3. **Vector Geometries & Paleolithic Dispersal Corridors (`data/history/ether/earth/paleo/`)**:
    * **19 Global Migration Corridors (`migration_routes.json`)**:
      * *Out of Africa*: Southern Coastal Dispersal (Bab-el-Mandeb $\to$ South Arabian Coast $\to$ India $\to$ Sunda $\to$ Sahul) and Northern Levantine Route (Nile $\to$ Sinai $\to$ Levant $\to$ Balkans $\to$ Aurignacian Europe).
      * *Eurasia & Sahul*: Eurasian Steppe Mammoth Highway, Mediterranean Coastal Expansion, East Asian Coastal Expansion, and Austronesian Maritime Expansion.
@@ -126,7 +105,7 @@ To guarantee scientific falsifiability, Ether enforces a strict ontological sepa
 
 $$\text{Simulation State at } t = \underbrace{\mathbf{X}(t_0)}_{\text{Empirical Archaeological Tensor}} + \int_{t_0}^{t} \underbrace{\mathbf{F}\left(\mathbf{X}(\tau), \mathbf{u}(\tau)\right)}_{\text{Coupled Physical & Cliodynamic ODEs}} d\tau$$
 
-1. **Planetary Encapsulation & Initial Conditions ($t = t_0$)**: Formed exclusively from archaeological, geological, and historical data manifests stored in `data/ether/<planet>/` (with 2D rasters in `<year>/`, event chronicles in `events/`, treaties and paleo corridors in `history/`, and leadership catalysts in `leaders/`). No speculative forward-extrapolations are mixed into $t_0$.
+1. **Planetary Encapsulation & Initial Conditions ($t = t_0$)**: Formed exclusively from archaeological, geological, and historical data manifests stored across three canonical roots (`AGENTS.md §9`): 2D rasters in `data/maps/ether/<planet>/<year>/`, historical catalogs in `data/history/ether/<planet>/` (`demographics/`, `events/`, `leaders/`, `paleo/`, `treaties/`), and 1D continuous baselines in `data/variables/` (`historical/` and `projections/`). No speculative forward-extrapolations are mixed into $t_0$.
 2. **Dynamical Trajectory ($t > t_0$)**: Governed entirely by invariant conservation laws (Tier 1) and pluggable cliodynamic hypotheses (Tier 2).
 3. **Falsification Protocol**: Any divergence between the simulated state $\mathbf{X}_{\text{sim}}(t)$ and the target empirical benchmark $\mathbf{X}_{\text{obs}}(t)$ is objectively quantified via Normalized Root Mean Square Error (NRMSE) and Kolmogorov-Smirnov distance ($D_{\text{KS}}$), allowing flawed sociological theories to be definitively falsified.
 

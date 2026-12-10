@@ -1,8 +1,8 @@
 # CODE EXCELLENCE, CANONICAL ARCHITECTURAL PATTERNS & ZERO-DEFECT DIRECTIVES (ETHER ENGINE)
 
-> **Software Engineering, Architectural & Reliability Standard — Ether Platform (Java 21 LTS)**  
+> **Software Engineering, Architectural & Reliability Standard — Ether Platform (`v1.0.0-beta.8`, Java 25 + Rust Panama FFM)**  
 > Standard inspired by **NASA JPL "Power of 10"**, **Data-Oriented Design (DoD / Hexagonal Mesh Buffer)**, **Effective Java (3rd Ed., Joshua Bloch)**, and **Domain-Driven Design (DDD)**.  
-> Every directive in this document is mechanically verifiable via the automated audit script `scripts/audit-architecture-compliance.ps1`.
+> Every directive in this document is mechanically verifiable via **ArchUnit** (`ArchitectureConstitutionTest`), **PMD/CPD**, **SpotBugs**, **JaCoCo**, and the automated audit scripts `scripts/test/audit-architecture-compliance.ps1/.sh`.
 
 ---
 
@@ -10,12 +10,12 @@
 
 A multi-millennial planetary simulation platform modeling coupled geophysics, thermodynamics, resource ecology, demography, and macrohistory across global spatial meshes (H3 hexagons) cannot tolerate structural ambiguity, hidden state mutations, or undocumented architectural patterns.
 
-The purpose of this framework is to establish an unyielding standard of code excellence, cognitive clarity, and zero defect across the entire codebase (663+ main classes, 280+ tests) by guaranteeing:
+The purpose of this framework is to establish an unyielding standard of code excellence, cognitive clarity, and zero defect across the entire codebase (**692 main Java classes**, **280 test classes**, **11 Rust FFI modules**, **61 Tier 1 + 79 Tier 2 engines**, **51 scenario presets**) by guaranteeing:
 
 1. **Strict Canonical Taxonomy across 8 Architectural Archetypes**: Every Java class belongs to one and only one well-defined archetype with explicit naming conventions, lifecycle semantics, and encapsulation contracts.
 2. **Immediate Cognitive Fluency & Extensibility**: Any engineer or researcher opening a file immediately recognizes whether it holds mutable state, how it is instantiated, whether it allocates memory in simulation loops, and how it safely coordinates with the rest of the engine.
 3. **High Architectural Standards with Pragmatic Extensibility**: Clear boundaries between pure functional calculation, stateful coordination, high-performance cellular buffers, and rich visual presentation.
-4. **Mechanical Verifiability & Zero Silent Swallowing**: Zero guesswork; every standard is verified via `scripts/audit-architecture-compliance.ps1`.
+4. **Mechanical Verifiability & Zero Silent Swallowing**: Zero guesswork; every standard is verified via `scripts/test/audit-architecture-compliance.ps1/.sh` and `mvn test -Dtest=ArchitectureConstitutionTest`.
 
 ---
 
@@ -48,10 +48,10 @@ Computes physical, demographic, thermodynamic, or cliodynamic state transitions 
 #### Sub-families & Canonical Contracts
 | Suffix / Archetype | Architectural Pattern | Structural Contract | Canonical Example |
 | :--- | :--- | :--- | :--- |
-| `*Engine` (Domain Module) | **Strategy / Module** | Implements `SimulationEngineModule`, `ProceduralEnginePlugin` or extends `AbstractSimulationEngine`. Exposes clear metadata (`id()`, `tier()`, `phase()`). | `LiethNppEngine`, `MalthusianDemographicEngine`, `KooijmanDebEngine` |
+| `*Engine` (Domain Module) | **Strategy / Module** | Implements `SimulationEngineModule`, `ProceduralEnginePlugin` or extends `AbstractSimulationEngine`. Exposes clear metadata (`id()`, `tier()`, `phase()`). | `DynamicEnergyBudgetEngine`, `ThermodynamicPrimeMoversEngine`, `TurchinGoldstoneSDTEngine` |
 | `*Engine` (Runtime Kernel) | **Facade / Runtime Engine** | Manages execution across cellular grids (`H3SimulationEngine`). | `H3SimulationEngine` |
 | `*Engine` (Analytical Solver) | **Analytical Solver** | Executes complex mathematical assimilation or calibration sweeps (`BayesianInverseCalibrationEngine`, `LyapunovChaosTrackerEngine`). | `LyapunovChaosTrackerEngine` |
-| `*Kernel` | **SIMD / Vector Math Kernel** | Pure vector processing and high-throughput cellular operations. | `VectorSimdKernel` |
+| `*Kernel` | **SIMD / DOD Math Kernel** | Pure vector processing and high-throughput cellular operations mirrored in Rust (`environmental.rs`, `demographic.rs`, `urban.rs`, `flux.rs`, `culture.rs`). | `EnvironmentalKernel`, `DemographicKernel`, `UrbanKernel`, `FluxKernel` |
 
 ---
 
@@ -66,9 +66,9 @@ Orchestrates execution lifecycles (`init`, `start`, `tick`, `pause`, `shutdown`)
 | Suffix | Role | Instantiation & Concurrency Contract |
 | :--- | :--- | :--- |
 | `*Coordinator` | **Mediator / Pipeline Orchestrator**: Synchronizes simulation stages (e.g. `H3EngineLifecycleAndTickCoordinator`, `ClusterCoordinator`). | Constructed with explicit dependencies; controls execution order and thread synchronization. |
-| `*Manager` (Domain) | **State Facade**: Manages domain state or resources (`SimulationSaveManager`, `H3SpatialPartitionManager`). | Bound to a simulation engine or session instance; no mutable hidden static fields. |
-| `*Manager` (Service Singleton) | **Client / System Service**: Cross-cutting system management (`I18nManager`, `ThemeManager`). | If singleton: `public final class`, `private` constructor, `private static final T INSTANCE`, and thread-safe. |
-| `*Runner` | **Execution Harness**: Drives headless benchmark campaigns, parameter calibrations, or Monte Carlo batches (`HeadlessSimulationRunner`). | Command-line or test runner with explicit entry and exit lifecycles. |
+| `*Manager` (Domain) | **State Facade**: Manages domain state or resources (`ClusterSnapshotManager`, `WorldStateManager`). | Bound to a simulation engine or session instance; no mutable hidden static fields. |
+| `*Manager` (Service Singleton) | **Client / System Service**: Cross-cutting system management (`I18n`, `ThemeManager`). | If singleton: `public final class`, `private` constructor, `private static final T INSTANCE`, and thread-safe. |
+| `*Runner` | **Execution Harness**: Drives headless benchmark campaigns, parameter calibrations, or Monte Carlo batches (`HeadlessRunner`, `TypeBEnginePassRunner`). | Command-line or test runner with explicit entry and exit lifecycles. |
 | `*Controller` | **UI / Viewport Controller**: Handles user interactions, camera/scene navigation, and coordinates view models. | Injected with views/canvas references; delegates domain mutations to commands or coordinators. |
 
 ---
@@ -155,7 +155,7 @@ Displays simulation telemetry, cartographic projections, thematic layers, and pa
 
 #### Role & Single Responsibility Principle (SRP)
 Encapsulates domain records, cellular properties, physical constants, simulation events, and immutable scenario presets.
-- **Modern Java 21 Records**: Extensive use of `record` for DTOs, metric snapshots, cluster network messages, and coordinate pairs (`ClusterNodeRecord`, `HistorySnapshot`, `AuthToken`).
+- **Modern Java 25 Records**: Extensive use of `record` for DTOs, metric snapshots, cluster network messages, and coordinate pairs (`ClusterNodeRecord`, `HistorySnapshot`, `SimulationTimeStep`).
 - **Domain Invariants**: Constructors validate arguments eagerly (`Objects.requireNonNull`, value bounds).
 
 ---
@@ -171,18 +171,28 @@ Encapsulates domain records, cellular properties, physical constants, simulation
 | **R5** | **Canonical Singleton Contracts** | Any singleton offering `getInstance()` must be `final`, provide a `private` constructor, and use a safe `private static final INSTANCE` or synchronized initialization pattern. | `audit-architecture-compliance.ps1` (Section 5) |
 | **R6** | **Engine Contract Consistency** | Simulation engines must implement `SimulationEngineModule` or `ProceduralEnginePlugin`, or extend `AbstractSimulationEngine`, avoiding untyped ad-hoc engine designs. | `audit-architecture-compliance.ps1` (Section 6) |
 | **R7** | **Zero Allocation in Hot Loops** | No object churn (e.g. streaming, iterator creation, temporary collections) in high-frequency simulation tick loops across cellular grids. | JMH Benchmarks & Code Review |
-| **R8** | **Strict Determinism & Seed Anchoring** | Procedural generation and spatial stochastic functions must be strictly reproducible, anchored to scenario seeds via `DeterministicPRNG`. No unseeded `Math.random()`. | `AGENTS.md` § 3 & Determinism Tests |
-| **R9** | **Full Localization & High-Contrast UI** | 100% of user-visible strings localized across 5 languages (EN, FR, DE, ES, ZH); every interactive control features an informative technical tooltip. | `AGENTS.md` § 5 & UI Audits |
-| **R10**| **Epistemic Invariance & Literature Provenance** | Tier 1 biophysical models derive from validated cross-taxa laws (DEB, MTE, stoichiometry). Departures are documented exclusively in the Parametric Deviation Registry. | `AGENTS.md` § 9 & Falsification Suite |
+| **R8** | **Strict Determinism & Seed Anchoring** | Procedural generation and spatial stochastic functions must be strictly reproducible, anchored to scenario seeds via `DeterministicPRNG`. No unseeded `Math.random()`. | `AGENTS.md §6` & `ArchitectureConstitutionTest` |
+| **R9** | **Full Localization & High-Contrast UI** | 100% of user-visible strings localized across 5 languages (EN, FR, DE, ES, ZH); every interactive control features an informative technical tooltip. | `AGENTS.md §10` & `scripts/i18n/audit-i18n-and-hardcoded-strings.ps1/.sh` |
+| **R10**| **Epistemic Invariance & Literature Provenance** | Tier 1 biophysical models derive from validated cross-taxa laws (DEB, MTE, stoichiometry). Departures are documented exclusively in the Parametric Deviation Registry. | `AGENTS.md §2, §8` & Falsification Suite |
 
 ---
 
-## 🔍 4. Automated Architecture Audit Script
+## 🔍 4. Automated Architecture Audit & Maven Static Analysis Suite
 
 The compliance of the entire codebase against these architectural standards is verified via:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/audit-architecture-compliance.ps1
+# Architecture & quality audit scripts (Windows / POSIX parity)
+powershell -ExecutionPolicy Bypass -File scripts/test/audit-architecture-compliance.ps1
+powershell -ExecutionPolicy Bypass -File scripts/test/audit-full-quality-and-naming.ps1
+powershell -ExecutionPolicy Bypass -File scripts/i18n/audit-i18n-and-hardcoded-strings.ps1
+
+# Maven static analysis & test profiles (AGENTS.md §11)
+mvn test -Pfast                    # Fast unit, conservation & ArchUnit constitution tests
+mvn test -Pbenchmarks              # Performance & scaling benchmarks
+mvn test -Pdata-audit              # Planetary raster & data integrity audit
+mvn test -Pacademic-paper          # Complete 46-class academic falsification suite
+mvn pmd:pmd pmd:cpd spotbugs:check # Static analysis (PMD, CPD, SpotBugs)
 ```
 
-The script performs static analysis on the source tree, verifying file sizes, exception handling, class uniqueness, archetype contracts, and engine implementations.
+The suite verifies file sizes, exception handling, class uniqueness, archetype contracts, zero `@Deprecated` or unseeded randomness, 6-bundle localization parity, and Java–Rust FFI coherence.

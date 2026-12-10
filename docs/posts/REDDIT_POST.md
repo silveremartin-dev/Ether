@@ -5,9 +5,9 @@
 ---
 
 ## Post Title Ideas
-1. **[OC] I spent months building Ether: an open-source, physical-first planetary cliodynamics simulator (Uber H3 grid, 80+ scientific engines, 20k BC to future)**
+1. **[OC] I spent months building Ether: an open-source, physical-first planetary cliodynamics simulator (Uber H3 grid, 140 scientific engines, -100,000 BP to 2100+)**
 2. **Ether: A massive open-source planetary simulation engine coupling climate physics, thermodynamics, and civilizational collapse**
-3. **Simulating 22,000 years of human history from first physical principles — Open Source Java 21 / H3 Grid Engine**
+3. **Simulating 100,000+ years of human history from first physical principles — Open Source Java 25 + Rust / H3 Grid Engine**
 
 ---
 
@@ -15,18 +15,18 @@
 
 Hey r/Simulations / r/cliodynamics! 👋
 
-Over the past year, I've been engineering **Ether**, an open-source, agent-based and field-based **Planetary Cliodynamics Simulation Engine** in modern Java 21.
+Over the past year, I've been engineering **Ether (`v1.0.0-beta.8`)**, an open-source, agent-based and field-based **Planetary Cliodynamics Simulation Engine** in modern **Java 25 + Native Rust (Panama FFM)**.
 
 ### 🌍 What is Ether?
 Most historical simulations fall into two traps: either they are abstract game abstractions with arbitrary rule tables, or they are pure climate models that ignore human institutional dynamics.
 
-**Ether takes a physicalist approach**: geography, thermodynamics, chemistry, and biology directly shape human societies, technology, trade, demographic growth, and civilizational collapse from **20,000 BC through 2100+ AD**.
+**Ether takes a physicalist approach**: geography, thermodynamics, chemistry, and biology directly shape human societies, technology, trade, demographic growth, and civilizational collapse from **-100,000 BP through 2025 CE** (and prospective trajectories to 2100+).
 
-Everything happens on a global **Uber H3 hexagonal grid ($175,000+$ cells)** with real-world paleoclimate, ETOPO1 elevation, and soil datasets.
+Everything happens on a global **Uber H3 hexagonal grid ($288\,122$ cells at Res 4)** with real-world paleoclimate, ETOPO elevation, and soil datasets across **51 scenarios** and **29 canonical observables**.
 
 ---
 
-### 🔬 Core Scientific & Cliodynamic Engines (~80 Models)
+### 🔬 Core Scientific & Cliodynamic Engines (140 Models: 61 Tier 1 + 79 Tier 2)
 The simulation separates into two rigorous ontological tiers:
 
 1. **Tier 1 — Fundamental Planetary Physics**:
@@ -46,8 +46,8 @@ The simulation separates into two rigorous ontological tiers:
 ---
 
 ### ⚡ Architecture & Performance
-- **Data-Oriented Design (DOD)**: `WorldBuffer` Structure-of-Arrays (SoA) layout with direct off-heap vectorization via `jdk.incubator.vector` SIMD.
-- **3-Tier Multi-Scale Symplectic Integrator**: Daily logistics & transport fluxes ($\Delta t = 1\text{d}$), monthly biophysical & climate steps ($\Delta t = 30\text{d}$), and annual macro-historical transitions ($\Delta t = 365\text{d}$).
+- **Data-Oriented Design (DOD)**: `WorldBuffer` Structure-of-Arrays (SoA) layout with Java 25 `jdk.incubator.vector` SIMD and Native Rust Panama FFM (`libether_core_native`).
+- **Exact Astronomical Clock & $L$-Stable Integration**: Daily logistics & transport fluxes ($\Delta t = 1\text{d}$), synodic monthly biophysical & climate steps ($\Delta t = 30.4375\text{d}$), and Julian annual macro-historical transitions ($\Delta t = 365.25\text{d}$).
 - **Strict Bit-Identical Determinism**: Exact IEEE 754 floating-point reproducibility.
 - **Full Empirical Calibration**: Validated against **Seshat Global History Databank**, **HYDE 3.4**, and **Maddison Project Database**.
 - **Instant Standalone Zero-DB Mode**: Launches immediately with zero external dependencies (PostgreSQL/PostGIS is 100% optional for deep cluster archives).
@@ -61,9 +61,9 @@ The simulation separates into two rigorous ontological tiers:
 git clone https://github.com/silveremartin-dev/Ether.git
 cd Ether
 
-# Run immediately (Java 21+ required)
-./install.bat   # on Windows
-./install.sh    # on Linux/macOS
+# Run immediately (Java 25 required)
+run.bat      # on Windows
+./run.sh     # on Linux/macOS
 ```
 
 Or download the pre-packaged standalone release archive from GitHub Releases.

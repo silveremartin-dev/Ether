@@ -29,13 +29,13 @@ Every simulation step records twelve fundamental physical state variables aggreg
 | # | Symbol | Observable Name | Physical Unit | Cellular Buffer Source | Aggregation & Integration Formula |
 |---|---|---|---|---|---|
 | **1** | $N$ | **Human / Agent Population** | Inhabitants | `humanPopulation[i]` | $N = \sum_{i=0}^{C-1} P_i$ |
-| **2** | $K$ | **Physical Built Capital Stock** | $1990\,\$$ / kg | `resourceCapital[i]` | $K = \sum_{i=0}^{C-1} K_i$ |
+| **2** | $K$ | **Physical Built Capital Stock** | Kilograms ($\text{kg}$) | `resourceCapital[i]` | $K = \sum_{i=0}^{C-1} K_i$ |
 | **3** | $P_{\text{watts}}$ | **Primary Power Dissipation** | Watts ($\text{W}$) | `powerWattsPerCapita[i]` | $P_{\text{watts}} = \sum_{i=0}^{C-1} \left( p_{i, \text{metabolic}} + p_{i, \text{mechanical}} + p_{i, \text{grid}} \right) \cdot P_i$ |
-| **4** | $B_{\text{agr}}$ | **Agricultural Crop Biomass** | Kilograms (converted $\times 10^{-3}$ to t in `biomassDomesticated`) | `biomassAgriculture[i]` | $B_{\text{agr}} = \sum_{i=0}^{C-1} B_{\text{agr}, i}$ |
-| **5** | $B_{\text{nat}}$ | **Wild Ecological Biomass** | Metric Tons | `biomassNatural[i]` | $B_{\text{nat}} = \sum_{i=0}^{C-1} B_{\text{nat}, i}$ |
-| **6** | $B_{\text{livestock}}$ | **Domesticated Animal Biomass** | Metric Tons | `biomassFauna[i]` | $B_{\text{livestock}} = \sum_{i=0}^{C-1} B_{\text{livestock}, i}$ |
-| **7** | $W_{\text{potable}}$ | **Accessible Potable Water** | $\text{m}^3$ | `resourceWater[i]` | $W_{\text{potable}} = \sum_{i=0}^{C-1} W_{i} \cdot A_{\text{cell}, i} \cdot 10^3$ |
-| **8** | $M_{\text{metal}}$ | **Smelted Structural Metallurgy** | Metric Tons | `resourceMetals[i]` | $M_{\text{metal}} = \sum_{i=0}^{C-1} M_{\text{smelted}, i}$ |
+| **4** | $B_{\text{agr}}$ | **Agricultural Crop Biomass** | Kilograms ($\text{kg}$; converted via `PhysicalUnitsHelper.kgToMetricTonnes`) | `biomassAgriculture[i]` | $B_{\text{agr}} = \sum_{i=0}^{C-1} B_{\text{agr}, i}$ |
+| **5** | $B_{\text{nat}}$ | **Wild Ecological Biomass** | Metric Tonnes ($\text{t}$) | `biomassNatural[i]` | $B_{\text{nat}} = \sum_{i=0}^{C-1} B_{\text{nat}, i}$ |
+| **6** | $B_{\text{livestock}}$ | **Domesticated Animal Biomass** | Metric Tonnes ($\text{t}$) | `biomassLivestock[i]` | $B_{\text{livestock}} = \sum_{i=0}^{C-1} B_{\text{livestock}, i}$ |
+| **7** | $W_{\text{potable}}$ | **Accessible Potable Water** | $\text{m}^3$ | `waterResource[i]` | $W_{\text{potable}} = \sum_{i=0}^{C-1} W_{i} \cdot A_{\text{cell}, i} \cdot 10^3$ |
+| **8** | $M_{\text{metal}}$ | **Smelted Structural Metallurgy** | Metric Tonnes ($\text{t}$) | `metalResource[i]` | $M_{\text{metal}} = \sum_{i=0}^{C-1} M_{\text{smelted}, i}$ |
 | **9** | $A_{\text{hab}}$ | **Occupied Ecumene Surface Area** | $\text{km}^2$ | Spatial geometry | $A_{\text{hab}} = \sum_{i \mid P_i > 0} A_{\text{cell}, i}$ |
 | **10** | $\text{CO}_2$ | **Atmospheric Carbon Dioxide** | ppm | Global atmospheric reservoir | $\text{CO}_2(t) = \text{CO}_2(t_0) + \int_{t_0}^t \frac{F_{\text{fossil}} + F_{\text{landuse}} - F_{\text{sink}}}{2.13 \times 10^{12}\,\text{kg/ppm}} \, dt'$ |
 | **11** | $\text{Gini}$ | **Lorenz Wealth Inequality** | $[0.0, 1.0]$ | Cell-level wealth distribution | $\text{Gini} = \frac{\sum_{i=1}^C \sum_{j=1}^C |w_i - w_j| \cdot P_i P_j}{2 N \sum_{i=1}^C w_i P_i}$ |
@@ -43,10 +43,8 @@ Every simulation step records twelve fundamental physical state variables aggreg
 
 ### 2.1. Cellular Buffer Extraction Details
 1. **Population ($N$)**: Directly summed from `WorldBuffer.humanPopulation[i]`, representing the total count of living human or agent entities on the planet.
-2. **Capital Stock ($K$)**: Directly summed from `WorldBuffer.resourceCapital[i]`, tracking physical structural units (masonry, iron, tools, roads, machinery) in constant 1990 Geary-Khamis dollars.
-3. **Power Dissipation ($P_{\text{watts}}$)**: Evaluated per cell as the sum of basal metabolic rate ($80\text{ W/hab}$), animal/somatic mechanical work, and active mechanical/electrical power grids:
-   $$p_i = p_{\text{basal}} + p_{\text{mechanical}} + p_{\text{grid}}$$
-   and multiplied by cell population $P_i$.
+2. **Capital Stock ($K$)**: Directly summed from `WorldBuffer.resourceCapital[i]`, tracking conserved physical built stock (tools, masonry, roads, machinery) strictly in **kilograms ($\text{kg}$)** per `AGENTS.md §3 Contract 2`.
+3. **Power Dissipation ($P_{\text{watts}}$)**: Evaluated per cell via `WorldBufferComponentAdapter.computeTotalPowerPerCapitaWatts` as the sum of Kleiber basal metabolism ($97\,\text{W/hab}$), somatic activity ($39\,\text{W/hab}$), domestic hearth ($212\,\text{W/hab}$, total Paleolithic baseline $348\,\text{W/hab}$), draft/hydraulic mechanical power, and active thermal/electrical grids, multiplied by cell population $P_i$.
 4. **Biomasses ($B_{\text{agr}}, B_{\text{nat}}, B_{\text{livestock}}$)**: First-order mass stocks derived from photosynthetic Miami NPP and trophic conversion loops.
 5. **Freshwater ($W_{\text{potable}}$)**: Darcy unconfined aquifer hydraulic storage integrated across cell surface areas.
 6. **Carbon Dioxide ($\text{CO}_2$)**: Dynamic atmospheric tracer driven by the Bern carbon cycle and fossil emissions.
@@ -71,7 +69,6 @@ All higher-level civilizational indicators are **derived composites** reconstruc
   $$K_{\text{active}} = \frac{2 \cdot K_{\text{gross}} \cdot K_{\text{energized}}}{K_{\text{gross}} + K_{\text{energized}} + \epsilon}$$
   $$T_{\text{emergent}} = \operatorname{sclamp}\left(0.50 + 2.15 \log_{10}(\max(1.0, \text{MetabolicRatio})) + 0.58 \log_{10}\left(1.0 + \frac{K_{\text{active}}}{K_{\text{ref}}}\right), \; 0.0, \; 10.0\right)$$
 * **Post-Apocalyptic Invariance**: If $N \to 0$ or energy grids fail ($p_{\text{eff}} \to P_{\text{basal}}$), $K_{\text{active}} \to 0$, smoothly returning $T_{\text{emergent}}$ to paleolithic subsistence ($\le 1.0$), preventing ghost-city capital divergence.
-* **Post-Apocalyptic Invariance**: If $N \to 0$ or energy grids fail ($p_{\text{eff}} \to P_{\text{basal}}$), $K_{\text{active}} \to 0$, smoothly returning $T_{\text{emergent}}$ to paleolithic subsistence ($\le 1.0$), preventing ghost-city capital divergence.
 
 ---
 
@@ -95,14 +92,12 @@ All higher-level civilizational indicators are **derived composites** reconstruc
 
 ---
 
-### 3.4. Two-Stage Information Transmission Velocity
-* **Literature**: Scheidel (2014) ORBIS; UN ITU Historical Telecom Database.
-* **Principle**: Physical phase transition separating biological/mechanical transport (horses, rail) from electromagnetic propagation (telegraph, radio, internet).
-* **Governing Equation**:
-  $$v_{\text{courier}}(k_{\text{pc}}) = 4.0 + 76.0 \cdot \tanh\left(\frac{k_{\text{pc}}}{300.0}\right) \quad [\text{km/day}]$$
-  $$v_{\text{rail}}(P_{\text{watts}}) = \frac{2400.0}{1.0 + \exp\left(-\left(\frac{P_{\text{watts}} - 650.0}{150.0}\right)\right)} \quad [\text{km/day}]$$
-  $$v_{\text{telecom}}(P_{\text{watts}}, k_{\text{pc}}) = [P_{\text{watts}} > 900 \land k_{\text{pc}} > 600] \implies \frac{3.0 \times 10^8}{1.0 + \exp\left(-\left(\frac{P_{\text{watts}} - 1200.0}{200.0}\right)\right)} \quad [\text{km/day}]$$
-  $$v_{\text{info}} = \operatorname{clamp}\left(v_{\text{courier}} + v_{\text{rail}} + v_{\text{telecom}}, \; 4.0, \; 3.0 \times 10^8\right)$$
+### 3.4. Parallel Dual-Channel Information Transmission Velocity ($C^\infty$ Smooth)
+* **Literature**: Scheidel (2014) ORBIS; Standage (1998); UN ITU Historical Telecom Database.
+* **Implementation**: `CliodynamicFormulasRegistry.computeInformationTravelSpeed(double phi)`.
+* **Principle**: Smooth $C^\infty$ parallel superposition of material courier transport (pedestrian $4\,\text{km/day}$ $\to$ equestrian relay $\le 120\,\text{km/day}$) and electromagnetic propagation (telegraph, radio, optical fiber), eliminating discontinuous threshold cliffs (`AGENTS.md §5.2`):
+  $$v_{\text{mat}}(\Phi) = 4.0 + 24.0\,\sigma(\Phi; 0.98, 0.03) + 92.0\,\sigma(\Phi; 1.45, 0.18) \quad [\text{km/day}]$$
+  $$v_{\text{info}} = (1 - \phi_{\text{wave}}(\Phi))\,v_{\text{mat}}(\Phi) + \phi_{\text{wave}}(\Phi)\,v_{\text{wave}}(\Phi)$$
 
 ---
 
@@ -123,6 +118,13 @@ All higher-level civilizational indicators are **derived composites** reconstruc
   where $P_{\text{watts, total}} = \sum_i P_{i, \text{watts}} \cdot P_i$.
   * Type 0.70 (1970 CE): $P \approx 10^{13}\,\text{W}$.
   * Type 1.0 (Planetary grid): $P \approx 10^{16}\,\text{W}$.
+
+---
+
+### 3.7. The 29 Canonical Historical Observables (`CompiledTelemetryPlan` & `CliodynamicFormulasRegistry`)
+Ether's telemetry DAG (`CompiledTelemetryPlan`, `TelemetryDagNodeHelper`, `CliodynamicFormulasRegistry`, `PostHocCliodynamicMetricsExtractor`) evaluates **29 canonical observables** benchmarked against empirical historical series (`-100,000 BP` to `2025 CE`), including the two distributional top-tail inequality metrics introduced in `v1.0.0-beta.8`:
+* **#28 — Inequality Extraction Ratio (`inequalityExtractionRatio`, $[0, 100\%]$)**: Milanovic, Lindert & Williamson (2011) ratio $\text{IER} = G / G^*(\alpha) \times 100\%$ measuring the fraction of surplus above subsistence extracted by elites, paired with a smooth egalitarian forager-regime filter (see `PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md` Entry 50).
+* **#29 — Elite-to-Base Wealth Multiple (`eliteWealthMultiple`, $[\times]$)**: Scheidel (2014, 2017) apex-to-subsistence wealth multiple capturing extreme top-tail concentration invisible to the standard Gini index.
 
 ---
 

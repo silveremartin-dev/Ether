@@ -53,22 +53,17 @@ Historical empirical databases (such as Maddison 2020, HYDE 3.4, Law Dome ice co
 
 ## 3. Storage Directory & File Hierarchy
 
-Following the **Planetary Encapsulation Architecture** (`AGENTS.md` Section 6), all predictive benchmark series are stored within Earth's planetary data tree:
+Following the **Planetary Encapsulation & 1D Continuous Baselines Architecture** (`AGENTS.md §9`), all predictive benchmark series are stored in the sole canonical directory `data/variables/projections/` (paired with historical baselines in `data/variables/historical/` and aligned with the **29 canonical observables**):
 
 ```
-data/ether/earth/variables/projections/
+data/variables/projections/   (14 canonical JSON files)
 ├── predictive_socioeconomic_projections_2026_2100.json # Multi-variable aggregated benchmark
 ├── cmip6_knmi_temperatures_1d.json                     # CMIP6 GMST time series (+13.70°C pre-ind baseline)
 ├── un_wpp_2024_world_projections_1d.json               # UN WPP 2024 demographic series (Medium, Low, High)
-├── ssp1_iamc_ingested_1d.json                          # Ingested IIASA SSP1 pathway
-├── ssp2_iamc_ingested_1d.json                          # Ingested IIASA SSP2 pathway
-├── ssp3_iamc_ingested_1d.json                          # Ingested IIASA SSP3 pathway
-├── ssp4_iamc_ingested_1d.json                          # Ingested IIASA SSP4 pathway
-├── ssp5_iamc_ingested_1d.json                          # Ingested IIASA SSP5 pathway
-└── ether_calibrated_projection_1d.json                 # Ether internal simulation run (2025–2200 CE)
+├── ssp1_sustainability_1d.json .. ssp5_fossil_development_1d.json # Canonical 1D SSP1–SSP5 pathways (5 files)
+├── ssp1_iamc_ingested_1d.json  .. ssp5_iamc_ingested_1d.json      # Ingested IIASA IAMC SSP1–SSP5 series (5 files)
+└── ether_calibrated_projection_1d.json                 # Ether biophysical simulation run (2025–2200 CE)
 ```
-
-> **Legacy Fallback**: Secondary copies are maintained in `data/variables/projections/` and packaged in `src/main/resources/data/benchmarks/` to ensure 100% offline standalone capability.
 
 ---
 

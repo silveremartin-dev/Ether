@@ -1,8 +1,8 @@
 # 🌋 Historical Bifurcations, Tipping Points & Empirical Calibration in Ether
 
-**Document Version:** 2.0.0-unified  
+**Document Version:** 2.1.0 (`v1.0.0-beta.8`)  
 **Classification:** Cliodynamic Rupture Mapping, Empirical Calibration & Automated Testing Specification  
-**Standard:** Epistemic Falsification Directives (`AGENTS.md`)  
+**Standard:** Epistemic Falsification Directives (`AGENTS.md §2, §8`)  
 **Package Target:** `org.ether.society.events.*`, `org.ether.society.falsification.*`  
 
 ---
@@ -52,25 +52,26 @@ Every historical bifurcation point in Ether is categorized into one of three dis
 
 ---
 
-## 3. Master Chronological Catalog of the 15 Historical Rupture Scenarios
+## 3. Master Chronological Catalog of Canonical Historical Rupture Scenarios (51-Scenario Preset Corpus)
 
-| # | Scenario Preset Key & Title | Start Year | End Year | Forcing Class | Key Biophysical Mechanism |
+Ether's preset corpus (`src/main/resources/data/presets/scenarios/`) contains **51 scenarios** across Earth, the Solar System, and exoplanets. The 14 canonical Earth rupture scenarios below anchor historical tipping-point falsification (with **7** executed directly in `MasterHistoricalBifurcationSuite`, marked with ★):
+
+| # | Canonical Preset Key (`*.json`) & Title | Start Year | End Year | Forcing Class | Key Biophysical Mechanism |
 | :-: | :--- | :--- | :--- | :--- | :--- |
-| **01** | `out_of_africa_100k` : Out of Africa Dispersion | -100,000 BP | -50,000 | Class I (MIS-5 Climate) | Coastal foraging corridors & sea level regressions. |
-| **02** | `toba_cataclysm_74k` : Toba Supervolcano | -74,000 BP | -50,000 | Class I (VEI-8 Volcanic) | Stratospheric aerosols $\tau \ge 8$, volcanic winter, genetic bottleneck. |
-| **03** | `sahul` : Peopling of Sahul & Australia | -50,000 BP | -10,000 | Class III (Maritime Drift) | Wallace Line crossing, fire-stick farming, megafauna extinction. |
-| **04** | `younger_dryas_10900bce` : Younger Dryas Shock | -10,900 BP | -9,500 | Class I (AMOC Meltdown) | Agassiz meltwater burst, AMOC collapse, Natufian sedentary transition. |
-| **05** | `bronze_age_collapse_1200bce` : Late Bronze Age | -1200 BCE | -1000 | Class III / I (Drought + Raid) | Megadrought, palace economy hyper-specialization collapse. |
-| **06** | `alexander_shock_334bce` : Hellenistic Singularity | -334 BCE | -300 | Class III (Military Shock) | Tactical shock, institutional syncretism, Mediterranean trade integration. |
-| **07** | `antonine_plague_165` : Antonine Pandemic | 165 CE | 210 | Class II (Smallpox / Measles) | Demographic contraction (-25%), fiscal strain, debasement of denarius. |
-| **08** | `rome_fall_476` : Collapse of Western Empire | 376 CE | 500 | Class III / I (Migration + Cool) | LALIA cooling, Hunnic push, imperial military frontier collapse. |
-| **09** | `volcanic_winter_536` : Mystery Volcanic Winter | 536 CE | 560 | Class I (Aerosol Veil) | Stratospheric sulfate cloud, solar attenuation, agricultural failure. |
-| **10** | `justinian_plague_541` : Plague of Justinian | 541 CE | 600 | Class II (*Yersinia pestis*) | First Plague Pandemic, Byzantine-Sassanid demographic exhaustion. |
-| **11** | `islamic_expansion_632` : Early Caliphate Shock | 632 CE | 750 | Class III (Religious Solidarity) | Asabiyyah mobilization, collapse of dual-power Eurasian balance. |
-| **12** | `mongol_eruption_1206` : Mongol Conquests | 1206 CE | 1294 | Class III (Nomad Warfare) | Steppe rainfall optimum, composite bow cavalry, Pax Mongolica silk routes. |
-| **13** | `black_death_1347` : Second Plague Pandemic | 1347 CE | 1370 | Class II (*Yersinia pestis*) | 40-60% European/Near-Eastern mortality, real wage surge, feudal decay. |
-| **14** | `columbian_exchange_1492` : 1492 Contact Shock | 1492 CE | 1650 | Class II / III (Orbis Spike) | Amerindian demographic crash (-85%), forest regrowth, $CO_2$ drop. |
-| **15** | `industrial_revolution_1800` : Fossil Exergy Takeoff | 1780 CE | 1914 | Class III (Exergy Singularity) | Coal thermodynamic conversion, steam mechanics, Malthusian escape. |
+| **01** | `earth_-100000_out_of_africa` : Out of Africa Dispersion | -100,000 BP | -50,000 | Class I (MIS-5 Climate) | Coastal foraging corridors & sea level regressions. |
+| **02** | ★ `earth_-74000_toba_cataclysm_74k` : Toba Supervolcano | -74,000 BP | -50,000 | Class I (VEI-8 Volcanic) | Stratospheric aerosols $\tau \ge 8$, volcanic winter, genetic bottleneck. |
+| **03** | `earth_-50000_sahul` : Peopling of Sahul & Australia | -50,000 BP | -10,000 | Class III (Maritime Drift) | Wallace Line crossing, fire-stick farming, megafauna extinction. |
+| **04** | `earth_-10900_younger_dryas` : Younger Dryas Shock | -10,900 BP | -9,500 | Class I (AMOC Meltdown) | Agassiz meltwater burst, AMOC collapse, Natufian sedentary transition. |
+| **05** | ★ `earth_-1200_bronze_age_collapse_1200bc` : Late Bronze Age | -1200 BCE | -900 | Class III / I (Drought + Raid) | Megadrought, palace economy hyper-specialization collapse. |
+| **06** | ★ `earth_-334_alexander_hellenistic_334bc` : Hellenistic Singularity | -334 BCE | -300 | Class III (Military Shock) | Tactical shock, institutional syncretism, Mediterranean trade integration. |
+| **07** | `earth_+165_antonine_plague_165` : Antonine Pandemic | 165 CE | 180 | Class II (Smallpox / Measles) | Demographic contraction (-25%), fiscal strain, debasement of denarius. |
+| **08** | `earth_+536_late_antique_ice_age` : 536 CE Volcanic Winter & LALIA | 536 CE | 600 | Class I / II (Aerosol + Plague) | Stratospheric sulfate cloud, solar attenuation, Justinianic demographic shock. |
+| **09** | ★ `earth_+632_islamic_expansion_632` : Early Caliphate Shock | 632 CE | 750 | Class III (Religious Solidarity) | Asabiyyah mobilization, collapse of dual-power Eurasian balance. |
+| **10** | ★ `earth_+1206_mongol_conquest_1206` : Mongol Conquests | 1206 CE | 1294 | Class III (Nomad Warfare) | Steppe rainfall optimum, composite bow cavalry, Pax Mongolica silk routes. |
+| **11** | ★ `earth_+1347_black_death_1347` : Second Plague Pandemic | 1347 CE | 1492 | Class II (*Yersinia pestis*) | 40–60% European/Near-Eastern mortality, real wage surge, feudal decay. |
+| **12** | `earth_+1492_columbian_contact` : 1492 Contact Shock | 1492 CE | 1650 | Class II / III (Orbis Spike) | Amerindian demographic crash (-85%), forest regrowth, $\text{CO}_2$ drop. |
+| **13** | `earth_+1800_industrial_1800` : Fossil Exergy Takeoff | 1800 CE | 1900 | Class III (Exergy Singularity) | Coal thermodynamic conversion, steam mechanics, Malthusian escape. |
+| **14** | ★ `earth_+1914_world_wars_totalitarian_1914` : Totalitarian Crisis | 1914 CE | 1945 | Class III (Industrial Total War) | Industrialized warfare, macroeconomic shock & post-war reconstruction. |
 
 ---
 
@@ -109,13 +110,13 @@ Verification that historical empires emerge at their true empirical coordinates 
 ## 6. Automated Testing Protocol & Invariance Theorems
 
 ### Single Command Execution
-Execute the full bifurcation regression battery via Maven:
+All bifurcation suites are tagged `@Tag("academic-paper")` and require the `-Pacademic-paper` Maven profile (they are also executed automatically as Pillar 5 inside `scripts/benchmark/generate-white-paper.sh --full-academic-pipeline`):
 ```bash
 # Run the Master Bifurcation Test Suite
-mvn test -Dtest=MasterHistoricalBifurcationSuite
+mvn test -Pacademic-paper -Dtest=MasterHistoricalBifurcationSuite
 
 # Run all bifurcation & leadership test suites
-mvn test "-Dtest=MasterHistoricalBifurcationSuite,EmpiricalResidualBifurcationTest,HistoricalLeaderBifurcationTest"
+mvn test -Pacademic-paper "-Dtest=MasterHistoricalBifurcationSuite,EmpiricalResidualBifurcationTest,HistoricalLeaderBifurcationTest"
 ```
 
 ### Formal Invariance Theorems Verified

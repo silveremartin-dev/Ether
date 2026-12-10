@@ -1,8 +1,8 @@
 # 🚀 Ether Deployment & Infrastructure Guide
 
-**Document Version:** 2.0.0-unified  
+**Document Version:** 2.1.0 (`v1.0.0-beta.8`)  
 **Classification:** Operational Infrastructure Specification  
-**Target Environments:** Local Standalone Desktop, Docker / PostGIS, Google Cloud Platform (GCE Distributed Cluster)  
+**Target Environments:** Local Standalone Desktop, Google Colab Cloud Runner, Docker / PostGIS, Google Cloud Platform (GCE Cluster & Cloud Batch)  
 
 ---
 
@@ -43,28 +43,34 @@ chmod +x run.sh run.command
 ```
 
 To run explicitly without database dependencies:
-* Windows: `scripts\start-no-db.bat`
-* Linux / macOS: `./scripts/start-no-db.sh`
+* Windows: `scripts\run\start-no-db.bat`
+* Linux / macOS: `./scripts/run/start-no-db.sh`
+
+### Unattended Cloud Compute on Google Colab (Recommended for Overnight Runs & Data Releases)
+Open [`scripts/colab/ether_colab_runner.ipynb`](../scripts/colab/ether_colab_runner.ipynb) directly in Google Colab. It automatically installs JDK 25, Maven, and Rust, builds both the native Rust `.so` core and executable JAR, fetches planetary rasters (`data-maps-v1`), runs selected scenarios using their native JSON defaults, archives full binary snapshots (`snapshot_tick_*.bin.gz`), and exports Data Releases straight to Google Drive. It also exposes autonomous cells for `-Pbenchmarks`, `-Pfast`, `-Pdata-audit`, and the full Scientific Paper pipeline.
 
 ---
 
 ## 2. Prerequisites & Build Instructions
 
 ### System Requirements
-* **Java Runtime**: OpenJDK 21 or higher ([Adoptium Eclipse Temurin](https://adoptium.net/))
+* **Java Runtime**: OpenJDK 25 ([Adoptium Eclipse Temurin 25](https://adoptium.net/)) with `--add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED`
 * **Memory**: Minimum 4 GB RAM (8 GB+ recommended for H3 Resolution 4 and above)
-* **Build System**: Apache Maven 3.8+
-* **C++ / Rust Toolchain (Optional)**: MSVC 2022 or GCC/Clang with Rust 1.80+ (if compiling `native/ether-core-native`)
+* **Build System**: Apache Maven 3.9+
+* **Rust Toolchain (Recommended)**: Rust 1.80+ / Cargo (builds `native/ether-core-native` bound via Java 25 Project Panama FFM `NativeRustBridge` with per-cell `cell_area_km2`)
 
 ### Building from Source
 ```bash
-# 1. Compile and package the complete Fat JAR
+# 1. Compile and package the complete shaded Fat JAR (target/society-simulation-1.0.0-beta.8-executable.jar)
 mvn clean package -DskipTests
 
-# 2. Build Native Rust Acceleration Core (Optional)
-cd native/ether-core-native
-cargo build --release
-cd ../..
+# 2. Build Native Rust Acceleration Core (Windows / Linux / macOS)
+./scripts/build/build-native-all.sh   # or scripts\build\build-native-all.bat on Windows
+
+# 3. Headless CLI Backend Modes (--engine=rust|simd|cpu|safe)
+java --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED \
+  -jar target/society-simulation-1.0.0-beta.8-executable.jar \
+  --scenario earth_+1347_black_death_1347 --engine rust --report
 ```
 
 ---
@@ -85,11 +91,14 @@ Ether automatically detects database availability and switches gracefully:
 
 To run Ether with PostgreSQL and PostGIS via Docker Compose:
 ```bash
-# Start PostgreSQL / PostGIS container
+# Start PostgreSQL / PostGIS + Redis containers
 docker compose up -d postgres
 
-# Start headless simulation container
-docker compose up ether-headless
+# Start headless simulation container (requires the 'headless' profile)
+docker compose --profile headless up ether-headless
+
+# Start distributed master/worker cluster (requires the 'cluster' profile)
+docker compose --profile cluster up
 ```
 
 ---
@@ -136,7 +145,7 @@ All GCP automation scripts are located in `scripts/gcp/`:
 ```bash
 # Provision VPC, firewall rules, and compute instances
 chmod +x scripts/gcp/*.sh
-./scripts/gcp/setup-gcp-infra.sh ether-509812 europe-west1-b europe-west1 e2-standard-8 e2-standard-4 true
+./scripts/gcp/setup-gcp-infra.sh ether-509812 europe-west1-b europe-west1 n2-custom-12-49152 c2-standard-8 true
 ```
 
 ### 5.3 Deploying JAR & Running Batch Simulations
@@ -149,7 +158,7 @@ chmod +x scripts/gcp/*.sh
 ./scripts/gcp/deploy-and-run.sh ether-509812 europe-west1-b OUT_OF_AFRICA 1000 10000 true
 
 # Run standardized hardware benchmark harness
-gcloud compute ssh ether-master --zone=europe-west1-b --command="java -jar /opt/ether/society-simulation.jar --benchmark"
+gcloud compute ssh ether-master --zone=europe-west1-b --command="java --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar /opt/ether/society-simulation-1.0.0-beta.8-executable.jar --benchmark"
 ```
 
 ### 5.4 Cost Management (Start / Stop / Teardown)
@@ -175,4 +184,4 @@ Download simulation runs from GCP to your local workstation:
 ```bash
 ./scripts/gcp/fetch-results.sh ether-509812 europe-west1-b saves
 ```
-Open Ether locally via `scripts\start-no-db.bat` and navigate to Tab 3 (Comparative Analytics & Replay) to inspect timelines, time-series curves, and map layers.
+Open Ether locally via `scripts\run\start-no-db.bat` and navigate to Tab 3 (Comparative Analytics & Replay) to inspect timelines, time-series curves, and map layers.

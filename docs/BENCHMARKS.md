@@ -118,7 +118,7 @@ Empirically evaluated on full planetary Earth grids (`strictDeterminism = true`)
 
 Using genuine full-tick execution latencies, the following table provides exact runtime forecasts across historical timescales:
 
-| Scenario Horizon & Integration Step | Ticks | Res 4 Planetary (STANDARD CANONIQUE, 288k) | Res 6 Windowed (STANDARD FENÊTRÉ, ~28k) | Res 3 Minimum (CI / Smoke, 41k) | Res 2 Coarse (À PROSCRIRE, 5.8k) |
+| Scenario Horizon & Integration Step | Ticks | Res 4 Planetary (Canonical Standard, 288k) | Res 6 Windowed (Regional Standard, ~28k) | Res 3 Minimum (CI / Smoke, 41k) | Res 2 Coarse (Prohibited, 5.8k) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **100-Year Scenario (Monthly, $\Delta t = 30\text{d}$)** | 1,200 | **92 min (1.5h)** (Local) / **12.8 min** (GCP) | **5.8 min** (Local) / **1.4 min** (GCP) | **8.6 min** (Local) / **2.1 min** (GCP) | **2.7 min** (Local) / **55 s** (GCP) |
 | **100-Year Scenario (Annual, $\Delta t = 365\text{d}$)** | 100 | **7.7 min** (Local) / **1.1 min** (GCP) | **29.2 s** (Local) / **7.0 s** (GCP) | **42.9 s** (Local) / **10.3 s** (GCP) | **13.4 s** (Local) / **4.6 s** (GCP) |
@@ -289,7 +289,7 @@ Following the complete architectural rewrite to Data-Oriented Design (DOD) with 
 
 ---
 
-## 🏛️ 11. The 9-Dimensional Geocultural Tensor Spatial Fidelity & Drift Benchmark
+## 🏛️ 12. The 9-Dimensional Geocultural Tensor Spatial Fidelity & Drift Benchmark
 
 In addition to temporal throughput and memory metrics, Ether benchmarks spatial integrity and drift resistance across the **9 orthogonal geocultural dimensions**:
 
@@ -313,9 +313,14 @@ Spatial evaluation protocols measure:
 
 ---
 
-## 🚀 12. 1-Click Execution & Reproducibility Protocol
+## 🚀 13. 1-Click Execution & Reproducibility Protocol
 
-All benchmark axes can be reproduced in 1-click via the bundled execution scripts or CLI:
+All benchmark axes can be reproduced via Maven (`-Pbenchmarks` profile), the bundled execution scripts, Google Colab (Section **5A** of `scripts/colab/ether_colab_runner.ipynb`), or direct CLI:
+
+### Maven Benchmark Profile (Recommended):
+```bash
+mvn test -Pbenchmarks
+```
 
 ### Windows (1-Click Batch):
 ```cmd
@@ -328,20 +333,14 @@ chmod +x scripts/benchmark/run-all-benchmarks.sh
 ./scripts/benchmark/run-all-benchmarks.sh
 ```
 
-### Direct Java CLI Commands:
+### Direct Java 25 CLI Commands:
 ```bash
 # Run complete 5-Axis Master Benchmark Suite:
-java -jar society-simulation.jar --benchmark
+java --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar target/society-simulation-1.0.0-beta.8-executable.jar --benchmark
 
 # Run isolated DOD Memory Streaming Kernels:
-java -jar society-simulation.jar --benchmark-dod
+java --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar target/society-simulation-1.0.0-beta.8-executable.jar --benchmark-dod
 
-# Run Standard Benchmark Scenario in Fullscreen (Global Earth Res 4):
-java -jar society-simulation.jar --scenario=BENCHMARK_STANDARD --fullscreen --res=4 --ticks=100
-
-# Run Standard Benchmark Scenario in Windowed Mode (Regional Mediterranean Res 5):
-java -jar society-simulation.jar --scenario=BENCHMARK_STANDARD --windowed --res=5 --ticks=100
-
-# Run Standard Benchmark Scenario with Tier 1 Conservation PDEs only:
-java -jar society-simulation.jar --scenario=BENCHMARK_STANDARD --tier1 --res=3 --ticks=100
+# Run Standard Benchmark Scenario (Global Earth Res 4, native Rust core):
+java --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar target/society-simulation-1.0.0-beta.8-executable.jar --scenario earth_-10000_benchmark_standard --engine rust --res 4 --ticks 100
 ```

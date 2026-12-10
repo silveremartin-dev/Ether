@@ -2,7 +2,7 @@
 
 > **Ether Cliodynamic & Planetary Epistemic Laboratory — Foundational Research & Architectural Specification**  
 > *Author: Silvere Martin-Michiellot*  
-> *Standard: AGENTS.md §1, §7, §8 & §9 — Causal Materialism, Zero Arbitrary Thresholds, Universal Spatiotemporal Invariance*
+> *Standard: AGENTS.md §2, §4, §5 & §8 — Causal Materialism, Zero Arbitrary Thresholds, Universal Spatiotemporal Invariance*
 
 ---
 
@@ -119,16 +119,14 @@ Where $P_{\text{watts, total}} = P_{\text{watts/capita}} \cdot N$.
 * **Type 0.73 (Present Modern Grid, 2025 CE)**: $P \approx 2 \times 10^{13}\text{ W} \implies K \approx 0.73$.
 * **Type I (Planetary Solar Insolation Capture)**: $P \approx 1.74 \times 10^{17}\text{ W} \implies K \approx 1.14$.
 
-### 5.2. Intensive Per-Capita Technological Index ($T_{\text{emergent}}$)
-Locally on each cell or aggregated globally, the emergent technology level $T \in [0.1, 10.0]$ is evaluated by synthesizing energy harness and physical capital density:
+### 5.2. Intensive Per-Capita Garrett-Lotka Exergy-Capital Index ($\Phi_{\text{exergy}}$)
+Locally on each cell or aggregated globally, the emergent diagnostic index $\Phi_{\text{exergy}} \in [0.0, 10.0]$ is evaluated *a posteriori* in `H3CellPhysicsAndStateHelper.computeGarrettLotkaEmergentIndex(...)` (and `CliodynamicFormulasRegistry.computeEmergentTechnologyLevel(...)`) by harmonically coupling installed physical capital $k_{\text{gross}}$ to active exosomatic power dissipation $p_{\text{eff}}$ above the $348\,\text{W/cap}$ Paleolithic somatic+hearth baseline (Garrett 2011; Lotka 1922):
 
-$$T_{\text{energy}} = 1.0 + 1.5 \cdot \log_{10}\left(\frac{\max(50.0, P_{\text{watts/capita}})}{300.0}\right)$$
+$$k_{\text{energized}} = \frac{\operatorname{softplus}(p_{\text{eff}} - 0.80\,B_{\text{basal}}, \; 20.0)}{\lambda_{\text{maint}}}, \qquad k_{\text{active}} = \frac{2\,k_{\text{gross}}\,k_{\text{energized}}}{k_{\text{gross}} + k_{\text{energized}} + \epsilon}$$
 
-$$T_{\text{capital}} = 0.2 + 2.2 \cdot \log_{10}\left(\max\left(1.0, \frac{K}{N}\right)\right)$$
-
-$$T_{\text{emergent}} = 0.50 \cdot T_{\text{energy}} + 0.50 \cdot T_{\text{capital}}$$
+$$\Phi_{\text{exergy}} = \operatorname{smoothClamp}\!\left(0.85 + 0.50\log_{10}\!\left(1 + \frac{k_{\text{active}}}{120}\right) + 0.70\log_{10}\!\left(1 + \frac{\operatorname{softplus}(p_{\text{eff}} - 348, \; 5)}{250}\right),\; 0,\; 10\right)$$
 
 ### 5.3. Verification of Zero Tier 1 Circularity
-Across all 18 Tier 1 physical simulation engines in `org.ether.society.engines.tier1`:
+Across all **61 Tier 1 physical simulation engines** in `org.ether.society.engines.tier1` (and **79 Tier 2 engines** in `org.ether.society.engines.tier2`):
 * **Zero occurrences of `getTechnologyLevel()` remain** (verified by static AST inspection).
 * Physical processes (metallurgy, soil Haber-Bosch catalytic fixation, aquifer Darcy drawdown, fossil fuel combustion, infrastructure transport friction, epidemiologic sanitary transitions) depend solely on authentic first-principles state variables: mass ($kg$), energy flux ($W$), thermal enthalpy ($MJ/kg$), capital stock density ($kg/capita$), and material yield strength ($\sigma_{\text{yield}}$).

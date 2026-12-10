@@ -1,6 +1,6 @@
 # Ether Simulation — Core Technical & System Architecture
 
-> **Master System Architecture Specification**: System Component Overview, Data-Oriented Design (DOD), Multi-Scale Symplectic Integration, Core vs Optional Cliodynamic Engines, Ocean Optimizations & Determinism Architecture, GPU & CPU JIT Execution Pipeline, Sovereign AI Governance Architecture ("Archon Engine"), and Distributed Cluster Scaling Extension.
+> **Master System Architecture Specification (`v1.0.0-beta.8`)**: System Component Overview, Data-Oriented Design (`WorldBuffer` / `AgentBuffer` SoA), Native Rust Core via Java 25 Panama FFM (`NativeWorldArena`), Three-Stratum Physics Architecture (61 Tier 1 + 5 Universal Stratum 2 Operators + 79 Tier 2 Engines), Astronomical Clock (`SimulationTimeCoordinator`), Ocean Optimizations & Determinism, Sovereign AI Governance ("Archon Engine"), and Distributed Cluster Scaling.
 
 ---
 
@@ -22,14 +22,12 @@ Ether is engineered as a physicalist, data-oriented planetary simulation engine.
 │                            Simulation Layer (H3SimulationEngine)                            │
 │  ┌───────────────────────────────────────────────────────────────────────────────────────┐  │
 │  │ H3SimulationEngine (Central Orchestrator)                                             │  │
-│  │  ├─ MultiScaleSymplecticIntegrator (3-Tier Strang Operator Splitting)                 │  │
-│  │  │   ├─ Tier 1: Daily Sub-step Physics (Δt = 1d — Logistics, Flux, Coriolis, SEIR)    │  │
-│  │  │   ├─ Tier 2: Monthly Sub-step Physics (Δt = 30d — Climate, NPK, Demographics)      │  │
-│  │  │   └─ Tier 3: Annual Macro Physics (Δt = 365d — Smil Inertia, Ore Depletion, GIA)  │  │
-│  │  ├─ Core Physicalist DOD Kernels (WorldBuffer, DemographicKernel, EnvironmentalKernel)│  │
-│  │  ├─ SimulationEngineRegistry (Unified SimulationEngineModule SPI: Tier 1 & Tier 2)  │  │
-│  │  ├─ SimulationPipeline (Phases: 3_DemographicsAndCulture -> 3b_Tier1Biophysical        │  │
-│  │  │   -> 4_ProceduralEngines via Single-Pass Kernel Fusion + Polity Macro-Cycles)     │  │
+│  │  ├─ SimulationTimeCoordinator (Astronomical Julian Clock: 365.25 d/yr, 30.4375 d/mo) │  │
+│  │  │   ├─ Explicit Euler (smooth transport/growth) + Exact L-Stable Exponential Decay  │  │
+│  │  ├─ Stratum 1 Core DOD Kernels (Java 25 SIMD & Native Rust Panama FFM libether_core) │  │
+│  │  │   └─ EnvironmentalKernel, DemographicKernel, UrbanKernel, FluxKernel, CultureKern │  │
+│  │  ├─ Stratum 2 Universal Cross-Taxa Collective Law Operators (5 operators, Rust/Java) │  │
+│  │  ├─ Stratum 3 Orthogonal Tier 2 Engines (ScenarioEngineRegistry, TypeBEnginePassRun) │  │
 │  │  └─ SovereignAIGovernanceEngine (Closed-Loop MPC Regulation / Archon Engine)          │  │
 │  └───────────────────────────────────────────────────────────────────────────────────────┘  │
 └──────────────────────────────────────────────┬──────────────────────────────────────────────┘
@@ -52,184 +50,98 @@ Ether is engineered as a physicalist, data-oriented planetary simulation engine.
 
 ## 2. Core Data Model & Data-Oriented Design (DOD)
 
-### A. Geographic & Demographic `Cell` Representation
-Each spatial unit on the Uber H3 grid is indexed by a 64-bit unsigned integer `h3Index` (Resolutions 6–8):
+### A. Geographic & Demographic `H3Cell` Read-Only Projection
+Each spatial unit on the Uber H3 geodesic hexagonal grid (Resolutions 3–7; Res 4 = 288,122 global cells) is indexed by a 64-bit `h3Index` with exact spherical surface area `cellAreaKm2` (`AGENTS.md §3 Contract 3`). Per `Contract 4`, `WorldBuffer` and `AgentBuffer` are the **sole canonical simulation state stores**; `H3Cell` is strictly a downstream read-only UI/analytics projection synchronized via `H3BufferSyncHelper.syncBufferToCells()`.
 
-```java
-public class Cell {
-    private final int x;
-    private final int y;
-    private double elevation;
-    private double temperature;
-    private double rainfall;
-    private Biome biome;
-    private final Map<String, Double> resources = new HashMap<>();
-    private final Map<String, Double> biomass = new HashMap<>();
-    private final Map<String, Double> energy = new HashMap<>();
-    private int humanCount = 0;
-    private double cellLifespan = 40.0;
-    private double cellFertility = 6.0;
-    private double localPopulation = 0.0;
-}
-```
-
-### B. `WorldBuffer` Structure-of-Arrays (SoA) for SIMD & GPU Locality
-To eliminate object dereferencing overhead and ensure zero-copy transfers to GPU VRAM and SIMD vector units, cell properties are packed into contiguous primitive flat arrays in `WorldBuffer` (27 `float[]` arrays + 1 `byte[]` array + 1 `long[]` array = 117 bytes per cell):
+### B. `WorldBuffer` Structure-of-Arrays (SoA) & Native Rust Panama FFM (`NativeWorldArena`)
+To eliminate object dereferencing overhead and enable zero-copy downcalls to the Native Rust SIMD/Rayon core (`native/ether-core-native`, `WorldBufferRaw` with per-cell `cell_area_km2` FFI pointer) and Java 25 Vector API (`jdk.incubator.vector`), cell properties are packed into contiguous flat primitive arrays in `WorldBuffer` with flat `int[capacity * 6]` neighbor indices and cached `latitudes`/`longitudes`. Per **`AGENTS.md §5.1`**, `WorldBuffer` stores **only conserved physical, chemical, thermodynamic, and biological observables** (no synthetic `technologyLevel` state array exists):
 
 ```java
 public class WorldBuffer {
     private final int capacity;
-    
-    // Spatial Mapping (8 bytes/cell)
+
+    // Spatial Mapping & Geodesic Area (Contract 3)
     private final long[] h3Indexes;
-    private final int[][] neighborIndexes; // [capacity][6]
-    
-    // Terrain & Climate (32-bit floats)
-    private final float[] elevation;
-    private final float[] temperature;
-    private final float[] rainfall;
-    private final byte[] biomes;           // 1 byte/cell ordinal
-    
-    // Resources & Stocks
-    private final float[] foodResource;
-    private final float[] waterResource;
-    private final float[] woodResource;
-    private final float[] metalResource;
-    private final float[] clayResource;
-    
+    private final int[] neighborIndexes;   // Flattened [capacity * 6]
+    private final float[] cellAreaKm2;     // Exact spherical H3 area per cell
+    private final float[] latitudes, longitudes;
+
+    // Terrain, Climate & Soils (SI units — Contract 2)
+    private final float[] elevation, temperature, rainfall;
+    private final float[] soilOrganicCarbon, soilDepth, soilSalinity;
+    private final byte[] biomes;
+
+    // Conserved Resource Stocks (tonnes [t], except resourceCapital & biomassAgriculture in [kg])
+    private final float[] foodResource;       // [GJ]
+    private final float[] waterResource;      // [m^3]
+    private final float[] woodResource, metalResource, clayResource;
+    private final float[] resourceCoal, resourceOil, resourceGas, resourceUranium;
+    private final float[] resourceCapital;    // [kg] conserved physical built capital
+
     // Demographic Headcount & Biomasses
-    private final float[] humanPopulation;
-    private final float[] biomassLivestock;
-    private final float[] biomassFish;
-    private final float[] biomassAgriculture;
-    private final float[] biomassNatural;
-    
-    // Energy Budgets (Joules)
-    private final float[] energyWind;
-    private final float[] energySolar;
-    private final float[] energyFire;
-    private final float[] energySlaves;
-    private final float[] energyFoodConsumed;
-    
-    // Socio-Economic Indices
-    private final float[] lifespan;
-    private final float[] fertility;
-    private final float[] giniIndex;
-    private final float[] technologyLevel;
-    private final float[] resourceCapital;
-    
-    // Logistics & Institutions
-    private final float[] fluxPressure;
-    private final float[] localPrice;
-    private final float[] storage;
-    private final float[] institutionalComplexity;
+    private final float[] humanPopulation;    // [persons]
+    private final float[] biomassLivestock, biomassFish, biomassNatural; // [t]
+    private final float[] biomassAgriculture; // [kg]
+
+    // Energy Fluxes ([GJ/yr]) & Derived Structural States
+    private final float[] energyWind, energySolar, energyFire, energyFoodConsumed;
+    private final float[] lifespan, fertility, giniIndex, institutionalComplexity;
 }
 ```
 
----
-
-## 3. Core Physics Engines (Tier 1) vs Optional Cliodynamic Engines (Tier 2)
-
-The engine enforces a strict ontological division between fundamental physical/biophysical laws (Tier 1) and empirical/phenomenological cliodynamic modules (Tier 2):
-
-### 🌟 Core Model Physics (Tier 1 — Non-Negotiable Invariants — `org.ether.society.engines.tier1.*`)
-1. **Conservation Laws & Transport**: `ThermodynamicMigrationEngine`, `VectorizedPopulationKernel` (SIMD AVX-512 / AVX2 finite-volume conservation of mass and momentum over H3 graph).
-2. **Orbital Astronomical Forcing**: `MilankovitchOrbitalEngine` (Keplerian eccentricity, obliquity, climatic precession).
-3. **Radiative & Thermodynamic Balance**: `GreenhouseRadiativeEngine`, `StefanBoltzmann`, `Clausius-Clapeyron`, `AlbedoClimateEngine`.
-4. **Cryosphere & Glaciology**: `GlacialThermodynamicMeltEngine` (PDD Positive Degree-Day), `GlacialIsostaticAdjustmentEngine` (Viscoelastic GIA Post-Glacial Rebound, $\tau \approx 4000\text{ yr}$).
-5. **Geophysical Fluids & Atmosphere**: `AtmosphericCirculationHadleyEngine` (Hadley/Ferrel/Polar 3-cell circulation, Coriolis $f = 2\Omega\sin\phi$), `WetBulbTemperatureEngine` (Stull lethal hyperthermia limit $T_{\text{wb}} > 35^\circ\text{C}$).
-6. **Hydrogeology & Pedology**: `AquiferDepletionEngine` (2D lateral Darcy diffusion on H3), `SoilWaterRetentionEngine` (van Genuchten AWC), `SoilNutrientNPKEngine`, `DynamicHydrographicSiltationEngine` (Stokes settling).
-7. **Biophysics & Photosynthesis**: `BiologicalPhotosynthesisEngine` (Farquhar FvCB photosynthesis, Beer-Lambert LAI canopy attenuation, Kleiber $3/4$ metabolic law, Gompertz-Makeham actuarial senescence).
-8. **Genetics & Radiocarbon**: `GeneticAdaptationEngine` (Kimura Wright-Fisher stochastic drift SDE), `RadiocarbonIsotopeEngine` ($^{14}\text{C}$ radioactive decay & $\delta^{13}\text{C}$ fractionation).
-9. **Energy & Enthalpy**: `NetEnergyEROEIEngine` (Carnot limits $\eta \le 1 - T_C/T_H$, EROEI net energy surplus), `PhysicalEnergyGridEngine`, `MetallurgyEnthalpyEngine` (reaction smelting enthalpies).
-
-### 🏛️ Optional Cliodynamic & Phenomenological Engines (Tier 2 Theories & Scenarios — `org.ether.society.engines.tier2.*`)
-Ether provides pluggable engines organized under `org.ether.society.engines.tier2.theories` and `org.ether.society.engines.tier2.historical`, compiled dynamically without differential redundancy via `org.ether.society.engines.compiler.DynamicEngineCompiler`:
-
-1. **World3 Systems Dynamics** (Meadows et al., 1972): 5-variable industrial-demographic limits to growth.
-2. **HANDY NASA Collapse** (Motesharrei et al., 2014): Elites vs Commoners inequality & ecological overshoot.
-3. **Nordhaus DICE Climate-Economy** (Nordhaus, 2017): Dynamic Integrated Climate-Economy with abatement curves.
-4. **Lenski Macro-Sociology** (Lenski, 1966): Technological subsistence stages and surplus distribution.
-5. **Leslie White Energy Harness** (White, 1943): Cultural evolution as energy harness per capita ($C = E \cdot T$).
-6. **Kardashev Planetary Scale** (Kardashev, 1964): Type I planetary energy harness metrics ($10^{16}\text{ W}$).
-7. **Asimov Psychohistory Mechanics** (Asimov, 1951 / Turchin, 2003): Statistical mechanics of large human populations.
-8. **Marvin Harris Cultural Materialism** (Harris, 1979): Infrastructure $\to$ Structure $\to$ Superstructure cascade.
-9. **Steven Pinker Pacification** (Pinker, 2011): State violence monopoly & decline of lethal conflict.
-10. **James C. Scott Agrarian Fragility** (Scott, 2017): Early state taxability penalty and collapse vulnerability.
-11. **Autonomous AI Governance** (Archon Engine): Cybernetic closed-loop Model Predictive Control.
-12. **Elinor Ostrom Polycentric Commons** (Ostrom, 1990): Groundwater and common-pool resource institutional rules.
-13. **Vaclav Smil Material Transition Inertia** (Smil, 2017): 35-year turnover constraint for primary energy infrastructure.
-14. **Mori & Smith Urban Fractals** (Mori et al., 2008): Zipf power-law city size hierarchy.
-15. **Bernard Lahire Self-Domestication** (Lahire, 2018): Density-driven cognitive specialization and capital transmission.
-16. **Monastic Demographic Buffer**: Non-reproductive celibacy mitigating Malthusian demographic shocks.
-17. **Tanegashima Military Shock**: Gunpowder technology diffusion driving rapid state unification.
-18. **Portuguese Asymmetric Trade**: Precious metal drain and mercantilist capital accumulation dynamics.
-19. **Joseph Henrich Tasmanian Loss** (Henrich, 2004): Cultural skill loss in isolated populations ($N < 5000$).
-20. **Fernand Braudel Maritime Highway** (Braudel, 1949): Sea trade friction reduction ($\mu_{\text{sea}} \ll \mu_{\text{land}}$).
-21. **Hamilton & Wilson Kin Selection** (Hamilton, 1964): Inclusive fitness ($r \cdot B > C$) and outgroup hostility.
-22. **Peter Turchin Frontier Asabiyyah** (Turchin, 2003): Collective solidarity forged at hostile borders; decay in hinterlands.
-23. **David Buss Mating Mobilization** (Buss, 1989): Surplus unattached males driving military expansion.
-24. **Dunbar Social Brain Scale** (Dunbar, 1992): Cohesion drop-off beyond $N \approx 150$ individuals.
-25. **Tainter Complexity Collapse** (Tainter, 1988): Diminishing marginal returns on organizational complexity.
-26. **Jevons Energy Efficiency Paradox** (Jevons, 1865): Efficiency gains increasing aggregate resource consumption.
-27. **Price Multilevel Cultural Selection** (Price, 1970): Inter-group altruism vs intra-group free-riding.
-28. **Boserup Agricultural Intensification** (Boserup, 1965): Population pressure driving labor-intensive cultivation.
-29. **Arthur Combinatorial Technology** (Arthur, 2009): Modular recombination of existing technological components.
-30. **Hotelling Non-Renewable Resource Depletion** (Hotelling, 1931): Resource extraction net price growth at rate $r$.
-31. **Krugman Core-Periphery (NEG)** (Krugman, 1991): Centripetal agglomeration vs centrifugal transport friction.
-32. **Schelling-Axelrod Spatial Segregation** (Schelling, 1971): Micro-motives leading to macro-segregation.
-33. **Spatial Metapopulation SEIR-V**: Spatial epidemic transmission across network edges.
-34. **Turchin-Goldstone Structural-Demographic Theory (SDT)**: Elite overproduction and state fiscal distress cycles.
-35. **West-Bettencourt Urban Allometry**: Super-linear socio-economic scaling ($N^{1.15}$) vs sub-linear infrastructure ($N^{0.85}$).
+### C. Compute Backends (`HeadlessCliOptions` / `NativeRustBridge`)
+* **`--engine rust`** *(Default when `libether_core_native` is available)*: Project Panama FFM downcalls into compiled Rust (`environmental.rs`, `demographic.rs`, `urban.rs`, `flux.rs`, `culture.rs`, `operators.rs`, `tier1_batch.rs`) using Rayon CSR-bucketed parallelism and per-cell `cell_area_km2`.
+* **`--engine cpu` / `--engine simd`**: Java 25 Vector Incubator (`jdk.incubator.vector`) multi-core SIMD execution on `WorldBuffer`.
+* **`--engine safe`**: Single-threaded deterministic Java fallback.
 
 ---
 
-## 4. Multi-Scale Numerical Integration Architecture
+## 3. Three-Stratum Physics Architecture: Tier 1 (61 Engines), Stratum 2 (5 Universal Operators) & Tier 2 (79 Engines)
 
-To maintain exact physical accuracy while scaling across planetary time horizons, Ether implements a **3-Tier Multi-Scale Numerical Integrator** (`MultiScaleSymplecticIntegrator`) utilizing Strang operator splitting:
+Ether enforces a strict ontological division (`AGENTS.md §2`) across **140 modular engines (61 Tier 1 + 79 Tier 2)** organized in three execution strata:
+
+* **Stratum 1 — Core DOD Kernels (`core/dod/*` & `native/ether-core-native/src/*`)**: `EnvironmentalKernel`, `DemographicKernel` (4-stage $L$-stable Leslie + exact Lotka-Leslie $R_0$), `UrbanKernel` (sole Solow-Swan capital owner), `FluxKernel` (zero-sum finite-volume advection), and `CultureKernel`.
+* **Stratum 2 — 5 Universal Cross-Taxa Collective Law Operators** (`NonRivalInformationOperator`, `CollectiveExergyCapitalOperator`, `CollectiveCooperationHierarchyOperator`, `SpatialConstructalNetworkOperator`, `CollectiveEcologyAndSanitationOperator`, mirrored in `operators.rs`): registered as Type A Core across all taxa and epochs.
+* **Tier 1 Core Biophysical & Thermodynamic Invariants (`org.ether.society.engines.tier1.*` — 61 engines)**: Universal physical, geochemical, climatic, and cross-taxa bioenergetic laws (DEB, MTE, Ecological Stoichiometry, Milankovitch orbital insolation, Stommel 2-box AMOC, Charney albedo bifurcation, Whipple-Tucker stream power with Heimsath/Montgomery $0.1\,\text{mm/yr}$ pedogenic balance, 2D Darcy aquifer diffusion, Farquhar photosynthesis, wet-bulb hyperthermia, Carnot prime movers, metallurgy enthalpy).
+* **Stratum 3 — Optional Tier 2 Cliodynamic & Institutional Engines (`org.ether.society.engines.tier2.*` — 79 classes, 39 strictly orthogonal active Type B engines in `ScenarioEngineRegistry`)**: Context-dependent sociological, macroeconomic, and geopolitical engines (Turchin-Goldstone SDT, Tainter complexity collapse, Boserup intensification, Arthur combinatorial tech, Krugman core-periphery, Acemoglu-Robinson institutions, Pomeranz divergence, World3, HANDY, DICE, etc.) governed by `TypeBEnginePassRunner`'s non-diluting Carnot/Krausmann envelope and `AutoEpochScenarioHelper`'s domain validity rules (see [TYPE_B_ENGINES_VALIDITY_CONDITIONS_CATALOG.md](TYPE_B_ENGINES_VALIDITY_CONDITIONS_CATALOG.md)). Obsolete speculative/non-physical engines (`KardashevPureEngine`, `PsychohistoryPureEngine`, `PublicSanitationWaterGridEngine`, `AiAutonomousRegulationPureEngine`) have been permanently removed.
+
+---
+
+## 4. Astronomical Clock & Multi-Scale Numerical Integration Architecture
+
+Per **`AGENTS.md §3 Contract 1`**, calendar progression is governed exclusively by `SimulationTimeCoordinator.advanceTick(SimulationTimeStep)` accumulating exact Julian days against `PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR` ($365.25\,\text{d/yr}$) and `DAYS_PER_SYNODIC_MONTH` ($30.4375\,\text{d/mo}$). Production ticks use $O(1)$ explicit Euler for smooth transport/growth stabilized by exact analytical $L$-stable exponential integrators ($y_{k+1} = y^* + (y_k - y^*) e^{-\lambda\Delta t}$) for stiff decay/relaxation:
 
 ```
                                   Simulation Clock Tick (t -> t + dt)
                                                    │
                                                    ▼
 ┌───────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ TIER 1 : FAST DAILY DYNAMICS (Δt = 1 day = 86,400 s) — Evaluated Every Tick                           │
-│  • Symmetric Finite-Volume Mass & Transport Fluxes (FluxEngine / AVX-512 Vector API)                  │
-│  • Instantaneous Coriolis Force & Wind Pressure Fields (AtmosphericCirculationHadleyEngine)          │
-│  • Instantaneous Wet-Bulb Temperature & Lethal Hyperthermia Thresholds (WetBulbTemperatureEngine)    │
-│  • Real-Time Spatial Metapopulation Contagion & Active SEIR Clusters                                  │
-│  • Political Border Tension & Tactical Military Maneuvers (PoliticalSimulationEngine)                 │
+│ FAST DAILY DYNAMICS (Δt = 1.0 d = 86,400 s)                                                           │
+│  • Zero-Sum Finite-Volume Mass & Transport Fluxes (FluxKernel / flux.rs)                              │
+│  • Atmospheric Circulation, Wet-Bulb Hyperthermia & Active SEIR Contagion                             │
 └──────────────────────────────────────────────────┬────────────────────────────────────────────────────┘
-                                                   │ Every 30 Days (accumulatedDays >= 30)
+                                                   │ Synodic Month (30.4375 days)
                                                    ▼
 ┌───────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ TIER 2 : MONTHLY BIOPHYSICAL SUB-STEPS (Δt = 30 days ≈ 2.592 × 10⁶ s) — Evaluated Once a Month        │
-│  • Milankovitch Astronomical Orbital Forcing & TOA Solar Radiation (MilankovitchOrbitalEngine)        │
-│  • 2D Lateral Piezometric Aquifer Diffusion (AquiferDepletionEngine / Darcy Flux)                    │
-│  • Cryospheric Thermodynamic Melt & Positive Degree-Days (GlacialThermodynamicMeltEngine)              │
-│  • Soil van Genuchten Water Retention, N-P-K Nutrient Depletion & Organic Carbon Cycling              │
-│  • Farquhar Photosynthesis, Beer-Lambert LAI Attenuation & Crop Biomass Harvesting                   │
-│  • Demographic Cohort Aging, Gompertz-Makeham Senescence, Kimura Genetic Drift SDE                   │
-│  • Pluggable Type B Cliodynamic Engines (30 models)                                                  │
+│ MONTHLY BIOPHYSICAL & CLIODYNAMIC SUB-STEPS (Δt = 30.4375 d)                                          │
+│  • Milankovitch Orbital Forcing, 2D Darcy Aquifer Diffusion, Cryospheric Melt, Soil NPK/SOC           │
+│  • Stratum 1 DOD Kernels (Environmental, Demographic 4-Stage Leslie, Urban, Culture)                  │
+│  • Stratum 2 Universal Operators (5) & Stratum 3 Active Tier 2 Engines (TypeBEnginePassRunner)        │
 └──────────────────────────────────────────────────┬────────────────────────────────────────────────────┘
-                                                   │ Every 12 Months / 365 Days (accumulatedMonths >= 12)
+                                                   │ Julian Year (365.25 days)
                                                    ▼
 ┌───────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ TIER 3 : ANNUAL MACRO PHYSICS (Δt = 365 days ≈ 31.56 × 10⁶ s) — Evaluated Once a Year                 │
-│  • Deep Mineral Ore Grade Degradation & Hotelling Exhaustion (OreGradeThermodynamicsEngine)           │
-│  • Vaclav Smil Primary Energy Transition Inertia (35-Year Turnover Time Constraint)                  │
-│  • Viscoelastic Glacial Isostatic Adjustment (GlacialIsostaticAdjustmentEngine / GIA, τ ≈ 4000 yr)   │
-│  • Radiocarbon ¹⁴C Decay Calibration & Deep δ¹³C Geochemical Fractionation                            │
-│  • Tainter Organizational Complexity Maintenance Drag & Marginal Diminishing Returns                  │
-│  • Long-Term Historical Macro-Telemetry Validation (RMSE / R² against Seshat, Maddison, HYDE 3.4)     │
+│ ANNUAL MACRO PHYSICS (Δt = 365.25 d)                                                                  │
+│  • Ore Grade Degradation, Smil Infrastructure Inertia, GIA Post-Glacial Rebound (τ ≈ 4000 yr)         │
+│  • Tainter Complexity Maintenance Drag & 29-Observable Empirical Telemetry Validation                 │
 └───────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### Clarification of `strictDeterminism` vs Timescale Decoupling
 > [!IMPORTANT]
 > **Strict Determinism Mode (`strictDeterminism = true`)**:
-> - Enforces **bit-identical IEEE 754 floating-point reproducibility** across repeated runs (identical parallel reduction trees, zero sparse cell skipping, fixed RNG seed isolation).
-> - **Never alters or collapses physical timescales**: Monthly equations ($\Delta t=30\text{d}$) and Annual equations ($\Delta t=365\text{d}$) are **strictly never evaluated on a daily basis**, regardless of the determinism setting. Physical equations always respect their natural characteristic relaxation times.
+> - Enforces **bit-identical IEEE 754 floating-point reproducibility** across repeated runs (identical parallel reduction trees, zero sparse cell skipping, SplitMix64 `DeterministicPRNG` keyed to `(seed, tick, cellIndex, streamId)`).
+> - **Never alters or collapses physical timescales**: Monthly ($30.4375\,\text{d}$) and Annual ($365.25\,\text{d}$) physics strictly respect their natural characteristic relaxation times.
 
 ---
 
@@ -371,5 +283,5 @@ Detects local compute capabilities on each worker node:
 
 ## 8. Historical Validation Kernel (`HistoricalValidationKernel`)
 
-Ether includes an empirical validation engine computing **Root Mean Square Error (RMSE)** and **Coefficient of Determination ($R^2$)** against a 20-variable empirical dataset from -10,000 BCE to 2026 CE (sourced from **Seshat Databank**, **Maddison Project**, **Correlates of War**, **HYDE 3.4**, and **PAGES 2k**). See [docs/SIMULATION_EQUATIONS_AND_VARIABLES.md](docs/SIMULATION_EQUATIONS_AND_VARIABLES.md) for full citations and metrics.
+Ether includes an empirical validation engine computing **MAPE, Pearson $r$, Cohen's $d$, RMSE, and 2D spatial SSIM/Pearson $r$** against a **29-observable empirical dataset** spanning **$-100\,000\,\text{BP}$ to $2025\,\text{CE}$** (sourced from **Seshat Databank**, **Maddison Project 2020**, **HYDE 3.4**, **ECMWF ERA5**, **EPICA Dome C**, **PAGES 2k**, and **Milanovic/Scheidel** inequality series) across **51 scenario presets**. See [docs/SIMULATION_EQUATIONS_AND_VARIABLES.md](SIMULATION_EQUATIONS_AND_VARIABLES.md) and [docs/TELEMETRY_ARCHITECTURE_AND_OBSERVABLES.md](TELEMETRY_ARCHITECTURE_AND_OBSERVABLES.md) for full citations and metrics.
 

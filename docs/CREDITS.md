@@ -82,14 +82,12 @@
 | Library / Tool | Version | License | Role in Ether |
 |---|---|---|---|
 | **Uber H3** | 4.1.1 | Apache 2.0 | Hexagonal hierarchical discrete global spatial grid indexing |
-| **OpenJFX / JavaFX** | 21.0.1 | GPLv2 with Classpath Exception | Multi-platform GUI desktop presentation layer & 2D/3D map canvas |
+| **OpenJFX / JavaFX** | 21 | GPLv2 with Classpath Exception | Multi-platform GUI desktop presentation layer & 2D/3D map canvas |
 | **FasterXML Jackson** | 2.16.0 | Apache 2.0 | High-performance JSON deserialization & scenario configuration parser |
 | **SLF4J & Logback** | 2.0.9 / 1.4.14 | MIT / EPL 1.0 | Logging framework, execution profiling, and telemetry tracing |
 | **JUnit 5 / AssertJ / Mockito** | 5.10.1 / 3.24.2 / 5.7.0 | EPL 2.0 / Apache 2.0 / MIT | Automated unit, property, and determinism verification test suites |
-| **HikariCP** | 5.1.0 | Apache 2.0 | High-performance zero-overhead JDBC connection pool for PostGIS |
-| **PostgreSQL & PostGIS JDBC** | 42.7.1 / 2023.1.0 | BSD / LGPL | Relational geospatial persistence for historical archive telemetry |
-| **Hibernate Spatial** | 6.4.1.Final | LGPL 2.1 | Spatial ORM bridging Java domain entities to PostGIS geometry columns |
-| **GeoTools** | 30.1 | LGPL 2.1 | Multi-format GIS ingestion driver (GeoTIFF, Shapefile, NetCDF parsing) |
-| **TornadoVM** | 1.0.9-SNAPSHOT | Apache 2.0 / GPLv2+CE | Dynamic JIT compilation of Java bytecode to OpenCL / NVIDIA PTX GPU kernels |
-| **Spotless Plugin** | 2.41.0 | Apache 2.0 | Automated Java code formatting enforcing AOSP / Google Java Style |
-| **JaCoCo** | 0.8.12 | EPL 2.0 | Automated code coverage analysis for physical and numerical routines |
+| **ArchUnit / PMD / SpotBugs** | 1.4.1 / 3.26.0 / 4.9.3.0 | Apache 2.0 / BSD / LGPL | Bytecode architectural constitution, dead-code, and bug static analysis |
+| **TwelveMonkeys ImageIO** | 3.10.1 | BSD-3 | High-bit-depth 16-bit grayscale PNG planetary raster decoding |
+| **HikariCP & PostgreSQL JDBC** | 5.1.0 / 42.7.1 | Apache 2.0 / BSD | Zero-overhead pure JDBC persistence for optional PostgreSQL telemetry |
+| **Rust / Rayon (Panama FFM)** | 1.80+ | MIT / Apache 2.0 | Native AVX-512 / multi-threaded DOD kernel acceleration (`libether_core_native`) |
+| **JaCoCo** | 0.8.13 | EPL 2.0 | Automated code coverage analysis for physical and numerical routines |

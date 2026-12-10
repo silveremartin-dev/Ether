@@ -32,15 +32,15 @@ Ether is a high-performance planetary simulation platform operating across spati
 
 ### A. Scenario & File I/O Security
 - **Configuration & Scenario Loading**: `ConfigurationLoader` parses scenario files using strict JSON mapping. Dynamic class loading or reflection-based instantiation from untrusted scenario properties is explicitly disallowed.
-- **Save State Protection**: Saved simulation states (`saves/`) use structured JSON schemas. No executable scripts or dynamic bytecode are embedded in save archives.
+- **Save State Protection**: Saved simulation states (`saves/`) use structured JSON telemetry (`history.json`, `chronicles.json`) and compressed primitive binary buffers (`topology.bin.gz`, `state.bin.gz`, `snapshot_tick_*.bin.gz`). No executable scripts, Java ObjectInputStream deserialization, or dynamic bytecode are embedded in save archives.
 
-### B. Memory Safety & DOD Mechanics
-- **Primitive Array Packing**: `WorldBuffer` uses flat `double[]` and `float[]` arrays to optimize SIMD vectorization. All index accesses are validated against `buffer.getCapacity()`.
+### B. Memory Safety, DOD Mechanics & Native Rust Panama FFM Boundary
+- **Primitive Array Packing**: `WorldBuffer` and `AgentBuffer` use flat primitive arrays (`float[]`, `int[]`, `long[]`, `byte[]`) to optimize SIMD vectorization. All index accesses are validated against `buffer.getCapacity()`.
+- **Panama FFM Native Boundary (`--enable-native-access=ALL-UNNAMED`)**: Native Rust downcalls (`NativeRustBridge` / `NativeWorldArena`) operate strictly over bounded off-heap `Arena` segments whose byte lengths match `WorldBuffer` slot capacities, with automatic fallback to Java 25 SIMD if the native library is absent.
 - **Garbage Collection Pressure**: Pre-allocated buffers prevent allocation-induced GC pauses and eliminate heap memory leaks during long-running planetary simulations ($> 100,000$ ticks).
 
-### C. Concurrency & Event Bus Architecture
-- **Event Bus Decoupling**: Inter-component communication relies on `EventBus` with non-blocking event dispatching.
-- **Read-Write Separation**: The simulation tick loop executes asynchronously from the JavaFX rendering pipeline. Render cycles read thread-safe snapshots of `WorldBuffer` and `AgentManager`.
+### C. Concurrency & UI Decoupling
+- **Read-Write Separation**: The simulation tick loop executes asynchronously from the JavaFX rendering pipeline. Render cycles read synchronized read-only `H3Cell` projections and immutable `MetricSnapshot` records derived from `WorldBuffer` and `AgentBuffer`.
 
 ---
 
