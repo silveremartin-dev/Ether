@@ -15,6 +15,7 @@
 #   - LongHorizonFreeRunFalsificationTest            (Pillar 6: 500-yr & 250-yr Free-Runs)
 #   - SpatialHoldoutCrossValidationTest              (Pillar 7: 7 Non-Eurasian Hold-Outs)
 #   - ScientificModelFalsificationAndValidationSuite (Pillar 6 & 8: Benchmarks & Debates)
+#   - UnifiedReportAndEngineContributionTest         (Leave-One-Out Tier 2 Engine Attribution)
 #   - WhitePaperCompiler#compileMasterWhitePaper     (Charts, White Paper & Manuscript)
 # ==============================================================================
 
@@ -47,6 +48,7 @@ if ($WithCalibrationAndFreeRuns) {
         "LongHorizonFreeRunFalsificationTest",
         "SpatialHoldoutCrossValidationTest",
         "ScientificModelFalsificationAndValidationSuite",
+        "UnifiedReportAndEngineContributionTest",
         "WhitePaperCompiler#compileMasterWhitePaper"
     ) -join ","
     Write-Host "[1/2] Executing Complete Academic Falsification Suites (Pillars 4-8) & WhitePaperCompiler..." -ForegroundColor Yellow

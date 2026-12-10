@@ -159,6 +159,29 @@ $$F_{\max,i} = \max\!\left(50\,000 \cdot s_{\text{area},i},\; 6.5 \cdot N_i\righ
 
 ---
 
+### RES-06: Paleolithic Industrial Singularity (`-20,000 BP`) → Biophysical Emergence Gate, Sedentary Exergy Alignment & Pyrotechnological Kiln Threshold
+
+* **Impacted Observables**: `worldPopulation`, `fossilSharePrimaryEnergy`, `literacyRate`, `sovereignDebtBurden`, `metalSmeltingPerCapita`, `informationSpeed`, `lifeExpectancyAtBirth`, 2D Spatial Pearson $r$
+* **Subsystems**: `EnvironmentalKernel.java` / `environmental.rs`, `UrbanKernel.java` / `urban.rs`, `CollectiveExergyCapitalOperator.java` / `operators.rs`, `MetallurgyEnthalpyEngine.java`, `PreComputeBiophysicalInitHelper.java`
+* **Status**: ✅ **Resolved & Verified** (Industrial singularity eliminated; residual `packGate` proto-Neolithic drift tracked under `LIM-07`)
+
+#### 1. Situation BEFORE (Colab LGM Run `-20,000 → -12,000 BP`)
+With only the 8 Paleolithic biocultural Type B engines active, `lgm_solutrean` entered an autocatalytic industrial singularity within 360 years (`-19,639 BP`): $\Phi_{\text{exergy}} = 2.80$, `literacyRate = 90.0%`, `sovereignDebt = 98.2%`, `metalSmelting = 163.0`, `informationSpeed = 282,067 km/day`, `lifeExpectancy = 67.3 yr`, population exploding to `173.9M` by `-12,000 BP` (2D Spatial Pearson $r = +0.055$).
+
+#### 2. Physical Diagnosis
+Five chained Category A + B defects triggered the runaway: (1) `EnvironmentalKernel` `tanh(k_pc/15)` injected 26% cultivated cereals at $k_{\text{pc}} = 4\,\text{kg/cap}$; (2) `PreComputeBiophysicalInitHelper` seeded cereals at $k_{\text{pc}} \ge 11\,\text{kg/cap}$; (3) `UrbanKernel` and `CollectiveExergyCapitalOperator` had power onsets right on top of the Paleolithic hearth floor ($\Pi_P = 3.588$–$3.60$); (4) `MetallurgyEnthalpyEngine` gated smelting on extensive cell capital (`curCap / areaScale > 10`) rather than intensive per-capita capital (`capPerCapita`); (5) `StreamPowerErosionEngine` lacked the natural pedogenic soil production balance $P_{\text{soil}} = 10^{-4}\,\text{m/yr}$ (Heimsath et al. 1997; Montgomery 2007).
+
+#### 3. Situation AFTER (`lgm_solutrean`, `-20,000 → -19,500 BP`, Rust Native)
+| Observable | Before (Colab `-19,639 BP`) | After (`a41041f5`, `-19,516 BP`) | Reference LGM |
+|---|---|---|---|
+| `fossilSharePrimaryEnergy` | Coal/oil regime | **`0.00 ± 0.00%`** | `0.0%` |
+| `lifeExpectancyAtBirth` | `67.3 yr` | **`29.03 ± 1.37 yr`** ($d=0.019$, **ns**) | `29.01 yr` |
+| `literacyRate` / `sovereignDebt` | `90.0%` / `98.2%` | **`0.84%`** / **`1.76%`** | `0.0%` / `0.0%` |
+| `informationSpeed` | `282,067 km/day` | **`38.95 km/day`** (`4.8` at $t_0$) | `4.0 km/day` |
+| 2D Spatial Pearson $r$ / SSIM | `+0.055` | **`+0.868`** / **`0.869`** | `1.000` |
+
+---
+
 ## 🌐 Part II — Genuine Open Model Limitations & Structural Epistemic Boundaries
 
 ---
@@ -193,6 +216,49 @@ $$F_{\max,i} = \max\!\left(50\,000 \cdot s_{\text{area},i},\; 6.5 \cdot N_i\righ
 * **Physical Resolution**: Added `WorldBuffer.informationBits[i]` [$\text{bits/individual}$] and Stratum 2 `NonRivalInformationOperator` (Henrich 2004 $N_{\text{eff}}$ retention + Arthur 2009 recombination + Cavalli-Sforza diffusion), coupled to `DemographicKernel` medical sanitation mortality $q_0$ and `CulturalKnowledgeMetricsHelper` literacy telemetry. Also decoupled `fossilSharePrimaryEnergy`, `metalSmelting`, `forestCoverRemaining`, `topsoilErosionLoss`, and `globalTradeVolume` from scalar $\Phi_{\text{exergy}}$ via real `WorldBuffer` fluxes (`fossilEnergyFlux`, `metalExtractionFlux`, `baselineBiomassNatural`, `commercialFluxVolume`).
 * **Status**: ✅ **Resolved & Verified** (`CrossTaxaUniversalLawsTest`).
 
+### LIM-07: Dense LGM Refugia Proto-Neolithic Drift (`packGate` Missing Climatic Stability Variance)
+* **Observed Across**: `lgm_solutrean` (`-20,000 → -19,500 BP`, Res 3: `k_pc` rises `4 → 172 kg/cap`, `pop` `1.8M → 7.6M`; zero fossil/industrial runaway).
+* **Root Mechanism**: Static density gate `packGate = 1.20 hab/km²` (`EnvironmentalKernel`) activates localized cultivation in dense LGM refugia without a Holocene interannual climatic-stability variance gate ($\text{Var}(T, P)$, Richerson, Boyd & Bettinger 2001).
+* **Status**: ⚪ Open mechanistic refinement (accumulated for global cross-epoch revision).
+
+### LIM-08: Late-Medieval Capital Dead Zone Under $\Pi_P = 4.30$ (`UrbanKernel` / `CollectiveExergyCapitalOperator`)
+* **Observed Across**: `black_death_1347` (`1347 → 1492 CE`, H3 Res 4, 288k cells: `k_pc` decays `680 → 417 kg/cap`, flipping 15 $\Phi$-coupled observables to negative Pearson $r$, `Mean r = -0.262`, despite 2D spatial $r = +0.995$, SSIM `0.990`); independently confirmed on `song_dynasty` (`1000 CE`, Res 3: `urbanization r = -0.97`, `Mean r = -0.271`, despite `MAPE = 20.99%` and 2D $r = +0.986$).
+* **Root Mechanism**: Raising the exosomatic power onset to $\Pi_P = 4.30$ to block Paleolithic hearths (`3.59–3.80`) created a dead zone at authentic Late Medieval power ($\Pi_P \approx 4.06$, `393 W/cap`), suppressing post-plague capital-per-capita deepening.
+* **Status**: 🟡 High-priority cross-epoch Category B / mechanistic revision candidate.
+
+### LIM-09: Unattenuated Tillage Erosion in `DeforestationErosionEngine` (Missing Crop-Canopy C-Factor)
+* **Observed Across**: `black_death_1347` (`1347 → 1492 CE`: `soilErosionRate 17.6% → 51.3%` vs `24.8%` ref, `92.2%` MAPE), `bronze_age_collapse_1200bc` (`-1200 → -905 BCE`: `0.9% → 54.7%` vs `22.1%` ref, `139.1%` MAPE), and `lgm_solutrean` (`63.8%`).
+* **Root Mechanism**: `DeforestationErosionEngine` applies bare-slope clear-cut decay (`-12%/yr`) whenever `tillageExposure` is active, omitting the RUSLE crop-canopy C-factor attenuation and organic manure/fallow humus return (Montgomery 2007, *PNAS*).
+* **Status**: 🟡 High-priority cross-epoch Tier 1 biophysical refinement candidate.
+
+### LIM-10: Single-Pulse Catastrophic Shocks & Rapid Pre-Industrial Demographic Rebound
+* **Observed Across**: `black_death_1347` (pop dips `-10%`, `440M → 395M`, rebounds to `444M` in 8 years and `593M` by 1491 vs `~430M` ref); `bronze_age_collapse_1200bc` (single 365-day drought pulse, pop grows `4.1M → 11.0M` vs `4.7M` ref).
+* **Root Mechanism**: Catalog events fire as single-pulse shocks without recurrent historical echo waves (e.g., 1361, 1369, 1375, 1382 plague waves; multi-decade Late Bronze Age megadrought), and post-shock `densityFeedback → 1` yields `+1.5%/yr` pre-industrial rebound.
+* **Status**: ⚪ Open scenario catalog + demographic feedback refinement.
+
+### LIM-11: Synchronous Global Coal Ignition in 1800 CE (Missing Spatial Technology Diffusion Lag)
+* **Observed Across**: `industrial_1800` (`1800 → 1897 CE`, H3 Res 4, 288k cells: `worldPopulation = 1,224M vs 1,247M [d=0.128, ns]`, 2D $r = +0.960$, SSIM `0.951`; **however** `fossilSharePrimaryEnergy` starts at `~58%` in 1800 and **falls** [`r = -0.915`], driving `primaryEnergy = 130.8 vs 26.2 EJ`, `GWP = 4,763 vs 739`, `literacy = 82.8% vs 17.8%`, `lifeExp = 68.4 vs 40.0 yr`, `infoSpeed = 221k vs 4.9k`, global MAPE `1074%`).
+* **Root Mechanism**: `ThermodynamicPrimeMoversEngine` ignites deep coal simultaneously wherever geological reserves and $\Pi_K$ coexist at $t_0$ without spatial steam-engine know-how diffusion (`informationBits` / Spolaore-Wacziarg cultural-geographic distance) from Britain/NW Europe, producing an unphysical 1830s modern flash followed by local coal depletion.
+* **Status**: 🔴 Highest-priority mechanistic limitation (explains the single regression vs. pre-biophysical baseline).
+
+### LIM-12: Pre-Coinage `mintingGate` & Constant Macroscopic Pareto Factor (`c_Pareto = 0.05`)
+* **Observed Across**: `bronze_age_collapse_1200bc` (`-1200 → -905 BCE`: `currencyDebasement = 85.1%` vs `0.0%` pre-coinage ref; `eliteWealthMultiple = 59` vs `58k`); `industrial_1800` (`eliteWealthMultiple = 77.4M` vs `1.14M`, whereas `black_death_1347` matches at `184k` vs `288k`).
+* **Root Mechanism**: `mintingGate = sigmoid(Phi, 0.955, 0.010)` activates coinage purity in the Late Bronze Age prior to Lydian coinage (~650 BCE); constant `c_Pareto = 0.05` scales linearly with `largestPolityPop` without modern constitutional/fiscal dispersion dampening.
+* **Status**: ⚪ Open Tier 2 telemetry refinement.
+
+---
+
+## 📈 Part III — Quantitative Before vs. After Biophysical Layer Audit (Pre-Stratum-2 vs. HEAD)
+
+| Scenario | Pre-Biophysical Baseline (Paper / Prior Runs) | Current HEAD (`a41041f5`–`4bf3018e`, Real Runs) | Net Verdict |
+|---|---|---|---|
+| **`black_death_1347`** (1347–1492, Global Res 4) | Global MAPE **`290.9%`**, 2D SSIM `0.59` | Global MAPE **`35.05%`**, 2D **$r = +0.995$ / SSIM `0.990`**, `IER = 62.1 vs 67.4%` | 🟢 **8.3× lower MAPE**, huge 2D gain (`LIM-08` flips $r$ negative) |
+| **`lgm_solutrean`** (-20,000 BP, Global Res 3) | Industrial singularity (`Phi = 2.80`, `lit = 90%`, `info = 282k`, 2D $r = +0.055$) | **`fossilShare = 0.00%`**, `lifeExp = 29.03 vs 29.01 [ns]`, `lit = 0.84%`, 2D **$r = +0.868$** | 🟢 **Singularity eliminated** (`LIM-07` residual proto-Neolithic) |
+| **`song_dynasty`** (1000 CE, Global Res 3) | 2D SSIM `0.94`, `debt` `479%` T0 offset | Global MAPE **`20.99%`**, 2D **$r = +0.986$ / SSIM `0.948`**, `CO2`/`lit`/`soil` **ns** | 🟢 **Strong calibration** (`LIM-08` flips `urban` $r$) |
+| **`antonine_plague_165`** (165–180 CE, Res 3/6) | 2D SSIM `0.09–0.66`, frozen `asabiyyah` | Global MAPE **`25.83%`**, 2D **$r = +1.000$ / SSIM `0.991`**, `Pop 0.1%` | 🟢 **Major 2D & polity gain** |
+| **`bronze_age_collapse_1200bc`** (-1200→-900, Res 4) | 2D SSIM `0.40` | Global MAPE **`53.71%`**, `Mean r = +0.518`, 2D **$r = +0.997$ / SSIM `0.996`** | 🟢 **Huge 2D gain** (`LIM-09/10/12` logged) |
+| **`industrial_1800`** (1800–1900, Global Res 4) | Global MAPE **`71.5%`**, 2D SSIM `0.33` | `Pop = 1.22B vs 1.25B [ns]`, 2D **$r = +0.960$ / SSIM `0.951`**, but **MAPE `1074%`** | 🔴 **Regression on energy/GWP** solely due to `LIM-11` (synchronous global coal ignition) |
+
 ---
 
 ## 📊 Summary Matrix (Part I Resolved Closures & Part II Open Limitations)
@@ -204,9 +270,16 @@ $$F_{\max,i} = \max\!\left(50\,000 \cdot s_{\text{area},i},\; 6.5 \cdot N_i\righ
 | **`RES-03`** | Partial Closure | Coinage Purity & Debasement | Medieval silver eroded by fiat at $\Phi \ge 1.48$ | Fiduciary threshold $\Phi \ge 2.35$ + State Capacity bifurcation ODE | 🟡 `roman_empire` $r=+0.294$; `carolingian_800` MAPE **31.4%** |
 | **`RES-04`** | Resolved Bug/Closure | Historical Intervention Runaway | `tokugawa_japan` `totalFood` $= 4.38 \times 10^{18}\,\text{GJ}$ | Lavoisier SOC boost + embodied `GJ/0.015` Krausmann-debited capital (`EventSystem`) | ✅ `totalFood` $= 2.04 \times 10^6\,\text{GJ}$; `infoSpeed` MAPE `2,777% → 39.9%` |
 | **`RES-05`** | Resolved Closure | Res 7 Urban Starvation & Water | `tokugawa_japan` Res 7 pop $-90\%$ (`18.4M → 1.8M`) | $F_{\max} = \max(50\,000\,s_{\text{area}}, 6.5\,N)$; $W_{1/2} = 10\,s_{\text{area}}$ | ✅ `SpatialScaleInvarianceKernelTest` Res 4 vs Res 7 parity ($\pm 0.05$) |
+| **`RES-06`** | Resolved Bug/Closure | Paleolithic Industrial Singularity | `lgm_solutrean` $\Phi = 2.80$, `lit = 90%`, `info = 282k`, 2D $r=+0.055$ | Biophysical `cultivationShare`, $\Pi_P=4.30$ alignment, intensive `capPerCapita` kiln gate, Heimsath/Montgomery $P_{\text{soil}}$ | ✅ `fossilShare = 0.00%`, `lifeExp = 29.03 yr [ns]`, 2D $r = +0.868$ |
 | **`LIM-01`** | Open Biophysical | Topsoil Erosion & Succession | Elevated erosion baseline after crisis / Nile silt | Succession lag ($\tau \sim 20\,\text{yr}$) + unmodeled fluvial silt deposition | ⚪ Open Tier 1 refinement |
 | **`LIM-02`** | Open Cliodynamic | War-Instability Ratchet | Persistent post-war instability/debt ($U^M > 90\%$) | SDT elite generation lag ($\tau \sim 50\,\text{yr}$) & *asabiyyah* hysteresis | ⚪ Authentic SDT property (do not patch) |
 | **`LIM-03`** | Open Biophysical | Non-Eurasian Agro-Stoichiometry | Slight topsoil drawdown overestimate in Americas/Sahel | Unmodeled *milpa* legume N-fixation; zero draft-animal power | ⚪ Open Tier 1 refinement |
-| **`LIM-04`** | Open Contract 3 | Rust Global `area_scale` | Off-Earth / $\pm 30\%$ H3 hexagon distortion in Rust FFI | `H3_AVG_AREA_KM2[res]` global scalar vs. per-cell `cell_area_km2[i]` | 🟡 Earth Res 4–7 fixed; FFI pointer queued for off-Earth |
+| **`LIM-04`** | Resolved Contract 3 | Rust Per-Cell Spherical Area | Off-Earth / $\pm 30\%$ H3 hexagon distortion in Rust FFI | Added per-cell `world.cell_area_km2[i]` pointer in `WorldBufferRaw` (offset 320) | ✅ Resolved (`cargo test --release`) |
 | **`LIM-05`** | Structural Boundary | Maddison USD Pedestal & MAUP | High raw GWP MAPE despite $r = +0.93\text{--}1.000$ | SI `kg`/`GJ` vs 1990 Geary-Khamis USD ($U^M = 89\text{--}99\%$) | ⚪ Epistemological boundary (do not patch) |
-| **`LIM-06`** | Resolved Architecture | Non-Rival Information & Telemetry | Knowledge dropped on capital loss; 15 metrics coupled to $\Phi$ | Added `WorldBuffer.informationBits`, `NonRivalInformationOperator`, real physical flux telemetry | ✅ Resolved (`CrossTaxaUniversalLawsTest`, 11/11) |
+| **`LIM-06`** | Resolved Architecture | Non-Rival Information & Telemetry | Knowledge dropped on capital loss; 15 metrics coupled to $\Phi$ | Added `WorldBuffer.informationBits`, `NonRivalInformationOperator`, real physical flux telemetry | ✅ Resolved (`CrossTaxaUniversalLawsTest`, 16/16) |
+| **`LIM-07`** | Open Biophysical | LGM Dense-Refugia Proto-Agriculture | `lgm_solutrean` `k_pc → 172 kg/cap`, `pop → 7.6M` | Static `packGate = 1.20 hab/km²` lacks Holocene climatic-stability variance gate | ⚪ Open mechanistic refinement |
+| **`LIM-08`** | Open Calibration | Late-Medieval $\Pi_P=4.30$ Dead Zone | `black_death_1347` `k_pc: 680 → 417`, 15 neg. $r$; `song_dynasty` `urban r=-0.97` | $\Pi_P = 4.30$ sits above Late Medieval power ($\Pi_P = 4.06$) | 🟡 High-priority cross-epoch revision |
+| **`LIM-09`** | Open Biophysical | Unattenuated Tillage Soil Erosion | `black_death` `51.3%`, `bronze_age` `54.7%` vs `22–25%` ref | `DeforestationErosionEngine` applies clear-cut `-12%/yr` to tilled crops without C-factor | 🟡 High-priority Tier 1 refinement |
+| **`LIM-10`** | Open Historical | Single-Pulse Shock & Rapid Rebound | `black_death` `-10%` dip / 8-yr rebound; `bronze_age` `4.1M → 11M` | Missing multi-wave shock sequences + fast post-shock `densityFeedback → 1` | ⚪ Open catalog & demographic refinement |
+| **`LIM-11`** | Open Mechanistic | Synchronous 1800 CE Global Coal Flash | `industrial_1800` `fossilShare r=-0.915`, `130.8 vs 26.2 EJ`, MAPE `1074%` | Coal ignites globally at $t_0$ without spatial steam-engine know-how diffusion | 🔴 Highest-priority mechanistic limitation |
+| **`LIM-12`** | Open Telemetry | Bronze Age Coinage & Pareto Scaling | `bronze_age` `coinage = 85.1% vs 0%`; `industrial_1800` `EWM = 77.4M vs 1.14M` | `mintingGate = 0.955` too low; constant `c_Pareto = 0.05` lacks modern dispersion | ⚪ Open Tier 2 telemetry refinement |

@@ -16,6 +16,7 @@
 #   - LongHorizonFreeRunFalsificationTest            (Pillar 6: 500-yr & 250-yr Free-Runs)
 #   - SpatialHoldoutCrossValidationTest              (Pillar 7: 7 Non-Eurasian Hold-Outs)
 #   - ScientificModelFalsificationAndValidationSuite (Pillar 6 & 8: Benchmarks & Debates)
+#   - UnifiedReportAndEngineContributionTest         (Leave-One-Out Tier 2 Engine Attribution)
 #   - WhitePaperCompiler#compileMasterWhitePaper     (Charts, White Paper & Manuscript)
 # ==============================================================================
 set -euo pipefail
@@ -60,7 +61,7 @@ export MAVEN_OPTS="-Xms4g -Xmx12g --add-modules=jdk.incubator.vector --enable-na
 START_TIME=$(date +%s)
 
 if [ "${FULL_PIPELINE}" = true ]; then
-    SUITES="HistoricalScenarioCalibrationHarnessTest,CounterfactualInverseFalsificationTest,MasterHistoricalBifurcationSuite,LongHorizonFreeRunFalsificationTest,SpatialHoldoutCrossValidationTest,ScientificModelFalsificationAndValidationSuite,WhitePaperCompiler#compileMasterWhitePaper"
+    SUITES="HistoricalScenarioCalibrationHarnessTest,CounterfactualInverseFalsificationTest,MasterHistoricalBifurcationSuite,LongHorizonFreeRunFalsificationTest,SpatialHoldoutCrossValidationTest,ScientificModelFalsificationAndValidationSuite,UnifiedReportAndEngineContributionTest,WhitePaperCompiler#compileMasterWhitePaper"
     echo "[1/2] Executing Complete Academic Falsification Suites (Pillars 4-8) & WhitePaperCompiler..."
     mvn test -Pacademic-paper "-Dtest=${SUITES}" -Djacoco.skip=true -B
 else
