@@ -1,0 +1,306 @@
+/*
+ * MIT License
+ * Copyright (c) 2024-2026 Silvere Martin-Michiellot
+ */
+package org.ether.society.core.dod;
+
+import org.ether.society.core.SimulationTimeStep;
+import org.ether.society.core.math.SmoothMath;
+import org.ether.society.model.OrganismBiophysicalProfile;
+import org.ether.society.model.PhysicalConstants;
+import org.ether.society.model.PhysicalUnitsHelper;
+
+/**
+ * <h1>Law 3 — Pure-Flux Bi-Class Thermodynamic Capital, Allen Relative Prices &amp; Entropy Kernel</h1>
+ * <p>
+ * Completely eliminates prescribed equilibrium targets ({@code kStar}) and scalar {@code Pi_P} threshold
+ * dead zones ({@code LIM-08}, {@code LIM-11}). Physical capital is decomposed into two thermodynamically
+ * distinct conserved stocks:
+ * </p>
+ * <ul>
+ *   <li><b>Passive Structural Capital</b> \(K_{\text{struct}}\) [kg]: housing, granaries, roads, canals,
+ *       ports, and urban fabric. Reduces mortality, increases storage and conductance \(G_{ij}\), requires
+ *       entropic maintenance, and <i>never</i> ignites fossil fuels.</li>
+ *   <li><b>Active Exergy Converters</b> \(K_{\text{conv}}\) [kg] with intensive power-to-mass density
+ *       \(\psi_{\text{conv}}\) [W/kg] (Smil 2017): waterwheels, mills, furnaces, steam engines, turbines,
+ *       internal combustion engines, and aerospace propulsion.</li>
+ * </ul>
+ * <p>
+ * Investment flows strictly from craft labor (\(\theta_{\text{craft}} N\)) and useful work surplus \(U_i\)
+ * bounded by Lavoisier/Krausmann material debits, split between \(K_{\text{struct}}\) and \(K_{\text{conv}}\)
+ * by Robert Allen's (2009) relative factor-price ratio \(w_{\text{real}} / (p_{\text{fuel}} c_{\text{conv}})\)
+ * and local non-rival know-how ({@code informationBits}). Entropic depreciation is governed by Chaisson's
+ * (2001, 2011) free energy rate density \(\Phi_m = P_{\text{tot}} / (N M_b + K_{\text{struct}} + K_{\text{conv}})\)
+ * and Kleidon's (2016) irreversible entropy production \(\dot{S}_{\text{irr}}\).
+ * </p>
+ *
+ * @author Silvere Martin-Michiellot
+ * @version 2.0.0
+ */
+public class ThermodynamicCapitalKernel {
+
+    private static final double COAL_LHV_GJ_T = 24.0;
+    private static final double OIL_LHV_GJ_T = 42.0;
+    private static final double GAS_LHV_GJ_T = 50.0;
+    private static final double URANIUM_LHV_GJ_T = 500_000.0;
+    private static final double WOOD_LHV_GJ_T = 15.0;
+
+    /**
+     * Executes one pure-flux thermodynamic capital and energy conversion step.
+     *
+     * @param world    contiguous world buffer
+     * @param timeStep canonical time step
+     */
+    public void tick(WorldBuffer world, SimulationTimeStep timeStep) {
+        if (world == null) {
+            return;
+        }
+        double dtYears = timeStep != null ? timeStep.dtYears() : (1.0 / 12.0);
+        tickWithDtYears(world, dtYears);
+    }
+
+    /**
+     * Executes one pure-flux thermodynamic capital and energy conversion step with explicit {@code dtYears}.
+     *
+     * @param world   contiguous world buffer
+     * @param dtYears time step in Julian years
+     */
+    public void tickWithDtYears(WorldBuffer world, double dtYears) {
+        if (world == null || dtYears <= 0.0) {
+            return;
+        }
+        world.ensureBiClassCapitalInitialized();
+
+        int cap = world.getCapacity();
+        if (cap == 0) {
+            return;
+        }
+        double seaLevelM = world.getDynamicSeaLevelM();
+
+        float[] popArr = world.getHumanPopulation();
+        float[] kStructArr = world.getCapitalStructural();
+        float[] kConvArr = world.getCapitalConverter();
+        float[] psiConvArr = world.getConverterPowerDensity();
+        float[] humanCapArr = world.getHumanCapital();
+        float[] infoArr = world.getInformationBits();
+        float[] thetaCraftArr = world.getThetaCraft();
+        float[] realWageArr = world.getRealWageBasket();
+        float[] tempArr = world.getTemperature();
+        float[] riverArr = world.getRiverDischarge();
+        float[] woodArr = world.getWoodResource();
+        float[] bioNatArr = world.getBiomassNatural();
+        float[] bioLiveArr = world.getBiomassLivestock();
+        float[] metalArr = world.getMetalResource();
+        float[] clayArr = world.getClayResource();
+        float[] coalArr = world.getResourceCoal();
+        float[] oilArr = world.getResourceOil();
+        float[] gasArr = world.getResourceGas();
+        float[] uraniumArr = world.getResourceUranium();
+        float[] outcropArr = world.getCoalOutcropFraction();
+        float[] energyFireArr = world.getEnergyFire();
+        float[] fossilFluxArr = world.getFossilEnergyFlux();
+        float[] metalFluxArr = world.getMetalExtractionFlux();
+        float[] usefulWorkArr = world.getUsefulWorkFlux();
+        float[] entropyArr = world.getEntropyProductionRate();
+        float[] complexityArr = world.getInstitutionalComplexity();
+        float[] lifespanArr = world.getLifespan();
+
+        OrganismBiophysicalProfile organism = world.getOrganismProfile();
+        double bodyMassKg = Math.max(1.0e-9, organism.adultBodyMassKg());
+        double basalPowerW = Math.max(1.0e-9, organism.basalMetabolicPowerWatts());
+        double basalInfo = Math.max(1.0, organism.basalInformationBitsPerIndividual());
+        double embodiedGjPerKg = PhysicalUnitsHelper.megajoulesToGigajoules(15.0);
+        double fluxRelax = 1.0 - Math.exp(-2.0 * dtYears);
+
+        float[] elevArr = world.getElevation();
+        for (int i = 0; i < cap; i++) {
+            if (elevArr[i] <= seaLevelM && popArr[i] <= 0.001f) {
+                continue;
+            }
+            double pop = popArr[i];
+            double kStruct = Math.max(0.0, kStructArr[i]);
+            double kConv = Math.max(0.0, kConvArr[i]);
+            double psiConv = Math.max(1.5, psiConvArr[i]);
+
+            if (pop <= 0.001) {
+                // Uninhabited ruins decay purely via physical entropy
+                double decayS = Math.exp(-0.045 * dtYears);
+                double decayC = Math.exp(-0.08 * dtYears);
+                kStructArr[i] = (float) (kStruct * decayS);
+                kConvArr[i] = (float) (kConv * decayC);
+                world.syncTotalCapitalSlot(i);
+                energyFireArr[i] *= (float) (1.0 - fluxRelax);
+                fossilFluxArr[i] *= (float) (1.0 - fluxRelax);
+                usefulWorkArr[i] *= (float) (1.0 - fluxRelax);
+                metalFluxArr[i] *= (float) (1.0 - fluxRelax);
+                entropyArr[i] *= (float) (1.0 - fluxRelax);
+                continue;
+            }
+
+            double tempK = PhysicalUnitsHelper.celsiusToKelvin(tempArr[i]);
+            double infoBits = Math.max(basalInfo, infoArr[i]);
+            double logPiI = Math.log1p(infoBits / basalInfo);
+            double tCraft = Math.clamp(thetaCraftArr[i], 0.0, 1.0);
+            double tCoord = world.getThetaCoord(i);
+            double realWage = Math.max(0.25, realWageArr[i]);
+
+            // --- 1. Real Primary Energy Conversion Bounded by Installed Converters K_conv & Fuel Stocks ---
+            // 1a. Domestic hearth firewood (bounded by real wood/biomass stock)
+            double woodAvailT = Math.max(0.0, woodArr[i]);
+            double natAvailT = Math.max(0.0, bioNatArr[i]);
+            double desiredHearthW = organism.powerWattsForRatio(2.15) * ((woodAvailT + natAvailT) / (woodAvailT + natAvailT + 0.05 * pop + 1.0));
+            double desiredHearthGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * desiredHearthW) * dtYears;
+            double woodDebitT = Math.min(woodAvailT, desiredHearthGJ / WOOD_LHV_GJ_T);
+            double natDebitT = Math.min(natAvailT, Math.max(0.0, desiredHearthGJ / WOOD_LHV_GJ_T - woodDebitT));
+            woodArr[i] = (float) Math.max(0.0, woodAvailT - woodDebitT);
+            bioNatArr[i] = (float) Math.max(0.0, natAvailT - natDebitT);
+            double hearthGJPerYr = ((woodDebitT + natDebitT) * WOOD_LHV_GJ_T) / Math.max(1.0e-6, dtYears);
+
+            // 1b. Draft animal & hydraulic/wind renewable shaft power (strictly bounded by livestock, rivers & K_conv)
+            double livePerCap = Math.max(0.0, bioLiveArr[i]) / pop;
+            double draftShaftW = pop * organism.powerWattsForRatio(0.65) * (livePerCap / (livePerCap + 0.25));
+            double hydroPotentialW = Math.max(0.0, riverArr[i]) * 250.0;
+            double activeConvCapacityW = kConv * psiConv;
+            double renewableShaftW = Math.min(activeConvCapacityW * 0.45, hydroPotentialW + pop * 18.0 * Math.tanh(kConv / (pop * 80.0 + 1.0)));
+
+            // 1c. Fossil & Nuclear Heat Engines: ONLY operate through installed K_conv AND require real know-how (logPiI)
+            double coalT = Math.max(0.0, coalArr[i]);
+            double oilT = Math.max(0.0, oilArr[i]);
+            double gasT = Math.max(0.0, gasArr[i]);
+            double uranT = Math.max(0.0, uraniumArr[i]);
+            double metalT = Math.max(0.0, metalArr[i]);
+
+            // Carnot thermal efficiency rises with converter vintage psiConv (T_H: 420 K early Newcomen -> 1250 K modern turbine)
+            double tHotK = 390.0 + 860.0 * Math.tanh(psiConv / 450.0);
+            double etaCarnot = Math.max(0.05, 1.0 - (tempK / Math.max(tempK + 30.0, tHotK)));
+            double etaSecondLaw = 0.12 + 0.52 * Math.tanh(logPiI / 6.0);
+            double etaThermal = Math.clamp(etaCarnot * etaSecondLaw, 0.015, 0.46);
+
+            // Deep-mine dewatering & steam shaft power require steam-regime converters (psiConv >= 32 W/kg);
+            // prior to steam engines, only exposed surface outcrops supply minor forge/hearth heating (Wrigley 2010).
+            double outcropShare = Math.clamp(outcropArr[i], 0.0, 1.0);
+            double steamEngineAccess = SmoothMath.sigmoid(psiConv, 32.0, 8.0);
+            double deepMiningAccess = Math.max(outcropShare * 0.04, SmoothMath.sigmoid(psiConv, 42.0, 10.0));
+            double oilEngineAccess = SmoothMath.sigmoid(psiConv, 160.0, 40.0);
+            double nuclearAccess = SmoothMath.sigmoid(psiConv, 1800.0, 450.0);
+
+            double thermalDemandShaftW = Math.max(0.0, activeConvCapacityW - renewableShaftW)
+                    * Math.max(outcropShare * 0.04, steamEngineAccess)
+                    * SmoothMath.sigmoid(logPiI, 3.2, 0.6) * (metalT / (metalT + 1.0));
+            double actualFossilThermalGJPerYr = 0.0;
+            double fossilShaftW = 0.0;
+            if (thermalDemandShaftW > 1.0 && (coalT > 0.0 || oilT > 0.0 || gasT > 0.0 || uranT > 0.0)) {
+                double reqThermalGJ = PhysicalUnitsHelper.wattsToGjPerYear(thermalDemandShaftW / etaThermal) * dtYears;
+                double coalUseT = Math.min(coalT * Math.min(1.0, 0.08 * dtYears) * deepMiningAccess, reqThermalGJ / COAL_LHV_GJ_T);
+                double remGJ = Math.max(0.0, reqThermalGJ - coalUseT * COAL_LHV_GJ_T);
+                double oilUseT = Math.min(oilT * Math.min(1.0, 0.08 * dtYears) * oilEngineAccess, remGJ / OIL_LHV_GJ_T);
+                remGJ = Math.max(0.0, remGJ - oilUseT * OIL_LHV_GJ_T);
+                double gasUseT = Math.min(gasT * Math.min(1.0, 0.08 * dtYears) * oilEngineAccess, remGJ / GAS_LHV_GJ_T);
+                remGJ = Math.max(0.0, remGJ - gasUseT * GAS_LHV_GJ_T);
+                double uranUseT = Math.min(uranT * Math.min(1.0, 0.05 * dtYears) * nuclearAccess, remGJ / URANIUM_LHV_GJ_T);
+
+                coalArr[i] = (float) Math.max(0.0, coalT - coalUseT);
+                oilArr[i] = (float) Math.max(0.0, oilT - oilUseT);
+                gasArr[i] = (float) Math.max(0.0, gasT - gasUseT);
+                uraniumArr[i] = (float) Math.max(0.0, uranT - uranUseT);
+
+                double burnedGJ = coalUseT * COAL_LHV_GJ_T + oilUseT * OIL_LHV_GJ_T
+                        + gasUseT * GAS_LHV_GJ_T + uranUseT * URANIUM_LHV_GJ_T;
+                actualFossilThermalGJPerYr = burnedGJ / Math.max(1.0e-6, dtYears);
+                fossilShaftW = PhysicalUnitsHelper.gjPerYearToWatts(actualFossilThermalGJPerYr) * etaThermal;
+            }
+
+            double totalFireGJPerYr = hearthGJPerYr + actualFossilThermalGJPerYr;
+            energyFireArr[i] += (float) ((totalFireGJPerYr - energyFireArr[i]) * fluxRelax);
+            fossilFluxArr[i] += (float) ((actualFossilThermalGJPerYr - fossilFluxArr[i]) * fluxRelax);
+
+            // Useful mechanical/electrical/somatic work flux U_i [GJ/yr] (Ayres & Warr 2009)
+            double somaticWorkW = pop * basalPowerW * 0.22;
+            double totalUsefulW = somaticWorkW + draftShaftW + renewableShaftW + fossilShaftW;
+            double usefulGJPerYr = PhysicalUnitsHelper.wattsToGjPerYear(totalUsefulW);
+            usefulWorkArr[i] += (float) ((usefulGJPerYr - usefulWorkArr[i]) * fluxRelax);
+
+            // --- 2. Chaisson Energy Rate Density Phi_m [W/kg] & Irreversible Entropy S_dot_irr [W/K] ---
+            double totalPowerW = pop * basalPowerW + PhysicalUnitsHelper.gjPerYearToWatts(totalFireGJPerYr) + draftShaftW + renewableShaftW;
+            double organizedMassKg = pop * bodyMassKg + kStruct + kConv;
+            double phiM = totalPowerW / Math.max(1.0, organizedMassKg);
+            double fossilPowerW = PhysicalUnitsHelper.gjPerYearToWatts(actualFossilThermalGJPerYr);
+            double sDotIrr = fossilPowerW * (1.0 / tempK - 1.0 / Math.max(tempK + 30.0, tHotK))
+                    + (totalPowerW - fossilPowerW) / tempK;
+            entropyArr[i] = (float) Math.max(0.0, sDotIrr);
+
+            // Thermodynamic maintenance constraint (Tainter without arbitrary sigmoids):
+            // If free energy density Phi_m falls below maintenance requirement, depreciation accelerates naturally.
+            double maintDeficit = Math.max(0.0, 1.0 - phiM / 0.12);
+            double deltaStruct = 0.025 + 0.045 * maintDeficit;
+            double deltaConv = 0.055 + 0.065 * maintDeficit;
+
+            // --- 3. Pure-Flux Physical Investment (Zero kStar) & Allen (2009) Relative-Price Split ---
+            double craftWorkers = pop * 0.55 * tCraft;
+            double workSurplusGJ = Math.max(0.0, usefulGJPerYr * (0.12 + 0.28 * tCraft)) * dtYears;
+            double laborBuildKg = craftWorkers * (45.0 + 18.0 * Math.tanh(humanCapArr[i] / 6.0)) * dtYears;
+            double exergyBuildKg = workSurplusGJ / embodiedGjPerKg;
+            double grossInvestKg = Math.min(exergyBuildKg + laborBuildKg * 0.35, (exergyBuildKg + laborBuildKg) * 0.65);
+
+            // Lavoisier Krausmann material debit (5% metal for converters/structural, 7% wood, 10% clay)
+            double reqTonnes = PhysicalUnitsHelper.kgToMetricTonnes(grossInvestKg);
+            double woodCap = Math.min(1.0, (woodArr[i] + bioNatArr[i] * 0.15) / (reqTonnes * 0.07 + 1.0e-4));
+            double clayCap = Math.min(1.0, (clayArr[i] + 50.0) / (reqTonnes * 0.10 + 1.0e-4));
+            double realizedInvestKg = grossInvestKg * Math.min(1.0, 0.30 + 0.70 * Math.min(woodCap, clayCap));
+
+            double realizedT = PhysicalUnitsHelper.kgToMetricTonnes(realizedInvestKg);
+            double usedMetalT = Math.min(metalArr[i] * 0.06, realizedT * 0.05);
+            double usedWoodT = Math.min(woodArr[i] * 0.06, realizedT * 0.07);
+            double usedClayT = Math.min(clayArr[i] * 0.06, realizedT * 0.10);
+            metalArr[i] = (float) Math.max(0.0, metalArr[i] - usedMetalT);
+            woodArr[i] = (float) Math.max(0.0, woodArr[i] - usedWoodT);
+            clayArr[i] = (float) Math.max(0.0, clayArr[i] - usedClayT);
+            double annualMetalT = usedMetalT / Math.max(1.0e-6, dtYears);
+            metalFluxArr[i] += (float) ((annualMetalT - metalFluxArr[i]) * fluxRelax);
+
+            // Robert Allen (2009) Relative Factor-Price Ratio: w_real / (p_fuel * c_conv)
+            // Cheap labor (Rome, Paleolithic) -> build K_struct; high wages + cheap fuel + metal + know-how -> build K_conv!
+            double localFuelAccess = Math.tanh((coalT + oilT * 1.5 + gasT * 1.5) / (25.0 * pop + 50.0));
+            double fuelPriceIndex = 3.5 - 2.8 * localFuelAccess; // Low fuel price near coal/oil basins
+            double metalAvailability = metalArr[i] / (metalArr[i] + 2.0);
+            double allenRatio = (realWage / Math.max(0.4, fuelPriceIndex)) * metalAvailability * SmoothMath.sigmoid(logPiI, 2.6, 0.65);
+            double phiConv = 0.02 + 0.36 * SmoothMath.sigmoid(allenRatio, 1.35, 0.45);
+
+            double investStruct = realizedInvestKg * (1.0 - phiConv);
+            double investConv = realizedInvestKg * phiConv;
+
+            // L-stable pure flux integration (zero prescribed kStar!)
+            double survS = Math.exp(-deltaStruct * dtYears);
+            double survC = Math.exp(-deltaConv * dtYears);
+            double nextStruct = kStruct * survS + investStruct * ((deltaStruct * dtYears > 1e-4) ? ((1.0 - survS) / (deltaStruct * dtYears)) : 1.0);
+            double nextConv = kConv * survC + investConv * ((deltaConv * dtYears > 1e-4) ? ((1.0 - survC) / (deltaConv * dtYears)) : 1.0);
+
+            kStructArr[i] = (float) Math.max(0.0, nextStruct);
+            kConvArr[i] = (float) Math.max(0.0, nextConv);
+            world.syncTotalCapitalSlot(i);
+
+            // --- 4. Smil Power-to-Mass Vintage Evolution psi_conv [W/kg] (Unlocks Steam -> Aviation -> Rockets Physically) ---
+            double vintagePsi = 2.5
+                    + 22.0 * Math.tanh(logPiI / 3.0) * metalAvailability
+                    + 160.0 * SmoothMath.sigmoid(allenRatio, 1.50, 0.40) * Math.tanh(coalT / (10.0 * pop + 20.0))
+                    + 1800.0 * SmoothMath.sigmoid(logPiI, 5.2, 0.7) * Math.tanh((oilT + gasT) / (10.0 * pop + 20.0))
+                    + 8000.0 * SmoothMath.sigmoid(logPiI, 7.0, 0.8) * Math.tanh((uranT * 100.0 + oilT + gasT) / (20.0 * pop + 50.0));
+            double vintageWeight = (nextConv > 1.0e-3) ? Math.clamp(investConv / (nextConv + 1.0), 0.0, 1.0) : 0.0;
+            // Reversible: if fossil fuels vanish, vintagePsi drops and existing fleet depreciates back down
+            double nextPsi = psiConv * (1.0 - vintageWeight) + vintagePsi * vintageWeight;
+            if (nextConv < 1.0) {
+                nextPsi = 2.0 + (nextPsi - 2.0) * Math.exp(-0.10 * dtYears);
+            }
+            psiConvArr[i] = (float) Math.clamp(nextPsi, 1.5, 15_000.0);
+
+            // --- 5. Galor & Weil (2000) Human Capital Accumulation h_i [yr] ---
+            double targetH = 16.5 * Math.tanh(tCoord * 6.5 * Math.tanh(logPiI / 4.0) * Math.clamp(lifespanArr[i] / 55.0, 0.35, 1.3));
+            double hAlpha = 1.0 - Math.exp(-0.04 * dtYears); // ~25-yr generational education turnover
+            humanCapArr[i] = (float) Math.clamp(humanCapArr[i] + (targetH - humanCapArr[i]) * hAlpha, 0.0, 18.0);
+
+            // Update institutional complexity diagnostic directly from coordination share & total built capital
+            double piK = organism.computeExtendedPhenotypeRatio(nextStruct + nextConv, pop);
+            complexityArr[i] = (float) Math.clamp(Math.log1p(piK * 8.0 + tCoord * 12.0 + humanCapArr[i] * 0.5), 0.0, 6.0);
+        }
+    }
+}

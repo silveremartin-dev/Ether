@@ -61,6 +61,14 @@ public class Polity {
     private double treasuryBullion = 0.0;       // Sovereign precious metal bullion treasury (kg of Au/Ag specie)
     private double monetaryInflation = 0.0;     // Bullion-driven inflation / Dutch Disease index (0.0 to 1.0)
 
+    // Ether v2 Orthogonal Institutional & Fiscal-Military State Variables
+    private double fiscalCapacity = 0.15;             // Tilly / Besley-Persson administrative-tax capacity [0.0, 1.0]
+    private double institutionalInclusiveness = 0.10; // North-Wallis-Weingast / Acemoglu open-access index [0.0, 1.0]
+    private double sovereignDebtGJ = 0.0;             // Real accumulated sovereign debt in GJ useful-work equivalent
+    private double militaryTechDensity = 2.0;         // Mean converter power-to-mass density [W/kg] of military logistics
+    private double projectionLengthKm = 150.0;        // Effective coercive/fiscal projection length L_proj [km]
+    private float[] polityCultureVector = new float[9]; // Emergent mean cultural/linguistic signature of this polity
+
     /**
      * Constructs a new sovereign Polity with initial capital.
      *
@@ -440,6 +448,28 @@ public class Polity {
 
         double excessElite = org.ether.society.core.math.SmoothMath.softplus(eliteOverproduction - 0.40, 8.0);
         this.politicalInstability = Math.clamp((1.0 - asabiyyah) * excessElite * (0.40 + avgGini + monetaryInflation * 0.50), 0.0, 1.0);
+    }
+
+    public double getFiscalCapacity() { return fiscalCapacity; }
+    public void setFiscalCapacity(double fiscalCapacity) { this.fiscalCapacity = Math.clamp(fiscalCapacity, 0.0, 1.0); }
+
+    public double getInstitutionalInclusiveness() { return institutionalInclusiveness; }
+    public void setInstitutionalInclusiveness(double institutionalInclusiveness) {
+        this.institutionalInclusiveness = Math.clamp(institutionalInclusiveness, 0.0, 1.0);
+    }
+
+    public double getSovereignDebtGJ() { return sovereignDebtGJ; }
+    public void setSovereignDebtGJ(double sovereignDebtGJ) { this.sovereignDebtGJ = Math.max(0.0, sovereignDebtGJ); }
+
+    public double getMilitaryTechDensity() { return militaryTechDensity; }
+    public void setMilitaryTechDensity(double militaryTechDensity) { this.militaryTechDensity = Math.max(1.0, militaryTechDensity); }
+
+    public double getProjectionLengthKm() { return projectionLengthKm; }
+    public void setProjectionLengthKm(double projectionLengthKm) { this.projectionLengthKm = Math.max(25.0, projectionLengthKm); }
+
+    public float[] getPolityCultureVector() { return polityCultureVector; }
+    public void setPolityCultureVector(float[] polityCultureVector) {
+        if (polityCultureVector != null) this.polityCultureVector = polityCultureVector;
     }
 
     @Override

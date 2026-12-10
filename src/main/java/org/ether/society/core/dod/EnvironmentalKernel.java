@@ -174,19 +174,52 @@ public class EnvironmentalKernel {
 
         int[] landIndices = world.getLandIndices();
         if (landIndices == null) return;
-        float baselineCO2 = 280.0f;
+
+        // Law 1: Update continuous 100-kyr orbital/glacial paleoclimate forcing (CO2, sea level, volatility, Green Sahara)
+        double currentYear = world.getCurrentYear();
+        org.ether.society.data.PaleoForcing100KyrService.PaleoForcingSample paleo =
+                org.ether.society.data.PaleoForcing100KyrService.sample(currentYear);
+        // Anthropogenic fossil CO2 emissions accumulate on top of orbital background CO2
+        float[] fossilFluxArr = world.getFossilEnergyFlux();
+        double annualFossilGj = 0.0;
+        if (fossilFluxArr != null) {
+            for (int k = 0; k < landIndices.length; k++) {
+                int idxCell = landIndices[k];
+                if (idxCell >= 0 && idxCell < fossilFluxArr.length) {
+                    annualFossilGj += Math.max(0.0, fossilFluxArr[idxCell]);
+                }
+            }
+        }
+        // ~0.025 tC/GJ average fossil carbon intensity; 2.12 GtC/ppm; ~55% ocean/biosphere airborne sink
+        double anthroCo2RatePpmPerYr = (annualFossilGj * 0.025 * 1.0e-9 / 2.12) * 0.45;
+        double bgCo2 = paleo.co2Ppm();
+        double curCo2 = world.getGlobalCo2Ppm();
+        // Relax naturally toward orbital background CO2 while integrating anthropogenic fossil forcing
+        double nextCo2 = bgCo2 + (curCo2 - bgCo2) * Math.exp(-0.004 * dtYears) + anthroCo2RatePpmPerYr * dtYears;
+        world.setGlobalCo2Ppm(nextCo2);
+        world.setDynamicSeaLevelM(paleo.seaLevelM());
+        world.setGlobalClimaticVolatility(paleo.climaticVolatility());
+        world.setAfricanMonsoonIndex(paleo.africanMonsoonIndex());
+
+        float activeCo2Ppm = (float) world.getGlobalCo2Ppm();
         float refAreaKm2 = (float) org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
 
         float dtInYears = Math.max(0.0001f, dtYears);
         float foodRetentionFactor = (float) Math.exp(-0.03 * dtInYears);
-        float agRelaxation = Math.min(1.0f, 1.8f * dtInYears);
+        float agRelaxation = (float) (1.0 - Math.exp(-1.5 * dtInYears));
 
         float[] waterArr = world.getWaterResource();
         float[] humanArr = world.getHumanPopulation();
         float[] capArr = world.getResourceCapital();
+        float[] convCapArr = world.getCapitalConverter();
         float[] livestockArr = world.getBiomassLivestock();
         float[] bioNatArr = world.getBiomassNatural();
         float[] bioAgriArr = world.getBiomassAgriculture();
+        float[] thetaAgriArr = world.getThetaAgri();
+        float[] soilFertArr = world.getSoilFertility();
+        float[] riverArr = world.getRiverDischarge();
+        float[] climVolArr = world.getClimaticVolatility();
+        float[] socArr = world.getSoilOrganicCarbon();
         // Jacobi pre-tick snapshot for order-independent Ring-1 diffusion (matches Rust Rayon parallel pass)
         float[] bioAgriPrev = null;
         if (bioAgriArr != null && bioAgriArr.length > 0) {
@@ -220,9 +253,20 @@ public class EnvironmentalKernel {
             float slopeRetention = 1.0f / (1.0f + elevNorm * elevNorm);
 
             float baseProd = Math.clamp(150.0f + npp * 1.95f * frostFactor, 150.0f, 3800.0f) * areaScale;
-            float fvcbFactor = evaluateFarquharYield(tempC, baselineCO2);
+            float fvcbFactor = evaluateFarquharYield(tempC, activeCo2Ppm);
             float pet = calculatePriestleyTaylorPET(tempC);
-            float moistureAridityRatio = (float) SmoothMath.smoothClamp(effectiveMoisture / Math.max(100.0f, pet), 0.40, 1.25, 8.0);
+            float riverBoostMm = (riverArr != null && i < riverArr.length)
+                    ? (float) (450.0 * Math.tanh(riverArr[i] / 600.0)) : 0.0f;
+            float moistureAridityRatio = (float) SmoothMath.smoothClamp(
+                    (effectiveMoisture + riverBoostMm) / Math.max(100.0f, pet), 0.40, 1.35, 8.0);
+            float soilFert = (soilFertArr != null && i < soilFertArr.length) ? Math.clamp(soilFertArr[i], 0.15f, 1.2f) : 0.50f;
+            float socFactor = (socArr != null && i < socArr.length && socArr[i] > 0.0f)
+                    ? (float) Math.clamp(0.45 + 0.75 * Math.tanh(socArr[i] / 55.0), 0.35, 1.25) : 1.0f;
+            // Update local climatic volatility (global ice-core volatility modulated by local aridity)
+            if (climVolArr != null && i < climVolArr.length) {
+                double aridVolBoost = (rain[i] < 450.0f) ? (1.0 + 0.35 * (1.0 - rain[i] / 450.0)) : 1.0;
+                climVolArr[i] = (float) Math.clamp(paleo.climaticVolatility() * aridVolBoost, 0.06, 1.60);
+            }
 
             float humanPop = (humanArr != null && i < humanArr.length) ? humanArr[i] : 0.0f;
             float capital = (capArr != null && i < capArr.length) ? capArr[i] : 0.0f;
@@ -276,45 +320,29 @@ public class EnvironmentalKernel {
             }
             if (bioAgriArr != null && i < bioAgriArr.length) {
                 float currentAgri = bioAgriArr[i];
-                if (humanPop > 0.0f || currentAgri > 0.0f) {
-                    // Biophysical agricultural emergence & Ring-1 wave-of-advance diffusion
-                    // (Richerson et al. 2001; Binford 1968; Boserup 1965; Ammerman & Cavalli-Sforza 1984; Diamond 1997)
-                    double cellAreaKm2 = Math.max(0.01, world.getCellAreaKm2(i));
-                    double popDensityKm2 = humanPop / cellAreaKm2;
-                    double climateAgriGate = SmoothMath.sigmoid(npp, 450.0, 120.0) * frostFactor;
-                    double capGate = hasCap ? SmoothMath.sigmoid(capPerCap, 28.0, 3.5) : 0.0;
-                    double packGate = SmoothMath.sigmoid(popDensityKm2, 1.20, 0.18);
-                    double neighborDiffGate = 0.0;
-                    int[] nbrFlat = world.getNeighborIndexes();
-                    if (nbrFlat != null && nbrFlat.length >= (i + 1) * 6) {
-                        int base = i * 6;
-                        for (int k = 0; k < 6; k++) {
-                            int nb = nbrFlat[base + k];
-                            if (nb >= 0 && nb < world.getCapacity() && bioAgriPrev != null && bioAgriPrev[nb] > 0.0f) {
-                                double nbAreaScale = Math.max(1.0e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, nb));
-                                double nbAgriFrac = Math.tanh(bioAgriPrev[nb] / (10_000.0 * nbAreaScale));
-                                double dTemp = Math.abs(tempC - temp[nb]);
-                                double dRain = Math.abs(rain[i] - rain[nb]);
-                                // Diamond (1997) East-West climatic compatibility corridor
-                                double climCompat = Math.exp(-(dTemp / 8.0) - (dRain / 600.0));
-                                double cand = nbAgriFrac * climCompat;
-                                if (cand > neighborDiffGate) {
-                                    neighborDiffGate = cand;
-                                }
-                            }
-                        }
+                // Ether v2: Zero hardcoded agricultural trigger (no packGate/capGate one-way ratchet!).
+                // Cultivated biomass grows strictly from labor allocated via the reversible simplex thetaAgri[i]
+                // and reverts smoothly to wild biomassNatural via ecological succession when thetaAgri -> 0.
+                float tAgri = (thetaAgriArr != null && i < thetaAgriArr.length) ? Math.clamp(thetaAgriArr[i], 0.0f, 1.0f) : 0.0f;
+                float farmers = humanPop * tAgri;
+                if (farmers > 0.001f || currentAgri > 0.0f) {
+                    float convCapPerFarmer = (convCapArr != null && i < convCapArr.length && farmers > 0.001f)
+                            ? (convCapArr[i] / Math.max(1.0f, farmers)) : 0.0f;
+                    // Mechanized & draft-animal area worked per farmer [ha/farmer]: 0.8 ha manual -> 2.5 ha plow -> 25 ha tractor
+                    double haPerFarmer = 0.8 + 1.8 * animalTractionRatio + 22.0 * Math.tanh(convCapPerFarmer / 1200.0);
+                    double cellHa = Math.max(1.0, world.getCellAreaKm2(i) * 100.0);
+                    double arableFrac = Math.clamp(slopeRetention * frostFactor * (0.25 + 0.75 * soilFert), 0.02, 0.85);
+                    double workedFrac = Math.min(1.0, (farmers * haPerFarmer) / Math.max(1.0, cellHa * arableFrac));
+                    // Standing annual dry-grain crop biomass [kg] strictly bounded by biophysical yield & worked area
+                    float maxCellAgriKg = (maxAgPotential / 0.0105f) * (0.55f + 0.75f * soilFert) * socFactor;
+                    float targetAgriKg = (float) Math.min(maxCellAgriKg, maxCellAgriKg * workedFrac);
+                    float updatedAgri = currentAgri + (targetAgriKg - currentAgri) * agRelaxation;
+                    // Ecological succession when fields are abandoned (targetAgriKg < currentAgri)
+                    if (updatedAgri < currentAgri && bioNatArr != null && i < bioNatArr.length) {
+                        double abandonedTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(currentAgri - updatedAgri);
+                        bioNatArr[i] += (float) (abandonedTonnes * 0.25);
                     }
-                    float cultivationShare = (float) (climateAgriGate * Math.max(Math.max(capGate, packGate), 0.85 * neighborDiffGate));
-                    float maxCellAgriKg = maxAgPotential / 0.0105f;
-                    float perCapitaAgTarget = humanPop * (250.0f + 370.0f * cultivationShare) * cultivationShare;
-                    float annualAgFluxKg = (agProd > 0.0f)
-                            ? Math.max(perCapitaAgTarget, (agProd / Math.max(0.0001f, dtInYears)) / 0.0105f * cultivationShare)
-                            : perCapitaAgTarget;
-                    annualAgFluxKg = Math.min(maxCellAgriKg, annualAgFluxKg);
-                    float updatedAgri = (currentAgri <= 0.0f && annualAgFluxKg > 0.0f && dtInYears >= 0.05f)
-                            ? annualAgFluxKg * agRelaxation
-                            : currentAgri + (annualAgFluxKg - currentAgri) * agRelaxation;
-                    bioAgriArr[i] = Math.clamp(updatedAgri, 0.0f, maxCellAgriKg);
+                    bioAgriArr[i] = Math.clamp(updatedAgri, 0.0f, Math.max(1.0f, maxCellAgriKg));
                 }
             }
         }

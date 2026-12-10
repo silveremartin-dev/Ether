@@ -81,6 +81,46 @@ pub struct WorldBufferRaw {
     pub cell_area_km2: *mut c_float,
 }
 
+/// Ether v2 Extended Physical State Buffer (C-ABI aligned, passed alongside `WorldBufferRaw`).
+/// Holds static geophysics, reversible allocation simplex, bi-class capital, and direct flux observables.
+#[repr(C)]
+pub struct WorldBufferV2ExtRaw {
+    pub capacity: usize,
+    pub river_discharge: *mut c_float,
+    pub terrain_ruggedness: *mut c_float,
+    pub coastal_shelter: *mut c_float,
+    pub soil_fertility: *mut c_float,
+    pub wild_flora_potential: *mut c_float,
+    pub wild_fauna_potential: *mut c_float,
+    pub prevailing_wind_u: *mut c_float,
+    pub prevailing_wind_v: *mut c_float,
+    pub coal_outcrop_fraction: *mut c_float,
+    pub seasonal_appropriability: *mut c_float,
+    pub climatic_volatility: *mut c_float,
+    pub theta_forage: *mut c_float,
+    pub theta_pastoral: *mut c_float,
+    pub theta_agri: *mut c_float,
+    pub theta_extract: *mut c_float,
+    pub theta_craft: *mut c_float,
+    pub capital_structural: *mut c_float,
+    pub capital_converter: *mut c_float,
+    pub converter_power_density: *mut c_float,
+    pub human_capital: *mut c_float,
+    pub useful_work_flux: *mut c_float,
+    pub entropy_production_rate: *mut c_float,
+    pub net_eroi: *mut c_float,
+    pub real_wage_basket: *mut c_float,
+    pub polity_id: *mut i32,
+    pub edge_conductance: *mut c_float,
+    pub global_co2_ppm: f64,
+    pub dynamic_sea_level_m: f64,
+    pub global_climatic_volatility: f64,
+    pub african_monsoon_index: f64,
+}
+
+unsafe impl Send for WorldBufferV2ExtRaw {}
+unsafe impl Sync for WorldBufferV2ExtRaw {}
+
 impl WorldBufferRaw {
     /// Resolves exact per-cell geodesic surface area in km^2 from `cell_area_km2[i]`,
     /// falling back to `fallback_area_km2` if the FFI pointer is null or uninitialized (<= 0).

@@ -52,6 +52,8 @@ public class SimulationTimeCoordinator {
     private long totalTicks;
     /** Current canonical simulation time step. */
     private SimulationTimeStep timeStep = SimulationTimeStep.ofDays(30.0);
+    /** Quantized multi-scale adaptive time-step controller (opt-in; fixed step remains default fallback). */
+    private final AdaptiveTimeStepController adaptiveController = new AdaptiveTimeStepController();
 
     /**
      * Creates a SimulationTimeCoordinator starting at the specified year.
@@ -84,6 +86,27 @@ public class SimulationTimeCoordinator {
     public void setTimeStep(SimulationTimeStep timeStep) {
         if (timeStep != null) {
             this.timeStep = timeStep;
+        }
+    }
+
+    /** @return quantized multi-scale adaptive time-step controller */
+    public AdaptiveTimeStepController getAdaptiveTimeStepController() {
+        return adaptiveController;
+    }
+
+    /**
+     * Updates {@code timeStep} from {@link AdaptiveTimeStepController} when adaptive stepping is enabled.
+     *
+     * @param catastropheActive    {@code true} when a catastrophic event is active (forces zoom-in)
+     * @param annualPopRelRate     annualized relative population change rate
+     * @param annualCapitalRelRate annualized relative capital change rate
+     * @param annualInfoRelRate    annualized relative information change rate
+     */
+    public void updateAdaptiveTimeStep(boolean catastropheActive, double annualPopRelRate,
+                                       double annualCapitalRelRate, double annualInfoRelRate) {
+        if (adaptiveController.isEnabled()) {
+            this.timeStep = adaptiveController.evaluateNextStep(
+                    catastropheActive, annualPopRelRate, annualCapitalRelRate, annualInfoRelRate);
         }
     }
 

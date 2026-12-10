@@ -239,6 +239,7 @@
   "cellSizeKm2" : 100.0,
   "targetCohortSize" : 1000,
   "temporalResolutionDays" : 30.0,
+  "adaptiveTimeStepEnabled" : false,
   "climateHarshness" : 0.5,
   "startDateYear" : 2200,
   "endDateYear" : 2300,

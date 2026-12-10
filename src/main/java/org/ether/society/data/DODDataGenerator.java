@@ -109,13 +109,16 @@ public class DODDataGenerator {
             buffer.getPollutionLevel()[i] = cell.getPollutionLevel() != null ? cell.getPollutionLevel().floatValue() : 0.0f;
             if (buffer.getFossilEnergyFlux() != null) {
                 double popVal = cell.getPopulationOr(0);
-                double fossilW = popVal > 0.0
-                        ? org.ether.society.engines.tier1.ThermodynamicPrimeMoversEngine
-                                .computeInitialFossilThermalWattsPerCapita(cell)
-                        : 0.0;
-                buffer.getFossilEnergyFlux()[i] = fossilW > 0.0
-                        ? (float) org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(popVal * fossilW)
-                        : 0.0f;
+                // Ether v2: seed somatic metabolic baseline at t0; fossil combustion is computed purely by Law 3
+                // (ThermodynamicCapitalKernel) from K_conv, psi_conv, informationBits & Allen relative prices (eliminates LIM-11 t0 flash).
+                if (popVal > 0.0 && buffer.getEnergyFoodConsumed()[i] <= 0.0f) {
+                    buffer.getEnergyFoodConsumed()[i] = (float) (popVal * buffer.getOrganismProfile().annualBasalMetabolicEnergyGJ());
+                }
+                if (popVal > 0.0 && buffer.getEnergyFire()[i] <= 0.0f) {
+                    buffer.getEnergyFire()[i] = (float) org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(
+                            popVal * buffer.getOrganismProfile().powerWattsForRatio(2.15));
+                }
+                buffer.getFossilEnergyFlux()[i] = 0.0f;
             }
         }
         buffer.captureInitialBiomassNaturalIfUnset();

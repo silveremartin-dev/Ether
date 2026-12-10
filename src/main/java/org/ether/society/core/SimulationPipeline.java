@@ -27,6 +27,10 @@ public class SimulationPipeline implements AutoCloseable {
     private final CultureKernel cultureKernel;
     private final EnvironmentalKernel environmentalKernel;
     private final FluxKernel fluxKernel;
+    // Ether v2 unified universal laws
+    private final ActivityAllocationKernel activityAllocationKernel = new ActivityAllocationKernel();
+    private final ThermodynamicCapitalKernel thermodynamicCapitalKernel = new ThermodynamicCapitalKernel();
+    private final NetworkFlowKernel networkFlowKernel = new NetworkFlowKernel();
 
     private Scenario configuredScenario;
     private final TypeBEnginePassRunner typeBPassRunner = new TypeBEnginePassRunner();
@@ -136,7 +140,15 @@ public class SimulationPipeline implements AutoCloseable {
         double dtMonthly = timeStep.dtMonths();
         worldBuffer.setLastTickDtYears(dtYears);
 
-        // --- Phase 1: Demographics, Urbanization & Culture DOD Kernels ---
+        // Ensure planetary static geophysics rasters are populated once per WorldBuffer (Earth + Mars/Moon/Mercury/Venus/Titan)
+        if (!worldBuffer.isStaticGeophysicsLoaded()) {
+            String planetKey = (activeScenario != null && activeScenario.getPlanetPreset() != null
+                    && activeScenario.getPlanetPreset().getCanonicalPlanet() != null)
+                    ? activeScenario.getPlanetPreset().getCanonicalPlanet() : "earth";
+            org.ether.society.data.StaticGeophysicsRasterLoader.populateWorldBuffer(worldBuffer, planetKey);
+        }
+
+        // --- Phase 1: Ether v2 Six Coupled Universal Laws (100% Reversible, Pure-Flux, Anisotropic G_ij) ---
         profiler.beginPhase("3_DemographicsAndCulture");
         boolean executedNative = false;
         if (perfConfig != null && perfConfig.getExecutionEngineMode() == org.ether.society.config.SimulationPerformanceConfig.ExecutionEngineMode.RUST_NATIVE
@@ -158,11 +170,19 @@ public class SimulationPipeline implements AutoCloseable {
                 float dtY = timeStep.dtYearsF();
                 float dtSec = timeStep.dtSecondsF();
 
+                // Run Law 1 & Law 2 before native demographic pass so reversible theta_i & 100kyr climate drive harvest
+                environmentalKernel.tick(worldBuffer, 0, timeStep);
+                activityAllocationKernel.tick(worldBuffer, timeStep);
+
                 cachedNativeArena.syncFromJavaBuffers(worldBuffer, agentBuffer);
                 cachedNativeArena.tickPhase1(dtY, dtSec, demographicKernel.getTargetCohortSize(), sSeed,
                         cultureKernel.getDiffusionRate(), cultureKernel.getForcingRate(), cultureKernel.getMutationRate(),
                         cSeed, tickCount);
                 cachedNativeArena.syncToJavaBuffers(worldBuffer, agentBuffer);
+
+                // Run Law 3 (Pure-Flux Bi-Class Capital) & Law 5 (Anisotropic G_ij Trade/Migration/Knowledge)
+                thermodynamicCapitalKernel.tick(worldBuffer, timeStep);
+                networkFlowKernel.tick(worldBuffer, timeStep);
                 executedNative = true;
             } catch (Throwable t) {
                 logger.warn("Native Rust execution encountered an issue, falling back to Java SIMD: {}", t.getMessage());
@@ -172,11 +192,12 @@ public class SimulationPipeline implements AutoCloseable {
 
         if (!executedNative) {
             environmentalKernel.tick(worldBuffer, 0, timeStep);
+            activityAllocationKernel.tick(worldBuffer, timeStep);
             if (agentBuffer != null) {
                 demographicKernel.tick(worldBuffer, agentBuffer, timeStep);
             }
-            urbanKernel.tick(worldBuffer, timeStep);
-            fluxKernel.tick(worldBuffer, timeStep);
+            thermodynamicCapitalKernel.tick(worldBuffer, timeStep);
+            networkFlowKernel.tick(worldBuffer, timeStep);
             if (agentBuffer != null) {
                 cultureKernel.tick(worldBuffer, agentBuffer, timeStep);
             }
@@ -215,6 +236,12 @@ public class SimulationPipeline implements AutoCloseable {
         if (runTier2) {
             WorldBuffer wb = (engine != null && engine.getWorldBuffer() != null) ? engine.getWorldBuffer() : worldBuffer;
             typeBPassRunner.executeActiveTypeBEngines(wb, dtYears, dtMonthly, activeScenario);
+
+            // Law 6: Endogenous Polity Genesis, Conductance-Bounded Borders, War-Fiscal Co-Evolution & Fragmentation
+            if (engine != null && engine.getNations() != null) {
+                long sSeed = activeScenario != null && activeScenario.getSeed() != 0L ? activeScenario.getSeed() : 42L;
+                org.ether.society.core.dod.PolityEvolutionEngine.tick(engine.getNations(), wb, null, sSeed, dtYears);
+            }
 
             if (engine != null && engine.getNations() != null && !engine.getNations().isEmpty()) {
                 long[] h3Idx = wb.getH3Indexes();

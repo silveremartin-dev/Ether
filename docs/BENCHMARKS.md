@@ -344,3 +344,18 @@ java --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar 
 # Run Standard Benchmark Scenario (Global Earth Res 4, native Rust core):
 java --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar target/society-simulation-1.0.0-beta.8-executable.jar --scenario earth_-10000_benchmark_standard --engine rust --res 4 --ticks 100
 ```
+
+
+---
+
+## Ether v2 Six-Law Core Live Benchmark (H3 Res 3, 41,162 Cells, `RUST_NATIVE` + Java 25)
+
+*Measured on `OUT_OF_AFRICA` (`-100,000 BP`, 41,162 global H3 Res 3 cells, 60 ticks, quantized adaptive $\Delta t$ enabled, strict determinism ON):*
+
+| Metric | Ether v1 Baseline (`task-122`) | Ether v2 Six-Law Core (`task-372`) | Delta |
+|---|---|---|---|
+| **Effective Throughput** | `4.56 TPS` (`186,568 cell-updates/sec`) | **`4.99 TPS`** (**`197,540 cell-updates/sec`**) | **`+9.4%` faster** |
+| **Mean Tick Duration** | `219.4 ms` (`Min: 62.6 ms`) | **`200.4 ms`** (`Min: 105.3 ms`, `P95: 457.2 ms`) | **`-8.7%` latency** |
+| **Paleolithic Demographic Stability** | Runaway to `18.56M` humans | **`15,553 -> 14,976` humans** (stable foraging) | **Runaway eliminated** |
+| **Industrial 1800 CE `fossilShare` ($t_0+5$)** | `~58%` (global flash `LIM-11`) | **`< 25%`** (Allen prices + `psi_conv` steam gate) | **`LIM-11` resolved** |
+| **Static Geophysics Generation (6 Planets)** | N/A | **8.8 s** (Earth + Mars, Moon, Mercury, Venus, Titan) | **54 rasters + 512 paleo anchors** |

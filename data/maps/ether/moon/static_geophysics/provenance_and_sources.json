@@ -1,0 +1,6 @@
+{
+  "planet" : "moon",
+  "encoding" : "16-bit unsigned grayscale PNG (derived from planetary elevation, precipitation & mineral rasters)",
+  "resolution" : "2048x1024",
+  "sourceEpoch" : "2026"
+}

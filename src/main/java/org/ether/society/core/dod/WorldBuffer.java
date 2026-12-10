@@ -82,6 +82,75 @@ public class WorldBuffer {
     /** Guards {@link #captureInitialBiomassNaturalIfUnset()} so it is O(1) after tick 0. */
     private boolean initialBiomassNaturalCaptured = false;
 
+    // --- Ether v2 Static Geophysical & Biogeographical Fields ---
+    /** River discharge &amp; alluvial floodplain index (\(\text{m}^3/\text{s}\)). */
+    private final float[] riverDischarge;
+    /** Sub-grid Terrain Ruggedness Index (\(\text{m}\)). */
+    private final float[] terrainRuggedness;
+    /** Natural coastal harbor &amp; shallow-shelf shelter suitability in \([0, 1]\). */
+    private final float[] coastalShelter;
+    /** Natural soil fertility / CEC index in \([0, 1]\). */
+    private final float[] soilFertility;
+    /** Empirical wild domesticable flora biogeographical potential in \([0, 1]\). */
+    private final float[] wildFloraPotential;
+    /** Empirical wild domesticable large mammal biogeographical potential in \([0, 1]\). */
+    private final float[] wildFaunaPotential;
+    /** Climatological 10m zonal wind component \(u\) (\(\text{m/s}\)). */
+    private final float[] prevailingWindU;
+    /** Climatological 10m meridional wind component \(v\) (\(\text{m/s}\)). */
+    private final float[] prevailingWindV;
+    /** Surface coal outcrop accessibility ratio in \([0, 1]\). */
+    private final float[] coalOutcropFraction;
+    /** Cereal vs tuber seasonal appropriability index in \([0, 1]\) (Mayshar, Moav &amp; Pascali 2022). */
+    private final float[] seasonalAppropriability;
+    /** Interannual/centennial climate volatility \(\sigma_{\text{clim}}\) (Richerson, Boyd &amp; Bettinger 2001). */
+    private final float[] climaticVolatility;
+
+    // --- Ether v2 Reversible Time-Energy Allocation Simplex (\theta_0..\theta_4; \theta_5 = 1 - \sum) ---
+    /** Active time/labor share in wild foraging, hunting &amp; fishing (\(\theta_0\)). */
+    private final float[] thetaForage;
+    /** Active time/labor share in mobile pastoralism &amp; herding (\(\theta_1\)). */
+    private final float[] thetaPastoral;
+    /** Active time/labor share in horticulture &amp; field cultivation (\(\theta_2\)). */
+    private final float[] thetaAgri;
+    /** Active time/labor share in forestry, mining &amp; primary energy extraction (\(\theta_3\)). */
+    private final float[] thetaExtract;
+    /** Active time/labor share in craft, construction, trade &amp; manufacturing (\(\theta_4\)). */
+    private final float[] thetaCraft;
+
+    // --- Ether v2 Two-Class Physical Capital, Human Capital & Direct Physical Fluxes ---
+    /** Passive built structural capital \(K_{\text{struct}}\) (\(\text{kg}\): housing, granaries, roads, canals, ports). */
+    private final float[] capitalStructural;
+    /** Active exergy converter capital \(K_{\text{conv}}\) (\(\text{kg}\): mills, furnaces, steam engines, turbines, grids). */
+    private final float[] capitalConverter;
+    /** Intensive power-to-mass density \(\psi_{\text{conv}}\) of installed converters (\(\text{W/kg}\), Smil 2017). */
+    private final float[] converterPowerDensity;
+    /** Embodied adult human capital \(h_i\) (\(\text{yr}\) equivalent learning, Galor &amp; Weil 2000). */
+    private final float[] humanCapital;
+    /** Direct simulated useful mechanical/electrical/thermal work flux \(U_i\) (\(\text{GJ/yr}\), Ayres &amp; Warr 2009). */
+    private final float[] usefulWorkFlux;
+    /** Direct irreversible entropy production rate \(\dot{S}_{\text{irr},i}\) (\(\text{W/K}\), Kleidon 2016). */
+    private final float[] entropyProductionRate;
+    /** Dynamic net energy return on investment \(\text{EROI}_i\) (Hall 2014). */
+    private final float[] netEroi;
+    /** Direct real wage in subsistence baskets per worker per year (Allen welfare ratio). */
+    private final float[] realWageBasket;
+    /** Sovereign polity slot ID owning this cell ({@code -1} if stateless). */
+    private final int[] polityId;
+    /** Precomputed/dynamic anisotropic edge transport conductance \(G_{ij}\) ([capacity * 6]). */
+    private final float[] edgeConductance;
+
+    /** Dynamic global atmospheric \(\text{CO}_2\) concentration (\(\text{ppm}\)). */
+    private double globalCo2Ppm = 280.0;
+    /** Dynamic eustatic sea level relative to modern MSL (\(\text{m}\)). */
+    private double dynamicSeaLevelM = 0.0;
+    /** Global background climatic volatility index from ice-core forcing. */
+    private double globalClimaticVolatility = 0.12;
+    /** Global African Humid Period / orbital monsoon forcing index in \([0, 1]\). */
+    private double africanMonsoonIndex = 0.0;
+    /** Guard ensuring static geophysics rasters are populated once per Earth buffer. */
+    private boolean staticGeophysicsLoaded = false;
+
     /** Allometric organism profile governing metabolic scaling across cells. */
     private org.ether.society.model.OrganismBiophysicalProfile organismProfile = org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS;
 
@@ -160,6 +229,50 @@ public class WorldBuffer {
         this.cellAreaKm2 = new float[capacity];
         java.util.Arrays.fill(this.baselineTemperature, Float.NaN);
         java.util.Arrays.fill(this.baselineBiomassNatural, Float.NaN);
+
+        // Ether v2 static geophysics, allocation simplex, bi-class capital & direct flux buffers
+        this.riverDischarge = new float[capacity];
+        this.terrainRuggedness = new float[capacity];
+        this.coastalShelter = new float[capacity];
+        this.soilFertility = new float[capacity];
+        java.util.Arrays.fill(this.soilFertility, 0.45f);
+        this.wildFloraPotential = new float[capacity];
+        java.util.Arrays.fill(this.wildFloraPotential, 0.15f);
+        this.wildFaunaPotential = new float[capacity];
+        this.prevailingWindU = new float[capacity];
+        this.prevailingWindV = new float[capacity];
+        this.coalOutcropFraction = new float[capacity];
+        this.seasonalAppropriability = new float[capacity];
+        java.util.Arrays.fill(this.seasonalAppropriability, 0.40f);
+        this.climaticVolatility = new float[capacity];
+        java.util.Arrays.fill(this.climaticVolatility, 0.12f);
+
+        this.thetaForage = new float[capacity];
+        this.thetaPastoral = new float[capacity];
+        this.thetaAgri = new float[capacity];
+        this.thetaExtract = new float[capacity];
+        this.thetaCraft = new float[capacity];
+        java.util.Arrays.fill(this.thetaForage, 0.88f);
+        java.util.Arrays.fill(this.thetaPastoral, 0.02f);
+        java.util.Arrays.fill(this.thetaAgri, 0.02f);
+        java.util.Arrays.fill(this.thetaExtract, 0.04f);
+        java.util.Arrays.fill(this.thetaCraft, 0.03f);
+
+        this.capitalStructural = new float[capacity];
+        this.capitalConverter = new float[capacity];
+        this.converterPowerDensity = new float[capacity];
+        java.util.Arrays.fill(this.converterPowerDensity, 2.0f); // Somatic baseline ~2 W/kg
+        this.humanCapital = new float[capacity];
+        this.usefulWorkFlux = new float[capacity];
+        this.entropyProductionRate = new float[capacity];
+        this.netEroi = new float[capacity];
+        java.util.Arrays.fill(this.netEroi, 10.0f);
+        this.realWageBasket = new float[capacity];
+        java.util.Arrays.fill(this.realWageBasket, 1.0f);
+        this.polityId = new int[capacity];
+        java.util.Arrays.fill(this.polityId, -1);
+        this.edgeConductance = new float[capacity * 6];
+        java.util.Arrays.fill(this.edgeConductance, 1.0f);
     }
 
     // Getters for arrays (to be used by kernels)
@@ -488,4 +601,96 @@ public class WorldBuffer {
     public void setDemographicKernelManaged(boolean managed) { this.demographicKernelManaged = managed; }
     public boolean isHostileEnvironment() { return hostileEnvironment; }
     public void setHostileEnvironment(boolean hostileEnvironment) { this.hostileEnvironment = hostileEnvironment; }
+
+    // --- Ether v2 Accessors & Invariant Helpers ---
+    public float[] getRiverDischarge() { return riverDischarge; }
+    public float[] getTerrainRuggedness() { return terrainRuggedness; }
+    public float[] getCoastalShelter() { return coastalShelter; }
+    public float[] getSoilFertility() { return soilFertility; }
+    public float[] getWildFloraPotential() { return wildFloraPotential; }
+    public float[] getWildFaunaPotential() { return wildFaunaPotential; }
+    public float[] getPrevailingWindU() { return prevailingWindU; }
+    public float[] getPrevailingWindV() { return prevailingWindV; }
+    public float[] getCoalOutcropFraction() { return coalOutcropFraction; }
+    public float[] getSeasonalAppropriability() { return seasonalAppropriability; }
+    public float[] getClimaticVolatility() { return climaticVolatility; }
+    public float[] getThetaForage() { return thetaForage; }
+    public float[] getThetaPastoral() { return thetaPastoral; }
+    public float[] getThetaAgri() { return thetaAgri; }
+    public float[] getThetaExtract() { return thetaExtract; }
+    public float[] getThetaCraft() { return thetaCraft; }
+
+    /** @param i cell slot index @return implicit coordination/defense/education labor share \(\theta_5 = 1 - \sum_{k=0}^4 \theta_k\) */
+    public float getThetaCoord(int i) {
+        float sum = thetaForage[i] + thetaPastoral[i] + thetaAgri[i] + thetaExtract[i] + thetaCraft[i];
+        return Math.max(0.0f, 1.0f - sum);
+    }
+
+    /**
+     * Projects the 6-activity allocation simplex for cell {@code i} onto \(\Delta^5\) (\(\theta_k \ge 0, \sum \theta_k = 1\)).
+     */
+    public void setAllocationSimplex(int i, double tForage, double tPastoral, double tAgri,
+                                     double tExtract, double tCraft, double tCoord) {
+        double f0 = Math.max(1.0e-5, tForage);
+        double f1 = Math.max(1.0e-5, tPastoral);
+        double f2 = Math.max(1.0e-5, tAgri);
+        double f3 = Math.max(1.0e-5, tExtract);
+        double f4 = Math.max(1.0e-5, tCraft);
+        double f5 = Math.max(1.0e-5, tCoord);
+        double inv = 1.0 / (f0 + f1 + f2 + f3 + f4 + f5);
+        thetaForage[i] = (float) (f0 * inv);
+        thetaPastoral[i] = (float) (f1 * inv);
+        thetaAgri[i] = (float) (f2 * inv);
+        thetaExtract[i] = (float) (f3 * inv);
+        thetaCraft[i] = (float) (f4 * inv);
+    }
+
+    public float[] getCapitalStructural() { return capitalStructural; }
+    public float[] getCapitalConverter() { return capitalConverter; }
+    public float[] getConverterPowerDensity() { return converterPowerDensity; }
+    public float[] getHumanCapital() { return humanCapital; }
+    public float[] getUsefulWorkFlux() { return usefulWorkFlux; }
+    public float[] getEntropyProductionRate() { return entropyProductionRate; }
+    public float[] getNetEroi() { return netEroi; }
+    public float[] getRealWageBasket() { return realWageBasket; }
+    public int[] getPolityId() { return polityId; }
+    public float[] getEdgeConductance() { return edgeConductance; }
+
+    /** @param i cell slot index @return total built physical capital \(K_{\text{struct}} + K_{\text{conv}}\) in kg */
+    public float getTotalBuiltCapitalKg(int i) {
+        return Math.max(0.0f, capitalStructural[i]) + Math.max(0.0f, capitalConverter[i]);
+    }
+
+    /** Synchronizes {@code resourceCapital[i]} with {@code capitalStructural[i] + capitalConverter[i]}. */
+    public void syncTotalCapitalSlot(int i) {
+        resourceCapital[i] = Math.max(0.0f, capitalStructural[i]) + Math.max(0.0f, capitalConverter[i]);
+    }
+
+    /**
+     * Initializes bi-class capital from legacy {@code resourceCapital} if both classes are still zero.
+     */
+    public void ensureBiClassCapitalInitialized() {
+        for (int i = 0; i < capacity; i++) {
+            float kTot = resourceCapital[i];
+            if (kTot > 0.0f && capitalStructural[i] <= 0.0f && capitalConverter[i] <= 0.0f) {
+                float pop = Math.max(1.0f, humanPopulation[i]);
+                float kpc = kTot / pop;
+                // Pre-industrial capital is ~95% structural, industrial shifts up to ~25% active converters
+                float convShare = (float) (0.02 + 0.23 * Math.tanh(Math.max(0.0, kpc - 200.0) / 1800.0));
+                capitalStructural[i] = kTot * (1.0f - convShare);
+                capitalConverter[i] = kTot * convShare;
+            }
+        }
+    }
+
+    public double getGlobalCo2Ppm() { return globalCo2Ppm; }
+    public void setGlobalCo2Ppm(double globalCo2Ppm) { this.globalCo2Ppm = Math.clamp(globalCo2Ppm, 150.0, 2000.0); }
+    public double getDynamicSeaLevelM() { return dynamicSeaLevelM; }
+    public void setDynamicSeaLevelM(double dynamicSeaLevelM) { this.dynamicSeaLevelM = Math.clamp(dynamicSeaLevelM, -150.0, 80.0); }
+    public double getGlobalClimaticVolatility() { return globalClimaticVolatility; }
+    public void setGlobalClimaticVolatility(double globalClimaticVolatility) { this.globalClimaticVolatility = Math.max(0.01, globalClimaticVolatility); }
+    public double getAfricanMonsoonIndex() { return africanMonsoonIndex; }
+    public void setAfricanMonsoonIndex(double africanMonsoonIndex) { this.africanMonsoonIndex = Math.clamp(africanMonsoonIndex, 0.0, 1.0); }
+    public boolean isStaticGeophysicsLoaded() { return staticGeophysicsLoaded; }
+    public void setStaticGeophysicsLoaded(boolean loaded) { this.staticGeophysicsLoaded = loaded; }
 }

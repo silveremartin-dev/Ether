@@ -8,7 +8,32 @@
 
 ---
 
-## 1. Architectural Epistemology & Three-Stratum Separation
+## 1. Architectural Epistemology & Ether v2 Six Coupled Universal Laws
+
+In **Ether v2 (`v2.0.0`)**, the core simulation engine is unified into **Six Coupled Universal Laws** operating strictly by flux conservation, bidirectional reversibility, and zero prescribed equilibrium targets (`xStar`), supported by multi-planet static geophysics (`data/maps/ether/<planet>/static_geophysics/`, covering Earth + Mars, Moon, Mercury, Venus, Titan) and the 100-kyr EPICA/PAGES 2k paleoclimate forcing series (`paleo_forcing_100kyr.json`):
+
+1. **Law 1 — Planetary 100-kyr Climate & RUSLE Ecology (`EnvironmentalKernel`, `DeforestationErosionEngine`)**:
+   - Dynamic orbital + anthropogenic atmospheric $\text{CO}_2$ (`globalCo2Ppm`) feeding Farquhar FvCB C3/C4 photosynthesis directly; dynamic eustatic sea level `dynamicSeaLevelM` exposing/flooding glacial land bridges; empirical ice-core `climaticVolatility` $\sigma_{\text{clim}}(t)$.
+   - Zero hardcoded agriculture trigger: cultivated biomass scales strictly with allocated labor $L_{\text{agri}} = \theta_{\text{agri}} N$ and reverts smoothly to `biomassNatural` via ecological succession when fields are abandoned.
+   - RUSLE crop-canopy C-factor ($C_{\text{crop}} = 0.22$), sub-grid TRI slope factor, alluvial river silt replenishment, and Montgomery (2007) pedogenic humus balance (`LIM-01` & `LIM-09` resolved).
+2. **Law 2 — Reversible Time-Energy Allocation Simplex (`ActivityAllocationKernel`)**:
+   - Every cell partitions finite active time across 6 physical activities $\boldsymbol{\theta}_i = (\theta_{\text{forage}}, \theta_{\text{pastoral}}, \theta_{\text{agri}}, \theta_{\text{extract}}, \theta_{\text{craft}}, \theta_{\text{coord}}) \in \Delta^5$ ($\sum_{k=0}^5 \theta_k = 1$) via $L$-stable risk-adjusted replicator dynamics + conductance-weighted bioclimatic neighbor diffusion + exploration $\mu$:
+     $$\frac{d\theta_k}{dt} = \gamma\,\theta_k (U_k - \bar{U}) + \sum_{j \in \mathcal{N}(i)} D_\theta G_{ij} e^{-|\Delta T|/8 - |\Delta P|/600}(\theta_{k,j} - \theta_{k,i}) + \mu\left(\frac{1}{6} - \theta_k\right)$$
+   - Incorporates Holling Type II foraging, Lindeman trophic-level-2 pastoralism, Richerson-Boyd-Bettinger $\exp(-2.8\sigma_{\text{clim}}^2)$ cultivation stability (`LIM-07` resolved), Hall (2014) Net Energy Cliff $f_{\text{net}} = 1 - 1/\text{EROI}$, Bairoch/Bettencourt urban craft, and Mayshar-Moav-Pascali (2022) seasonal appropriability. Outputs direct physical `realWageBasket` (Allen welfare ratio).
+3. **Law 3 — Pure-Flux Bi-Class Capital, Allen Relative Prices & Entropy (`ThermodynamicCapitalKernel`)**:
+   - Eliminates `kStar` completely: passive structural capital $K_{\text{struct}}$ [kg] (housing, granaries, roads, canals, ports — never ignites fossil fuels) and active exergy converters $K_{\text{conv}}$ [kg] with intensive power-to-mass density $\psi_{\text{conv}}$ [W/kg] (Smil 2017) evolve strictly by flux balance:
+     $$\frac{dK_{\text{struct}}}{dt} = (1 - \phi_{\text{conv}}) I_{\text{tot}} - \delta_{\text{struct}}(\Phi_m) K_{\text{struct}}, \qquad \frac{dK_{\text{conv}}}{dt} = \phi_{\text{conv}} I_{\text{tot}} - \delta_{\text{conv}}(\Phi_m) K_{\text{conv}}$$
+   - Chaisson free energy rate density $\Phi_m = P_{\text{tot}} / (N M_b + K_{\text{struct}} + K_{\text{conv}})$ [W/kg] and Kleidon irreversible entropy $\dot{S}_{\text{irr}}$ [W/K] govern physical maintenance and Tainter collapse (`LIM-08` resolved).
+   - Investment split $\phi_{\text{conv}}$ follows Robert Allen's (2009) factor-price ratio $w_{\text{real}} / (p_{\text{fuel}} c_{\text{conv}}(I_i, M_i))$, preventing premature fossil ignition in cheap-labor agrarian empires (`LIM-11` resolved).
+4. **Law 4 — Metabolic Demography & Unified Growth Theory (`DemographicKernel`)**:
+   - DEB + 4-stage Leslie + Kleiber/Brown MTE + cross-taxa `OrganismBiophysicalProfile`, coupled to Galor & Weil (2000) quantity-quality fertility trade-off driven by `humanCapital` $h_i$ [yr].
+5. **Law 5 — Anisotropic Conductance Network & Free Cultural Segmentation (`NetworkFlowKernel`, `CultureKernel`)**:
+   - Anisotropic edge conductance $G_{ij}$ from slope, TRI, rivers, deserts, coastal shelter, directional ERA5 winds under sail, roads, rail, and aviation ($\psi_{\text{conv}} \ge 220\,\text{W/kg}$).
+   - Strictly conservative finite-volume trade ($\Phi_{ij} = -\Phi_{ji}$, zero global teleportation), conservative gradient-driven migration, Kremer-Henrich-Spolaore non-rival knowledge diffusion, and conductance-segmented cultural drift (`forcingRate = 0.0`, zero static terrain anchors).
+6. **Law 6 — Endogenous Polity Genesis, War-Fiscal Co-Evolution & Inclusiveness (`PolityEvolutionEngine`)**:
+   - Nucleates autonomous polities from zero initial states on appropriable surplus cells; stabilizes borders at logistical reach $L_{\text{proj}}(\psi_{\text{conv}})$ and low-$G_{ij}$ topographic barriers; co-evolves Tilly/Besley-Persson `fiscalCapacity` and real `sovereignDebtGJ`, North-Wallis-Weingast `institutionalInclusiveness` (`LIM-12` resolved), and Turchin SDT fragmentation.
+
+### Legacy Three-Stratum Reference Architecture (Retained for Domain-Specific Modules & $H_0/H_1$ Debates)
 
 The **Ether Engine** partitions its computational mathematical models into three strictly delineated ontological strata (`EngineTier`):
 

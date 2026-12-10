@@ -59,6 +59,7 @@ public class ScenarioSpatiotemporalSectionBuilder {
     private Label cohortSizeHintLabel;
 
     private ComboBox<Double> temporalResolutionCombo;
+    private javafx.scene.control.CheckBox adaptiveTimeStepCheck;
     private Label temporalResolutionLabel;
     private Label temporalResolutionHintLabel;
 
@@ -209,7 +210,15 @@ public class ScenarioSpatiotemporalSectionBuilder {
                 "• 1 Mois : Recommandé par défaut (équilibre saisons/vitesse) | 1 Jour/Sem. : Épidémies & météo | 1 An : Multi-millénaire ultra-rapide."));
         temporalResolutionHintLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #94a3b8;");
         temporalResolutionHintLabel.setWrapText(true);
-        VBox tempBox = new VBox(2, temporalResolutionCombo, temporalResolutionHintLabel);
+        adaptiveTimeStepCheck = new javafx.scene.control.CheckBox(I18n.getOrDefault(
+                "scenario.checkbox.adaptive_dt", "Quantized Adaptive Time Step Δt (1d..25yr + Catastrophe Zoom-In)"));
+        adaptiveTimeStepCheck.setTooltip(new Tooltip(I18n.getOrDefault(
+                "scenario.tooltip.adaptive_dt",
+                "Dynamically switches Δt across clean calendar rungs (1 day, 1 week, 1 month, 1 quarter, 1 yr, 5 yr, 10 yr, 25 yr) with automatic zoom-in during catastrophes or rapid transitions.")));
+        adaptiveTimeStepCheck.selectedProperty().addListener((obs, oldV, newV) -> {
+            if (host != null) host.notifyParamChange();
+        });
+        VBox tempBox = new VBox(4, temporalResolutionCombo, adaptiveTimeStepCheck, temporalResolutionHintLabel);
 
         // Start Year (Row 3)
         startYearSpinner.valueProperty().addListener((obs, oldV, newV) -> {
@@ -337,6 +346,9 @@ public class ScenarioSpatiotemporalSectionBuilder {
         if (temporalResolutionCombo != null) {
             temporalResolutionCombo.setValue(s.getTemporalResolutionDays() > 0 ? s.getTemporalResolutionDays() : 30.0);
         }
+        if (adaptiveTimeStepCheck != null) {
+            adaptiveTimeStepCheck.setSelected(s.isAdaptiveTimeStepEnabled());
+        }
         if (h3ResolutionCombo != null) {
             h3ResolutionCombo.setValue(s.getH3Resolution() > 0 ? s.getH3Resolution() : 3);
         }
@@ -368,6 +380,9 @@ public class ScenarioSpatiotemporalSectionBuilder {
         if (temporalResolutionCombo != null && temporalResolutionCombo.getValue() != null) {
             s.setTemporalResolutionDays(temporalResolutionCombo.getValue());
         }
+        if (adaptiveTimeStepCheck != null) {
+            s.setAdaptiveTimeStepEnabled(adaptiveTimeStepCheck.isSelected());
+        }
         if (h3ResolutionCombo != null && h3ResolutionCombo.getValue() != null) {
             s.setH3Resolution(h3ResolutionCombo.getValue());
         }
@@ -386,6 +401,12 @@ public class ScenarioSpatiotemporalSectionBuilder {
         if (h3ResolutionLabel != null) h3ResolutionLabel.setText(I18n.getOrDefault("planet.param.resolution", "H3 Resolution:"));
         if (h3ResolutionHintLabel != null) h3ResolutionHintLabel.setText(I18n.getOrDefault("scenario.h3.hint", "• Res 2–3 : Planétaire global (~41k cel.) | Res 4–5 : Régional (~2.8M cel.) | Res 6+ : Micro-bassin."));
         if (temporalResolutionLabel != null) temporalResolutionLabel.setText(I18n.getOrDefault("scenario.label.temporal_resolution", "Time Step Δt (Temporal Resolution):"));
+        if (adaptiveTimeStepCheck != null) {
+            adaptiveTimeStepCheck.setText(I18n.getOrDefault("scenario.checkbox.adaptive_dt",
+                    "Quantized Adaptive Time Step Δt (1d..25yr + Catastrophe Zoom-In)"));
+            adaptiveTimeStepCheck.setTooltip(new Tooltip(I18n.getOrDefault("scenario.tooltip.adaptive_dt",
+                    "Dynamically switches Δt across clean calendar rungs (1 day, 1 week, 1 month, 1 quarter, 1 yr, 5 yr, 10 yr, 25 yr) with automatic zoom-in during catastrophes or rapid transitions.")));
+        }
         if (temporalResolutionHintLabel != null) temporalResolutionHintLabel.setText(I18n.getOrDefault("scenario.temporal.hint", "• 1 Mois : Recommandé par défaut (équilibre saisons/vitesse) | 1 Jour/Sem. : Épidémies & météo | 1 An : Multi-millénaire."));
         if (cohortSizeLabel != null) cohortSizeLabel.setText(I18n.getOrDefault("scenario.label.cohort_size", "Cohort Size:"));
         if (autoCohortSizeBtn != null) {

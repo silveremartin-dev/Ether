@@ -1,0 +1,4102 @@
+{
+  "description" : "High-resolution 100-kyr Earth paleoclimate forcing series (-100,000 BP to 2025 CE)",
+  "sources" : [ "Jouzel & Masson-Delmotte (2007) EPICA Dome C 800kyr deuterium temperature (PANGAEA.683655)", "Luthi et al. (2008) EPICA Dome C CO2 record (Nature 453:379)", "Berger (1978) / Laskar et al. (2004) 65N Milankovitch orbital insolation", "Lambeck et al. (2014) / Bintanja & van de Wal (2008) eustatic sea level", "Richerson, Boyd & Bettinger (2001) Pleistocene vs Holocene climatic volatility" ],
+  "stepYears" : 200,
+  "series" : [ {
+    "year" : -100000,
+    "co2Ppm" : 241.035,
+    "globalTempAnomalyC" : -2.549,
+    "seaLevelM" : -52.26,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 393.99,
+    "africanMonsoonIndex" : 0.481
+  }, {
+    "year" : -99800,
+    "co2Ppm" : 242.213,
+    "globalTempAnomalyC" : -2.468,
+    "seaLevelM" : -50.6,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 392.94,
+    "africanMonsoonIndex" : 0.502
+  }, {
+    "year" : -99600,
+    "co2Ppm" : 240.348,
+    "globalTempAnomalyC" : -2.597,
+    "seaLevelM" : -53.23,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 392.14,
+    "africanMonsoonIndex" : 0.523
+  }, {
+    "year" : -99400,
+    "co2Ppm" : 252.596,
+    "globalTempAnomalyC" : -1.752,
+    "seaLevelM" : -35.92,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 391.57,
+    "africanMonsoonIndex" : 0.544
+  }, {
+    "year" : -99200,
+    "co2Ppm" : 242.82,
+    "globalTempAnomalyC" : -2.426,
+    "seaLevelM" : -49.74,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 391.25,
+    "africanMonsoonIndex" : 0.564
+  }, {
+    "year" : -99000,
+    "co2Ppm" : 237.979,
+    "globalTempAnomalyC" : -2.76,
+    "seaLevelM" : -56.58,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 391.17,
+    "africanMonsoonIndex" : 0.584
+  }, {
+    "year" : -98800,
+    "co2Ppm" : 243.101,
+    "globalTempAnomalyC" : -2.407,
+    "seaLevelM" : -49.34,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 391.33,
+    "africanMonsoonIndex" : 0.603
+  }, {
+    "year" : -98600,
+    "co2Ppm" : 242.081,
+    "globalTempAnomalyC" : -2.477,
+    "seaLevelM" : -50.78,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 391.75,
+    "africanMonsoonIndex" : 0.622
+  }, {
+    "year" : -98400,
+    "co2Ppm" : 240.378,
+    "globalTempAnomalyC" : -2.595,
+    "seaLevelM" : -53.19,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 392.4,
+    "africanMonsoonIndex" : 0.639
+  }, {
+    "year" : -98200,
+    "co2Ppm" : 241.466,
+    "globalTempAnomalyC" : -2.52,
+    "seaLevelM" : -51.65,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 393.31,
+    "africanMonsoonIndex" : 0.656
+  }, {
+    "year" : -98000,
+    "co2Ppm" : 237.939,
+    "globalTempAnomalyC" : -2.763,
+    "seaLevelM" : -56.64,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 394.45,
+    "africanMonsoonIndex" : 0.671
+  }, {
+    "year" : -97800,
+    "co2Ppm" : 240.865,
+    "globalTempAnomalyC" : -2.561,
+    "seaLevelM" : -52.5,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 395.83,
+    "africanMonsoonIndex" : 0.685
+  }, {
+    "year" : -97600,
+    "co2Ppm" : 241.484,
+    "globalTempAnomalyC" : -2.518,
+    "seaLevelM" : -51.63,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 397.44,
+    "africanMonsoonIndex" : 0.699
+  }, {
+    "year" : -97400,
+    "co2Ppm" : 237.012,
+    "globalTempAnomalyC" : -2.827,
+    "seaLevelM" : -57.95,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 399.28,
+    "africanMonsoonIndex" : 0.71
+  }, {
+    "year" : -97200,
+    "co2Ppm" : 230.453,
+    "globalTempAnomalyC" : -3.279,
+    "seaLevelM" : -67.22,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 401.34,
+    "africanMonsoonIndex" : 0.721
+  }, {
+    "year" : -97000,
+    "co2Ppm" : 235.286,
+    "globalTempAnomalyC" : -2.946,
+    "seaLevelM" : -60.39,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 403.62,
+    "africanMonsoonIndex" : 0.729
+  }, {
+    "year" : -96800,
+    "co2Ppm" : 239.154,
+    "globalTempAnomalyC" : -2.679,
+    "seaLevelM" : -54.92,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 406.11,
+    "africanMonsoonIndex" : 0.737
+  }, {
+    "year" : -96600,
+    "co2Ppm" : 246.59,
+    "globalTempAnomalyC" : -2.166,
+    "seaLevelM" : -44.41,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 408.8,
+    "africanMonsoonIndex" : 0.743
+  }, {
+    "year" : -96400,
+    "co2Ppm" : 239.853,
+    "globalTempAnomalyC" : -2.631,
+    "seaLevelM" : -53.93,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 411.68,
+    "africanMonsoonIndex" : 0.747
+  }, {
+    "year" : -96200,
+    "co2Ppm" : 243.406,
+    "globalTempAnomalyC" : -2.386,
+    "seaLevelM" : -48.91,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 414.75,
+    "africanMonsoonIndex" : 0.749
+  }, {
+    "year" : -96000,
+    "co2Ppm" : 237.532,
+    "globalTempAnomalyC" : -2.791,
+    "seaLevelM" : -57.21,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 417.98,
+    "africanMonsoonIndex" : 0.75
+  }, {
+    "year" : -95800,
+    "co2Ppm" : 248.306,
+    "globalTempAnomalyC" : -2.048,
+    "seaLevelM" : -41.98,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 421.38,
+    "africanMonsoonIndex" : 0.749
+  }, {
+    "year" : -95600,
+    "co2Ppm" : 240.242,
+    "globalTempAnomalyC" : -2.604,
+    "seaLevelM" : -53.38,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 424.94,
+    "africanMonsoonIndex" : 0.747
+  }, {
+    "year" : -95400,
+    "co2Ppm" : 243.522,
+    "globalTempAnomalyC" : -2.378,
+    "seaLevelM" : -48.74,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 428.63,
+    "africanMonsoonIndex" : 0.743
+  }, {
+    "year" : -95200,
+    "co2Ppm" : 241.325,
+    "globalTempAnomalyC" : -2.529,
+    "seaLevelM" : -51.85,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 432.45,
+    "africanMonsoonIndex" : 0.737
+  }, {
+    "year" : -95000,
+    "co2Ppm" : 239.811,
+    "globalTempAnomalyC" : -2.634,
+    "seaLevelM" : -53.99,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 436.38,
+    "africanMonsoonIndex" : 0.729
+  }, {
+    "year" : -94800,
+    "co2Ppm" : 242.807,
+    "globalTempAnomalyC" : -2.427,
+    "seaLevelM" : -49.76,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 440.42,
+    "africanMonsoonIndex" : 0.721
+  }, {
+    "year" : -94600,
+    "co2Ppm" : 236.624,
+    "globalTempAnomalyC" : -2.854,
+    "seaLevelM" : -58.5,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 444.55,
+    "africanMonsoonIndex" : 0.71
+  }, {
+    "year" : -94400,
+    "co2Ppm" : 236.561,
+    "globalTempAnomalyC" : -2.858,
+    "seaLevelM" : -58.59,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 448.75,
+    "africanMonsoonIndex" : 0.699
+  }, {
+    "year" : -94200,
+    "co2Ppm" : 240.523,
+    "globalTempAnomalyC" : -2.585,
+    "seaLevelM" : -52.98,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 453.01,
+    "africanMonsoonIndex" : 0.685
+  }, {
+    "year" : -94000,
+    "co2Ppm" : 244.955,
+    "globalTempAnomalyC" : -2.279,
+    "seaLevelM" : -46.72,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 457.32,
+    "africanMonsoonIndex" : 0.671
+  }, {
+    "year" : -93800,
+    "co2Ppm" : 241.025,
+    "globalTempAnomalyC" : -2.55,
+    "seaLevelM" : -52.28,
+    "climaticVolatility" : 0.689,
+    "insolation65NWm2" : 461.66,
+    "africanMonsoonIndex" : 0.656
+  }, {
+    "year" : -93600,
+    "co2Ppm" : 234.814,
+    "globalTempAnomalyC" : -2.978,
+    "seaLevelM" : -61.06,
+    "climaticVolatility" : 0.693,
+    "insolation65NWm2" : 466.03,
+    "africanMonsoonIndex" : 0.639
+  }, {
+    "year" : -93400,
+    "co2Ppm" : 236.743,
+    "globalTempAnomalyC" : -2.845,
+    "seaLevelM" : -58.33,
+    "climaticVolatility" : 0.688,
+    "insolation65NWm2" : 470.39,
+    "africanMonsoonIndex" : 0.622
+  }, {
+    "year" : -93200,
+    "co2Ppm" : 242.551,
+    "globalTempAnomalyC" : -2.445,
+    "seaLevelM" : -50.12,
+    "climaticVolatility" : 0.689,
+    "insolation65NWm2" : 474.75,
+    "africanMonsoonIndex" : 0.603
+  }, {
+    "year" : -93000,
+    "co2Ppm" : 249.961,
+    "globalTempAnomalyC" : -1.934,
+    "seaLevelM" : -39.64,
+    "climaticVolatility" : 0.684,
+    "insolation65NWm2" : 479.08,
+    "africanMonsoonIndex" : 0.584
+  }, {
+    "year" : -92800,
+    "co2Ppm" : 245.198,
+    "globalTempAnomalyC" : -2.262,
+    "seaLevelM" : -46.37,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 483.38,
+    "africanMonsoonIndex" : 0.564
+  }, {
+    "year" : -92600,
+    "co2Ppm" : 237.683,
+    "globalTempAnomalyC" : -2.78,
+    "seaLevelM" : -57.0,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 487.62,
+    "africanMonsoonIndex" : 0.544
+  }, {
+    "year" : -92400,
+    "co2Ppm" : 238.714,
+    "globalTempAnomalyC" : -2.709,
+    "seaLevelM" : -55.54,
+    "climaticVolatility" : 0.681,
+    "insolation65NWm2" : 491.8,
+    "africanMonsoonIndex" : 0.523
+  }, {
+    "year" : -92200,
+    "co2Ppm" : 244.158,
+    "globalTempAnomalyC" : -2.334,
+    "seaLevelM" : -47.85,
+    "climaticVolatility" : 0.683,
+    "insolation65NWm2" : 495.89,
+    "africanMonsoonIndex" : 0.502
+  }, {
+    "year" : -92000,
+    "co2Ppm" : 239.152,
+    "globalTempAnomalyC" : -2.679,
+    "seaLevelM" : -54.92,
+    "climaticVolatility" : 0.688,
+    "insolation65NWm2" : 499.9,
+    "africanMonsoonIndex" : 0.481
+  }, {
+    "year" : -91800,
+    "co2Ppm" : 236.118,
+    "globalTempAnomalyC" : -2.888,
+    "seaLevelM" : -59.21,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 503.79,
+    "africanMonsoonIndex" : 0.459
+  }, {
+    "year" : -91600,
+    "co2Ppm" : 234.168,
+    "globalTempAnomalyC" : -3.023,
+    "seaLevelM" : -61.97,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 507.57,
+    "africanMonsoonIndex" : 0.438
+  }, {
+    "year" : -91400,
+    "co2Ppm" : 241.68,
+    "globalTempAnomalyC" : -2.505,
+    "seaLevelM" : -51.35,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 511.21,
+    "africanMonsoonIndex" : 0.417
+  }, {
+    "year" : -91200,
+    "co2Ppm" : 235.929,
+    "globalTempAnomalyC" : -2.901,
+    "seaLevelM" : -59.48,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 514.72,
+    "africanMonsoonIndex" : 0.395
+  }, {
+    "year" : -91000,
+    "co2Ppm" : 233.475,
+    "globalTempAnomalyC" : -3.071,
+    "seaLevelM" : -62.95,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 518.07,
+    "africanMonsoonIndex" : 0.375
+  }, {
+    "year" : -90800,
+    "co2Ppm" : 239.368,
+    "globalTempAnomalyC" : -2.664,
+    "seaLevelM" : -54.62,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 521.25,
+    "africanMonsoonIndex" : 0.354
+  }, {
+    "year" : -90600,
+    "co2Ppm" : 237.597,
+    "globalTempAnomalyC" : -2.786,
+    "seaLevelM" : -57.12,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 524.26,
+    "africanMonsoonIndex" : 0.334
+  }, {
+    "year" : -90400,
+    "co2Ppm" : 241.321,
+    "globalTempAnomalyC" : -2.53,
+    "seaLevelM" : -51.86,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 527.08,
+    "africanMonsoonIndex" : 0.314
+  }, {
+    "year" : -90200,
+    "co2Ppm" : 231.203,
+    "globalTempAnomalyC" : -3.227,
+    "seaLevelM" : -66.16,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 529.72,
+    "africanMonsoonIndex" : 0.295
+  }, {
+    "year" : -90000,
+    "co2Ppm" : 237.275,
+    "globalTempAnomalyC" : -2.809,
+    "seaLevelM" : -57.58,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 532.15,
+    "africanMonsoonIndex" : 0.276
+  }, {
+    "year" : -89800,
+    "co2Ppm" : 232.455,
+    "globalTempAnomalyC" : -3.141,
+    "seaLevelM" : -64.39,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 534.37,
+    "africanMonsoonIndex" : 0.258
+  }, {
+    "year" : -89600,
+    "co2Ppm" : 237.806,
+    "globalTempAnomalyC" : -2.772,
+    "seaLevelM" : -56.83,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 536.38,
+    "africanMonsoonIndex" : 0.24
+  }, {
+    "year" : -89400,
+    "co2Ppm" : 230.492,
+    "globalTempAnomalyC" : -3.276,
+    "seaLevelM" : -67.17,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 538.17,
+    "africanMonsoonIndex" : 0.224
+  }, {
+    "year" : -89200,
+    "co2Ppm" : 225.684,
+    "globalTempAnomalyC" : -3.608,
+    "seaLevelM" : -73.96,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 539.74,
+    "africanMonsoonIndex" : 0.208
+  }, {
+    "year" : -89000,
+    "co2Ppm" : 235.225,
+    "globalTempAnomalyC" : -2.95,
+    "seaLevelM" : -60.48,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 541.07,
+    "africanMonsoonIndex" : 0.192
+  }, {
+    "year" : -88800,
+    "co2Ppm" : 228.833,
+    "globalTempAnomalyC" : -3.391,
+    "seaLevelM" : -69.51,
+    "climaticVolatility" : 0.681,
+    "insolation65NWm2" : 542.18,
+    "africanMonsoonIndex" : 0.178
+  }, {
+    "year" : -88600,
+    "co2Ppm" : 223.271,
+    "globalTempAnomalyC" : -3.774,
+    "seaLevelM" : -77.38,
+    "climaticVolatility" : 0.684,
+    "insolation65NWm2" : 543.04,
+    "africanMonsoonIndex" : 0.164
+  }, {
+    "year" : -88400,
+    "co2Ppm" : 228.198,
+    "globalTempAnomalyC" : -3.435,
+    "seaLevelM" : -70.41,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 543.67,
+    "africanMonsoonIndex" : 0.151
+  }, {
+    "year" : -88200,
+    "co2Ppm" : 233.987,
+    "globalTempAnomalyC" : -3.035,
+    "seaLevelM" : -62.23,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 544.07,
+    "africanMonsoonIndex" : 0.138
+  }, {
+    "year" : -88000,
+    "co2Ppm" : 244.703,
+    "globalTempAnomalyC" : -2.296,
+    "seaLevelM" : -47.07,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 544.22,
+    "africanMonsoonIndex" : 0.127
+  }, {
+    "year" : -87800,
+    "co2Ppm" : 236.468,
+    "globalTempAnomalyC" : -2.864,
+    "seaLevelM" : -58.72,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 544.14,
+    "africanMonsoonIndex" : 0.116
+  }, {
+    "year" : -87600,
+    "co2Ppm" : 233.84,
+    "globalTempAnomalyC" : -3.046,
+    "seaLevelM" : -62.43,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 543.83,
+    "africanMonsoonIndex" : 0.106
+  }, {
+    "year" : -87400,
+    "co2Ppm" : 237.781,
+    "globalTempAnomalyC" : -2.774,
+    "seaLevelM" : -56.86,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 543.28,
+    "africanMonsoonIndex" : 0.096
+  }, {
+    "year" : -87200,
+    "co2Ppm" : 230.144,
+    "globalTempAnomalyC" : -3.3,
+    "seaLevelM" : -67.66,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 542.5,
+    "africanMonsoonIndex" : 0.087
+  }, {
+    "year" : -87000,
+    "co2Ppm" : 236.456,
+    "globalTempAnomalyC" : -2.865,
+    "seaLevelM" : -58.73,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 541.5,
+    "africanMonsoonIndex" : 0.079
+  }, {
+    "year" : -86800,
+    "co2Ppm" : 234.852,
+    "globalTempAnomalyC" : -2.976,
+    "seaLevelM" : -61.0,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 540.28,
+    "africanMonsoonIndex" : 0.071
+  }, {
+    "year" : -86600,
+    "co2Ppm" : 229.663,
+    "globalTempAnomalyC" : -3.334,
+    "seaLevelM" : -68.34,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 538.85,
+    "africanMonsoonIndex" : 0.064
+  }, {
+    "year" : -86400,
+    "co2Ppm" : 230.463,
+    "globalTempAnomalyC" : -3.278,
+    "seaLevelM" : -67.21,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 537.21,
+    "africanMonsoonIndex" : 0.058
+  }, {
+    "year" : -86200,
+    "co2Ppm" : 224.842,
+    "globalTempAnomalyC" : -3.666,
+    "seaLevelM" : -75.15,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 535.36,
+    "africanMonsoonIndex" : 0.052
+  }, {
+    "year" : -86000,
+    "co2Ppm" : 228.991,
+    "globalTempAnomalyC" : -3.38,
+    "seaLevelM" : -69.29,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 533.33,
+    "africanMonsoonIndex" : 0.047
+  }, {
+    "year" : -85800,
+    "co2Ppm" : 225.334,
+    "globalTempAnomalyC" : -3.632,
+    "seaLevelM" : -74.46,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 531.11,
+    "africanMonsoonIndex" : 0.042
+  }, {
+    "year" : -85600,
+    "co2Ppm" : 225.066,
+    "globalTempAnomalyC" : -3.651,
+    "seaLevelM" : -74.84,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 528.72,
+    "africanMonsoonIndex" : 0.037
+  }, {
+    "year" : -85400,
+    "co2Ppm" : 230.7,
+    "globalTempAnomalyC" : -3.262,
+    "seaLevelM" : -66.87,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 526.17,
+    "africanMonsoonIndex" : 0.033
+  }, {
+    "year" : -85200,
+    "co2Ppm" : 218.12,
+    "globalTempAnomalyC" : -4.13,
+    "seaLevelM" : -84.66,
+    "climaticVolatility" : 0.681,
+    "insolation65NWm2" : 523.45,
+    "africanMonsoonIndex" : 0.029
+  }, {
+    "year" : -85000,
+    "co2Ppm" : 225.347,
+    "globalTempAnomalyC" : -3.631,
+    "seaLevelM" : -74.44,
+    "climaticVolatility" : 0.703,
+    "insolation65NWm2" : 520.6,
+    "africanMonsoonIndex" : 0.026
+  }, {
+    "year" : -84800,
+    "co2Ppm" : 229.214,
+    "globalTempAnomalyC" : -3.365,
+    "seaLevelM" : -68.97,
+    "climaticVolatility" : 0.703,
+    "insolation65NWm2" : 517.61,
+    "africanMonsoonIndex" : 0.023
+  }, {
+    "year" : -84600,
+    "co2Ppm" : 228.171,
+    "globalTempAnomalyC" : -3.436,
+    "seaLevelM" : -70.45,
+    "climaticVolatility" : 0.702,
+    "insolation65NWm2" : 514.51,
+    "africanMonsoonIndex" : 0.02
+  }, {
+    "year" : -84400,
+    "co2Ppm" : 236.894,
+    "globalTempAnomalyC" : -2.835,
+    "seaLevelM" : -58.12,
+    "climaticVolatility" : 0.704,
+    "insolation65NWm2" : 511.29,
+    "africanMonsoonIndex" : 0.018
+  }, {
+    "year" : -84200,
+    "co2Ppm" : 232.122,
+    "globalTempAnomalyC" : -3.164,
+    "seaLevelM" : -64.86,
+    "climaticVolatility" : 0.698,
+    "insolation65NWm2" : 507.98,
+    "africanMonsoonIndex" : 0.016
+  }, {
+    "year" : -84000,
+    "co2Ppm" : 239.592,
+    "globalTempAnomalyC" : -2.649,
+    "seaLevelM" : -54.3,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 504.58,
+    "africanMonsoonIndex" : 0.014
+  }, {
+    "year" : -83800,
+    "co2Ppm" : 234.908,
+    "globalTempAnomalyC" : -2.972,
+    "seaLevelM" : -60.92,
+    "climaticVolatility" : 0.683,
+    "insolation65NWm2" : 501.12,
+    "africanMonsoonIndex" : 0.012
+  }, {
+    "year" : -83600,
+    "co2Ppm" : 237.458,
+    "globalTempAnomalyC" : -2.796,
+    "seaLevelM" : -57.32,
+    "climaticVolatility" : 0.682,
+    "insolation65NWm2" : 497.6,
+    "africanMonsoonIndex" : 0.01
+  }, {
+    "year" : -83400,
+    "co2Ppm" : 240.867,
+    "globalTempAnomalyC" : -2.561,
+    "seaLevelM" : -52.5,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 494.03,
+    "africanMonsoonIndex" : 0.009
+  }, {
+    "year" : -83200,
+    "co2Ppm" : 245.697,
+    "globalTempAnomalyC" : -2.228,
+    "seaLevelM" : -45.67,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 490.43,
+    "africanMonsoonIndex" : 0.008
+  }, {
+    "year" : -83000,
+    "co2Ppm" : 240.362,
+    "globalTempAnomalyC" : -2.596,
+    "seaLevelM" : -53.21,
+    "climaticVolatility" : 0.685,
+    "insolation65NWm2" : 486.82,
+    "africanMonsoonIndex" : 0.007
+  }, {
+    "year" : -82800,
+    "co2Ppm" : 239.201,
+    "globalTempAnomalyC" : -2.676,
+    "seaLevelM" : -54.85,
+    "climaticVolatility" : 0.683,
+    "insolation65NWm2" : 483.2,
+    "africanMonsoonIndex" : 0.006
+  }, {
+    "year" : -82600,
+    "co2Ppm" : 245.471,
+    "globalTempAnomalyC" : -2.243,
+    "seaLevelM" : -45.99,
+    "climaticVolatility" : 0.685,
+    "insolation65NWm2" : 479.6,
+    "africanMonsoonIndex" : 0.005
+  }, {
+    "year" : -82400,
+    "co2Ppm" : 246.868,
+    "globalTempAnomalyC" : -2.147,
+    "seaLevelM" : -44.01,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 476.01,
+    "africanMonsoonIndex" : 0.004
+  }, {
+    "year" : -82200,
+    "co2Ppm" : 248.876,
+    "globalTempAnomalyC" : -2.009,
+    "seaLevelM" : -41.17,
+    "climaticVolatility" : 0.685,
+    "insolation65NWm2" : 472.46,
+    "africanMonsoonIndex" : 0.004
+  }, {
+    "year" : -82000,
+    "co2Ppm" : 254.351,
+    "globalTempAnomalyC" : -1.631,
+    "seaLevelM" : -33.43,
+    "climaticVolatility" : 0.685,
+    "insolation65NWm2" : 468.96,
+    "africanMonsoonIndex" : 0.003
+  }, {
+    "year" : -81800,
+    "co2Ppm" : 257.558,
+    "globalTempAnomalyC" : -1.41,
+    "seaLevelM" : -28.9,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 465.52,
+    "africanMonsoonIndex" : 0.003
+  }, {
+    "year" : -81600,
+    "co2Ppm" : 245.214,
+    "globalTempAnomalyC" : -2.261,
+    "seaLevelM" : -46.35,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 462.16,
+    "africanMonsoonIndex" : 0.002
+  }, {
+    "year" : -81400,
+    "co2Ppm" : 249.006,
+    "globalTempAnomalyC" : -2.0,
+    "seaLevelM" : -40.99,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 458.88,
+    "africanMonsoonIndex" : 0.002
+  }, {
+    "year" : -81200,
+    "co2Ppm" : 256.184,
+    "globalTempAnomalyC" : -1.505,
+    "seaLevelM" : -30.84,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 455.69,
+    "africanMonsoonIndex" : 0.002
+  }, {
+    "year" : -81000,
+    "co2Ppm" : 249.684,
+    "globalTempAnomalyC" : -1.953,
+    "seaLevelM" : -40.03,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 452.62,
+    "africanMonsoonIndex" : 0.001
+  }, {
+    "year" : -80800,
+    "co2Ppm" : 253.472,
+    "globalTempAnomalyC" : -1.692,
+    "seaLevelM" : -34.68,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 449.66,
+    "africanMonsoonIndex" : 0.001
+  }, {
+    "year" : -80600,
+    "co2Ppm" : 243.324,
+    "globalTempAnomalyC" : -2.391,
+    "seaLevelM" : -49.03,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 446.84,
+    "africanMonsoonIndex" : 0.001
+  }, {
+    "year" : -80400,
+    "co2Ppm" : 249.41,
+    "globalTempAnomalyC" : -1.972,
+    "seaLevelM" : -40.42,
+    "climaticVolatility" : 0.696,
+    "insolation65NWm2" : 444.15,
+    "africanMonsoonIndex" : 0.001
+  }, {
+    "year" : -80200,
+    "co2Ppm" : 242.967,
+    "globalTempAnomalyC" : -2.416,
+    "seaLevelM" : -49.53,
+    "climaticVolatility" : 0.698,
+    "insolation65NWm2" : 441.61,
+    "africanMonsoonIndex" : 0.001
+  }, {
+    "year" : -80000,
+    "co2Ppm" : 238.05,
+    "globalTempAnomalyC" : -2.755,
+    "seaLevelM" : -56.48,
+    "climaticVolatility" : 0.702,
+    "insolation65NWm2" : 439.23,
+    "africanMonsoonIndex" : 0.001
+  }, {
+    "year" : -79800,
+    "co2Ppm" : 248.057,
+    "globalTempAnomalyC" : -2.065,
+    "seaLevelM" : -42.33,
+    "climaticVolatility" : 0.701,
+    "insolation65NWm2" : 437.01,
+    "africanMonsoonIndex" : 0.001
+  }, {
+    "year" : -79600,
+    "co2Ppm" : 242.516,
+    "globalTempAnomalyC" : -2.447,
+    "seaLevelM" : -50.17,
+    "climaticVolatility" : 0.69,
+    "insolation65NWm2" : 434.97,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -79400,
+    "co2Ppm" : 243.075,
+    "globalTempAnomalyC" : -2.409,
+    "seaLevelM" : -49.38,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 433.1,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -79200,
+    "co2Ppm" : 232.603,
+    "globalTempAnomalyC" : -3.131,
+    "seaLevelM" : -64.18,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 431.42,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -79000,
+    "co2Ppm" : 235.397,
+    "globalTempAnomalyC" : -2.938,
+    "seaLevelM" : -60.23,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 429.92,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -78800,
+    "co2Ppm" : 238.902,
+    "globalTempAnomalyC" : -2.696,
+    "seaLevelM" : -55.28,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 428.62,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -78600,
+    "co2Ppm" : 237.463,
+    "globalTempAnomalyC" : -2.796,
+    "seaLevelM" : -57.31,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 427.52,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -78400,
+    "co2Ppm" : 242.134,
+    "globalTempAnomalyC" : -2.473,
+    "seaLevelM" : -50.71,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 426.61,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -78200,
+    "co2Ppm" : 246.561,
+    "globalTempAnomalyC" : -2.168,
+    "seaLevelM" : -44.45,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 425.91,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -78000,
+    "co2Ppm" : 233.186,
+    "globalTempAnomalyC" : -3.091,
+    "seaLevelM" : -63.36,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 425.42,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -77800,
+    "co2Ppm" : 235.97,
+    "globalTempAnomalyC" : -2.899,
+    "seaLevelM" : -59.42,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 425.12,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -77600,
+    "co2Ppm" : 234.472,
+    "globalTempAnomalyC" : -3.002,
+    "seaLevelM" : -61.54,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 425.03,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -77400,
+    "co2Ppm" : 238.851,
+    "globalTempAnomalyC" : -2.7,
+    "seaLevelM" : -55.35,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 425.15,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -77200,
+    "co2Ppm" : 232.198,
+    "globalTempAnomalyC" : -3.159,
+    "seaLevelM" : -64.75,
+    "climaticVolatility" : 0.682,
+    "insolation65NWm2" : 425.46,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -77000,
+    "co2Ppm" : 232.052,
+    "globalTempAnomalyC" : -3.169,
+    "seaLevelM" : -64.96,
+    "climaticVolatility" : 0.684,
+    "insolation65NWm2" : 425.98,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -76800,
+    "co2Ppm" : 237.106,
+    "globalTempAnomalyC" : -2.82,
+    "seaLevelM" : -57.82,
+    "climaticVolatility" : 0.692,
+    "insolation65NWm2" : 426.69,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -76600,
+    "co2Ppm" : 232.172,
+    "globalTempAnomalyC" : -3.161,
+    "seaLevelM" : -64.79,
+    "climaticVolatility" : 0.686,
+    "insolation65NWm2" : 427.59,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -76400,
+    "co2Ppm" : 232.444,
+    "globalTempAnomalyC" : -3.142,
+    "seaLevelM" : -64.41,
+    "climaticVolatility" : 0.683,
+    "insolation65NWm2" : 428.68,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -76200,
+    "co2Ppm" : 231.788,
+    "globalTempAnomalyC" : -3.187,
+    "seaLevelM" : -65.33,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 429.96,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -76000,
+    "co2Ppm" : 225.897,
+    "globalTempAnomalyC" : -3.593,
+    "seaLevelM" : -73.66,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 431.41,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -75800,
+    "co2Ppm" : 224.925,
+    "globalTempAnomalyC" : -3.66,
+    "seaLevelM" : -75.04,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 433.03,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -75600,
+    "co2Ppm" : 225.202,
+    "globalTempAnomalyC" : -3.641,
+    "seaLevelM" : -74.65,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 434.82,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -75400,
+    "co2Ppm" : 230.141,
+    "globalTempAnomalyC" : -3.301,
+    "seaLevelM" : -67.66,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 436.76,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -75200,
+    "co2Ppm" : 229.036,
+    "globalTempAnomalyC" : -3.377,
+    "seaLevelM" : -69.22,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 438.85,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -75000,
+    "co2Ppm" : 228.356,
+    "globalTempAnomalyC" : -3.424,
+    "seaLevelM" : -70.19,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 441.09,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -74800,
+    "co2Ppm" : 221.609,
+    "globalTempAnomalyC" : -3.889,
+    "seaLevelM" : -79.73,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 443.45,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -74600,
+    "co2Ppm" : 223.747,
+    "globalTempAnomalyC" : -3.742,
+    "seaLevelM" : -76.7,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 445.94,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -74400,
+    "co2Ppm" : 227.42,
+    "globalTempAnomalyC" : -3.488,
+    "seaLevelM" : -71.51,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 448.53,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -74200,
+    "co2Ppm" : 217.523,
+    "globalTempAnomalyC" : -4.171,
+    "seaLevelM" : -85.5,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 451.23,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -74000,
+    "co2Ppm" : 222.262,
+    "globalTempAnomalyC" : -3.844,
+    "seaLevelM" : -78.8,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 454.02,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -73800,
+    "co2Ppm" : 216.241,
+    "globalTempAnomalyC" : -4.259,
+    "seaLevelM" : -87.31,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 456.9,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -73600,
+    "co2Ppm" : 222.979,
+    "globalTempAnomalyC" : -3.795,
+    "seaLevelM" : -77.79,
+    "climaticVolatility" : 0.709,
+    "insolation65NWm2" : 459.84,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -73400,
+    "co2Ppm" : 226.016,
+    "globalTempAnomalyC" : -3.585,
+    "seaLevelM" : -73.49,
+    "climaticVolatility" : 0.734,
+    "insolation65NWm2" : 462.84,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -73200,
+    "co2Ppm" : 230.646,
+    "globalTempAnomalyC" : -3.266,
+    "seaLevelM" : -66.95,
+    "climaticVolatility" : 0.738,
+    "insolation65NWm2" : 465.9,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -73000,
+    "co2Ppm" : 234.028,
+    "globalTempAnomalyC" : -3.033,
+    "seaLevelM" : -62.17,
+    "climaticVolatility" : 0.731,
+    "insolation65NWm2" : 468.99,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -72800,
+    "co2Ppm" : 235.196,
+    "globalTempAnomalyC" : -2.952,
+    "seaLevelM" : -60.52,
+    "climaticVolatility" : 0.714,
+    "insolation65NWm2" : 472.1,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -72600,
+    "co2Ppm" : 241.047,
+    "globalTempAnomalyC" : -2.549,
+    "seaLevelM" : -52.24,
+    "climaticVolatility" : 0.694,
+    "insolation65NWm2" : 475.23,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -72400,
+    "co2Ppm" : 236.913,
+    "globalTempAnomalyC" : -2.834,
+    "seaLevelM" : -58.09,
+    "climaticVolatility" : 0.698,
+    "insolation65NWm2" : 478.37,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -72200,
+    "co2Ppm" : 234.736,
+    "globalTempAnomalyC" : -2.984,
+    "seaLevelM" : -61.17,
+    "climaticVolatility" : 0.714,
+    "insolation65NWm2" : 481.5,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -72000,
+    "co2Ppm" : 234.166,
+    "globalTempAnomalyC" : -3.023,
+    "seaLevelM" : -61.97,
+    "climaticVolatility" : 0.726,
+    "insolation65NWm2" : 484.61,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -71800,
+    "co2Ppm" : 224.408,
+    "globalTempAnomalyC" : -3.696,
+    "seaLevelM" : -75.77,
+    "climaticVolatility" : 0.744,
+    "insolation65NWm2" : 487.69,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -71600,
+    "co2Ppm" : 222.412,
+    "globalTempAnomalyC" : -3.834,
+    "seaLevelM" : -78.59,
+    "climaticVolatility" : 0.754,
+    "insolation65NWm2" : 490.73,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -71400,
+    "co2Ppm" : 222.01,
+    "globalTempAnomalyC" : -3.861,
+    "seaLevelM" : -79.16,
+    "climaticVolatility" : 0.754,
+    "insolation65NWm2" : 493.73,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -71200,
+    "co2Ppm" : 225.424,
+    "globalTempAnomalyC" : -3.626,
+    "seaLevelM" : -74.33,
+    "climaticVolatility" : 0.741,
+    "insolation65NWm2" : 496.66,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -71000,
+    "co2Ppm" : 216.22,
+    "globalTempAnomalyC" : -4.261,
+    "seaLevelM" : -87.34,
+    "climaticVolatility" : 0.722,
+    "insolation65NWm2" : 499.53,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -70800,
+    "co2Ppm" : 216.191,
+    "globalTempAnomalyC" : -4.263,
+    "seaLevelM" : -87.38,
+    "climaticVolatility" : 0.685,
+    "insolation65NWm2" : 502.32,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -70600,
+    "co2Ppm" : 210.494,
+    "globalTempAnomalyC" : -4.656,
+    "seaLevelM" : -95.44,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 505.02,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -70400,
+    "co2Ppm" : 206.92,
+    "globalTempAnomalyC" : -4.902,
+    "seaLevelM" : -100.49,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 507.62,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -70200,
+    "co2Ppm" : 219.319,
+    "globalTempAnomalyC" : -4.047,
+    "seaLevelM" : -82.96,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 510.12,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -70000,
+    "co2Ppm" : 219.286,
+    "globalTempAnomalyC" : -4.049,
+    "seaLevelM" : -83.01,
+    "climaticVolatility" : 0.69,
+    "insolation65NWm2" : 512.51,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -69800,
+    "co2Ppm" : 221.16,
+    "globalTempAnomalyC" : -3.92,
+    "seaLevelM" : -80.36,
+    "climaticVolatility" : 0.707,
+    "insolation65NWm2" : 514.79,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -69600,
+    "co2Ppm" : 229.625,
+    "globalTempAnomalyC" : -3.336,
+    "seaLevelM" : -68.39,
+    "climaticVolatility" : 0.72,
+    "insolation65NWm2" : 516.93,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -69400,
+    "co2Ppm" : 220.325,
+    "globalTempAnomalyC" : -3.978,
+    "seaLevelM" : -81.54,
+    "climaticVolatility" : 0.697,
+    "insolation65NWm2" : 518.95,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -69200,
+    "co2Ppm" : 226.575,
+    "globalTempAnomalyC" : -3.547,
+    "seaLevelM" : -72.7,
+    "climaticVolatility" : 0.685,
+    "insolation65NWm2" : 520.83,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -69000,
+    "co2Ppm" : 217.208,
+    "globalTempAnomalyC" : -4.193,
+    "seaLevelM" : -85.95,
+    "climaticVolatility" : 0.685,
+    "insolation65NWm2" : 522.56,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -68800,
+    "co2Ppm" : 233.25,
+    "globalTempAnomalyC" : -3.086,
+    "seaLevelM" : -63.27,
+    "climaticVolatility" : 0.699,
+    "insolation65NWm2" : 524.16,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -68600,
+    "co2Ppm" : 229.246,
+    "globalTempAnomalyC" : -3.362,
+    "seaLevelM" : -68.93,
+    "climaticVolatility" : 0.711,
+    "insolation65NWm2" : 525.6,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -68400,
+    "co2Ppm" : 223.715,
+    "globalTempAnomalyC" : -3.744,
+    "seaLevelM" : -76.75,
+    "climaticVolatility" : 0.73,
+    "insolation65NWm2" : 526.89,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -68200,
+    "co2Ppm" : 223.124,
+    "globalTempAnomalyC" : -3.785,
+    "seaLevelM" : -77.58,
+    "climaticVolatility" : 0.759,
+    "insolation65NWm2" : 528.02,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -68000,
+    "co2Ppm" : 216.108,
+    "globalTempAnomalyC" : -4.268,
+    "seaLevelM" : -87.5,
+    "climaticVolatility" : 0.778,
+    "insolation65NWm2" : 528.99,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -67800,
+    "co2Ppm" : 218.077,
+    "globalTempAnomalyC" : -4.133,
+    "seaLevelM" : -84.72,
+    "climaticVolatility" : 0.787,
+    "insolation65NWm2" : 529.81,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -67600,
+    "co2Ppm" : 208.894,
+    "globalTempAnomalyC" : -4.766,
+    "seaLevelM" : -97.7,
+    "climaticVolatility" : 0.75,
+    "insolation65NWm2" : 530.46,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -67400,
+    "co2Ppm" : 209.656,
+    "globalTempAnomalyC" : -4.713,
+    "seaLevelM" : -96.62,
+    "climaticVolatility" : 0.713,
+    "insolation65NWm2" : 530.96,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -67200,
+    "co2Ppm" : 206.405,
+    "globalTempAnomalyC" : -4.938,
+    "seaLevelM" : -101.22,
+    "climaticVolatility" : 0.697,
+    "insolation65NWm2" : 531.29,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -67000,
+    "co2Ppm" : 199.895,
+    "globalTempAnomalyC" : -5.387,
+    "seaLevelM" : -110.42,
+    "climaticVolatility" : 0.691,
+    "insolation65NWm2" : 531.47,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -66800,
+    "co2Ppm" : 201.686,
+    "globalTempAnomalyC" : -5.263,
+    "seaLevelM" : -107.89,
+    "climaticVolatility" : 0.693,
+    "insolation65NWm2" : 531.49,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -66600,
+    "co2Ppm" : 213.608,
+    "globalTempAnomalyC" : -4.441,
+    "seaLevelM" : -91.04,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 531.35,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -66400,
+    "co2Ppm" : 212.784,
+    "globalTempAnomalyC" : -4.498,
+    "seaLevelM" : -92.2,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 531.05,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -66200,
+    "co2Ppm" : 200.662,
+    "globalTempAnomalyC" : -5.334,
+    "seaLevelM" : -109.34,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 530.61,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -66000,
+    "co2Ppm" : 210.013,
+    "globalTempAnomalyC" : -4.689,
+    "seaLevelM" : -96.12,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 530.02,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -65800,
+    "co2Ppm" : 208.183,
+    "globalTempAnomalyC" : -4.815,
+    "seaLevelM" : -98.71,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 529.29,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -65600,
+    "co2Ppm" : 213.855,
+    "globalTempAnomalyC" : -4.424,
+    "seaLevelM" : -90.69,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 528.42,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -65400,
+    "co2Ppm" : 205.774,
+    "globalTempAnomalyC" : -4.981,
+    "seaLevelM" : -102.11,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 527.42,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -65200,
+    "co2Ppm" : 202.528,
+    "globalTempAnomalyC" : -5.205,
+    "seaLevelM" : -106.7,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 526.28,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -65000,
+    "co2Ppm" : 201.977,
+    "globalTempAnomalyC" : -5.243,
+    "seaLevelM" : -107.48,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 525.03,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -64800,
+    "co2Ppm" : 203.156,
+    "globalTempAnomalyC" : -5.162,
+    "seaLevelM" : -105.81,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 523.66,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -64600,
+    "co2Ppm" : 200.324,
+    "globalTempAnomalyC" : -5.357,
+    "seaLevelM" : -109.82,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 522.18,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -64400,
+    "co2Ppm" : 205.867,
+    "globalTempAnomalyC" : -4.975,
+    "seaLevelM" : -101.98,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 520.59,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -64200,
+    "co2Ppm" : 199.967,
+    "globalTempAnomalyC" : -5.382,
+    "seaLevelM" : -110.32,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 518.91,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -64000,
+    "co2Ppm" : 201.22,
+    "globalTempAnomalyC" : -5.295,
+    "seaLevelM" : -108.55,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 517.13,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -63800,
+    "co2Ppm" : 201.238,
+    "globalTempAnomalyC" : -5.294,
+    "seaLevelM" : -108.53,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 515.28,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -63600,
+    "co2Ppm" : 201.908,
+    "globalTempAnomalyC" : -5.248,
+    "seaLevelM" : -107.58,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 513.34,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -63400,
+    "co2Ppm" : 203.974,
+    "globalTempAnomalyC" : -5.105,
+    "seaLevelM" : -104.66,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 511.34,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -63200,
+    "co2Ppm" : 205.87,
+    "globalTempAnomalyC" : -4.975,
+    "seaLevelM" : -101.98,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 509.28,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -63000,
+    "co2Ppm" : 207.584,
+    "globalTempAnomalyC" : -4.856,
+    "seaLevelM" : -99.55,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 507.17,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -62800,
+    "co2Ppm" : 203.018,
+    "globalTempAnomalyC" : -5.171,
+    "seaLevelM" : -106.01,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 505.01,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -62600,
+    "co2Ppm" : 207.24,
+    "globalTempAnomalyC" : -4.88,
+    "seaLevelM" : -100.04,
+    "climaticVolatility" : 0.698,
+    "insolation65NWm2" : 502.82,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -62400,
+    "co2Ppm" : 207.922,
+    "globalTempAnomalyC" : -4.833,
+    "seaLevelM" : -99.08,
+    "climaticVolatility" : 0.693,
+    "insolation65NWm2" : 500.6,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -62200,
+    "co2Ppm" : 209.007,
+    "globalTempAnomalyC" : -4.758,
+    "seaLevelM" : -97.54,
+    "climaticVolatility" : 0.698,
+    "insolation65NWm2" : 498.35,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -62000,
+    "co2Ppm" : 219.555,
+    "globalTempAnomalyC" : -4.031,
+    "seaLevelM" : -82.63,
+    "climaticVolatility" : 0.699,
+    "insolation65NWm2" : 496.09,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -61800,
+    "co2Ppm" : 213.465,
+    "globalTempAnomalyC" : -4.451,
+    "seaLevelM" : -91.24,
+    "climaticVolatility" : 0.702,
+    "insolation65NWm2" : 493.82,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -61600,
+    "co2Ppm" : 220.084,
+    "globalTempAnomalyC" : -3.994,
+    "seaLevelM" : -81.88,
+    "climaticVolatility" : 0.701,
+    "insolation65NWm2" : 491.56,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -61400,
+    "co2Ppm" : 203.27,
+    "globalTempAnomalyC" : -5.154,
+    "seaLevelM" : -105.65,
+    "climaticVolatility" : 0.703,
+    "insolation65NWm2" : 489.3,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -61200,
+    "co2Ppm" : 202.91,
+    "globalTempAnomalyC" : -5.179,
+    "seaLevelM" : -106.16,
+    "climaticVolatility" : 0.704,
+    "insolation65NWm2" : 487.05,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -61000,
+    "co2Ppm" : 209.632,
+    "globalTempAnomalyC" : -4.715,
+    "seaLevelM" : -96.66,
+    "climaticVolatility" : 0.7,
+    "insolation65NWm2" : 484.83,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -60800,
+    "co2Ppm" : 206.371,
+    "globalTempAnomalyC" : -4.94,
+    "seaLevelM" : -101.27,
+    "climaticVolatility" : 0.695,
+    "insolation65NWm2" : 482.63,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -60600,
+    "co2Ppm" : 205.874,
+    "globalTempAnomalyC" : -4.974,
+    "seaLevelM" : -101.97,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 480.47,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -60400,
+    "co2Ppm" : 207.573,
+    "globalTempAnomalyC" : -4.857,
+    "seaLevelM" : -99.57,
+    "climaticVolatility" : 0.686,
+    "insolation65NWm2" : 478.35,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -60200,
+    "co2Ppm" : 212.508,
+    "globalTempAnomalyC" : -4.517,
+    "seaLevelM" : -92.59,
+    "climaticVolatility" : 0.692,
+    "insolation65NWm2" : 476.27,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -60000,
+    "co2Ppm" : 207.958,
+    "globalTempAnomalyC" : -4.83,
+    "seaLevelM" : -99.02,
+    "climaticVolatility" : 0.686,
+    "insolation65NWm2" : 474.24,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -59800,
+    "co2Ppm" : 216.527,
+    "globalTempAnomalyC" : -4.24,
+    "seaLevelM" : -86.91,
+    "climaticVolatility" : 0.682,
+    "insolation65NWm2" : 472.27,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -59600,
+    "co2Ppm" : 217.587,
+    "globalTempAnomalyC" : -4.166,
+    "seaLevelM" : -85.41,
+    "climaticVolatility" : 0.693,
+    "insolation65NWm2" : 470.36,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -59400,
+    "co2Ppm" : 219.853,
+    "globalTempAnomalyC" : -4.01,
+    "seaLevelM" : -82.21,
+    "climaticVolatility" : 0.684,
+    "insolation65NWm2" : 468.51,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -59200,
+    "co2Ppm" : 221.998,
+    "globalTempAnomalyC" : -3.862,
+    "seaLevelM" : -79.18,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 466.73,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -59000,
+    "co2Ppm" : 219.481,
+    "globalTempAnomalyC" : -4.036,
+    "seaLevelM" : -82.73,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 465.02,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -58800,
+    "co2Ppm" : 219.075,
+    "globalTempAnomalyC" : -4.064,
+    "seaLevelM" : -83.31,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 463.38,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -58600,
+    "co2Ppm" : 227.818,
+    "globalTempAnomalyC" : -3.461,
+    "seaLevelM" : -70.95,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 461.83,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -58400,
+    "co2Ppm" : 220.267,
+    "globalTempAnomalyC" : -3.982,
+    "seaLevelM" : -81.62,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 460.35,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -58200,
+    "co2Ppm" : 218.688,
+    "globalTempAnomalyC" : -4.09,
+    "seaLevelM" : -83.85,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 458.95,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -58000,
+    "co2Ppm" : 223.014,
+    "globalTempAnomalyC" : -3.792,
+    "seaLevelM" : -77.74,
+    "climaticVolatility" : 0.685,
+    "insolation65NWm2" : 457.64,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -57800,
+    "co2Ppm" : 234.48,
+    "globalTempAnomalyC" : -3.001,
+    "seaLevelM" : -61.53,
+    "climaticVolatility" : 0.682,
+    "insolation65NWm2" : 456.41,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -57600,
+    "co2Ppm" : 227.102,
+    "globalTempAnomalyC" : -3.51,
+    "seaLevelM" : -71.96,
+    "climaticVolatility" : 0.693,
+    "insolation65NWm2" : 455.26,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -57400,
+    "co2Ppm" : 222.175,
+    "globalTempAnomalyC" : -3.85,
+    "seaLevelM" : -78.92,
+    "climaticVolatility" : 0.692,
+    "insolation65NWm2" : 454.21,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -57200,
+    "co2Ppm" : 221.485,
+    "globalTempAnomalyC" : -3.898,
+    "seaLevelM" : -79.9,
+    "climaticVolatility" : 0.688,
+    "insolation65NWm2" : 453.23,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -57000,
+    "co2Ppm" : 230.35,
+    "globalTempAnomalyC" : -3.286,
+    "seaLevelM" : -67.37,
+    "climaticVolatility" : 0.681,
+    "insolation65NWm2" : 452.35,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -56800,
+    "co2Ppm" : 231.859,
+    "globalTempAnomalyC" : -3.182,
+    "seaLevelM" : -65.23,
+    "climaticVolatility" : 0.683,
+    "insolation65NWm2" : 451.54,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -56600,
+    "co2Ppm" : 240.557,
+    "globalTempAnomalyC" : -2.582,
+    "seaLevelM" : -52.94,
+    "climaticVolatility" : 0.681,
+    "insolation65NWm2" : 450.82,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -56400,
+    "co2Ppm" : 235.816,
+    "globalTempAnomalyC" : -2.909,
+    "seaLevelM" : -59.64,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 450.19,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -56200,
+    "co2Ppm" : 232.086,
+    "globalTempAnomalyC" : -3.166,
+    "seaLevelM" : -64.91,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 449.63,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -56000,
+    "co2Ppm" : 229.5,
+    "globalTempAnomalyC" : -3.345,
+    "seaLevelM" : -68.57,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 449.15,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -55800,
+    "co2Ppm" : 220.224,
+    "globalTempAnomalyC" : -3.985,
+    "seaLevelM" : -81.68,
+    "climaticVolatility" : 0.683,
+    "insolation65NWm2" : 448.75,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -55600,
+    "co2Ppm" : 225.216,
+    "globalTempAnomalyC" : -3.64,
+    "seaLevelM" : -74.62,
+    "climaticVolatility" : 0.686,
+    "insolation65NWm2" : 448.43,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -55400,
+    "co2Ppm" : 215.494,
+    "globalTempAnomalyC" : -4.311,
+    "seaLevelM" : -88.37,
+    "climaticVolatility" : 0.689,
+    "insolation65NWm2" : 448.17,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -55200,
+    "co2Ppm" : 232.721,
+    "globalTempAnomalyC" : -3.123,
+    "seaLevelM" : -64.01,
+    "climaticVolatility" : 0.682,
+    "insolation65NWm2" : 447.99,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -55000,
+    "co2Ppm" : 222.745,
+    "globalTempAnomalyC" : -3.811,
+    "seaLevelM" : -78.12,
+    "climaticVolatility" : 0.692,
+    "insolation65NWm2" : 447.87,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -54800,
+    "co2Ppm" : 224.226,
+    "globalTempAnomalyC" : -3.709,
+    "seaLevelM" : -76.03,
+    "climaticVolatility" : 0.708,
+    "insolation65NWm2" : 447.81,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -54600,
+    "co2Ppm" : 224.905,
+    "globalTempAnomalyC" : -3.662,
+    "seaLevelM" : -75.06,
+    "climaticVolatility" : 0.712,
+    "insolation65NWm2" : 447.82,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -54400,
+    "co2Ppm" : 222.722,
+    "globalTempAnomalyC" : -3.812,
+    "seaLevelM" : -78.15,
+    "climaticVolatility" : 0.709,
+    "insolation65NWm2" : 447.88,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -54200,
+    "co2Ppm" : 221.556,
+    "globalTempAnomalyC" : -3.893,
+    "seaLevelM" : -79.8,
+    "climaticVolatility" : 0.69,
+    "insolation65NWm2" : 447.99,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -54000,
+    "co2Ppm" : 217.946,
+    "globalTempAnomalyC" : -4.142,
+    "seaLevelM" : -84.9,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 448.16,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -53800,
+    "co2Ppm" : 216.891,
+    "globalTempAnomalyC" : -4.214,
+    "seaLevelM" : -86.4,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 448.37,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -53600,
+    "co2Ppm" : 219.869,
+    "globalTempAnomalyC" : -4.009,
+    "seaLevelM" : -82.19,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 448.62,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -53400,
+    "co2Ppm" : 216.234,
+    "globalTempAnomalyC" : -4.26,
+    "seaLevelM" : -87.32,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 448.9,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -53200,
+    "co2Ppm" : 223.963,
+    "globalTempAnomalyC" : -3.727,
+    "seaLevelM" : -76.4,
+    "climaticVolatility" : 0.686,
+    "insolation65NWm2" : 449.23,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -53000,
+    "co2Ppm" : 228.964,
+    "globalTempAnomalyC" : -3.382,
+    "seaLevelM" : -69.33,
+    "climaticVolatility" : 0.682,
+    "insolation65NWm2" : 449.58,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -52800,
+    "co2Ppm" : 218.474,
+    "globalTempAnomalyC" : -4.105,
+    "seaLevelM" : -84.16,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 449.96,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -52600,
+    "co2Ppm" : 222.056,
+    "globalTempAnomalyC" : -3.858,
+    "seaLevelM" : -79.09,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 450.37,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -52400,
+    "co2Ppm" : 221.992,
+    "globalTempAnomalyC" : -3.863,
+    "seaLevelM" : -79.18,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 450.79,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -52200,
+    "co2Ppm" : 230.657,
+    "globalTempAnomalyC" : -3.265,
+    "seaLevelM" : -66.93,
+    "climaticVolatility" : 0.698,
+    "insolation65NWm2" : 451.24,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -52000,
+    "co2Ppm" : 226.36,
+    "globalTempAnomalyC" : -3.561,
+    "seaLevelM" : -73.01,
+    "climaticVolatility" : 0.706,
+    "insolation65NWm2" : 451.69,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -51800,
+    "co2Ppm" : 230.887,
+    "globalTempAnomalyC" : -3.249,
+    "seaLevelM" : -66.61,
+    "climaticVolatility" : 0.71,
+    "insolation65NWm2" : 452.16,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -51600,
+    "co2Ppm" : 227.797,
+    "globalTempAnomalyC" : -3.462,
+    "seaLevelM" : -70.98,
+    "climaticVolatility" : 0.692,
+    "insolation65NWm2" : 452.63,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -51400,
+    "co2Ppm" : 237.996,
+    "globalTempAnomalyC" : -2.759,
+    "seaLevelM" : -56.56,
+    "climaticVolatility" : 0.682,
+    "insolation65NWm2" : 453.11,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -51200,
+    "co2Ppm" : 236.127,
+    "globalTempAnomalyC" : -2.888,
+    "seaLevelM" : -59.2,
+    "climaticVolatility" : 0.684,
+    "insolation65NWm2" : 453.58,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -51000,
+    "co2Ppm" : 223.891,
+    "globalTempAnomalyC" : -3.732,
+    "seaLevelM" : -76.5,
+    "climaticVolatility" : 0.687,
+    "insolation65NWm2" : 454.06,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -50800,
+    "co2Ppm" : 238.629,
+    "globalTempAnomalyC" : -2.715,
+    "seaLevelM" : -55.66,
+    "climaticVolatility" : 0.688,
+    "insolation65NWm2" : 454.54,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -50600,
+    "co2Ppm" : 228.495,
+    "globalTempAnomalyC" : -3.414,
+    "seaLevelM" : -69.99,
+    "climaticVolatility" : 0.692,
+    "insolation65NWm2" : 455.01,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -50400,
+    "co2Ppm" : 223.339,
+    "globalTempAnomalyC" : -3.77,
+    "seaLevelM" : -77.28,
+    "climaticVolatility" : 0.691,
+    "insolation65NWm2" : 455.47,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -50200,
+    "co2Ppm" : 221.354,
+    "globalTempAnomalyC" : -3.907,
+    "seaLevelM" : -80.09,
+    "climaticVolatility" : 0.683,
+    "insolation65NWm2" : 455.92,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -50000,
+    "co2Ppm" : 230.288,
+    "globalTempAnomalyC" : -3.29,
+    "seaLevelM" : -67.45,
+    "climaticVolatility" : 0.681,
+    "insolation65NWm2" : 456.37,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -49800,
+    "co2Ppm" : 225.487,
+    "globalTempAnomalyC" : -3.622,
+    "seaLevelM" : -74.24,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 456.8,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -49600,
+    "co2Ppm" : 224.007,
+    "globalTempAnomalyC" : -3.724,
+    "seaLevelM" : -76.33,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 457.22,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -49400,
+    "co2Ppm" : 222.209,
+    "globalTempAnomalyC" : -3.848,
+    "seaLevelM" : -78.88,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 457.62,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -49200,
+    "co2Ppm" : 218.256,
+    "globalTempAnomalyC" : -4.12,
+    "seaLevelM" : -84.47,
+    "climaticVolatility" : 0.682,
+    "insolation65NWm2" : 458.01,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -49000,
+    "co2Ppm" : 223.66,
+    "globalTempAnomalyC" : -3.748,
+    "seaLevelM" : -76.83,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 458.39,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -48800,
+    "co2Ppm" : 217.41,
+    "globalTempAnomalyC" : -4.179,
+    "seaLevelM" : -85.66,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 458.75,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -48600,
+    "co2Ppm" : 217.712,
+    "globalTempAnomalyC" : -4.158,
+    "seaLevelM" : -85.23,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 459.1,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -48400,
+    "co2Ppm" : 219.832,
+    "globalTempAnomalyC" : -4.012,
+    "seaLevelM" : -82.24,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 459.44,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -48200,
+    "co2Ppm" : 223.975,
+    "globalTempAnomalyC" : -3.726,
+    "seaLevelM" : -76.38,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 459.76,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -48000,
+    "co2Ppm" : 213.733,
+    "globalTempAnomalyC" : -4.432,
+    "seaLevelM" : -90.86,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 460.06,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -47800,
+    "co2Ppm" : 215.62,
+    "globalTempAnomalyC" : -4.302,
+    "seaLevelM" : -88.19,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 460.36,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -47600,
+    "co2Ppm" : 220.048,
+    "globalTempAnomalyC" : -3.997,
+    "seaLevelM" : -81.93,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 460.64,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -47400,
+    "co2Ppm" : 214.292,
+    "globalTempAnomalyC" : -4.394,
+    "seaLevelM" : -90.07,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 460.91,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -47200,
+    "co2Ppm" : 216.524,
+    "globalTempAnomalyC" : -4.24,
+    "seaLevelM" : -86.91,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 461.17,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -47000,
+    "co2Ppm" : 218.667,
+    "globalTempAnomalyC" : -4.092,
+    "seaLevelM" : -83.88,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 461.43,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -46800,
+    "co2Ppm" : 211.299,
+    "globalTempAnomalyC" : -4.6,
+    "seaLevelM" : -94.3,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 461.68,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -46600,
+    "co2Ppm" : 210.942,
+    "globalTempAnomalyC" : -4.625,
+    "seaLevelM" : -94.81,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 461.92,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -46400,
+    "co2Ppm" : 223.685,
+    "globalTempAnomalyC" : -3.746,
+    "seaLevelM" : -76.79,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 462.16,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -46200,
+    "co2Ppm" : 212.151,
+    "globalTempAnomalyC" : -4.541,
+    "seaLevelM" : -93.1,
+    "climaticVolatility" : 0.691,
+    "insolation65NWm2" : 462.4,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -46000,
+    "co2Ppm" : 205.407,
+    "globalTempAnomalyC" : -5.006,
+    "seaLevelM" : -102.63,
+    "climaticVolatility" : 0.692,
+    "insolation65NWm2" : 462.64,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -45800,
+    "co2Ppm" : 220.88,
+    "globalTempAnomalyC" : -3.939,
+    "seaLevelM" : -80.76,
+    "climaticVolatility" : 0.694,
+    "insolation65NWm2" : 462.89,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -45600,
+    "co2Ppm" : 222.046,
+    "globalTempAnomalyC" : -3.859,
+    "seaLevelM" : -79.11,
+    "climaticVolatility" : 0.704,
+    "insolation65NWm2" : 463.13,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -45400,
+    "co2Ppm" : 222.643,
+    "globalTempAnomalyC" : -3.818,
+    "seaLevelM" : -78.26,
+    "climaticVolatility" : 0.738,
+    "insolation65NWm2" : 463.39,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -45200,
+    "co2Ppm" : 226.557,
+    "globalTempAnomalyC" : -3.548,
+    "seaLevelM" : -72.73,
+    "climaticVolatility" : 0.727,
+    "insolation65NWm2" : 463.65,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -45000,
+    "co2Ppm" : 225.707,
+    "globalTempAnomalyC" : -3.606,
+    "seaLevelM" : -73.93,
+    "climaticVolatility" : 0.709,
+    "insolation65NWm2" : 463.93,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -44800,
+    "co2Ppm" : 224.602,
+    "globalTempAnomalyC" : -3.683,
+    "seaLevelM" : -75.49,
+    "climaticVolatility" : 0.691,
+    "insolation65NWm2" : 464.21,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -44600,
+    "co2Ppm" : 232.409,
+    "globalTempAnomalyC" : -3.144,
+    "seaLevelM" : -64.46,
+    "climaticVolatility" : 0.689,
+    "insolation65NWm2" : 464.51,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -44400,
+    "co2Ppm" : 231.682,
+    "globalTempAnomalyC" : -3.194,
+    "seaLevelM" : -65.48,
+    "climaticVolatility" : 0.688,
+    "insolation65NWm2" : 464.83,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -44200,
+    "co2Ppm" : 229.581,
+    "globalTempAnomalyC" : -3.339,
+    "seaLevelM" : -68.45,
+    "climaticVolatility" : 0.692,
+    "insolation65NWm2" : 465.16,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -44000,
+    "co2Ppm" : 236.449,
+    "globalTempAnomalyC" : -2.866,
+    "seaLevelM" : -58.75,
+    "climaticVolatility" : 0.702,
+    "insolation65NWm2" : 465.51,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -43800,
+    "co2Ppm" : 232.966,
+    "globalTempAnomalyC" : -3.106,
+    "seaLevelM" : -63.67,
+    "climaticVolatility" : 0.722,
+    "insolation65NWm2" : 465.89,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -43600,
+    "co2Ppm" : 231.678,
+    "globalTempAnomalyC" : -3.195,
+    "seaLevelM" : -65.49,
+    "climaticVolatility" : 0.738,
+    "insolation65NWm2" : 466.28,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -43400,
+    "co2Ppm" : 223.818,
+    "globalTempAnomalyC" : -3.737,
+    "seaLevelM" : -76.6,
+    "climaticVolatility" : 0.727,
+    "insolation65NWm2" : 466.7,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -43200,
+    "co2Ppm" : 223.727,
+    "globalTempAnomalyC" : -3.743,
+    "seaLevelM" : -76.73,
+    "climaticVolatility" : 0.746,
+    "insolation65NWm2" : 467.14,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -43000,
+    "co2Ppm" : 215.817,
+    "globalTempAnomalyC" : -4.288,
+    "seaLevelM" : -87.91,
+    "climaticVolatility" : 0.742,
+    "insolation65NWm2" : 467.61,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -42800,
+    "co2Ppm" : 213.823,
+    "globalTempAnomalyC" : -4.426,
+    "seaLevelM" : -90.73,
+    "climaticVolatility" : 0.712,
+    "insolation65NWm2" : 468.11,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -42600,
+    "co2Ppm" : 210.236,
+    "globalTempAnomalyC" : -4.673,
+    "seaLevelM" : -95.8,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 468.63,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -42400,
+    "co2Ppm" : 215.838,
+    "globalTempAnomalyC" : -4.287,
+    "seaLevelM" : -87.88,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 469.18,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -42200,
+    "co2Ppm" : 207.609,
+    "globalTempAnomalyC" : -4.855,
+    "seaLevelM" : -99.52,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 469.76,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -42000,
+    "co2Ppm" : 213.477,
+    "globalTempAnomalyC" : -4.45,
+    "seaLevelM" : -91.22,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 470.36,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -41800,
+    "co2Ppm" : 218.594,
+    "globalTempAnomalyC" : -4.097,
+    "seaLevelM" : -83.99,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 470.99,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -41600,
+    "co2Ppm" : 212.992,
+    "globalTempAnomalyC" : -4.483,
+    "seaLevelM" : -91.91,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 471.65,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -41400,
+    "co2Ppm" : 224.534,
+    "globalTempAnomalyC" : -3.687,
+    "seaLevelM" : -75.59,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 472.34,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -41200,
+    "co2Ppm" : 217.841,
+    "globalTempAnomalyC" : -4.149,
+    "seaLevelM" : -85.05,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 473.05,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -41000,
+    "co2Ppm" : 220.833,
+    "globalTempAnomalyC" : -3.943,
+    "seaLevelM" : -80.82,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 473.79,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -40800,
+    "co2Ppm" : 214.946,
+    "globalTempAnomalyC" : -4.349,
+    "seaLevelM" : -89.15,
+    "climaticVolatility" : 0.683,
+    "insolation65NWm2" : 474.55,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -40600,
+    "co2Ppm" : 211.832,
+    "globalTempAnomalyC" : -4.563,
+    "seaLevelM" : -93.55,
+    "climaticVolatility" : 0.684,
+    "insolation65NWm2" : 475.34,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -40400,
+    "co2Ppm" : 210.707,
+    "globalTempAnomalyC" : -4.641,
+    "seaLevelM" : -95.14,
+    "climaticVolatility" : 0.685,
+    "insolation65NWm2" : 476.15,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -40200,
+    "co2Ppm" : 209.922,
+    "globalTempAnomalyC" : -4.695,
+    "seaLevelM" : -96.25,
+    "climaticVolatility" : 0.689,
+    "insolation65NWm2" : 476.98,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -40000,
+    "co2Ppm" : 207.016,
+    "globalTempAnomalyC" : -4.895,
+    "seaLevelM" : -100.36,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 477.83,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -39800,
+    "co2Ppm" : 208.326,
+    "globalTempAnomalyC" : -4.805,
+    "seaLevelM" : -98.51,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 478.69,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -39600,
+    "co2Ppm" : 211.718,
+    "globalTempAnomalyC" : -4.571,
+    "seaLevelM" : -93.71,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 479.57,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -39400,
+    "co2Ppm" : 215.083,
+    "globalTempAnomalyC" : -4.339,
+    "seaLevelM" : -88.95,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 480.46,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -39200,
+    "co2Ppm" : 213.79,
+    "globalTempAnomalyC" : -4.428,
+    "seaLevelM" : -90.78,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 481.37,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -39000,
+    "co2Ppm" : 212.431,
+    "globalTempAnomalyC" : -4.522,
+    "seaLevelM" : -92.7,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 482.28,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -38800,
+    "co2Ppm" : 209.088,
+    "globalTempAnomalyC" : -4.753,
+    "seaLevelM" : -97.43,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 483.19,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -38600,
+    "co2Ppm" : 205.992,
+    "globalTempAnomalyC" : -4.966,
+    "seaLevelM" : -101.8,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 484.11,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -38400,
+    "co2Ppm" : 219.327,
+    "globalTempAnomalyC" : -4.046,
+    "seaLevelM" : -82.95,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 485.04,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -38200,
+    "co2Ppm" : 214.342,
+    "globalTempAnomalyC" : -4.39,
+    "seaLevelM" : -90.0,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 485.95,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -38000,
+    "co2Ppm" : 213.56,
+    "globalTempAnomalyC" : -4.444,
+    "seaLevelM" : -91.11,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 486.87,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -37800,
+    "co2Ppm" : 206.718,
+    "globalTempAnomalyC" : -4.916,
+    "seaLevelM" : -100.78,
+    "climaticVolatility" : 0.699,
+    "insolation65NWm2" : 487.77,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -37600,
+    "co2Ppm" : 203.81,
+    "globalTempAnomalyC" : -5.117,
+    "seaLevelM" : -104.89,
+    "climaticVolatility" : 0.706,
+    "insolation65NWm2" : 488.67,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -37400,
+    "co2Ppm" : 211.864,
+    "globalTempAnomalyC" : -4.561,
+    "seaLevelM" : -93.5,
+    "climaticVolatility" : 0.714,
+    "insolation65NWm2" : 489.55,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -37200,
+    "co2Ppm" : 214.661,
+    "globalTempAnomalyC" : -4.368,
+    "seaLevelM" : -89.55,
+    "climaticVolatility" : 0.713,
+    "insolation65NWm2" : 490.42,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -37000,
+    "co2Ppm" : 221.019,
+    "globalTempAnomalyC" : -3.93,
+    "seaLevelM" : -80.56,
+    "climaticVolatility" : 0.725,
+    "insolation65NWm2" : 491.26,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -36800,
+    "co2Ppm" : 216.917,
+    "globalTempAnomalyC" : -4.213,
+    "seaLevelM" : -86.36,
+    "climaticVolatility" : 0.742,
+    "insolation65NWm2" : 492.09,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -36600,
+    "co2Ppm" : 226.034,
+    "globalTempAnomalyC" : -3.584,
+    "seaLevelM" : -73.47,
+    "climaticVolatility" : 0.721,
+    "insolation65NWm2" : 492.89,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -36400,
+    "co2Ppm" : 226.747,
+    "globalTempAnomalyC" : -3.535,
+    "seaLevelM" : -72.46,
+    "climaticVolatility" : 0.704,
+    "insolation65NWm2" : 493.66,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -36200,
+    "co2Ppm" : 219.541,
+    "globalTempAnomalyC" : -4.032,
+    "seaLevelM" : -82.65,
+    "climaticVolatility" : 0.694,
+    "insolation65NWm2" : 494.41,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -36000,
+    "co2Ppm" : 218.748,
+    "globalTempAnomalyC" : -4.086,
+    "seaLevelM" : -83.77,
+    "climaticVolatility" : 0.694,
+    "insolation65NWm2" : 495.12,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -35800,
+    "co2Ppm" : 228.942,
+    "globalTempAnomalyC" : -3.383,
+    "seaLevelM" : -69.36,
+    "climaticVolatility" : 0.721,
+    "insolation65NWm2" : 495.8,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -35600,
+    "co2Ppm" : 224.729,
+    "globalTempAnomalyC" : -3.674,
+    "seaLevelM" : -75.31,
+    "climaticVolatility" : 0.73,
+    "insolation65NWm2" : 496.44,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -35400,
+    "co2Ppm" : 216.174,
+    "globalTempAnomalyC" : -4.264,
+    "seaLevelM" : -87.41,
+    "climaticVolatility" : 0.735,
+    "insolation65NWm2" : 497.05,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -35200,
+    "co2Ppm" : 214.144,
+    "globalTempAnomalyC" : -4.404,
+    "seaLevelM" : -90.28,
+    "climaticVolatility" : 0.741,
+    "insolation65NWm2" : 497.62,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -35000,
+    "co2Ppm" : 219.07,
+    "globalTempAnomalyC" : -4.064,
+    "seaLevelM" : -83.31,
+    "climaticVolatility" : 0.738,
+    "insolation65NWm2" : 498.14,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -34800,
+    "co2Ppm" : 208.257,
+    "globalTempAnomalyC" : -4.81,
+    "seaLevelM" : -98.6,
+    "climaticVolatility" : 0.713,
+    "insolation65NWm2" : 498.62,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -34600,
+    "co2Ppm" : 214.676,
+    "globalTempAnomalyC" : -4.367,
+    "seaLevelM" : -89.53,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 499.06,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -34400,
+    "co2Ppm" : 214.339,
+    "globalTempAnomalyC" : -4.39,
+    "seaLevelM" : -90.0,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 499.45,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -34200,
+    "co2Ppm" : 207.204,
+    "globalTempAnomalyC" : -4.882,
+    "seaLevelM" : -100.09,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 499.8,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -34000,
+    "co2Ppm" : 212.894,
+    "globalTempAnomalyC" : -4.49,
+    "seaLevelM" : -92.05,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 500.1,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -33800,
+    "co2Ppm" : 207.831,
+    "globalTempAnomalyC" : -4.839,
+    "seaLevelM" : -99.2,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 500.35,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -33600,
+    "co2Ppm" : 207.624,
+    "globalTempAnomalyC" : -4.854,
+    "seaLevelM" : -99.5,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 500.56,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -33400,
+    "co2Ppm" : 211.151,
+    "globalTempAnomalyC" : -4.61,
+    "seaLevelM" : -94.51,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 500.72,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -33200,
+    "co2Ppm" : 213.409,
+    "globalTempAnomalyC" : -4.455,
+    "seaLevelM" : -91.32,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 500.83,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -33000,
+    "co2Ppm" : 213.991,
+    "globalTempAnomalyC" : -4.414,
+    "seaLevelM" : -90.5,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 500.89,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -32800,
+    "co2Ppm" : 211.764,
+    "globalTempAnomalyC" : -4.568,
+    "seaLevelM" : -93.64,
+    "climaticVolatility" : 0.69,
+    "insolation65NWm2" : 500.91,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -32600,
+    "co2Ppm" : 217.155,
+    "globalTempAnomalyC" : -4.196,
+    "seaLevelM" : -86.02,
+    "climaticVolatility" : 0.693,
+    "insolation65NWm2" : 500.89,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -32400,
+    "co2Ppm" : 205.361,
+    "globalTempAnomalyC" : -5.01,
+    "seaLevelM" : -102.7,
+    "climaticVolatility" : 0.686,
+    "insolation65NWm2" : 500.82,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -32200,
+    "co2Ppm" : 206.858,
+    "globalTempAnomalyC" : -4.906,
+    "seaLevelM" : -100.58,
+    "climaticVolatility" : 0.684,
+    "insolation65NWm2" : 500.71,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -32000,
+    "co2Ppm" : 200.674,
+    "globalTempAnomalyC" : -5.333,
+    "seaLevelM" : -109.32,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 500.55,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -31800,
+    "co2Ppm" : 206.788,
+    "globalTempAnomalyC" : -4.911,
+    "seaLevelM" : -100.68,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 500.36,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -31600,
+    "co2Ppm" : 212.062,
+    "globalTempAnomalyC" : -4.547,
+    "seaLevelM" : -93.22,
+    "climaticVolatility" : 0.682,
+    "insolation65NWm2" : 500.13,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -31400,
+    "co2Ppm" : 211.328,
+    "globalTempAnomalyC" : -4.598,
+    "seaLevelM" : -94.26,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 499.87,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -31200,
+    "co2Ppm" : 215.612,
+    "globalTempAnomalyC" : -4.303,
+    "seaLevelM" : -88.2,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 499.58,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -31000,
+    "co2Ppm" : 205.2,
+    "globalTempAnomalyC" : -5.021,
+    "seaLevelM" : -102.92,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 499.25,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -30800,
+    "co2Ppm" : 198.717,
+    "globalTempAnomalyC" : -5.468,
+    "seaLevelM" : -112.09,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 498.9,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -30600,
+    "co2Ppm" : 203.154,
+    "globalTempAnomalyC" : -5.162,
+    "seaLevelM" : -105.82,
+    "climaticVolatility" : 0.687,
+    "insolation65NWm2" : 498.52,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -30400,
+    "co2Ppm" : 214.826,
+    "globalTempAnomalyC" : -4.357,
+    "seaLevelM" : -89.31,
+    "climaticVolatility" : 0.693,
+    "insolation65NWm2" : 498.12,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -30200,
+    "co2Ppm" : 210.308,
+    "globalTempAnomalyC" : -4.668,
+    "seaLevelM" : -95.7,
+    "climaticVolatility" : 0.693,
+    "insolation65NWm2" : 497.71,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -30000,
+    "co2Ppm" : 214.846,
+    "globalTempAnomalyC" : -4.355,
+    "seaLevelM" : -89.29,
+    "climaticVolatility" : 0.695,
+    "insolation65NWm2" : 497.27,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -29800,
+    "co2Ppm" : 213.717,
+    "globalTempAnomalyC" : -4.433,
+    "seaLevelM" : -90.88,
+    "climaticVolatility" : 0.695,
+    "insolation65NWm2" : 496.83,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -29600,
+    "co2Ppm" : 203.532,
+    "globalTempAnomalyC" : -5.136,
+    "seaLevelM" : -105.28,
+    "climaticVolatility" : 0.688,
+    "insolation65NWm2" : 496.37,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -29400,
+    "co2Ppm" : 205.182,
+    "globalTempAnomalyC" : -5.022,
+    "seaLevelM" : -102.95,
+    "climaticVolatility" : 0.686,
+    "insolation65NWm2" : 495.92,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -29200,
+    "co2Ppm" : 202.317,
+    "globalTempAnomalyC" : -5.22,
+    "seaLevelM" : -107.0,
+    "climaticVolatility" : 0.687,
+    "insolation65NWm2" : 495.45,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -29000,
+    "co2Ppm" : 207.478,
+    "globalTempAnomalyC" : -4.864,
+    "seaLevelM" : -99.7,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 494.99,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -28800,
+    "co2Ppm" : 205.976,
+    "globalTempAnomalyC" : -4.967,
+    "seaLevelM" : -101.83,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 494.54,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -28600,
+    "co2Ppm" : 203.59,
+    "globalTempAnomalyC" : -5.132,
+    "seaLevelM" : -105.2,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 494.09,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -28400,
+    "co2Ppm" : 206.625,
+    "globalTempAnomalyC" : -4.922,
+    "seaLevelM" : -100.91,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 493.65,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -28200,
+    "co2Ppm" : 203.129,
+    "globalTempAnomalyC" : -5.164,
+    "seaLevelM" : -105.85,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 493.22,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -28000,
+    "co2Ppm" : 199.266,
+    "globalTempAnomalyC" : -5.43,
+    "seaLevelM" : -111.31,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 492.81,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -27800,
+    "co2Ppm" : 206.478,
+    "globalTempAnomalyC" : -4.933,
+    "seaLevelM" : -101.12,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 492.42,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -27600,
+    "co2Ppm" : 209.871,
+    "globalTempAnomalyC" : -4.699,
+    "seaLevelM" : -96.32,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 492.06,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -27400,
+    "co2Ppm" : 207.945,
+    "globalTempAnomalyC" : -4.831,
+    "seaLevelM" : -99.04,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 491.71,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -27200,
+    "co2Ppm" : 211.898,
+    "globalTempAnomalyC" : -4.559,
+    "seaLevelM" : -93.45,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 491.4,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -27000,
+    "co2Ppm" : 210.157,
+    "globalTempAnomalyC" : -4.679,
+    "seaLevelM" : -95.92,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 491.11,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -26800,
+    "co2Ppm" : 205.315,
+    "globalTempAnomalyC" : -5.013,
+    "seaLevelM" : -102.76,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 490.86,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -26600,
+    "co2Ppm" : 208.215,
+    "globalTempAnomalyC" : -4.813,
+    "seaLevelM" : -98.66,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 490.64,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -26400,
+    "co2Ppm" : 208.786,
+    "globalTempAnomalyC" : -4.773,
+    "seaLevelM" : -97.85,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 490.45,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -26200,
+    "co2Ppm" : 198.992,
+    "globalTempAnomalyC" : -5.449,
+    "seaLevelM" : -111.7,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 490.3,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -26000,
+    "co2Ppm" : 199.788,
+    "globalTempAnomalyC" : -5.394,
+    "seaLevelM" : -110.58,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 490.19,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -25800,
+    "co2Ppm" : 206.245,
+    "globalTempAnomalyC" : -4.949,
+    "seaLevelM" : -101.45,
+    "climaticVolatility" : 0.686,
+    "insolation65NWm2" : 490.12,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -25600,
+    "co2Ppm" : 198.12,
+    "globalTempAnomalyC" : -5.509,
+    "seaLevelM" : -112.93,
+    "climaticVolatility" : 0.694,
+    "insolation65NWm2" : 490.08,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -25400,
+    "co2Ppm" : 214.55,
+    "globalTempAnomalyC" : -4.376,
+    "seaLevelM" : -89.71,
+    "climaticVolatility" : 0.686,
+    "insolation65NWm2" : 490.09,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -25200,
+    "co2Ppm" : 203.692,
+    "globalTempAnomalyC" : -5.125,
+    "seaLevelM" : -105.06,
+    "climaticVolatility" : 0.69,
+    "insolation65NWm2" : 490.13,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -25000,
+    "co2Ppm" : 199.704,
+    "globalTempAnomalyC" : -5.4,
+    "seaLevelM" : -110.69,
+    "climaticVolatility" : 0.691,
+    "insolation65NWm2" : 490.21,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -24800,
+    "co2Ppm" : 202.908,
+    "globalTempAnomalyC" : -5.179,
+    "seaLevelM" : -106.16,
+    "climaticVolatility" : 0.693,
+    "insolation65NWm2" : 490.33,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -24600,
+    "co2Ppm" : 198.126,
+    "globalTempAnomalyC" : -5.509,
+    "seaLevelM" : -112.92,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 490.49,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -24400,
+    "co2Ppm" : 202.741,
+    "globalTempAnomalyC" : -5.19,
+    "seaLevelM" : -106.4,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 490.68,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -24200,
+    "co2Ppm" : 197.195,
+    "globalTempAnomalyC" : -5.573,
+    "seaLevelM" : -114.24,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 490.91,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -24000,
+    "co2Ppm" : 199.967,
+    "globalTempAnomalyC" : -5.382,
+    "seaLevelM" : -110.32,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 491.17,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -23800,
+    "co2Ppm" : 197.173,
+    "globalTempAnomalyC" : -5.574,
+    "seaLevelM" : -114.27,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 491.46,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -23600,
+    "co2Ppm" : 199.728,
+    "globalTempAnomalyC" : -5.398,
+    "seaLevelM" : -110.66,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 491.78,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -23400,
+    "co2Ppm" : 196.547,
+    "globalTempAnomalyC" : -5.617,
+    "seaLevelM" : -115.16,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 492.13,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -23200,
+    "co2Ppm" : 202.078,
+    "globalTempAnomalyC" : -5.236,
+    "seaLevelM" : -107.34,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 492.49,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -23000,
+    "co2Ppm" : 199.538,
+    "globalTempAnomalyC" : -5.411,
+    "seaLevelM" : -110.93,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 492.88,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -22800,
+    "co2Ppm" : 197.518,
+    "globalTempAnomalyC" : -5.55,
+    "seaLevelM" : -113.78,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 493.28,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -22600,
+    "co2Ppm" : 198.87,
+    "globalTempAnomalyC" : -5.457,
+    "seaLevelM" : -111.87,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 493.7,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -22400,
+    "co2Ppm" : 197.826,
+    "globalTempAnomalyC" : -5.529,
+    "seaLevelM" : -113.35,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 494.12,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -22200,
+    "co2Ppm" : 203.47,
+    "globalTempAnomalyC" : -5.14,
+    "seaLevelM" : -105.37,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 494.54,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -22000,
+    "co2Ppm" : 200.449,
+    "globalTempAnomalyC" : -5.348,
+    "seaLevelM" : -109.64,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 494.97,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -21800,
+    "co2Ppm" : 202.151,
+    "globalTempAnomalyC" : -5.231,
+    "seaLevelM" : -107.24,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 495.39,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -21600,
+    "co2Ppm" : 205.264,
+    "globalTempAnomalyC" : -5.016,
+    "seaLevelM" : -102.83,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 495.8,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -21400,
+    "co2Ppm" : 202.69,
+    "globalTempAnomalyC" : -5.194,
+    "seaLevelM" : -106.47,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 496.2,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -21200,
+    "co2Ppm" : 204.966,
+    "globalTempAnomalyC" : -5.037,
+    "seaLevelM" : -103.26,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 496.58,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -21000,
+    "co2Ppm" : 202.787,
+    "globalTempAnomalyC" : -5.187,
+    "seaLevelM" : -106.34,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 496.93,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -20800,
+    "co2Ppm" : 200.833,
+    "globalTempAnomalyC" : -5.322,
+    "seaLevelM" : -109.1,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 497.26,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -20600,
+    "co2Ppm" : 200.647,
+    "globalTempAnomalyC" : -5.335,
+    "seaLevelM" : -109.36,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 497.55,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -20400,
+    "co2Ppm" : 209.397,
+    "globalTempAnomalyC" : -4.731,
+    "seaLevelM" : -96.99,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 497.8,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -20200,
+    "co2Ppm" : 199.48,
+    "globalTempAnomalyC" : -5.415,
+    "seaLevelM" : -111.01,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 498.01,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -20000,
+    "co2Ppm" : 200.292,
+    "globalTempAnomalyC" : -5.359,
+    "seaLevelM" : -109.86,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 498.17,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -19800,
+    "co2Ppm" : 206.346,
+    "globalTempAnomalyC" : -4.942,
+    "seaLevelM" : -101.3,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 498.27,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -19600,
+    "co2Ppm" : 203.303,
+    "globalTempAnomalyC" : -5.152,
+    "seaLevelM" : -105.61,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 498.32,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -19400,
+    "co2Ppm" : 208.744,
+    "globalTempAnomalyC" : -4.776,
+    "seaLevelM" : -97.91,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 498.3,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -19200,
+    "co2Ppm" : 204.715,
+    "globalTempAnomalyC" : -5.054,
+    "seaLevelM" : -103.61,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 498.21,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -19000,
+    "co2Ppm" : 197.607,
+    "globalTempAnomalyC" : -5.544,
+    "seaLevelM" : -113.66,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 498.06,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -18800,
+    "co2Ppm" : 203.545,
+    "globalTempAnomalyC" : -5.135,
+    "seaLevelM" : -105.26,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 497.82,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -18600,
+    "co2Ppm" : 202.117,
+    "globalTempAnomalyC" : -5.233,
+    "seaLevelM" : -107.28,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 497.51,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -18400,
+    "co2Ppm" : 199.084,
+    "globalTempAnomalyC" : -5.443,
+    "seaLevelM" : -111.57,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 497.11,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -18200,
+    "co2Ppm" : 201.039,
+    "globalTempAnomalyC" : -5.308,
+    "seaLevelM" : -108.81,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 496.62,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -18000,
+    "co2Ppm" : 199.661,
+    "globalTempAnomalyC" : -5.403,
+    "seaLevelM" : -110.76,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 496.04,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -17800,
+    "co2Ppm" : 206.448,
+    "globalTempAnomalyC" : -4.935,
+    "seaLevelM" : -101.16,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 495.37,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -17600,
+    "co2Ppm" : 201.236,
+    "globalTempAnomalyC" : -5.294,
+    "seaLevelM" : -108.53,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 494.6,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -17400,
+    "co2Ppm" : 201.591,
+    "globalTempAnomalyC" : -5.27,
+    "seaLevelM" : -108.03,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 493.73,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -17200,
+    "co2Ppm" : 205.13,
+    "globalTempAnomalyC" : -5.026,
+    "seaLevelM" : -103.02,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 492.77,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -17000,
+    "co2Ppm" : 194.386,
+    "globalTempAnomalyC" : -5.767,
+    "seaLevelM" : -118.21,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 491.7,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -16800,
+    "co2Ppm" : 203.368,
+    "globalTempAnomalyC" : -5.147,
+    "seaLevelM" : -105.51,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 490.54,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -16600,
+    "co2Ppm" : 202.509,
+    "globalTempAnomalyC" : -5.206,
+    "seaLevelM" : -106.73,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 489.27,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -16400,
+    "co2Ppm" : 204.537,
+    "globalTempAnomalyC" : -5.066,
+    "seaLevelM" : -103.86,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 487.89,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -16200,
+    "co2Ppm" : 201.785,
+    "globalTempAnomalyC" : -5.256,
+    "seaLevelM" : -107.75,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 486.42,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -16000,
+    "co2Ppm" : 202.947,
+    "globalTempAnomalyC" : -5.176,
+    "seaLevelM" : -106.11,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 484.85,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -15800,
+    "co2Ppm" : 202.266,
+    "globalTempAnomalyC" : -5.223,
+    "seaLevelM" : -107.07,
+    "climaticVolatility" : 0.68,
+    "insolation65NWm2" : 483.17,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -15600,
+    "co2Ppm" : 211.153,
+    "globalTempAnomalyC" : -4.61,
+    "seaLevelM" : -94.51,
+    "climaticVolatility" : 0.696,
+    "insolation65NWm2" : 481.4,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -15400,
+    "co2Ppm" : 201.491,
+    "globalTempAnomalyC" : -5.277,
+    "seaLevelM" : -108.17,
+    "climaticVolatility" : 0.719,
+    "insolation65NWm2" : 479.54,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -15200,
+    "co2Ppm" : 209.019,
+    "globalTempAnomalyC" : -4.757,
+    "seaLevelM" : -97.53,
+    "climaticVolatility" : 0.743,
+    "insolation65NWm2" : 477.58,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -15000,
+    "co2Ppm" : 210.579,
+    "globalTempAnomalyC" : -4.65,
+    "seaLevelM" : -95.32,
+    "climaticVolatility" : 0.763,
+    "insolation65NWm2" : 475.53,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -14800,
+    "co2Ppm" : 212.001,
+    "globalTempAnomalyC" : -4.552,
+    "seaLevelM" : -93.31,
+    "climaticVolatility" : 0.77,
+    "insolation65NWm2" : 473.4,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -14600,
+    "co2Ppm" : 219.751,
+    "globalTempAnomalyC" : -4.017,
+    "seaLevelM" : -82.35,
+    "climaticVolatility" : 0.786,
+    "insolation65NWm2" : 471.19,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -14400,
+    "co2Ppm" : 223.014,
+    "globalTempAnomalyC" : -3.792,
+    "seaLevelM" : -77.74,
+    "climaticVolatility" : 0.773,
+    "insolation65NWm2" : 468.91,
+    "africanMonsoonIndex" : 0.001
+  }, {
+    "year" : -14200,
+    "co2Ppm" : 227.937,
+    "globalTempAnomalyC" : -3.453,
+    "seaLevelM" : -70.78,
+    "climaticVolatility" : 0.76,
+    "insolation65NWm2" : 466.55,
+    "africanMonsoonIndex" : 0.001
+  }, {
+    "year" : -14000,
+    "co2Ppm" : 226.775,
+    "globalTempAnomalyC" : -3.533,
+    "seaLevelM" : -72.42,
+    "climaticVolatility" : 0.761,
+    "insolation65NWm2" : 464.13,
+    "africanMonsoonIndex" : 0.001
+  }, {
+    "year" : -13800,
+    "co2Ppm" : 231.527,
+    "globalTempAnomalyC" : -3.205,
+    "seaLevelM" : -65.7,
+    "climaticVolatility" : 0.764,
+    "insolation65NWm2" : 461.65,
+    "africanMonsoonIndex" : 0.002
+  }, {
+    "year" : -13600,
+    "co2Ppm" : 226.674,
+    "globalTempAnomalyC" : -3.54,
+    "seaLevelM" : -72.56,
+    "climaticVolatility" : 0.736,
+    "insolation65NWm2" : 459.12,
+    "africanMonsoonIndex" : 0.003
+  }, {
+    "year" : -13400,
+    "co2Ppm" : 231.548,
+    "globalTempAnomalyC" : -3.204,
+    "seaLevelM" : -65.67,
+    "climaticVolatility" : 0.731,
+    "insolation65NWm2" : 456.54,
+    "africanMonsoonIndex" : 0.004
+  }, {
+    "year" : -13200,
+    "co2Ppm" : 239.697,
+    "globalTempAnomalyC" : -2.642,
+    "seaLevelM" : -54.15,
+    "climaticVolatility" : 0.759,
+    "insolation65NWm2" : 453.93,
+    "africanMonsoonIndex" : 0.006
+  }, {
+    "year" : -13000,
+    "co2Ppm" : 247.431,
+    "globalTempAnomalyC" : -2.108,
+    "seaLevelM" : -43.22,
+    "climaticVolatility" : 0.741,
+    "insolation65NWm2" : 451.28,
+    "africanMonsoonIndex" : 0.009
+  }, {
+    "year" : -12800,
+    "co2Ppm" : 247.819,
+    "globalTempAnomalyC" : -2.081,
+    "seaLevelM" : -42.67,
+    "climaticVolatility" : 0.713,
+    "insolation65NWm2" : 448.62,
+    "africanMonsoonIndex" : 0.013
+  }, {
+    "year" : -12600,
+    "co2Ppm" : 241.081,
+    "globalTempAnomalyC" : -2.546,
+    "seaLevelM" : -52.2,
+    "climaticVolatility" : 0.689,
+    "insolation65NWm2" : 445.94,
+    "africanMonsoonIndex" : 0.018
+  }, {
+    "year" : -12400,
+    "co2Ppm" : 255.363,
+    "globalTempAnomalyC" : -1.561,
+    "seaLevelM" : -32.0,
+    "climaticVolatility" : 0.652,
+    "insolation65NWm2" : 443.25,
+    "africanMonsoonIndex" : 0.025
+  }, {
+    "year" : -12200,
+    "co2Ppm" : 254.205,
+    "globalTempAnomalyC" : -1.641,
+    "seaLevelM" : -33.64,
+    "climaticVolatility" : 0.604,
+    "insolation65NWm2" : 440.57,
+    "africanMonsoonIndex" : 0.035
+  }, {
+    "year" : -12000,
+    "co2Ppm" : 253.846,
+    "globalTempAnomalyC" : -1.666,
+    "seaLevelM" : -34.15,
+    "climaticVolatility" : 0.563,
+    "insolation65NWm2" : 437.9,
+    "africanMonsoonIndex" : 0.047
+  }, {
+    "year" : -11800,
+    "co2Ppm" : 245.207,
+    "globalTempAnomalyC" : -2.262,
+    "seaLevelM" : -46.36,
+    "climaticVolatility" : 0.513,
+    "insolation65NWm2" : 435.25,
+    "africanMonsoonIndex" : 0.062
+  }, {
+    "year" : -11600,
+    "co2Ppm" : 245.308,
+    "globalTempAnomalyC" : -2.255,
+    "seaLevelM" : -46.22,
+    "climaticVolatility" : 0.457,
+    "insolation65NWm2" : 432.63,
+    "africanMonsoonIndex" : 0.082
+  }, {
+    "year" : -11400,
+    "co2Ppm" : 236.122,
+    "globalTempAnomalyC" : -2.888,
+    "seaLevelM" : -59.21,
+    "climaticVolatility" : 0.398,
+    "insolation65NWm2" : 430.05,
+    "africanMonsoonIndex" : 0.105
+  }, {
+    "year" : -11200,
+    "co2Ppm" : 245.012,
+    "globalTempAnomalyC" : -2.275,
+    "seaLevelM" : -46.64,
+    "climaticVolatility" : 0.325,
+    "insolation65NWm2" : 427.53,
+    "africanMonsoonIndex" : 0.134
+  }, {
+    "year" : -11000,
+    "co2Ppm" : 237.075,
+    "globalTempAnomalyC" : -2.822,
+    "seaLevelM" : -57.86,
+    "climaticVolatility" : 0.294,
+    "insolation65NWm2" : 425.06,
+    "africanMonsoonIndex" : 0.169
+  }, {
+    "year" : -10800,
+    "co2Ppm" : 236.438,
+    "globalTempAnomalyC" : -2.866,
+    "seaLevelM" : -58.76,
+    "climaticVolatility" : 0.297,
+    "insolation65NWm2" : 422.66,
+    "africanMonsoonIndex" : 0.21
+  }, {
+    "year" : -10600,
+    "co2Ppm" : 236.644,
+    "globalTempAnomalyC" : -2.852,
+    "seaLevelM" : -58.47,
+    "climaticVolatility" : 0.322,
+    "insolation65NWm2" : 420.34,
+    "africanMonsoonIndex" : 0.256
+  }, {
+    "year" : -10400,
+    "co2Ppm" : 249.661,
+    "globalTempAnomalyC" : -1.954,
+    "seaLevelM" : -40.07,
+    "climaticVolatility" : 0.332,
+    "insolation65NWm2" : 418.11,
+    "africanMonsoonIndex" : 0.309
+  }, {
+    "year" : -10200,
+    "co2Ppm" : 253.767,
+    "globalTempAnomalyC" : -1.671,
+    "seaLevelM" : -34.26,
+    "climaticVolatility" : 0.343,
+    "insolation65NWm2" : 415.97,
+    "africanMonsoonIndex" : 0.368
+  }, {
+    "year" : -10000,
+    "co2Ppm" : 256.899,
+    "globalTempAnomalyC" : -1.455,
+    "seaLevelM" : -29.83,
+    "climaticVolatility" : 0.321,
+    "insolation65NWm2" : 413.95,
+    "africanMonsoonIndex" : 0.432
+  }, {
+    "year" : -9800,
+    "co2Ppm" : 278.266,
+    "globalTempAnomalyC" : -0.256,
+    "seaLevelM" : -5.26,
+    "climaticVolatility" : 0.283,
+    "insolation65NWm2" : 412.04,
+    "africanMonsoonIndex" : 0.499
+  }, {
+    "year" : -9600,
+    "co2Ppm" : 278.532,
+    "globalTempAnomalyC" : -0.564,
+    "seaLevelM" : -11.55,
+    "climaticVolatility" : 0.239,
+    "insolation65NWm2" : 410.25,
+    "africanMonsoonIndex" : 0.57
+  }, {
+    "year" : -9400,
+    "co2Ppm" : 278.795,
+    "globalTempAnomalyC" : -0.633,
+    "seaLevelM" : -12.97,
+    "climaticVolatility" : 0.207,
+    "insolation65NWm2" : 408.6,
+    "africanMonsoonIndex" : 0.641
+  }, {
+    "year" : -9200,
+    "co2Ppm" : 279.054,
+    "globalTempAnomalyC" : -0.65,
+    "seaLevelM" : -13.32,
+    "climaticVolatility" : 0.167,
+    "insolation65NWm2" : 407.09,
+    "africanMonsoonIndex" : 0.712
+  }, {
+    "year" : -9000,
+    "co2Ppm" : 279.309,
+    "globalTempAnomalyC" : -0.981,
+    "seaLevelM" : -20.12,
+    "climaticVolatility" : 0.138,
+    "insolation65NWm2" : 405.72,
+    "africanMonsoonIndex" : 0.779
+  }, {
+    "year" : -8800,
+    "co2Ppm" : 279.558,
+    "globalTempAnomalyC" : -0.591,
+    "seaLevelM" : -12.12,
+    "climaticVolatility" : 0.122,
+    "insolation65NWm2" : 404.52,
+    "africanMonsoonIndex" : 0.841
+  }, {
+    "year" : -8600,
+    "co2Ppm" : 279.8,
+    "globalTempAnomalyC" : -0.46,
+    "seaLevelM" : -9.43,
+    "climaticVolatility" : 0.122,
+    "insolation65NWm2" : 403.48,
+    "africanMonsoonIndex" : 0.895
+  }, {
+    "year" : -8400,
+    "co2Ppm" : 280.034,
+    "globalTempAnomalyC" : 0.146,
+    "seaLevelM" : 2.98,
+    "climaticVolatility" : 0.119,
+    "insolation65NWm2" : 402.61,
+    "africanMonsoonIndex" : 0.939
+  }, {
+    "year" : -8200,
+    "co2Ppm" : 280.259,
+    "globalTempAnomalyC" : 0.004,
+    "seaLevelM" : 0.07,
+    "climaticVolatility" : 0.114,
+    "insolation65NWm2" : 401.92,
+    "africanMonsoonIndex" : 0.973
+  }, {
+    "year" : -8000,
+    "co2Ppm" : 280.473,
+    "globalTempAnomalyC" : -0.091,
+    "seaLevelM" : -1.88,
+    "climaticVolatility" : 0.118,
+    "insolation65NWm2" : 401.41,
+    "africanMonsoonIndex" : 0.993
+  }, {
+    "year" : -7800,
+    "co2Ppm" : 280.677,
+    "globalTempAnomalyC" : 0.514,
+    "seaLevelM" : 4.0,
+    "climaticVolatility" : 0.12,
+    "insolation65NWm2" : 401.08,
+    "africanMonsoonIndex" : 1.0
+  }, {
+    "year" : -7600,
+    "co2Ppm" : 280.869,
+    "globalTempAnomalyC" : -0.164,
+    "seaLevelM" : -3.36,
+    "climaticVolatility" : 0.124,
+    "insolation65NWm2" : 400.96,
+    "africanMonsoonIndex" : 0.993
+  }, {
+    "year" : -7400,
+    "co2Ppm" : 281.049,
+    "globalTempAnomalyC" : -0.294,
+    "seaLevelM" : -6.04,
+    "climaticVolatility" : 0.124,
+    "insolation65NWm2" : 401.03,
+    "africanMonsoonIndex" : 0.973
+  }, {
+    "year" : -7200,
+    "co2Ppm" : 281.214,
+    "globalTempAnomalyC" : -0.917,
+    "seaLevelM" : -18.79,
+    "climaticVolatility" : 0.129,
+    "insolation65NWm2" : 401.29,
+    "africanMonsoonIndex" : 0.939
+  }, {
+    "year" : -7000,
+    "co2Ppm" : 281.366,
+    "globalTempAnomalyC" : 0.028,
+    "seaLevelM" : 0.57,
+    "climaticVolatility" : 0.129,
+    "insolation65NWm2" : 401.77,
+    "africanMonsoonIndex" : 0.895
+  }, {
+    "year" : -6800,
+    "co2Ppm" : 281.502,
+    "globalTempAnomalyC" : -0.722,
+    "seaLevelM" : -14.81,
+    "climaticVolatility" : 0.124,
+    "insolation65NWm2" : 402.44,
+    "africanMonsoonIndex" : 0.841
+  }, {
+    "year" : -6600,
+    "co2Ppm" : 281.623,
+    "globalTempAnomalyC" : 0.213,
+    "seaLevelM" : 4.0,
+    "climaticVolatility" : 0.121,
+    "insolation65NWm2" : 403.33,
+    "africanMonsoonIndex" : 0.779
+  }, {
+    "year" : -6400,
+    "co2Ppm" : 281.728,
+    "globalTempAnomalyC" : -1.004,
+    "seaLevelM" : -20.58,
+    "climaticVolatility" : 0.117,
+    "insolation65NWm2" : 404.42,
+    "africanMonsoonIndex" : 0.712
+  }, {
+    "year" : -6200,
+    "co2Ppm" : 281.816,
+    "globalTempAnomalyC" : -1.203,
+    "seaLevelM" : -24.67,
+    "climaticVolatility" : 0.12,
+    "insolation65NWm2" : 405.72,
+    "africanMonsoonIndex" : 0.641
+  }, {
+    "year" : -6000,
+    "co2Ppm" : 281.888,
+    "globalTempAnomalyC" : -0.679,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.117,
+    "insolation65NWm2" : 407.23,
+    "africanMonsoonIndex" : 0.57
+  }, {
+    "year" : -5800,
+    "co2Ppm" : 281.942,
+    "globalTempAnomalyC" : 0.28,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.122,
+    "insolation65NWm2" : 408.95,
+    "africanMonsoonIndex" : 0.499
+  }, {
+    "year" : -5600,
+    "co2Ppm" : 281.978,
+    "globalTempAnomalyC" : 0.037,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.129,
+    "insolation65NWm2" : 410.86,
+    "africanMonsoonIndex" : 0.432
+  }, {
+    "year" : -5400,
+    "co2Ppm" : 281.997,
+    "globalTempAnomalyC" : -1.149,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.13,
+    "insolation65NWm2" : 412.98,
+    "africanMonsoonIndex" : 0.368
+  }, {
+    "year" : -5200,
+    "co2Ppm" : 281.998,
+    "globalTempAnomalyC" : -1.389,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.126,
+    "insolation65NWm2" : 415.3,
+    "africanMonsoonIndex" : 0.309
+  }, {
+    "year" : -5000,
+    "co2Ppm" : 281.982,
+    "globalTempAnomalyC" : -0.653,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.125,
+    "insolation65NWm2" : 417.81,
+    "africanMonsoonIndex" : 0.256
+  }, {
+    "year" : -4800,
+    "co2Ppm" : 281.947,
+    "globalTempAnomalyC" : -0.657,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.13,
+    "insolation65NWm2" : 420.52,
+    "africanMonsoonIndex" : 0.21
+  }, {
+    "year" : -4600,
+    "co2Ppm" : 281.895,
+    "globalTempAnomalyC" : -0.269,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.128,
+    "insolation65NWm2" : 423.4,
+    "africanMonsoonIndex" : 0.169
+  }, {
+    "year" : -4400,
+    "co2Ppm" : 281.826,
+    "globalTempAnomalyC" : -0.743,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.13,
+    "insolation65NWm2" : 426.46,
+    "africanMonsoonIndex" : 0.134
+  }, {
+    "year" : -4200,
+    "co2Ppm" : 281.74,
+    "globalTempAnomalyC" : 0.295,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.122,
+    "insolation65NWm2" : 429.7,
+    "africanMonsoonIndex" : 0.105
+  }, {
+    "year" : -4000,
+    "co2Ppm" : 281.637,
+    "globalTempAnomalyC" : -0.486,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.12,
+    "insolation65NWm2" : 433.09,
+    "africanMonsoonIndex" : 0.082
+  }, {
+    "year" : -3800,
+    "co2Ppm" : 281.518,
+    "globalTempAnomalyC" : 0.412,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.116,
+    "insolation65NWm2" : 436.64,
+    "africanMonsoonIndex" : 0.062
+  }, {
+    "year" : -3600,
+    "co2Ppm" : 281.384,
+    "globalTempAnomalyC" : -0.23,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.107,
+    "insolation65NWm2" : 440.34,
+    "africanMonsoonIndex" : 0.047
+  }, {
+    "year" : -3400,
+    "co2Ppm" : 281.234,
+    "globalTempAnomalyC" : -0.118,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.104,
+    "insolation65NWm2" : 444.18,
+    "africanMonsoonIndex" : 0.035
+  }, {
+    "year" : -3200,
+    "co2Ppm" : 281.07,
+    "globalTempAnomalyC" : 0.259,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.108,
+    "insolation65NWm2" : 448.14,
+    "africanMonsoonIndex" : 0.025
+  }, {
+    "year" : -3000,
+    "co2Ppm" : 280.892,
+    "globalTempAnomalyC" : 0.405,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.107,
+    "insolation65NWm2" : 452.21,
+    "africanMonsoonIndex" : 0.018
+  }, {
+    "year" : -2800,
+    "co2Ppm" : 280.702,
+    "globalTempAnomalyC" : -0.545,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.105,
+    "insolation65NWm2" : 456.4,
+    "africanMonsoonIndex" : 0.013
+  }, {
+    "year" : -2600,
+    "co2Ppm" : 280.499,
+    "globalTempAnomalyC" : -0.314,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.111,
+    "insolation65NWm2" : 460.67,
+    "africanMonsoonIndex" : 0.009
+  }, {
+    "year" : -2400,
+    "co2Ppm" : 280.286,
+    "globalTempAnomalyC" : 0.024,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.101,
+    "insolation65NWm2" : 465.03,
+    "africanMonsoonIndex" : 0.006
+  }, {
+    "year" : -2200,
+    "co2Ppm" : 280.062,
+    "globalTempAnomalyC" : -0.254,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.107,
+    "insolation65NWm2" : 469.46,
+    "africanMonsoonIndex" : 0.004
+  }, {
+    "year" : -2000,
+    "co2Ppm" : 279.829,
+    "globalTempAnomalyC" : -0.168,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.11,
+    "insolation65NWm2" : 473.95,
+    "africanMonsoonIndex" : 0.003
+  }, {
+    "year" : -1800,
+    "co2Ppm" : 279.588,
+    "globalTempAnomalyC" : 0.353,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.114,
+    "insolation65NWm2" : 478.48,
+    "africanMonsoonIndex" : 0.002
+  }, {
+    "year" : -1600,
+    "co2Ppm" : 279.34,
+    "globalTempAnomalyC" : -0.039,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.116,
+    "insolation65NWm2" : 483.04,
+    "africanMonsoonIndex" : 0.001
+  }, {
+    "year" : -1400,
+    "co2Ppm" : 279.086,
+    "globalTempAnomalyC" : -0.484,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.119,
+    "insolation65NWm2" : 487.62,
+    "africanMonsoonIndex" : 0.001
+  }, {
+    "year" : -1200,
+    "co2Ppm" : 278.827,
+    "globalTempAnomalyC" : -0.766,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.12,
+    "insolation65NWm2" : 492.21,
+    "africanMonsoonIndex" : 0.001
+  }, {
+    "year" : -1000,
+    "co2Ppm" : 278.564,
+    "globalTempAnomalyC" : 0.025,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.119,
+    "insolation65NWm2" : 496.78,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -800,
+    "co2Ppm" : 278.299,
+    "globalTempAnomalyC" : 0.498,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.121,
+    "insolation65NWm2" : 501.34,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -600,
+    "co2Ppm" : 278.033,
+    "globalTempAnomalyC" : 0.035,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.116,
+    "insolation65NWm2" : 505.85,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -400,
+    "co2Ppm" : 277.767,
+    "globalTempAnomalyC" : -0.37,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.117,
+    "insolation65NWm2" : 510.32,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : -200,
+    "co2Ppm" : 277.501,
+    "globalTempAnomalyC" : -0.254,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.114,
+    "insolation65NWm2" : 514.72,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : 0,
+    "co2Ppm" : 277.238,
+    "globalTempAnomalyC" : -0.004,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.114,
+    "insolation65NWm2" : 519.05,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : 200,
+    "co2Ppm" : 276.978,
+    "globalTempAnomalyC" : -0.23,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.114,
+    "insolation65NWm2" : 523.28,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : 400,
+    "co2Ppm" : 276.722,
+    "globalTempAnomalyC" : -0.245,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.119,
+    "insolation65NWm2" : 527.41,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : 600,
+    "co2Ppm" : 276.473,
+    "globalTempAnomalyC" : -0.13,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.121,
+    "insolation65NWm2" : 531.43,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : 800,
+    "co2Ppm" : 276.23,
+    "globalTempAnomalyC" : -0.291,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.122,
+    "insolation65NWm2" : 535.31,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : 1000,
+    "co2Ppm" : 275.995,
+    "globalTempAnomalyC" : -0.22,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.13,
+    "insolation65NWm2" : 539.06,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : 1200,
+    "co2Ppm" : 275.769,
+    "globalTempAnomalyC" : -0.347,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.13,
+    "insolation65NWm2" : 542.64,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : 1400,
+    "co2Ppm" : 275.553,
+    "globalTempAnomalyC" : -0.401,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.133,
+    "insolation65NWm2" : 546.07,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : 1600,
+    "co2Ppm" : 275.347,
+    "globalTempAnomalyC" : -0.443,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.136,
+    "insolation65NWm2" : 549.32,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : 1800,
+    "co2Ppm" : 280.125,
+    "globalTempAnomalyC" : -0.349,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.14,
+    "insolation65NWm2" : 552.38,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : 2000,
+    "co2Ppm" : 376.788,
+    "globalTempAnomalyC" : 0.275,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.142,
+    "insolation65NWm2" : 555.24,
+    "africanMonsoonIndex" : 0.0
+  }, {
+    "year" : 2025,
+    "co2Ppm" : 424.0,
+    "globalTempAnomalyC" : 1.15,
+    "seaLevelM" : 0.0,
+    "climaticVolatility" : 0.142,
+    "insolation65NWm2" : 555.59,
+    "africanMonsoonIndex" : 0.0
+  } ]
+}

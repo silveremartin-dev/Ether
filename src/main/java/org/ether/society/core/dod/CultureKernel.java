@@ -23,7 +23,7 @@ public class CultureKernel {
 
     private float diffusionRate = 0.08f;
     private float mutationRate = 0.015f;
-    private float forcingRate = 0.05f;
+    private float forcingRate = 0.0f; // Ether v2: zero static terrain-anchor glue; cultural boundaries emerge along G_ij barriers!
     private long baseSeed = 42L;
 
     private float[][] cachedHexCultureSum;
@@ -196,25 +196,31 @@ public class CultureKernel {
 
         float diffCoeff = Math.min(0.14f, (diffusionRate / 6.0f) * dt);
         float forceCoeff = Math.min(0.80f, forcingRate * dt);
+        float[] edgeCond = world.getEdgeConductance();
         final int[] validNbCount = cachedValidNbCount;
         final float[][] nbMeanSum = cachedNbMeanSum;
         for (int k = 0; k < activeHexCount; k++) {
             int h = activeHexes[k];
             for (int d = 0; d < dims; d++) nbMeanSum[d][h] = 0.0f;
-            int vCount = 0;
+            float wSum = 0.0f;
             int nbBase = h * 6;
             if (neighbors != null && nbBase + 6 <= neighbors.length) {
                 for (int j = 0; j < 6; j++) {
                     int nHex = neighbors[nbBase + j];
                     if (nHex >= 0 && nHex < worldCapacity) {
-                        vCount++;
-                        for (int d = 0; d < dims; d++) {
-                            nbMeanSum[d][h] += cachedHexCultureMean[d][nHex];
+                        // Weight cultural diffusion by anisotropic transport conductance G_ij (mountains/deserts/oceans segment cultures!)
+                        float g = (edgeCond != null && nbBase + j < edgeCond.length)
+                                ? Math.clamp(edgeCond[nbBase + j], 0.0f, 3.0f) : 1.0f;
+                        if (g > 0.01f) {
+                            wSum += g;
+                            for (int d = 0; d < dims; d++) {
+                                nbMeanSum[d][h] += cachedHexCultureMean[d][nHex] * g;
+                            }
                         }
                     }
                 }
             }
-            validNbCount[h] = vCount;
+            validNbCount[h] = Math.round(wSum * 1000.0f);
         }
 
         java.util.function.IntConsumer diffuseDim = d -> {
@@ -225,8 +231,9 @@ public class CultureKernel {
                 int myHex = hexIds[i];
                 if (myHex < 0 || myHex >= worldCapacity) continue;
                 float myVal = cultRow[i];
-                float delta = (nbSumRow[myHex] - validNbCount[myHex] * myVal) * diffCoeff
-                        + (anchorRow[myHex] - myVal) * forceCoeff;
+                float wTotal = validNbCount[myHex] * 0.001f;
+                float delta = (wTotal > 1e-4f ? (nbSumRow[myHex] - wTotal * myVal) * diffCoeff : 0.0f)
+                        + (forceCoeff > 0.0f ? (anchorRow[myHex] - myVal) * forceCoeff : 0.0f);
                 cultRow[i] = Math.clamp(myVal + delta, 0.0f, 1.0f);
             }
         };

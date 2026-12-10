@@ -1,0 +1,16 @@
+{
+  "planet" : "earth",
+  "resolution" : "2048x1024",
+  "encoding" : "16-bit unsigned grayscale PNG (EPSG:4326 equirectangular)",
+  "layers" : {
+    "earth_coastal_shelter.png" : "Coastal indentation & shallow continental shelf harbor suitability [0..1]",
+    "earth_wind_v.png" : "Climatological 10m meridional wind v (0.5=0 m/s, range [-20,+20] m/s)",
+    "earth_wild_flora_potential.png" : "Empirical wild domesticable flora centers (Diamond 1997; Fuller 2014) [0..1]",
+    "earth_wild_fauna_potential.png" : "Empirical wild domesticable large mammals (Diamond 1997; Larson 2014; Australia=0) [0..1]",
+    "earth_wind_u.png" : "Climatological 10m zonal wind u (0.5=0 m/s, range [-20,+20] m/s)",
+    "earth_terrain_ruggedness.png" : "Sub-grid 5x5 ETOPO Terrain Ruggedness Index [0..1800 m]",
+    "earth_soil_fertility.png" : "Natural soil fertility/CEC (alluvial, chernozem/loess vs tropical oxisols) [0..1]",
+    "earth_river_discharge.png" : "Natural Earth 10m rivers & floodplains [0..1]",
+    "earth_coal_outcrop_ratio.png" : "Surface coal outcrop ratio vs deep water-table seams [0..1]"
+  }
+}

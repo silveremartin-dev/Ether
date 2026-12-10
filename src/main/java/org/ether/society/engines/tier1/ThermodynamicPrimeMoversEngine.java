@@ -84,6 +84,11 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         if (buffer == null || dtYears <= 0.0) {
             return;
         }
+        // Ether v2 single-responsibility guard: when Law 3 (ThermodynamicCapitalKernel) is active on this cell,
+        // it is the sole owner of Carnot prime-mover conversion and Lavoisier fuel debits (prevents LIM-11 double-ignition).
+        if (buffer.getUsefulWorkFlux() != null && i < buffer.getUsefulWorkFlux().length && buffer.getUsefulWorkFlux()[i] > 0.0f) {
+            return;
+        }
 
         double pop = buffer.getHumanPopulation()[i];
         if (pop <= 0.0) {

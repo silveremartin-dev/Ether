@@ -395,14 +395,21 @@ public class DemographicKernel {
             // Exact Lotka-Leslie reproductive survival identity: S_repro = (1 - q0_tilde) * [alpha0/(alpha0+mu0)] * [alpha1/(alpha1+mu1)]
             double perceivedAdultSurv = Math.max(0.20,
                     (1.0 - perceivedImr) * (alpha0 / (alpha0 + muChild)) * (alpha1 / (alpha1 + mu1)));
-            // Becker (1960) / Caldwell (1976) stationary replacement target (~2.08-2.32 surviving children):
-            // Pre-industrial Malthusian equilibrium grows slowly (~0.05-0.2%/yr), while the 1950-1980 demographic boom
-            // emerges purely from the 25-year generational lag (perceivedImr >> q0) as antibiotics/vaccines plunge q0.
-            double desiredSurvivingChildren = 2.08 + 0.24 * Math.min(1.0, perceivedImr / 0.25);
-            double agrarianTfr = Math.clamp(desiredSurvivingChildren / perceivedAdultSurv, 1.5, 8.0);
+            // Becker (1960) / Caldwell (1976) / Galor & Weil (2000) Unified Growth Theory Quantity-Quality Trade-off:
+            // Rising adult human capital h_i shifts parental time from child quantity to child education/quality,
+            // driving the endogenous demographic transition without calendar or technology cliffs.
+            float[] humanCapArr = world.getHumanCapital();
+            double humanCapYr = (humanCapArr != null && hIdx < humanCapArr.length) ? Math.max(0.0, humanCapArr[hIdx]) : 0.0;
+            double quantityQualityAtten = 1.0 - 0.30 * Math.tanh(humanCapYr / 7.5);
+            double desiredSurvivingChildren = (2.08 + 0.24 * Math.min(1.0, perceivedImr / 0.25)) * quantityQualityAtten;
+            double agrarianTfr = Math.clamp(desiredSurvivingChildren / perceivedAdultSurv, 1.15, 8.0);
             double foragerTfr = Math.clamp(2.35 / perceivedAdultSurv, 3.8, 6.2); // Bentley et al. (1993) lactational-amenorrhea IBI (~3.5-4 yr)
             double effectiveTfr = ((1.0 - neolithicWeight) * foragerTfr + neolithicWeight * agrarianTfr)
                     * Math.min(1.0, nutritionalFactor) * culturalFertilityMultiplier * densityFeedback;
+            float[] fertilityArr = world.getFertility();
+            if (fertilityArr != null && hIdx < fertilityArr.length) {
+                fertilityArr[hIdx] = (float) Math.clamp(effectiveTfr, 0.5, 9.0);
+            }
             // Births arise strictly from reproductive Stage 1 (15-44, width 30*s_life, 50% female -> / (60*s_life))
             double stage1BirthRate = Math.min(8.0 / (60.0 * lifespanScale), Math.max(0.0, effectiveTfr) / (60.0 * lifespanScale));
             float newBirths = (float) (m1 * stage1BirthRate * dtInYears);

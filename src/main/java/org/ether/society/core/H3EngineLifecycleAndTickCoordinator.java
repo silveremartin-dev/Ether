@@ -74,6 +74,7 @@ final class H3EngineLifecycleAndTickCoordinator {
         engine.cells = cells;
         double dtDays = (scenario != null && scenario.getTemporalResolutionDays() > 0) ? scenario.getTemporalResolutionDays() : 30.0;
         engine.timeManager.setTimeStep(SimulationTimeStep.ofDays(dtDays));
+        engine.timeManager.getAdaptiveTimeStepController().setEnabled(scenario != null && scenario.isAdaptiveTimeStepEnabled());
         engine.timeManager.reset((int) scenario.getStartDateYear());
         engine.firedScenarioEventKeys.clear();
 
@@ -246,6 +247,8 @@ final class H3EngineLifecycleAndTickCoordinator {
                 }
 
                 double dtSlowSeconds = multiFreq ? Math.max(dtTickSeconds, slowModulo * dtTickSeconds) : dtTickSeconds;
+                long popBeforeTick = engine.getTotalPopulation();
+                double capBeforeTick = engine.getCachedResourceCapital();
                 engine.simulationPipeline.executeTick(
                         engine, engine.worldBuffer, engine.agentBuffer,
                         engine.profiler, engine.performanceConfig, Math.round(dtSlowSeconds)
@@ -284,6 +287,17 @@ final class H3EngineLifecycleAndTickCoordinator {
                         engine.timeManager.getCurrentYear(), engine.timeManager.getCurrentMonth(),
                         engine.worldBuffer, engine.nations, engine.currentScenario);
                 int eventCountAfter = engine.eventSystem.getEventQueueSize();
+
+                // Quantized adaptive multi-scale time-step update with automatic catastrophe zoom-in
+                if (engine.timeManager.getAdaptiveTimeStepController().isEnabled()) {
+                    boolean catastropheFired = eventCountAfter > eventCountBefore;
+                    double dtYrSafe = Math.max(1.0e-4, engine.timeManager.getTimeStep().dtYears());
+                    double popRelRate = Math.abs(tickTotalPop - popBeforeTick) / Math.max(1.0, (double) popBeforeTick) / dtYrSafe;
+                    double capAfterTick = engine.getCachedResourceCapital();
+                    double capRelRate = (capBeforeTick > 1.0 && capAfterTick >= 0.0)
+                            ? Math.abs(capAfterTick - capBeforeTick) / capBeforeTick / dtYrSafe : 0.0;
+                    engine.timeManager.updateAdaptiveTimeStep(catastropheFired, popRelRate, capRelRate, 0.0);
+                }
 
                 if (engine.pauseAtNextEvent.get() && eventCountAfter > eventCountBefore) {
                     logger.info("[Step {}] Automatic simulation pause on event (pauseAtNextEvent=true)", engine.tickCounter);

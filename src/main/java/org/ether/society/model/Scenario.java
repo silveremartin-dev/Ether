@@ -112,6 +112,7 @@ public class Scenario extends AbstractScenarioTensorAndEngineConfig {
     private double cellSizeKm2;
     private int targetCohortSize = 150;
     private double temporalResolutionDays = 30.0;
+    private boolean adaptiveTimeStepEnabled = false;
     private double climateHarshness;
     private long startDateYear;
     private long endDateYear = 2100;
@@ -318,6 +319,8 @@ public class Scenario extends AbstractScenarioTensorAndEngineConfig {
 
     public double getTemporalResolutionDays() { return temporalResolutionDays; }
     public void setTemporalResolutionDays(double temporalResolutionDays) { this.temporalResolutionDays = temporalResolutionDays; }
+    public boolean isAdaptiveTimeStepEnabled() { return adaptiveTimeStepEnabled; }
+    public void setAdaptiveTimeStepEnabled(boolean adaptiveTimeStepEnabled) { this.adaptiveTimeStepEnabled = adaptiveTimeStepEnabled; }
 
     public double getClimateHarshness() { return climateHarshness; }
     public void setClimateHarshness(double climateHarshness) { this.climateHarshness = climateHarshness; }

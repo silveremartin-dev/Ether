@@ -264,6 +264,17 @@ public class ResourcePreviewCanvasBuilder {
                 I18n.getOrDefault("resource.view.seismic", " 14. Tectonique & Aléa Sismique/Volcanique"),
                 I18n.getOrDefault("resource.view.aridity", "¸ 15. Aridité & Salinisation des Sols")
         );
+        viewModeCombo.getItems().addAll(
+                I18n.getOrDefault("resource.view.section_geophysics", "---------- GEOPHYSICS & BIOGEOGRAPHY (V2) ----------"),
+                I18n.getOrDefault("resource.view.river_discharge", "16. River Discharge & Alluvial Floodplains"),
+                I18n.getOrDefault("resource.view.terrain_ruggedness", "17. Terrain Ruggedness Index (TRI)"),
+                I18n.getOrDefault("resource.view.coastal_shelter", "18. Coastal Harbor Shelter"),
+                I18n.getOrDefault("resource.view.soil_fertility", "19. Natural Soil Fertility & CEC"),
+                I18n.getOrDefault("resource.view.wild_flora", "20. Wild Domesticable Flora Biogeography"),
+                I18n.getOrDefault("resource.view.wild_fauna", "21. Wild Domesticable Fauna Biogeography"),
+                I18n.getOrDefault("resource.view.prevailing_wind", "22. Planetary Prevailing Winds (ERA5)"),
+                I18n.getOrDefault("resource.view.coal_outcrop", "23. Surface Coal Outcrop Accessibility")
+        );
     }
 
     /**
@@ -342,6 +353,14 @@ public class ResourcePreviewCanvasBuilder {
             case 14 -> 12; // 13. Surface Temp & Microclimates
             case 15 -> 13; // 14. Seismic & Volcanic Tectonism
             case 16 -> 14; // 15. Aridity & Soil Salinization
+            case 18 -> 15; // 16. River Discharge & Alluvial Floodplains
+            case 19 -> 16; // 17. Terrain Ruggedness Index (TRI)
+            case 20 -> 17; // 18. Coastal Harbor Shelter
+            case 21 -> 18; // 19. Natural Soil Fertility & CEC
+            case 22 -> 19; // 20. Wild Domesticable Flora Biogeography
+            case 23 -> 20; // 21. Wild Domesticable Fauna Biogeography
+            case 24 -> 21; // 22. Planetary Prevailing Winds
+            case 25 -> 22; // 23. Surface Coal Outcrop Accessibility
             default -> 0;
         };
     }

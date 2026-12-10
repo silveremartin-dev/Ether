@@ -1,9 +1,12 @@
 # Canonical Domain Validity Conditions Catalog for Tier 2 Type B Engines
 
 **Author**: Silvere Martin-Michiellot  
-**Version**: 1.0.0-beta.8  
+**Version**: 2.0.0 (Ether v2 Six-Law Core + Domain-Bounded Type B Catalog)  
 **Status**: Canonical Architectural Specification (`AGENTS.md §2, §7`)  
-**Implementation**: `AutoEpochScenarioHelper.calibrateTypeBEngines(String planetKey, long year, String taxonId)` & `ScenarioEngineRegistry.getOptionalEngines()`
+**Implementation**: `SimulationPipeline` (6 Universal Laws), `AutoEpochScenarioHelper.calibrateTypeBEngines(String planetKey, long year, String taxonId)` & `ScenarioEngineRegistry.getOptionalEngines()`
+
+> [!IMPORTANT]
+> **Ether v2 Core Consolidation**: Universal subsistence allocation, pure-flux bi-class capital ($K_{\text{struct}}, K_{\text{conv}}, \psi_{\text{conv}}$), Allen relative prices, Chaisson $\Phi_m$ entropy, anisotropic $G_{ij}$ trade/migration/knowledge, Galor-Weil human capital, and endogenous polity evolution are now owned directly by the **6 Universal Core Kernels** (`EnvironmentalKernel`, `ActivityAllocationKernel`, `ThermodynamicCapitalKernel`, `DemographicKernel`, `NetworkFlowKernel`, `PolityEvolutionEngine`). The Type B catalog below governs strictly orthogonal cultural, historical-regime, off-Earth ISRU, and $H_0/H_1$ falsification modules.
 
 ---
 

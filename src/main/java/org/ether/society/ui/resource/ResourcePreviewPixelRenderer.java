@@ -291,6 +291,10 @@ public final class ResourcePreviewPixelRenderer {
             }
             return Color.rgb((int) (40 + risk * 215), (int) (45 + risk * 90), (int) (55 + (1.0 - risk) * 20));
         }
+        if (mode >= 15 && mode <= 22) {
+            String planetKey = (planet != null && planet.getCanonicalPlanet() != null) ? planet.getCanonicalPlanet() : "earth";
+            return renderStaticGeophysicsPixel(planetKey, mode, lat, lon, isLandHere);
+        }
         if (!isLandHere) return Color.rgb(15, 23, 42);
         var point = generator.getPlanetPoint(lat, lon, planet);
         double aridityIndex = point.rainfall() / Math.max(1.0, point.temperature() + 10.0);
@@ -299,6 +303,52 @@ public final class ResourcePreviewPixelRenderer {
                 (int) Math.clamp(30 + dryness * 215, 0, 255),
                 (int) Math.clamp(145 - dryness * 85, 0, 255),
                 (int) Math.clamp(160 - dryness * 145, 0, 255));
+    }
+
+    private static Color renderStaticGeophysicsPixel(String planetKey, int mode, double lat, double lon, boolean isLandHere) {
+        if (mode == 21) {
+            double u = (org.ether.society.data.StaticGeophysicsRasterLoader.sampleNormalizedForPlanet(planetKey, "wind_u.png", lat, lon, 0.5f) - 0.5) * 40.0;
+            double v = (org.ether.society.data.StaticGeophysicsRasterLoader.sampleNormalizedForPlanet(planetKey, "wind_v.png", lat, lon, 0.5f) - 0.5) * 40.0;
+            double spd = Math.clamp(Math.hypot(u, v) / 14.0, 0.0, 1.0);
+            if (u >= 0.0) {
+                return Color.rgb((int) (40 + spd * 210), (int) (70 + spd * 140), (int) (90 - spd * 60));
+            }
+            return Color.rgb((int) (30 + spd * 40), (int) (90 + spd * 140), (int) (130 + spd * 125));
+        }
+        if (mode == 17) {
+            float v = org.ether.society.data.StaticGeophysicsRasterLoader.sampleNormalizedForPlanet(planetKey, "coastal_shelter.png", lat, lon, 0.0f);
+            return Color.rgb((int) (15 + v * 50), (int) (30 + v * 200), (int) (60 + v * 195));
+        }
+        if (!isLandHere && "earth".equalsIgnoreCase(planetKey)) {
+            return Color.rgb(15, 23, 42);
+        }
+        return switch (mode) {
+            case 15 -> {
+                float v = org.ether.society.data.StaticGeophysicsRasterLoader.sampleNormalizedForPlanet(planetKey, "river_discharge.png", lat, lon, 0.0f);
+                yield Color.rgb((int) (25 + v * 35), (int) (55 + v * 185), (int) (75 + v * 180));
+            }
+            case 16 -> {
+                float v = org.ether.society.data.StaticGeophysicsRasterLoader.sampleNormalizedForPlanet(planetKey, "terrain_ruggedness.png", lat, lon, 0.0f);
+                yield Color.rgb((int) (45 + v * 205), (int) (50 + v * 140), (int) (45 + v * 110));
+            }
+            case 18 -> {
+                float v = org.ether.society.data.StaticGeophysicsRasterLoader.sampleNormalizedForPlanet(planetKey, "soil_fertility.png", lat, lon, 0.25f);
+                yield Color.rgb((int) (140 - v * 105), (int) (80 + v * 145), (int) (35 + v * 45));
+            }
+            case 19 -> {
+                float v = org.ether.society.data.StaticGeophysicsRasterLoader.sampleNormalizedForPlanet(planetKey, "wild_flora_potential.png", lat, lon, 0.0f);
+                yield Color.rgb((int) (40 + v * 165), (int) (60 + v * 180), (int) (35 + v * 30));
+            }
+            case 20 -> {
+                float v = org.ether.society.data.StaticGeophysicsRasterLoader.sampleNormalizedForPlanet(planetKey, "wild_fauna_potential.png", lat, lon, 0.0f);
+                yield Color.rgb((int) (45 + v * 205), (int) (45 + v * 110), (int) (35 + v * 35));
+            }
+            case 22 -> {
+                float v = org.ether.society.data.StaticGeophysicsRasterLoader.sampleNormalizedForPlanet(planetKey, "coal_outcrop_ratio.png", lat, lon, 0.0f);
+                yield Color.rgb((int) (40 + v * 210), (int) (40 + v * 150), (int) (45 + v * 40));
+            }
+            default -> Color.rgb(30, 41, 59);
+        };
     }
 
     private static Color terrainSlopeColor(double declivityVal) {

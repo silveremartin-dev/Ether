@@ -97,19 +97,25 @@ public final class MacroeconomicMetricsHelper {
      * @return real unskilled wage index in $[50.0, 1000.0]$
      */
     public double getRealUnskilledWageIndex() {
-        long pop = Math.max(1L, engine.getTotalPopulation());
         org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
-        org.ether.society.model.OrganismBiophysicalProfile organism = wb != null
-                ? wb.getOrganismProfile() : org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS;
-        double powerW = aggregator.getEnergyPerCapita();
-        double piP = organism.computeMetabolicRatio(powerW);
-        double piK = organism.computeExtendedPhenotypeRatio(aggregator.getBuiltCapitalTotal(), pop);
-        double usefulWorkEff = 0.08 + 0.34 * Math.tanh(piK / 35.0);
-        double usefulPowerRatio = Math.max(0.0, piP - 1.0) * usefulWorkEff;
-        double gini = Math.clamp(engine.getCurrentGini(), 0.05, 0.85);
-        double laborShare = 1.0 - 0.55 * gini;
-        double wage = 75.0 + 185.0 * Math.pow(usefulPowerRatio, 0.95) * laborShare;
-        return Math.clamp(wage, 50.0, 1000.0);
+        if (wb != null && wb.getRealWageBasket() != null && wb.getHumanPopulation() != null) {
+            float[] wages = wb.getRealWageBasket();
+            float[] pops = wb.getHumanPopulation();
+            double wSum = 0.0;
+            double pSum = 0.0;
+            for (int i = 0; i < wb.getCapacity(); i++) {
+                float p = pops[i];
+                if (p > 0.001f && wages[i] > 0.0f) {
+                    wSum += wages[i] * p;
+                    pSum += p;
+                }
+            }
+            if (pSum > 1.0) {
+                // Direct physical Allen welfare ratio (1.0 subsistence basket = 100 index)
+                return Math.clamp((wSum / pSum) * 100.0, 50.0, 1000.0);
+            }
+        }
+        return 100.0;
     }
 
     /**
