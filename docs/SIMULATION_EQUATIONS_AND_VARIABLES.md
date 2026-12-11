@@ -8,10 +8,7 @@
 
 ---
 
-## 1. Architectural Epistemology & Ether v2 Six Coupled Universal Laws
-
-> [!NOTE]
-> **Clean Current-Engine Specification**: This document specifies the mathematical equations currently executed by the **Ether v2 (`v2.0.0`)** simulation engine. It is not a historical changelog of retired engine generations.
+## 1. Architectural Epistemology & Six Coupled Universal Laws
 
 The core simulation engine is unified into **Six Coupled Universal Laws** operating strictly by flux conservation, bidirectional reversibility, and zero prescribed equilibrium targets (`xStar`), supported by multi-planet static geophysics (`data/maps/ether/<planet>/static_geophysics/`, covering Earth + Mars, Moon, Mercury, Venus, Titan, plus automatic procedural synthesis for custom/Super-Earth planets), the 100-kyr EPICA/PAGES 2k paleoclimate forcing series (`paleo_forcing_100kyr.json`), and quantized adaptive time stepping (`AdaptiveTimeStepController`: `1d, 1wk, 1mo, 1qtr, 1yr, 5yr, 10yr, 25yr` with automatic catastrophe zoom-in):
 
@@ -39,7 +36,7 @@ The core simulation engine is unified into **Six Coupled Universal Laws** operat
 6. **Law 6 — Endogenous Polity Genesis, War-Fiscal Co-Evolution & Inclusiveness (`PolityEvolutionEngine`)**:
    - Nucleates autonomous polities from zero initial states on appropriable surplus cells; stabilizes borders at logistical reach $L_{\text{proj}}(\psi_{\text{conv}})$ and low-$G_{ij}$ topographic barriers; co-evolves Tilly/Besley-Persson `fiscalCapacity` and real `sovereignDebtGJ`, North-Wallis-Weingast `institutionalInclusiveness`, and Turchin SDT fragmentation.
 
-### Legacy Three-Stratum Reference Architecture (Retained for Domain-Specific Modules & $H_0/H_1$ Debates)
+### Three-Stratum Architecture for Domain-Specific Modules & $H_0/H_1$ Debates
 
 The **Ether Engine** partitions its computational mathematical models into three strictly delineated ontological strata (`EngineTier`):
 
