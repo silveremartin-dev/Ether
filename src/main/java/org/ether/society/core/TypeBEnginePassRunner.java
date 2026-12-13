@@ -274,8 +274,22 @@ public final class TypeBEnginePassRunner {
         if (useRustNative && worldBuffer != null && worldBuffer.getCapacity() >= 256
                 && org.ether.society.core.dod.NativeRustBridge.isStratum2NativeAvailable()) {
             ensureTierPartitionsCached(scenario);
+            int effectiveMask = cachedStratum2Mask;
+            // Single-Responsibility Yield (Contract 4): when Law 3 (ThermodynamicCapitalKernel) and
+            // Law 5 (NetworkFlowKernel) own capital/information (usefulWorkFlux active), mask out
+            // native Rust bits 0 (NonRivalInformation) and 1 (CollectiveExergyCapital) to match Java yield.
+            float[] uw = worldBuffer.getUsefulWorkFlux();
+            if (uw != null) {
+                for (int k = 0; k < uw.length; k++) {
+                    if (uw[k] > 0.0f) {
+                        effectiveMask &= ~3;
+                        break;
+                    }
+                }
+            }
             if (cachedStratum2Mask != 0
-                    && org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(worldBuffer, cachedStratum2Mask, dtYears, sharedArena)) {
+                    && (effectiveMask == 0
+                        || org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(worldBuffer, effectiveMask, dtYears, sharedArena))) {
                 SimulationEngineModule[] customBuf = cachedBufferByTier.get(org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS);
                 if (cachedStratum2CustomCellular.length == 0 && (customBuf == null || customBuf.length == 0)) return;
                 executeActiveEngines(org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS,

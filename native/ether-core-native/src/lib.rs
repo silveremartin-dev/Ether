@@ -102,14 +102,17 @@ pub unsafe extern "C" fn ether_stratum2_operators_tick(
     operators::process_stratum2_operators(&mut *world_ptr, &mut *s2_ptr, dt_years);
 }
 
-/// Complete FFI Export: Executes the entire Phase 1 kernel sequence (Environmental, Demographic,
-/// Urban, Flux, Culture) in a single Panama FFM downcall.
+/// Complete FFI Export: Executes the native cohort-accelerated Phase 1 kernels
+/// (Demographic Law 4 and Culture Law 5) in a single Panama FFM downcall.
+/// Laws 1 (EnvironmentalKernel), 2 (ActivityAllocationKernel), 3 (ThermodynamicCapitalKernel),
+/// and 5 transport (NetworkFlowKernel) are executed once in Java to preserve exact
+/// Java-Rust parity with zero double-counting or legacy kStar/packGate overwrites.
 #[no_mangle]
 pub unsafe extern "C" fn ether_phase1_tick(
     world_ptr: *mut WorldBufferRaw,
     agents_ptr: *mut AgentBufferRaw,
     dt_years: c_float,
-    dt_seconds: c_float,
+    _dt_seconds: c_float,
     target_cohort_size: c_float,
     demog_seed: i64,
     diffusion_rate: c_float,
@@ -121,10 +124,7 @@ pub unsafe extern "C" fn ether_phase1_tick(
     if world_ptr.is_null() || agents_ptr.is_null() { return; }
     let w = &mut *world_ptr;
     let a = &mut *agents_ptr;
-    environmental::process_environmental(w, dt_years);
     demographic::process_demographics_full(w, a, target_cohort_size, dt_years, demog_seed);
-    urban::process_urban(w, dt_years);
-    flux::process_flux(w, dt_seconds);
     culture::process_culture_full(w, a, dt_years, diffusion_rate, forcing_rate, mutation_rate, culture_seed, tick_counter);
 }
 

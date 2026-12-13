@@ -67,10 +67,11 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
 
 | Scenario Preset | Resolution | Audited Window | Global MAPE | Mean Pearson $r$ | Tier 1 Key Checks (Pop / CO₂ / $e_0$ / 2D $r$) | Primary Residual Limit(s) |
 |---|:---:|:---:|:---:|:---:|---|---|
+| `earth_-20000_lgm_solutrean` | Res 3 | -20000–-18000 BP | *LGM verified* | *Zero runaway* | Pop `5.75M` (no singularity), CO₂ `190 ppm` med, fossil `0.00%` med, speed `8.4 km/d`, $e_0$ `25.7 yr` | `LIM-03`, `LIM-04` |
+| `earth_+0_pax_romana_augustus_0` | Res 3 | 0–28 CE | **30.35%** | **+0.293** | Pop `18.1%` ($r=+0.99$), CO₂ `1.1%` ($r=+1.00$), $e_0$ `1.5%`, lit `3.2%`, 2D $r=+0.993$ | `LIM-03`, `LIM-04` |
 | `earth_+536_late_antique_ice_age` | Res 3 | 536–564 CE | **26.28%** | **+0.423** | Pop `8.45%` ($r=+0.86$), CO₂ `0.27%` ($r=+1.00$), $e_0$ `2.7%`, 2D $r=+0.994$ | `LIM-01`, `LIM-03`, `LIM-04` |
+| `earth_+1347_black_death_1347` | Res 3 & 4 | 1347–1364 CE | **25.25%** | **-0.259** | Pop `5.77%`, CO₂ `0.60%` ($r=+1.00$), $e_0$ `0.5%`, energy `5.1%`, 2D $r=+0.997$ | `LIM-01`, `LIM-04` |
 | `earth_+1914_world_wars_totalitarian_1914` | Res 3 | 1914–1943 CE | **30.21%** | **+0.319** | Pop `2.97%` ($r=+0.97$, ns), CO₂ `1.02%` ($r=+1.00$), $e_0$ `1.4%`, 2D $r=+0.971$ | `LIM-01`, `LIM-02`, `LIM-04` |
-| `earth_+1347_black_death_1347` | Res 3 & 4 | 1347–1365 CE | *Re-audit pending* | *Re-audit pending* | Res 3↔4 scale invariance verified (`0.13%`), CO₂ `0.6%` ($r=+0.999$) | `LIM-01`, `LIM-04` |
-| `earth_+1950_great_acceleration` | Res 3 | 1950–2021 CE | *Re-audit pending* | *Re-audit pending* | Modern medicine & Hubbert caps active; queued for next batch | `LIM-02`, `LIM-04` |
-| `earth_+1206_mongol_empire` | Res 3 | 1206–1365 CE | *Re-audit pending* | *Re-audit pending* | Landauer-Tainter ceiling active; queued for next batch | `LIM-03`, `LIM-04` |
-| `earth_-3000_ancient_egypt` | Res 7 | -3000–-1000 BCE | *Re-audit pending* | *Re-audit pending* | Crowding disease hazard active; queued for next batch | `LIM-03`, `LIM-04` |
-| `earth_-1500_mesoamerica` | Res 7 | -1500–+825 CE | *Re-audit pending* | *Re-audit pending* | Crowding disease hazard active; queued for next batch | `LIM-03`, `LIM-04` |
+| `earth_+1950_great_acceleration` | Res 3 | 1950–1978 CE | **36.10%** | **+0.458** | Pop `12.1%` ($r=+0.97$), CO₂ `1.35%` ($r=+1.00$), energy `194 vs 183 EJ` ($d=0.22$), 2D $r=+0.953$ | `LIM-02`, `LIM-04` |
+| `earth_-3000_ancient_egypt` | Res 7 | -3000–-1000 BCE | *Colab batch* | *Colab batch* | Crowding disease & Rust parity active | `LIM-03`, `LIM-04` |
+| `earth_+1206_mongol_conquest_1206` | Res 3 | 1206–1365 CE | *Queued* | *Queued* | Landauer-Tainter ceiling & Rust parity active | `LIM-03`, `LIM-04` |

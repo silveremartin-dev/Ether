@@ -363,10 +363,10 @@ public class NetworkFlowKernel {
             double usefulWPerCap = (usefulArr != null)
                     ? (org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(usefulArr[i]) / Math.max(1.0, p))
                     : 0.0;
-            double logChannelCeiling = 1.2
-                    + 0.30 * logNet
-                    + 0.75 * Math.tanh(Math.max(0.0, humanCap[i]) / 8.0)
-                    + 0.90 * Math.tanh(usefulWPerCap / 400.0)
+            double logChannelCeiling = 1.0
+                    + 0.22 * logNet
+                    + 0.85 * Math.tanh(Math.max(0.0, humanCap[i]) / 8.0)
+                    + 1.15 * Math.tanh(usefulWPerCap / 350.0)
                     + 2.80 * SmoothMath.sigmoid(psiConv, 35.0, 10.0)
                     + 2.20 * SmoothMath.sigmoid(psiConv, 180.0, 50.0);
             double channelCeilingBits = basalInfo * (1.0 + Math.expm1(Math.clamp(logChannelCeiling, 0.5, 11.5)));

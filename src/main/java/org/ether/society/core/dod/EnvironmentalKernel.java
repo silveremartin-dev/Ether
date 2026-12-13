@@ -301,12 +301,17 @@ public class EnvironmentalKernel {
                     : 0.0f;
             float naturalProd = baseProd * biophysicalClimateFactor * dtInYears;
 
-            // Wild foraging granary replenishment bounded to human-edible fraction of wild NPP (Kelly 2013; Holling 1959);
-            // cultivated biomassAgriculture is harvested once in DemographicKernel (preventing double-harvesting).
+            // Wild foraging granary replenishment bounded to perishable hunter-gatherer camp storage (~2 months/cap)
+            // so wild forests never generate phantom urban grain surpluses; cultivated biomassAgriculture is harvested
+            // once in DemographicKernel (preventing double-harvesting).
             float wildForageAddition = naturalProd * 0.004f;
             float retainedFood = food[i] * foodRetentionFactor;
             float maxCellFoodCeiling = Math.max(50000.0f * areaScale, humanPop * 6.5f);
-            food[i] = Math.clamp(retainedFood + wildForageAddition, 0.0f, maxCellFoodCeiling);
+            float maxWildStore = humanPop * 0.6f;
+            float nextFood = (retainedFood < maxWildStore)
+                    ? Math.min(maxWildStore, retainedFood + wildForageAddition)
+                    : retainedFood;
+            food[i] = Math.clamp(nextFood, 0.0f, maxCellFoodCeiling);
 
             if (bioNatArr != null && i < bioNatArr.length) {
                 double forestAffinity = SmoothMath.sigmoid(effectiveMoisture, 450.0, 166.67)
@@ -333,8 +338,11 @@ public class EnvironmentalKernel {
                     double cellHa = Math.max(1.0, world.getCellAreaKm2(i) * 100.0);
                     double arableFrac = Math.clamp(slopeRetention * frostFactor * (0.25 + 0.75 * soilFert), 0.02, 0.85);
                     double workedFrac = Math.min(1.0, (farmers * haPerFarmer) / Math.max(1.0, cellHa * arableFrac));
-                    // Standing annual dry-grain crop biomass [kg] strictly bounded by biophysical yield & worked area
-                    float maxCellAgriKg = (maxAgPotential / 0.0105f) * (0.55f + 0.75f * soilFert) * socFactor;
+                    // Standing annual dry-grain crop biomass [kg] strictly bounded by biophysical yield, worked area,
+                    // and Richerson, Boyd & Bettinger (2001) climatic stability exp(-6.0 * sigma_clim^2)
+                    double localClimVol = (climVolArr != null && i < climVolArr.length) ? Math.max(0.05, climVolArr[i]) : 0.12;
+                    double cropClimateStability = Math.exp(-6.0 * localClimVol * localClimVol);
+                    float maxCellAgriKg = (float) ((maxAgPotential / 0.0105) * (0.55 + 0.75 * soilFert) * socFactor * cropClimateStability);
                     float targetAgriKg = (float) Math.min(maxCellAgriKg, maxCellAgriKg * workedFrac);
                     float updatedAgri = currentAgri + (targetAgriKg - currentAgri) * agRelaxation;
                     // Ecological succession when fields are abandoned (targetAgriKg < currentAgri)

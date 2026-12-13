@@ -112,6 +112,9 @@ class EtherV2ReversibleAndGrandRunTest {
         wb.getHumanPopulation()[0] = 6000.0f; // Post-plague survivors
         wb.getCapitalStructural()[0] = 6_000_000.0f; // 1000 kg/cap standing structures
         wb.getCapitalConverter()[0] = 100_000.0f;
+        wb.getThetaForage()[0] = 0.05f;
+        wb.getThetaPastoral()[0] = 0.05f;
+        wb.getThetaAgri()[0] = 0.55f;
         wb.getThetaCraft()[0] = 0.25f;
         wb.getRealWageBasket()[0] = 2.2f;
         wb.getWoodResource()[0] = 50000.0f;
@@ -127,6 +130,9 @@ class EtherV2ReversibleAndGrandRunTest {
         wb.getHumanPopulation()[1] = 20000.0f;
         wb.getCapitalStructural()[1] = 12_000_000.0f;
         wb.getCapitalConverter()[1] = 50_000.0f;
+        wb.getThetaForage()[1] = 0.05f;
+        wb.getThetaPastoral()[1] = 0.05f;
+        wb.getThetaAgri()[1] = 0.65f;
         wb.getThetaCraft()[1] = 0.15f;
         wb.getRealWageBasket()[1] = 0.85f; // Cheap slave/agrarian labor
         wb.getResourceCoal()[1] = 500_000.0f;

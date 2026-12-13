@@ -174,7 +174,9 @@ public class ActivityAllocationKernel {
             double waterSupply = rainMm + 450.0 * Math.tanh(riverArr[i] / 600.0);
             double moistureGate = waterSupply / (waterSupply + 320.0);
             double floraAccess = Math.max(wildFloraArr[i], Math.tanh(world.getBiomassAgriculture()[i] / (100.0 * pop + 1.0)));
-            double climateStability = Math.exp(-2.8 * climVol * climVol);
+            // Richerson, Boyd & Bettinger (2001): Pleistocene climatic variance (sigma ~ 0.68) destroys seed stocks
+            // across generations (exp(-6.0 * 0.68^2) = 0.06), while Holocene stability (sigma ~ 0.12) preserves 92%.
+            double climateStability = Math.exp(-6.0 * climVol * climVol);
             double convPerWorker = Math.max(0.0, kConvArr[i]) / workers;
             double mechAgriMult = 1.0 + 3.5 * Math.tanh(convPerWorker / 800.0);
             double landCrowding = 1.0 / (1.0 + (workers * t2) / (areaKm2 * 65.0 * Math.max(0.1, soilFert)));

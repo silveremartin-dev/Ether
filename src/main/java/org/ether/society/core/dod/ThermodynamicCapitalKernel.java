@@ -83,6 +83,8 @@ public class ThermodynamicCapitalKernel {
         float[] psiConvArr = world.getConverterPowerDensity();
         float[] humanCapArr = world.getHumanCapital();
         float[] infoArr = world.getInformationBits();
+        float[] thetaForageArr = world.getThetaForage();
+        float[] thetaPastoralArr = world.getThetaPastoral();
         float[] thetaCraftArr = world.getThetaCraft();
         float[] realWageArr = world.getRealWageBasket();
         float[] tempArr = world.getTemperature();
@@ -246,18 +248,26 @@ public class ThermodynamicCapitalKernel {
                     + (totalPowerW - fossilPowerW) / tempK;
             entropyArr[i] = (float) Math.max(0.0, sDotIrr);
 
-            // Thermodynamic maintenance constraint (Tainter without arbitrary sigmoids):
-            // Structural buildings/roads last ~65 yr (delta_0 = 1.5%/yr); active machinery ~22 yr (4.5%/yr).
+            // Thermodynamic maintenance & mobility depreciation (Tainter 1988; Kelly 2013):
+            // Sedentary structures last ~65 yr (delta_0 = 1.5%/yr); active machinery ~22 yr (4.5%/yr).
+            // Mobile foraging/pastoral bands (f_mob = thetaForage + thetaPastoral -> 1) cannot carry permanent
+            // masonry: temporary shelters/portable toolkits turn over on a ~2-3 yr timescale (+0.45 * f_mob^3).
+            double fMob = Math.clamp(
+                    ((thetaForageArr != null && i < thetaForageArr.length) ? thetaForageArr[i] : 0.0)
+                    + ((thetaPastoralArr != null && i < thetaPastoralArr.length) ? thetaPastoralArr[i] : 0.0),
+                    0.0, 1.0);
             double maintDeficit = Math.max(0.0, 1.0 - phiM / 0.12);
-            double deltaStruct = 0.015 + 0.035 * maintDeficit;
-            double deltaConv = 0.045 + 0.055 * maintDeficit;
+            double deltaStruct = 0.015 + 0.035 * maintDeficit + 0.45 * fMob * fMob * fMob;
+            double deltaConv = 0.045 + 0.055 * maintDeficit + 0.25 * fMob * fMob * fMob;
 
             // --- 3. Pure-Flux Physical Investment (Zero kStar) & Allen (2009) Relative-Price Split ---
             // Leontief harmonic minimum of craft-labor throughput and useful exergy surplus (Smil 2017; Krausmann 2017):
             // guarantees strictly sub-unitary feedback gain while sustaining positive net capital deepening (+0.2..2%/yr).
             double usefulWPerCap = totalUsefulW / Math.max(1.0, pop);
-            double craftWorkers = pop * 0.55 * Math.max(0.04, tCraft);
-            double workSurplusGJ = Math.max(0.0, usefulGJPerYr * (0.18 + 0.25 * tCraft)) * dtYears;
+            // Zero artificial craft floor: nomadic foragers with tCraft -> 0 build negligible permanent structures,
+            // while sedentary/industrial societies (tCraft = 0.15..0.40) mobilize full craft & exergy surplus.
+            double craftWorkers = pop * 0.55 * tCraft;
+            double workSurplusGJ = Math.max(0.0, usefulGJPerYr * Math.min(0.45, 1.35 * tCraft)) * dtYears;
             double laborBuildKg = craftWorkers * (340.0 + 180.0 * Math.tanh(humanCapArr[i] / 6.0))
                     * (1.0 + 0.55 * Math.pow(Math.max(0.0, usefulWPerCap / 15.0), 0.72)) * dtYears;
             double exergyBuildKg = workSurplusGJ / embodiedGjPerKg;
@@ -315,8 +325,13 @@ public class ThermodynamicCapitalKernel {
             psiConvArr[i] = (float) Math.clamp(nextPsi, 1.5, 15_000.0);
 
             // --- 5. Galor & Weil (2000) Human Capital Accumulation h_i [yr] ---
-            double targetH = 16.5 * Math.tanh(tCoord * 6.5 * Math.tanh(logPiI / 4.0) * Math.clamp(lifespanArr[i] / 55.0, 0.35, 1.3));
-            double hAlpha = 1.0 - Math.exp(-0.04 * dtYears); // ~25-yr generational education turnover
+            // Educational return scales with knowledge-intensive workforce (craft/industry + coordination),
+            // information complexity logPiI, and productive lifespan (zero Paleolithic literacy, 10..14 yr modern schooling).
+            double knowledgeSectorShare = tCraft + 1.5 * tCoord;
+            double targetH = 16.5 * Math.tanh(knowledgeSectorShare * 2.4
+                    * SmoothMath.sigmoid(logPiI, 2.5, 1.0)
+                    * Math.clamp(lifespanArr[i] / 55.0, 0.35, 1.35));
+            double hAlpha = 1.0 - Math.exp(-0.055 * dtYears); // ~18-yr generational schooling cohort turnover
             humanCapArr[i] = (float) Math.clamp(humanCapArr[i] + (targetH - humanCapArr[i]) * hAlpha, 0.0, 18.0);
 
             // Update institutional complexity diagnostic directly from coordination share & total built capital
