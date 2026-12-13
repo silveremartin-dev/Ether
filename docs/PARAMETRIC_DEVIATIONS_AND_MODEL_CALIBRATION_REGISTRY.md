@@ -3,17 +3,17 @@
 > **Ether Cliodynamic & Planetary Simulation Laboratory**  
 > *Standard: AGENTS.md §8 — Epistemic Integrity, Observable State Invariants & Parsimonious Calibration Discipline*  
 > *Tri-Document Ecosystem:*  
-> 1. **Theoretical Optimal Norm**: [`docs/SIMULATION_EQUATIONS_AND_VARIABLES.md`](SIMULATION_EQUATIONS_AND_VARIABLES.md) — published physical, biological, and cliodynamic laws in their canonical form.  
-> 2. **Runtime Reality & Universal Closures (This Document)**: all universal calibrations, discrete-to-mesh closures, $C^1$ regularizations, and cross-scenario drift fixes required to execute the simulation deterministically across all epochs and resolutions.  
-> 3. **Accepted Residual Limitations**: [`docs/KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md`](KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md) — only unfixed residual margins of error, epistemological boundaries, or isolated scenario-specific limits.
+> 1. **Exhaustive Equations Encyclopedia (Zero Exceptions)**: [`docs/SIMULATION_EQUATIONS_AND_VARIABLES.md`](SIMULATION_EQUATIONS_AND_VARIABLES.md) — **every single equation** executed by the engine without exception (Level 0 physics $\to$ Level 1 biophysics $\to$ Level 2 cliodynamics & telemetry).  
+> 2. **Exceptions & Runtime Calibrations Only (This Document)**: **strictly** the departures, adjustments, and mesh closures added outside the original published papers that empirical runs proved necessary for a real discretized model to operate faithfully.  
+> 3. **Accepted Residual Margins ($\delta / \varepsilon$)**: [`docs/KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md`](KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md) — **only** the unmodeled residual margins of error, discretization/scale limits, historical contingencies, and epistemological boundaries (*a model remains a model*).
 
 ---
 
 ## 🎯 1. Purpose & Strict Inclusion Discipline
 
-Whenever an equation is implemented verbatim from academic literature (e.g., Stefan-Boltzmann radiation, Clausius-Clapeyron moisture, Brown-Gillooly MTE, Myhre $\text{CO}_2$ forcing, Farquhar FvCB, Nordhaus DICE $\psi_2\Delta T^2$), it lives **exclusively** in `SIMULATION_EQUATIONS_AND_VARIABLES.md`.
+**Every equation** implemented in Ether lives in [`SIMULATION_EQUATIONS_AND_VARIABLES.md`](SIMULATION_EQUATIONS_AND_VARIABLES.md) without exception. Whenever an equation matches academic literature verbatim (e.g., Stefan-Boltzmann radiation, Clausius-Clapeyron moisture, Brown-Gillooly MTE, Myhre $\text{CO}_2$ forcing, Farquhar FvCB, Nordhaus DICE $\psi_2\Delta T^2$), it appears **only** there and is never listed here.
 
-This registry documents **only** active runtime adaptations and universal calibrations that hold structurally across all epochs, continents, and H3 resolutions:
+This registry isolates **strictly the exceptions to the original published equations** — what we had to add, adjust, or calibrate outside the original papers so that a real discretized H3 simulation runs stably and faithfully across all epochs:
 1. **Macroscopic Mesh Closures**: Bridging individual-level, continuous-PDE, or monetary literature formulations onto conserved H3 hexagonal `WorldBuffer` SI fields (`kg`, `t`, `GJ`, `persons`) at $O(1)$ per cell.
 2. **$C^\infty$ / $L$-Stable Numerical Regularizations**: Replacing $C^0$ kinks, discrete biome switches, or unstable Euler steps with smooth sigmoids/softplus and exact exponential integrators.
 3. **Universal Cross-Scenario Calibrations**: Physically grounded closure constants (such as fleet duty factors, crowding disease rates, or Landauer-Tainter channel ceilings) validated across multiple independent historical epochs and moved out of the open limitations register once resolved.

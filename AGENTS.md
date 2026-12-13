@@ -18,18 +18,24 @@ $$\text{Computational ROI} = \frac{\text{Emergent Impact on History, Demographic
 
 ---
 
-## 🔬 2. Two-Tier Ontological Architecture
-1. **Tier 1 — Core Biophysical & Thermodynamic Invariants (Universal Cross-Taxa Foundations)**:
-   * Applies universally across all epochs and locations. Formulating Tier 1 physics as ad-hoc human-only regressions or discrete `switch(biome)` lookup tables is **strictly forbidden**.
-   * Grounded in laws validated across non-human taxa and Earth system physics:
+## 🔬 2. Three-Level Reductionist Ontological Architecture (General → Particular)
+Ether is structured strictly **from the most general natural laws down to the most particular cultural hypotheses**:
+
+1. **Level 0 — Fundamental Physical & Planetary Laws (Universal: Apply to Any Planet, With or Without Life)**:
+   * Strict conservation of matter and energy (Lavoisier mass balance, Carnot 1st/2nd Laws, Chaisson free-energy rate density $\Phi_m$, Kleidon Maximum Entropy Production $\dot{S}_{\text{irr}}$), astrophysics & radiative transfer (Berger/Laskar Milankovitch insolation, Stefan-Boltzmann, Myhre greenhouse forcing, Beer-Lambert aerosols), geophysical fluid & solid-Earth dynamics (Coriolis Hadley/Ferrel/Polar circulation, Stommel 1961 2-box AMOC, Darcy-Boussinesq groundwater, Manning-Strickler hydraulics, Airy isostasy, GIA, Whipple-Tucker stream power, Charney 1975 vegetation-albedo bifurcation), and Constructal transport (Bejan 1996, 2016).
+2. **Level 1 — Universal Biophysical Laws (Cross-Taxa: Apply to All Living Organisms & Animal Societies)**:
+   * Applies universally across all epochs, locations, and biological taxa. Formulating Level 1 biophysics as ad-hoc human-only regressions or discrete `switch(biome)` lookup tables is **strictly forbidden**.
+   * Nearly as hard as Level 0 physics — acting as macroscopic laws over underlying physical/biochemical processes that cannot yet be simulated molecule by molecule:
      * **Standard Dynamic Energy Budget (DEB, Kooijman 2010)**: Assimilation, reserve storage $E$, somatic structure $V$, $\kappa$-rule partitioning, and $C^1$ starvation dynamics (`Add-my-Pet`), replacing arbitrary Verhulst $K$ ceilings.
      * **Metabolic Theory of Ecology (MTE, Brown et al. 2004)**: Quarter-power allometry ($B \propto M^{3/4}$) and Arrhenius kinetics ($\exp(-E_a / k_B T)$).
-     * **Ecological Stoichiometry (Sterner & Elser 2002)**: Elemental C:N:P mass balance across soils, crops, and food webs.
-     * **Constructal Law (Bejan 1996, 2016)**, **Unified Neutral Theory of Biodiversity (Hubbell 2001)**, **Maximum Entropy Production (Kleidon 2010)**, and **Nonlinear Geophysical Dynamics** (Stommel 1961 2-box AMOC, Whipple-Tucker stream power erosion, Charney 1975 vegetation-albedo bifurcation, Berger/Laskar Milankovitch orbital insolation).
-   * Human societies are strictly embedded within, and constrained by, these universal non-human biophysical laws.
-2. **Tier 2 — Pluggable Cliodynamic & Institutional Hypotheses**:
+     * **Ecological Stoichiometry (Sterner & Elser 2002)** & **Farquhar FvCB Photosynthesis**: Elemental C:N:P mass balance across soils, crops, and food webs.
+     * **Structured Demography & Collective Ecology**: 4-stage $L$-stable Leslie age dynamics, Holling Type II foraging, **Unified Neutral Theory of Biodiversity (Hubbell 2001)**, Hamilton/Price multilevel selection, and reversible time-energy allocation ($\boldsymbol{\theta}_i \in \Delta^5$).
+   * Human societies are strictly embedded within, and constrained by, Level 0 physical and Level 1 biophysical laws.
+3. **Level 2 — Pluggable Cultural, Institutional & Cliodynamic Hypotheses (Tier 2)**:
    * **Type A (Orthogonal Historiographical Debates)**: Competing causal paradigms ($H_0$ vs. $H_1$: Malthus vs. Boserup, Turchin SDT vs. Pinker, Smil Exergy vs. Nordhaus DICE, Ostrom vs. Hardin, Acemoglu vs. Geography, Scott vs. State Formation, Henrich vs. Static Retention) evaluated in `ScientificModelFalsificationAndValidationSuite.java` and documented in `docs/SCIENTIFIC_MODEL_EVALUATION_AND_FALSIFICATION.md`.
    * **Type B (Domain-Bounded Historical & Socio-Technical Engines)**: Specific institutional, infrastructural, or geopolitical regimes active within explicit domain validity conditions (§7).
+4. **Permanent Reductionist Mandate (Level 2 → Level 1 → Level 0)**:
+   * Every cultural/institutional Type B engine is provisional. The continuous scientific direction of Ether is to **migrate and reduce Level 2 cultural laws into their underlying Level 1 biophysical laws, and Level 1 biophysical laws into their underlying Level 0 physical laws** whenever a deeper, more general mechanistic derivation is established.
 
 ---
 
@@ -114,13 +120,14 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
 
 ---
 
-## 📄 8. Dual-Document Scientific Documentation & Calibration Discipline
+## 📄 8. Tri-Document Scientific Documentation & Calibration Discipline
 1. **Strict English & Complete Javadoc Mandate**:
    * ALL source code, comments, Javadoc (`@param`, `@return`, `@throws`, SI units, $\LaTeX$ equations), `README.md`, and `docs/*.md` files MUST be written strictly in **English**.
    * Curated specifications live in `docs/`; transient test, benchmark, and audit reports MUST be written to `target/reports/` (never polluting `docs/` or `scratch/`).
-2. **Dual-Document Epistemic Architecture**:
-   * **`docs/SIMULATION_EQUATIONS_AND_VARIABLES.md` (The Canonical Norm)**: Exhaustive encyclopedia of all simulation equations, conservation laws, SI units, standard constants, and literature citations implemented as published. Clean literature implementations belong **exclusively** here.
-   * **`docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md` (The Exception Log)**: Reserved **strictly** for genuine departures where a published equation was under-specified for macroscopic H3/temporal scales or required an unavoidable $O(1)$ / $C^1$ reformulation. Each entry documents: *Model & Author (DOI)*, *Canonical Published Formulation*, *Calibrated Simulation Formulation*, *Physical Units*, *Root Cause of Divergence*, and *Empirical Validation Grounding*.
+2. **Strict Tri-Document Epistemic Architecture (Zero Version History — Git Holds History)**:
+   * **`docs/SIMULATION_EQUATIONS_AND_VARIABLES.md` (Doc 1 — Exhaustive Equations Encyclopedia, Zero Exceptions)**: Must contain **every single equation** executed by the engine without exception — down to the smallest auxiliary law across Level 0 physics, Level 1 biophysics, Level 2 cliodynamics, collective operators, and telemetry — with SI units, standard constants, and literature citations.
+   * **`docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md` (Doc 2 — Exceptions & Runtime Calibrations Only)**: Reserved **strictly for exceptions to the original published equations** — calibrations, adjustments, mesh closures, and $C^1$ regularizations outside the original papers that empirical runs proved necessary so that a real discretized simulation runs faithfully. Whenever a systemic drift is fixed via a universal calibration, it moves **into Doc 2 and out of Doc 3**.
+   * **`docs/KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md` (Doc 3 — Residual Margins $\delta / \varepsilon$ Only)**: Reserved **strictly for accepted residual errors** we choose not to force-fit — phenomena outside model resolution (requiring microscopic cohorts, ultra-short $\Delta t$, or extreme spatial resolution), historical contingencies and mini-catastrophes, and epistemological boundaries (*a model remains a model*).
 3. **Tri-Pronged Calibration & Bug-Fixing Protocol (Zero Overfitting)**:
    * **Category A (Algorithmic & Dimensional Bugs — Mandatory Fix)**: Unit mismatches, formula transcription errors, $\Delta t$ scaling bugs, non-conservation, sign/index errors, or Java-Rust divergence. Fix at root cause with unit tests.
    * **Category B (Universally Invariant Calibrations — Registered)**: Hard natural-science constants are **strictly non-tunable**. Macro-sociological or under-specified closure constants may be calibrated **only** if they hold universal structural validity across **all epochs, scenarios, and continents** (including out-of-sample Pre-Columbian Americas & Sub-Saharan Africa hold-outs and multi-century unguided free-runs) and are dual-registered in both documents above.
