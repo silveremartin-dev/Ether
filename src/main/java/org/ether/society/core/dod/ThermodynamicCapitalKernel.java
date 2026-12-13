@@ -161,11 +161,11 @@ public class ThermodynamicCapitalKernel {
             double livePerCap = Math.max(0.0, bioLiveArr[i]) / pop;
             double draftShaftW = pop * organism.powerWattsForRatio(0.65) * (livePerCap / (livePerCap + 0.25));
             double hydroPotentialW = Math.max(0.0, riverArr[i]) * 250.0;
-            // Fleet-wide Smil (2017) continuous duty factor (~3.2% average load across total converter + equipment mass
-            // over 8,760 h/yr, accounting for passive chassis/frames and transport/industrial utilization cycles),
-            // bounded by active craft/extraction operators.
-            double operatorCapW = pop * 0.55 * (tCraft + tExtract + 0.15) * psiConv * 35.0 * (1.0 + 0.25 * logPiI);
-            double activeConvCapacityW = Math.min(kConv * psiConv * 0.032, operatorCapW);
+            // Fleet-wide Smil (2017) continuous duty factor (~0.8% net continuous mechanical output across total
+            // converter + equipment mass over 8,760 h/yr, accounting for passive chassis/frames and transport/industrial
+            // utilization cycles), bounded by active craft/extraction operators.
+            double operatorCapW = pop * 0.55 * (tCraft + tExtract + 0.15) * psiConv * 12.0 * (1.0 + 0.25 * logPiI);
+            double activeConvCapacityW = Math.min(kConv * psiConv * 0.008, operatorCapW);
             double renewableShaftW = Math.min(activeConvCapacityW * 0.45, hydroPotentialW + pop * 18.0 * Math.tanh(kConv / (pop * 80.0 + 1.0)));
 
             // 1c. Fossil & Nuclear Heat Engines: ONLY operate through installed K_conv AND require real know-how (logPiI)
@@ -199,13 +199,21 @@ public class ThermodynamicCapitalKernel {
                 double reqShaftThermalGJ = PhysicalUnitsHelper.wattsToGjPerYear(thermalDemandShaftW / etaThermal) * dtYears;
                 double reqDirectHeatGJ = PhysicalUnitsHelper.wattsToGjPerYear(directOutcropHeatW) * dtYears;
                 double reqThermalGJ = reqShaftThermalGJ + reqDirectHeatGJ;
-                double coalUseT = Math.min(coalT * Math.min(1.0, 0.08 * dtYears) * deepMiningAccess, reqThermalGJ / COAL_LHV_GJ_T);
+                // Hubbert geological depletion ceiling (~1.2%/yr max basin drawdown) AND extraction-workforce cap:
+                // prevents 1914 8x overshoot and 1980 premature coal/oil exhaustion while sustaining 1950->2025 growth.
+                double extractWorkers = pop * 0.55 * (tExtract + 0.03);
+                double coalLaborCapT = extractWorkers * (40.0 + 1.8 * psiConv) * dtYears;
+                double oilGasLaborCapT = extractWorkers * (25.0 + 1.5 * psiConv) * dtYears;
+                double coalUseT = Math.min(Math.min(coalT * Math.min(1.0, 0.012 * dtYears) * deepMiningAccess, coalLaborCapT),
+                        reqThermalGJ / COAL_LHV_GJ_T);
                 double remGJ = Math.max(0.0, reqThermalGJ - coalUseT * COAL_LHV_GJ_T);
-                double oilUseT = Math.min(oilT * Math.min(1.0, 0.08 * dtYears) * oilEngineAccess, remGJ / OIL_LHV_GJ_T);
+                double oilUseT = Math.min(Math.min(oilT * Math.min(1.0, 0.012 * dtYears) * oilEngineAccess, oilGasLaborCapT),
+                        remGJ / OIL_LHV_GJ_T);
                 remGJ = Math.max(0.0, remGJ - oilUseT * OIL_LHV_GJ_T);
-                double gasUseT = Math.min(gasT * Math.min(1.0, 0.08 * dtYears) * oilEngineAccess, remGJ / GAS_LHV_GJ_T);
+                double gasUseT = Math.min(Math.min(gasT * Math.min(1.0, 0.012 * dtYears) * oilEngineAccess, oilGasLaborCapT),
+                        remGJ / GAS_LHV_GJ_T);
                 remGJ = Math.max(0.0, remGJ - gasUseT * GAS_LHV_GJ_T);
-                double uranUseT = Math.min(uranT * Math.min(1.0, 0.05 * dtYears) * nuclearAccess, remGJ / URANIUM_LHV_GJ_T);
+                double uranUseT = Math.min(uranT * Math.min(1.0, 0.010 * dtYears) * nuclearAccess, remGJ / URANIUM_LHV_GJ_T);
 
                 coalArr[i] = (float) Math.max(0.0, coalT - coalUseT);
                 oilArr[i] = (float) Math.max(0.0, oilT - oilUseT);

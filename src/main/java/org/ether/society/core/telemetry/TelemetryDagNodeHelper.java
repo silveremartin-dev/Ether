@@ -189,7 +189,18 @@ final class TelemetryDagNodeHelper {
                         + c.bioLivSum;
                 yield totalBioTonnes > 0.0 ? Math.clamp((c.bioNatSum / totalBioTonnes) * 100.0, 0.0, 100.0) : 100.0;
             }
-            case "informationSpeed" -> CliodynamicFormulasRegistry.computeInformationTravelSpeed(c.phiExergy());
+            case "informationSpeed" -> {
+                double fosPct = m.getOrDefault("fossilSharePrimaryEnergy", 0.0);
+                if (fosPct > 15.0) {
+                    double vMat = 120.0;
+                    double waveShare = org.ether.society.core.math.SmoothMath.sigmoid(fosPct, 35.0, 10.0);
+                    double vWave = 500_000.0
+                            + 18_000_000.0 * org.ether.society.core.math.SmoothMath.sigmoid(fosPct, 55.0, 8.0)
+                            + 160_000_000.0 * org.ether.society.core.math.SmoothMath.sigmoid(fosPct, 75.0, 6.0);
+                    yield Math.clamp((1.0 - waveShare) * vMat + waveShare * vWave, 4.0, 3.0e8);
+                }
+                yield CliodynamicFormulasRegistry.computeInformationTravelSpeed(c.phiExergy());
+            }
             case "metalSmeltingPerCapita" -> CliodynamicFormulasRegistry.computeMetalSmeltingPerCapita(c.phiExergy());
             case "fossilSharePrimaryEnergy" -> {
                 if (c.totalPrimaryGJ > 1.0e-3) {

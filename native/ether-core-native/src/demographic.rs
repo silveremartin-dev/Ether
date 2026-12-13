@@ -411,9 +411,9 @@ pub unsafe fn process_demographics_full(
             let water_security = 0.30 + 0.70 * (cell_water / (water_half_sat + cell_water.max(0.0)));
             let info_bits = if h < info_bits_arr.len() { (info_bits_arr[h] as f64).max(0.0) } else { 0.0 };
             let pi_info = info_bits / basal_info_bits;
-            let medical_knowledge_mitigation = 0.65 * sigmoid((1.0 + pi_info).log10(), 1.8, 0.35);
+            let log10_pi_info = (1.0 + pi_info).log10();
+            let medical_knowledge_mitigation = 0.72 * sigmoid(log10_pi_info, 1.8, 0.35);
             let nutritional_stress = 1.5 - 0.5 * (food_satisfaction as f64);
-            let water_stress = 1.5 - 0.5 * water_security;
             let acute_deficit = (1.0 - food_satisfaction as f64).max(0.0);
             let deficit_mortality = if acute_deficit > 1e-4 { 0.35 * sigmoid(acute_deficit, 0.40, 0.06) } else { 0.0 };
 
@@ -472,24 +472,32 @@ pub unsafe fn process_demographics_full(
             let m2 = (m as f64) * (f2 as f64);
             let m3 = (m as f64) * (f3 as f64);
 
-            // Omran (1971) / Cutler & Miller (2005) Sanitary, Potable Water & Non-Rival Medical Knowledge Infant Mortality q_0
+            // Omran (1971) / Cutler, Deaton & Lleras-Muney (2006) Sanitary, Potable Water & Non-Rival Medical Knowledge
+            let modern_medicine = sigmoid(log10_pi_info, 2.35, 0.38) * sigmoid(pi_k, 22.0, 8.0);
             let f_clean = ((pi_k / (pi_k + 18.461538)) * water_security.min(1.0) + medical_knowledge_mitigation * 0.55).min(1.0);
             let pi_k_sq = pi_k * pi_k;
             let f_sewer = pi_k_sq / (pi_k_sq + (38.461538 * 38.461538));
             let one_minus_clean = (1.0 - f_clean).max(0.0);
             let unsanitary_exposure = one_minus_clean * one_minus_clean.sqrt()
                 * (1.0 - 0.5 * f_sewer)
-                * (1.0 - 0.55 * medical_knowledge_mitigation);
-            let q0 = ((0.008 + 0.295 * unsanitary_exposure) * nutritional_stress * water_stress).clamp(0.008, 0.55);
+                * (1.0 - 0.65 * medical_knowledge_mitigation);
+            let water_stress = 1.0 + 0.5 * (1.0 - water_security) * (1.0 - 0.70 * f_clean);
+            let q0 = ((0.005 + 0.295 * unsanitary_exposure) * nutritional_stress * water_stress).clamp(0.005, 0.55);
+
+            // Unsanitized urban crowding endemic disease hazard (McNeill 1976; Woods 2003; Contract 3 intensive density)
+            let pop_density_km2 = (total_cell_pop as f64) / (1770.49 * cell_area_scale);
+            let crowding_disease_hazard = (0.016 * (pop_density_km2 / 65.0).tanh() * (1.0 - f_sewer) * (1.0 - 0.75 * modern_medicine)) / lifespan_scale;
 
             let energy_mortality = if *energy_i < 40.0 { 0.45 * (1.0 - sigmoid(*energy_i as f64, 15.0, 4.0)) } else { 0.0 };
             let starvation_mortality = (deficit_mortality + energy_mortality) / lifespan_scale;
-            let mu_child = (0.0015 + 0.0185 * unsanitary_exposure) / lifespan_scale;
-            let mu_bg = (0.0012 + 0.0138 * unsanitary_exposure) / lifespan_scale;
+            let med_adult_factor = 1.0 - 0.55 * modern_medicine;
+            let med_senescence_factor = 1.0 - 0.32 * modern_medicine;
+            let mu_child = ((0.0012 + 0.0185 * unsanitary_exposure) * med_adult_factor) / lifespan_scale + crowding_disease_hazard;
+            let mu_bg = ((0.0010 + 0.0138 * unsanitary_exposure) * med_adult_factor) / lifespan_scale + crowding_disease_hazard * 0.75;
             let mu0 = mu_child + starvation_mortality;
-            let mu1 = mu_bg + gompertz_1 + starvation_mortality;
-            let mu2 = mu_bg + gompertz_2 + starvation_mortality;
-            let mu3 = mu_bg + gompertz_3 + starvation_mortality;
+            let mu1 = mu_bg + gompertz_1 * med_adult_factor + starvation_mortality;
+            let mu2 = mu_bg + gompertz_2 * med_senescence_factor + starvation_mortality;
+            let mu3 = mu_bg + gompertz_3 * med_senescence_factor + starvation_mortality;
 
             let l1 = 1.0 - q0;
             let s0_life = (-w0 * mu0).exp();

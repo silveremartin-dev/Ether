@@ -100,10 +100,12 @@ public final class PostHocCliodynamicMetricDispatcher {
             case "informationSpeed" -> {
                 double fossilPct = snap.hasValue("fossilSharePrimaryEnergy") ? snap.getValue("fossilSharePrimaryEnergy") : 0.0;
                 if (fossilPct > 15.0) {
-                    // Industrial electromagnetic channel activated by real fossil/grid power (fixes Cat A #2 1950 lock)
+                    // Parallel electromagnetic channel (telegraph -> radio -> fiber) activated by industrial power
                     double vMat = 120.0;
                     double waveShare = org.ether.society.core.math.SmoothMath.sigmoid(fossilPct, 35.0, 10.0);
-                    double vWave = 28_000.0 + 550_000.0 * org.ether.society.core.math.SmoothMath.sigmoid(fossilPct, 65.0, 8.0);
+                    double vWave = 500_000.0
+                            + 18_000_000.0 * org.ether.society.core.math.SmoothMath.sigmoid(fossilPct, 55.0, 8.0)
+                            + 160_000_000.0 * org.ether.society.core.math.SmoothMath.sigmoid(fossilPct, 75.0, 6.0);
                     return Math.clamp((1.0 - waveShare) * vMat + waveShare * vWave, 4.0, 3.0e8);
                 }
                 return CliodynamicFormulasRegistry.computeInformationTravelSpeed(tech);

@@ -305,6 +305,8 @@ public class NetworkFlowKernel {
         float[] pop = world.getHumanPopulation();
         float[] humanCap = world.getHumanCapital();
         float[] kConv = world.getCapitalConverter();
+        float[] psiArr = world.getConverterPowerDensity();
+        float[] usefulArr = world.getUsefulWorkFlux();
         float[] comm = world.getCommercialFluxVolume();
         int[] nbrs = world.getNeighborIndexes();
         float[] cond = world.getEdgeConductance();
@@ -354,17 +356,32 @@ public class NetworkFlowKernel {
             double nNet = (p + nbPopWeighted) * tradeNetworkBoost;
             double logNet = Math.log1p(nNet);
 
-            // Kremer (1993) + Arthur (2009) super-exponential cumulative knowledge growth gated by human capital & fidelity
-            // Bounded smoothly by Landauer/Shannon physical channel capacity
+            // Kremer (1993) + Arthur (2009) cumulative knowledge growth bounded by Landauer (1961) / Tainter (1988)
+            // energetic & institutional channel capacity ceiling: prevents pre-industrial agrarian empires (536 CE,
+            // 1206 CE, -3000 BCE) from crossing industrial steam thresholds without high-power-density converters.
+            double psiConv = (psiArr != null) ? Math.max(1.5, psiArr[i]) : 5.0;
+            double usefulWPerCap = (usefulArr != null)
+                    ? (org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(usefulArr[i]) / Math.max(1.0, p))
+                    : 0.0;
+            double logChannelCeiling = 1.2
+                    + 0.30 * logNet
+                    + 0.75 * Math.tanh(Math.max(0.0, humanCap[i]) / 8.0)
+                    + 0.90 * Math.tanh(usefulWPerCap / 400.0)
+                    + 2.80 * SmoothMath.sigmoid(psiConv, 35.0, 10.0)
+                    + 2.20 * SmoothMath.sigmoid(psiConv, 180.0, 50.0);
+            double channelCeilingBits = basalInfo * (1.0 + Math.expm1(Math.clamp(logChannelCeiling, 0.5, 11.5)));
+            double headroom = Math.max(0.0, 1.0 - (curI / Math.max(basalInfo, channelCeilingBits)));
+
             double hBoost = 1.0 + 0.35 * Math.max(0.0, humanCap[i]);
             double convBoost = 1.0 + 0.50 * Math.tanh(Math.max(0.0, kConv[i]) / (p * 150.0 + 10.0));
-            double growthRate = 0.00035 * fidelity * Math.pow(logNet, 1.45) * hBoost * convBoost;
-            // Henrich (2004) Tasmanian drift when effective network drops below critical size
+            double growthRate = 0.00025 * fidelity * Math.pow(logNet, 1.35) * hBoost * convBoost * headroom;
+            // Henrich (2004) Tasmanian drift when effective network drops + Tainter overload decay above ceiling
             double retentionGate = SmoothMath.sigmoid(logNet, 4.8, 1.1);
             double forgetRate = (0.00025 + 0.025 * (1.0 - retentionGate)) * (1.0 - 0.7 * fidelity);
+            double overloadDecay = (curI > channelCeilingBits) ? 0.03 * (1.0 - channelCeilingBits / curI) : 0.0;
 
-            double nextI = basalInfo + (curI - basalInfo) * Math.exp((growthRate - forgetRate) * dtYears)
-                    + basalInfo * 0.012 * fidelity * logNet * dtYears;
+            double nextI = basalInfo + (curI - basalInfo) * Math.exp((growthRate - forgetRate - overloadDecay) * dtYears)
+                    + basalInfo * 0.008 * fidelity * logNet * headroom * dtYears;
 
             // Spatial horizontal diffusion along anisotropic G_ij (Spolaore & Wacziarg 2009)
             if (nbWeightSum > 1.0e-4) {

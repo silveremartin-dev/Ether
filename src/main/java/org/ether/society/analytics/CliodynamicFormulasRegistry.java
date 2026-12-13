@@ -163,10 +163,10 @@ public final class CliodynamicFormulasRegistry {
         double dkVern = Math.max(0.0, safeKpc - 450.0);
         double vernacular = 16.0 * Math.tanh(Math.pow(dkVern, 1.30) / 7500.0
                 + 0.025 * Math.max(0.0, urbanizationPct - 4.5));
-        double dkMass = Math.max(0.0, safeKpc - 2800.0);
-        double dpMass = Math.max(0.0, powerWattsPerCapita - 820.0);
-        double massEdu = 70.0 * Math.tanh(Math.pow(dkMass, 1.35) / 230_000.0
-                + Math.pow(dpMass, 1.40) / 68_000.0);
+        double dkMass = Math.max(0.0, safeKpc - 3200.0);
+        double dpMass = Math.max(0.0, powerWattsPerCapita - 1200.0);
+        double massEdu = 72.0 * Math.tanh(Math.pow(dkMass, 1.25) / 380_000.0
+                + Math.pow(dpMass, 1.20) / 280_000.0);
         double endogenousLit = scribal + vernacular + massEdu;
 
         // Off-Earth / high-archive colonial missions (>= 20M bits/cap) retain adult crew literacy
@@ -459,9 +459,12 @@ public final class CliodynamicFormulasRegistry {
             return 1.0;
         }
         double gClamped = Math.clamp(gini, 0.0, 0.99);
-        // Apex concentration share of extracted polity surplus (capitalized at ~10x annual income)
-        double apexMultiple = 1.0 + 0.05 * (gClamped * gClamped) * (double) largestPolityPop * surplusRatio * (ierPct / 100.0);
-        return Math.clamp(apexMultiple, 1.0, 1.0e9);
+        // Sub-linear population scaling + North-Wallis-Weingast (2009) open-access institutional compression:
+        // prevents industrial 20th-century polities from scaling linearly to 10^8+ multiples while keeping medieval ~250k.
+        double openAccessDampening = 1.0 + 3.5 * SmoothMath.sigmoid(powerWattsPerCapita, 1400.0, 450.0);
+        double popScale = Math.pow((double) largestPolityPop, 0.80);
+        double apexMultiple = 1.0 + (0.45 * (gClamped * gClamped) * popScale * Math.pow(surplusRatio, 0.65) * (ierPct / 100.0)) / openAccessDampening;
+        return Math.clamp(apexMultiple, 1.0, 1.0e8);
     }
 
     public static double computeLifeExpectancy(double phiExergy, double food) {

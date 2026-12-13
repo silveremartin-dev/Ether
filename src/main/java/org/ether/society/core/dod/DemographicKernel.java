@@ -322,28 +322,37 @@ public class DemographicKernel {
             double infoBits = (infoBitsArr != null && hIdx < infoBitsArr.length)
                     ? Math.max(0.0, infoBitsArr[hIdx]) : 0.0;
             double piInfo = infoBits / basalInfoBits;
-            // Medical/antibiotic/vaccine knowledge diffusion (Omran 1971): rapidly lowers infectious q_0 once Pi_I > 50
-            double medicalKnowledgeMitigation = 0.65 * SmoothMath.sigmoid(Math.log10(1.0 + piInfo), 1.8, 0.35);
+            // Medical/antibiotic/vaccine knowledge diffusion (Omran 1971; Cutler, Deaton & Lleras-Muney 2006)
+            double log10PiInfo = Math.log10(1.0 + piInfo);
+            double medicalKnowledgeMitigation = 0.72 * SmoothMath.sigmoid(log10PiInfo, 1.8, 0.35);
+            double modernMedicine = SmoothMath.sigmoid(log10PiInfo, 2.35, 0.38) * SmoothMath.sigmoid(piK, 22.0, 8.0);
             double fClean = Math.min(1.0, (piK / (piK + 18.461538)) * Math.min(1.0, waterSecurity) + medicalKnowledgeMitigation * 0.55);
             double piKSq = piK * piK;
             double fSewer = piKSq / (piKSq + (38.461538 * 38.461538));
             double oneMinusClean = Math.max(0.0, 1.0 - fClean);
-            double unsanitaryExposure = oneMinusClean * Math.sqrt(oneMinusClean) * (1.0 - 0.5 * fSewer) * (1.0 - 0.55 * medicalKnowledgeMitigation);
+            double unsanitaryExposure = oneMinusClean * Math.sqrt(oneMinusClean) * (1.0 - 0.5 * fSewer) * (1.0 - 0.65 * medicalKnowledgeMitigation);
             double nutritionalStress = 1.5 - 0.5 * foodSatisfaction;
-            double waterStress = 1.5 - 0.5 * waterSecurity;
-            double q0 = Math.clamp((0.008 + 0.295 * unsanitaryExposure) * nutritionalStress * waterStress, 0.008, 0.55);
+            double waterStress = 1.0 + 0.5 * (1.0 - waterSecurity) * (1.0 - 0.70 * fClean);
+            double q0 = Math.clamp((0.005 + 0.295 * unsanitaryExposure) * nutritionalStress * waterStress, 0.005, 0.55);
+
+            // Unsanitized urban crowding endemic disease hazard (McNeill 1976; Woods 2003; Contract 3 intensive density):
+            // Curbs unphysical millennial regional overpopulation in pre-sanitation basins without affecting modern cities.
+            double popDensityKm2 = totalCellPop / (1770.49 * cellAreaScale);
+            double crowdingDiseaseHazard = (0.016 * Math.tanh(popDensityKm2 / 65.0) * (1.0 - fSewer) * (1.0 - 0.75 * modernMedicine)) / lifespanScale;
 
             // Siler (1979) / Coale-Demeny Model West stage-specific hazards (mu0: 0-14, mu1: 15-44, mu2: 45-64, mu3: 65+)
             double acuteDeficit = Math.max(0.0, 1.0 - foodSatisfaction);
             double deficitMortality = acuteDeficit > 1e-4 ? 0.35 * SmoothMath.sigmoid(acuteDeficit, 0.40, 0.06) : 0.0;
             double energyMortality = energy[i] < 40.0f ? 0.45 * (1.0 - SmoothMath.sigmoid(energy[i], 15.0, 4.0)) : 0.0;
             double starvationMortality = (deficitMortality + energyMortality) / lifespanScale;
-            double muChild = (0.0015 + 0.0185 * unsanitaryExposure) / lifespanScale;
-            double muBg = (0.0012 + 0.0138 * unsanitaryExposure) / lifespanScale;
+            double medAdultFactor = 1.0 - 0.55 * modernMedicine;
+            double medSenescenceFactor = 1.0 - 0.32 * modernMedicine;
+            double muChild = ((0.0012 + 0.0185 * unsanitaryExposure) * medAdultFactor) / lifespanScale + crowdingDiseaseHazard;
+            double muBg = ((0.0010 + 0.0138 * unsanitaryExposure) * medAdultFactor) / lifespanScale + crowdingDiseaseHazard * 0.75;
             double mu0 = muChild + starvationMortality;
-            double mu1 = muBg + gompertz1 + starvationMortality;
-            double mu2 = muBg + gompertz2 + starvationMortality;
-            double mu3 = muBg + gompertz3 + starvationMortality;
+            double mu1 = muBg + gompertz1 * medAdultFactor + starvationMortality;
+            double mu2 = muBg + gompertz2 * medSenescenceFactor + starvationMortality;
+            double mu3 = muBg + gompertz3 * medSenescenceFactor + starvationMortality;
 
             // Exact abridged life-table period life expectancy e_0 (Preston et al. 2001)
             double l1 = 1.0 - q0;
