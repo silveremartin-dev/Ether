@@ -429,15 +429,15 @@ public class Polity {
         this.monetaryInflation = Math.clamp(Math.max(0.0, bullionToRealOutputRatio - 0.35) * 0.50, 0.0, 1.0);
         double fiscalMonetizationBonus = Math.min(0.15, Math.log1p(treasuryBullion) * 0.02) * (1.0 - monetaryInflation);
 
-        double sizeDrag = 0.08 * Math.log10(1.0 + totalAreaKm2 / 500_000.0);
-        double inequalityDrag = 0.55 * org.ether.society.core.math.SmoothMath.softplus(avgGini - 0.40, 10.0);
-        double targetAsabiyyah = Math.clamp(0.85 - sizeDrag - inequalityDrag - 0.25 * monetaryInflation, 0.15, 0.92);
-        double asabiyyahAlpha = 1.0 - Math.exp(-dtYears / 40.0);
+        double sizeDrag = 0.09 * Math.log10(1.0 + totalAreaKm2 / 400_000.0);
+        double inequalityDrag = 0.65 * org.ether.society.core.math.SmoothMath.softplus(avgGini - 0.30, 10.0);
+        double targetAsabiyyah = Math.clamp(0.74 - sizeDrag - inequalityDrag - 0.25 * monetaryInflation, 0.15, 0.85);
+        double asabiyyahAlpha = 1.0 - Math.exp(-dtYears / 35.0);
         this.asabiyyah = Math.clamp(this.asabiyyah + (targetAsabiyyah - this.asabiyyah) * asabiyyahAlpha, 0.15, 1.0);
 
-        double scalePressure = 0.25 * Math.tanh(totalPop / 10_000_000.0);
+        double scalePressure = 0.45 * Math.tanh(totalPop / 8_000_000.0);
         double targetEliteOverproduction = Math.clamp(
-                0.40 + 2.0 * org.ether.society.core.math.SmoothMath.softplus(avgGini - 0.25, 10.0)
+                0.72 + 2.4 * org.ether.society.core.math.SmoothMath.softplus(avgGini - 0.22, 10.0)
                         + scalePressure + monetaryInflation * 0.80,
                 0.2, 4.0);
         double eliteAlpha = 1.0 - Math.exp(-0.20 * dtYears);
@@ -447,7 +447,7 @@ public class Polity {
         this.stateCapacity = Math.clamp((0.45 * asabiyyah) + (0.55 * (1.0 - normalizedElitePressure)) + fiscalMonetizationBonus - (monetaryInflation * 0.20), 0.1, 1.0);
 
         double excessElite = org.ether.society.core.math.SmoothMath.softplus(eliteOverproduction - 0.40, 8.0);
-        this.politicalInstability = Math.clamp((1.0 - asabiyyah) * excessElite * (0.40 + avgGini + monetaryInflation * 0.50), 0.0, 1.0);
+        this.politicalInstability = Math.clamp((1.0 - asabiyyah) * excessElite * (0.68 + avgGini + monetaryInflation * 0.50), 0.0, 1.0);
     }
 
     public double getFiscalCapacity() { return fiscalCapacity; }

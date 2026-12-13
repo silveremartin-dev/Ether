@@ -146,16 +146,31 @@ public class ThermodynamicCapitalKernel {
             double realWage = Math.max(0.25, realWageArr[i]);
 
             // --- 1. Real Primary Energy Conversion Bounded by Installed Converters K_conv & Fuel Stocks ---
-            // 1a. Domestic hearth firewood (bounded by real wood/biomass stock)
+            double coalT = Math.max(0.0, coalArr[i]);
+            double oilT = Math.max(0.0, oilArr[i]);
+            double gasT = Math.max(0.0, gasArr[i]);
+            double uranT = Math.max(0.0, uraniumArr[i]);
+            double metalT = Math.max(0.0, metalArr[i]);
+            double outcropShare = Math.clamp(outcropArr[i], 0.0, 1.0);
+            double steamEngineAccess = SmoothMath.sigmoid(psiConv, 32.0, 8.0) * SmoothMath.sigmoid(logPiI, 5.8, 0.45);
+            double deepMiningAccess = Math.max(outcropShare * 0.02, SmoothMath.sigmoid(psiConv, 42.0, 10.0) * SmoothMath.sigmoid(logPiI, 5.8, 0.45));
+            double oilEngineAccess = SmoothMath.sigmoid(psiConv, 160.0, 40.0) * SmoothMath.sigmoid(logPiI, 7.6, 0.55);
+            double nuclearAccess = SmoothMath.sigmoid(psiConv, 1800.0, 450.0) * SmoothMath.sigmoid(logPiI, 9.0, 0.60);
+
+            // 1a. Domestic hearth heating: firewood in organic economies, smoothly substituted by coal/gas once
+            // deep-mine fossil networks exist (Wrigley 2010; Smil 2017) — zero wood dilution in 1914/1950!
             double woodAvailT = Math.max(0.0, woodArr[i]);
             double natAvailT = Math.max(0.0, bioNatArr[i]);
-            double desiredHearthW = organism.powerWattsForRatio(2.15) * ((woodAvailT + natAvailT) / (woodAvailT + natAvailT + 0.05 * pop + 1.0));
-            double desiredHearthGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * desiredHearthW) * dtYears;
-            double woodDebitT = Math.min(woodAvailT, desiredHearthGJ / WOOD_LHV_GJ_T);
-            double natDebitT = Math.min(natAvailT, Math.max(0.0, desiredHearthGJ / WOOD_LHV_GJ_T - woodDebitT));
+            double fossilHearthSub = 0.82 * steamEngineAccess * Math.tanh((coalT + gasT) / (8.0 * pop + 20.0));
+            double baseHearthW = organism.powerWattsForRatio(2.15);
+            double desiredWoodHearthW = baseHearthW * (1.0 - fossilHearthSub) * ((woodAvailT + natAvailT) / (woodAvailT + natAvailT + 0.05 * pop + 1.0));
+            double desiredWoodHearthGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * desiredWoodHearthW) * dtYears;
+            double woodDebitT = Math.min(woodAvailT, desiredWoodHearthGJ / WOOD_LHV_GJ_T);
+            double natDebitT = Math.min(natAvailT, Math.max(0.0, desiredWoodHearthGJ / WOOD_LHV_GJ_T - woodDebitT));
             woodArr[i] = (float) Math.max(0.0, woodAvailT - woodDebitT);
             bioNatArr[i] = (float) Math.max(0.0, natAvailT - natDebitT);
             double hearthGJPerYr = ((woodDebitT + natDebitT) * WOOD_LHV_GJ_T) / Math.max(1.0e-6, dtYears);
+            double fossilHearthDirectW = pop * baseHearthW * fossilHearthSub;
 
             // 1b. Draft animal & hydraulic/wind renewable shaft power (strictly bounded by livestock, rivers, load factor & operators)
             double livePerCap = Math.max(0.0, bioLiveArr[i]) / pop;
@@ -169,29 +184,14 @@ public class ThermodynamicCapitalKernel {
             double renewableShaftW = Math.min(activeConvCapacityW * 0.45, hydroPotentialW + pop * 18.0 * Math.tanh(kConv / (pop * 80.0 + 1.0)));
 
             // 1c. Fossil & Nuclear Heat Engines: ONLY operate through installed K_conv AND require real know-how (logPiI)
-            double coalT = Math.max(0.0, coalArr[i]);
-            double oilT = Math.max(0.0, oilArr[i]);
-            double gasT = Math.max(0.0, gasArr[i]);
-            double uranT = Math.max(0.0, uraniumArr[i]);
-            double metalT = Math.max(0.0, metalArr[i]);
-
             // Carnot thermal efficiency rises with converter vintage psiConv (T_H: 420 K early Newcomen -> 1250 K modern turbine)
             double tHotK = 390.0 + 860.0 * Math.tanh(psiConv / 450.0);
             double etaCarnot = Math.max(0.05, 1.0 - (tempK / Math.max(tempK + 30.0, tHotK)));
             double etaSecondLaw = 0.12 + 0.52 * Math.tanh(logPiI / 6.0);
             double etaThermal = Math.clamp(etaCarnot * etaSecondLaw, 0.015, 0.46);
 
-            // Deep-mine dewatering & steam shaft power require steam-regime converters (psiConv >= 32 W/kg) and
-            // industrial metallurgy/precision know-how (logPiI ~ 6.0); prior to steam engines, only exposed surface
-            // outcrops supply minor direct forge/hearth heating (Wrigley 2010), not Carnot shaft engines.
-            double outcropShare = Math.clamp(outcropArr[i], 0.0, 1.0);
-            double steamEngineAccess = SmoothMath.sigmoid(psiConv, 32.0, 8.0) * SmoothMath.sigmoid(logPiI, 5.8, 0.45);
-            double deepMiningAccess = Math.max(outcropShare * 0.02, SmoothMath.sigmoid(psiConv, 42.0, 10.0) * SmoothMath.sigmoid(logPiI, 5.8, 0.45));
-            double oilEngineAccess = SmoothMath.sigmoid(psiConv, 160.0, 40.0) * SmoothMath.sigmoid(logPiI, 7.6, 0.55);
-            double nuclearAccess = SmoothMath.sigmoid(psiConv, 1800.0, 450.0) * SmoothMath.sigmoid(logPiI, 9.0, 0.60);
-
             double metalFactor = metalT / (metalT + 1.0);
-            double directOutcropHeatW = pop * 5.0 * outcropShare * SmoothMath.sigmoid(logPiI, 4.2, 0.5) * metalFactor;
+            double directOutcropHeatW = pop * 5.0 * outcropShare * SmoothMath.sigmoid(logPiI, 4.2, 0.5) * metalFactor + fossilHearthDirectW;
             double thermalDemandShaftW = Math.max(0.0, activeConvCapacityW - renewableShaftW) * steamEngineAccess * metalFactor;
             double actualFossilThermalGJPerYr = 0.0;
             double fossilShaftW = 0.0;
@@ -247,19 +247,19 @@ public class ThermodynamicCapitalKernel {
             entropyArr[i] = (float) Math.max(0.0, sDotIrr);
 
             // Thermodynamic maintenance constraint (Tainter without arbitrary sigmoids):
-            // If free energy density Phi_m falls below maintenance requirement, depreciation accelerates naturally.
+            // Structural buildings/roads last ~65 yr (delta_0 = 1.5%/yr); active machinery ~22 yr (4.5%/yr).
             double maintDeficit = Math.max(0.0, 1.0 - phiM / 0.12);
-            double deltaStruct = 0.025 + 0.045 * maintDeficit;
-            double deltaConv = 0.055 + 0.065 * maintDeficit;
+            double deltaStruct = 0.015 + 0.035 * maintDeficit;
+            double deltaConv = 0.045 + 0.055 * maintDeficit;
 
             // --- 3. Pure-Flux Physical Investment (Zero kStar) & Allen (2009) Relative-Price Split ---
             // Leontief harmonic minimum of craft-labor throughput and useful exergy surplus (Smil 2017; Krausmann 2017):
-            // guarantees strictly sub-unitary feedback gain so physical capital cannot exhibit finite-time blowup.
+            // guarantees strictly sub-unitary feedback gain while sustaining positive net capital deepening (+0.2..2%/yr).
             double usefulWPerCap = totalUsefulW / Math.max(1.0, pop);
-            double craftWorkers = pop * 0.55 * Math.max(0.02, tCraft);
-            double workSurplusGJ = Math.max(0.0, usefulGJPerYr * 0.10) * dtYears;
-            double laborBuildKg = craftWorkers * (180.0 + 80.0 * Math.tanh(humanCapArr[i] / 6.0))
-                    * (1.0 + 0.35 * Math.pow(Math.max(0.0, usefulWPerCap / 15.0), 0.65)) * dtYears;
+            double craftWorkers = pop * 0.55 * Math.max(0.04, tCraft);
+            double workSurplusGJ = Math.max(0.0, usefulGJPerYr * (0.18 + 0.25 * tCraft)) * dtYears;
+            double laborBuildKg = craftWorkers * (340.0 + 180.0 * Math.tanh(humanCapArr[i] / 6.0))
+                    * (1.0 + 0.55 * Math.pow(Math.max(0.0, usefulWPerCap / 15.0), 0.72)) * dtYears;
             double exergyBuildKg = workSurplusGJ / embodiedGjPerKg;
             double grossInvestKg = (exergyBuildKg * laborBuildKg) / (exergyBuildKg + laborBuildKg + 1.0e-6);
 

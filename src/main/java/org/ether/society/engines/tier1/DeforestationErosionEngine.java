@@ -54,11 +54,14 @@ public class DeforestationErosionEngine extends AbstractSimulationEngine {
         double soilFert = buffer.getSoilFertility()[i];
 
         // Smooth C^infty RUSLE C-factor & topographic/rainfall erosivity (Wischmeier & Smith 1978; Renard et al. 1997; Montgomery 2007):
-        // Bare clear-cut slopes erode at C=1.0; cultivated crops provide living canopy protection (C_crop ~ 0.22);
-        // natural forest/grassland canopy provides C_nat ~ 0.02.
+        // Shallow manual/ard pre-industrial tillage (C ~ 0.08) transitions smoothly to deep mechanized plowing (C ~ 0.24)
+        // as per-capita physical capital rises, preventing excessive medieval/ancient soil loss while keeping 20th-c. erosion accurate.
+        double pop = Math.max(1.0, buffer.getHumanPopulation()[i]);
+        double kpc = Math.max(0.0, buffer.getResourceCapital()[i]) / pop;
+        double cCrop = 0.08 + 0.16 * org.ether.society.core.math.SmoothMath.sigmoid(kpc, 1200.0, 400.0);
         double bareSoilGate = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(effectiveCanopyEq, 100.0, 30.0);
         double canopyLossRatio = (baseBioNat > 1.0) ? Math.clamp(1.0 - (currentBioNat / baseBioNat), 0.0, 1.0) : 0.0;
-        double tillageExposure = 0.22 * Math.tanh(agrBioTonnes / (50.0 * areaScale));
+        double tillageExposure = cCrop * Math.tanh(agrBioTonnes / (50.0 * areaScale));
         double disturbanceGate = Math.max(bareSoilGate * canopyLossRatio, tillageExposure);
         // Topographic slope LS factor using real sub-grid Terrain Ruggedness Index (fallback to elevation)
         double slopeFactor = (triM > 1.0)
@@ -67,11 +70,11 @@ public class DeforestationErosionEngine extends AbstractSimulationEngine {
         double rainGate = org.ether.society.core.math.SmoothMath.sigmoid(rain, 400.0, 100.0);
         double erosionGate = disturbanceGate * slopeFactor * rainGate;
 
-        // Pedogenic humus formation + alluvial river silt replenishment (Montgomery 2007; solves LIM-01 & LIM-09)
-        double alluvialReplenish = 0.018 * Math.tanh(riverM3s / 500.0) * (1.0 - 0.7 * slopeFactor);
+        // Pedogenic humus formation + alluvial river silt replenishment (Montgomery 2007)
+        double alluvialReplenish = 0.022 * Math.tanh(riverM3s / 500.0) * (1.0 - 0.7 * slopeFactor);
         double naturalHumusTarget = Math.max(15.0, 95.0 * soilFert);
-        double pedogenicGainRate = 0.008 * (1.0 - 0.6 * disturbanceGate) + alluvialReplenish;
-        double annualDecayRate = (rain / 1000.0) * 0.085 * erosionGate;
+        double pedogenicGainRate = 0.012 * (1.0 - 0.5 * disturbanceGate) + alluvialReplenish;
+        double annualDecayRate = (rain / 1000.0) * 0.075 * erosionGate;
 
         double netRate = annualDecayRate + pedogenicGainRate;
         if (netRate > 1e-6) {
