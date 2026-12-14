@@ -241,9 +241,13 @@ public class EnvironmentalKernel {
             float tempC = temp[i];
             float elevationM = (elev != null && i < elev.length) ? elev[i] : 0.0f;
             float waterAvail = (waterArr != null && i < waterArr.length) ? waterArr[i] : 0.0f;
+            // Alluvial riparian moisture from major river discharge (Nile, Tigris-Euphrates, Indus, Yellow River):
+            // enters effectiveMoisture BEFORE Miami NPP so hyper-arid riverine floodplains sustain irrigated agriculture.
+            float riverBoostMm = (riverArr != null && i < riverArr.length)
+                    ? (float) (850.0 * Math.tanh(riverArr[i] / 450.0)) : 0.0f;
             float effectiveMoisture = (float) SmoothMath.softmax(
-                    rain[i],
-                    SmoothMath.softmin(1500.0, rain[i] + waterAvail * 0.8, 0.02),
+                    rain[i] + riverBoostMm,
+                    SmoothMath.softmin(1500.0, rain[i] + riverBoostMm + waterAvail * 0.8, 0.02),
                     0.05);
 
             float npp = calculateMiamiNPP(tempC, effectiveMoisture);
@@ -255,16 +259,15 @@ public class EnvironmentalKernel {
             float baseProd = Math.clamp(150.0f + npp * 1.95f * frostFactor, 150.0f, 3800.0f) * areaScale;
             float fvcbFactor = evaluateFarquharYield(tempC, activeCo2Ppm);
             float pet = calculatePriestleyTaylorPET(tempC);
-            float riverBoostMm = (riverArr != null && i < riverArr.length)
-                    ? (float) (450.0 * Math.tanh(riverArr[i] / 600.0)) : 0.0f;
             float moistureAridityRatio = (float) SmoothMath.smoothClamp(
-                    (effectiveMoisture + riverBoostMm) / Math.max(100.0f, pet), 0.40, 1.35, 8.0);
+                    effectiveMoisture / Math.max(100.0f, pet), 0.40, 1.35, 8.0);
             float soilFert = (soilFertArr != null && i < soilFertArr.length) ? Math.clamp(soilFertArr[i], 0.15f, 1.2f) : 0.50f;
             float socFactor = (socArr != null && i < socArr.length && socArr[i] > 0.0f)
                     ? (float) Math.clamp(0.45 + 0.75 * Math.tanh(socArr[i] / 55.0), 0.35, 1.25) : 1.0f;
-            // Update local climatic volatility (global ice-core volatility modulated by local aridity)
+            // Update local climatic volatility (global ice-core volatility modulated by local aridity, buffered by rivers)
             if (climVolArr != null && i < climVolArr.length) {
-                double aridVolBoost = (rain[i] < 450.0f) ? (1.0 + 0.35 * (1.0 - rain[i] / 450.0)) : 1.0;
+                float hydroMoisture = rain[i] + riverBoostMm;
+                double aridVolBoost = (hydroMoisture < 450.0f) ? (1.0 + 0.35 * (1.0 - hydroMoisture / 450.0)) : 1.0;
                 climVolArr[i] = (float) Math.clamp(paleo.climaticVolatility() * aridVolBoost, 0.06, 1.60);
             }
 

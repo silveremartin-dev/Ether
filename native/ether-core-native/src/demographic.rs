@@ -412,7 +412,7 @@ pub unsafe fn process_demographics_full(
             let info_bits = if h < info_bits_arr.len() { (info_bits_arr[h] as f64).max(0.0) } else { 0.0 };
             let pi_info = info_bits / basal_info_bits;
             let log10_pi_info = (1.0 + pi_info).log10();
-            let medical_knowledge_mitigation = 0.72 * sigmoid(log10_pi_info, 1.8, 0.35);
+            let medical_knowledge_mitigation = 0.78 * sigmoid(log10_pi_info, 1.8, 0.35);
             let nutritional_stress = 1.5 - 0.5 * (food_satisfaction as f64);
             let acute_deficit = (1.0 - food_satisfaction as f64).max(0.0);
             let deficit_mortality = if acute_deficit > 1e-4 { 0.35 * sigmoid(acute_deficit, 0.40, 0.06) } else { 0.0 };
@@ -473,20 +473,21 @@ pub unsafe fn process_demographics_full(
             let m3 = (m as f64) * (f3 as f64);
 
             // Omran (1971) / Cutler, Deaton & Lleras-Muney (2006) Sanitary, Potable Water & Non-Rival Medical Knowledge
-            let modern_medicine = sigmoid(log10_pi_info, 2.35, 0.38) * sigmoid(pi_k, 22.0, 8.0);
-            let f_clean = ((pi_k / (pi_k + 18.461538)) * water_security.min(1.0) + medical_knowledge_mitigation * 0.55).min(1.0);
+            let modern_medicine = sigmoid(log10_pi_info, 2.25, 0.35) * sigmoid(pi_k, 6.0, 3.0);
+            let f_clean = ((pi_k / (pi_k + 18.461538)) * water_security.min(1.0) + medical_knowledge_mitigation * 0.60).min(1.0);
             let pi_k_sq = pi_k * pi_k;
             let f_sewer = pi_k_sq / (pi_k_sq + (38.461538 * 38.461538));
             let one_minus_clean = (1.0 - f_clean).max(0.0);
             let unsanitary_exposure = one_minus_clean * one_minus_clean.sqrt()
                 * (1.0 - 0.5 * f_sewer)
-                * (1.0 - 0.65 * medical_knowledge_mitigation);
+                * (1.0 - 0.72 * medical_knowledge_mitigation);
             let water_stress = 1.0 + 0.5 * (1.0 - water_security) * (1.0 - 0.70 * f_clean);
             let q0 = ((0.005 + 0.295 * unsanitary_exposure) * nutritional_stress * water_stress).clamp(0.005, 0.55);
 
             // Unsanitized urban crowding endemic disease hazard (McNeill 1976; Woods 2003; Contract 3 intensive density)
             let pop_density_km2 = (total_cell_pop as f64) / (1770.49 * cell_area_scale);
-            let crowding_disease_hazard = (0.016 * (pop_density_km2 / 65.0).tanh() * (1.0 - f_sewer) * (1.0 - 0.75 * modern_medicine)) / lifespan_scale;
+            let crowding_med_shield = modern_medicine.max(medical_knowledge_mitigation);
+            let crowding_disease_hazard = (0.016 * (pop_density_km2 / 65.0).tanh() * (1.0 - f_sewer) * (1.0 - 0.88 * crowding_med_shield)) / lifespan_scale;
 
             let energy_mortality = if *energy_i < 40.0 { 0.45 * (1.0 - sigmoid(*energy_i as f64, 15.0, 4.0)) } else { 0.0 };
             let starvation_mortality = (deficit_mortality + energy_mortality) / lifespan_scale;
@@ -537,9 +538,9 @@ pub unsafe fn process_demographics_full(
             let imported_food_flow_gj = (*food_h as f64) * inv_food_horizon;
             let annual_cell_prod = renewable_flow + imported_food_flow_gj;
 
-            // Boserup + Haber-Bosch synthetic fertilizer carrying capacity expansion (dimensionless Pi_K + Pi_I)
+            // Boserup + Haber-Bosch / Green Revolution synthetic fertilizer carrying capacity expansion (dimensionless Pi_K + Pi_I)
             let boserup_intensification = 1.0 + 0.36 * (pi_k / 1.230769).tanh()
-                + 1.60 * sigmoid(pi_k, 25.0, 8.0) * (0.4 + 0.6 * medical_knowledge_mitigation);
+                + 1.85 * sigmoid(pi_k, 10.0, 4.0) * (0.35 + 0.65 * crowding_med_shield);
             let carrying_capacity = ((annual_cell_prod * boserup_intensification) / annual_metabolic_gj).max(1.0);
             let malthusian_pressure = (total_cell_pop as f64) / carrying_capacity;
             let p_norm = malthusian_pressure / 0.94;

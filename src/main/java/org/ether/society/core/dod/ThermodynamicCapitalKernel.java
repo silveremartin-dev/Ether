@@ -447,7 +447,7 @@ public class ThermodynamicCapitalKernel {
             // --- 4. Smil Power-to-Mass Vintage Evolution psi_conv [W/kg] (Unlocks Steam -> Aviation -> Rockets Physically) ---
             double vintagePsi = 2.5
                     + 18.0 * Math.tanh(logPiI / 5.5) * metalAvailability
-                    + 140.0 * SmoothMath.sigmoid(allenRatio, 1.50, 0.40) * SmoothMath.sigmoid(logPiI, 6.0, 0.45) * Math.tanh(coalT / (10.0 * pop + 20.0))
+                    + 140.0 * SmoothMath.sigmoid(allenRatio, 1.75, 0.38) * SmoothMath.sigmoid(logPiI, 6.0, 0.38) * Math.tanh(coalT / (10.0 * pop + 20.0))
                     + 1200.0 * SmoothMath.sigmoid(logPiI, 7.8, 0.55) * Math.tanh((oilT + gasT) / (10.0 * pop + 20.0))
                     + 6000.0 * SmoothMath.sigmoid(logPiI, 9.2, 0.60) * Math.tanh((uranT * 100.0 + oilT + gasT) / (20.0 * pop + 50.0));
             double vintageWeight = (nextConv > 1.0e-3) ? Math.clamp(investConv / (nextConv + 1.0), 0.0, 1.0) : 0.0;
@@ -459,11 +459,14 @@ public class ThermodynamicCapitalKernel {
             psiConvArr[i] = (float) Math.clamp(nextPsi, 1.5, 15_000.0);
 
             // --- 5. Galor & Weil (2000) Human Capital Accumulation h_i [yr] ---
-            // Educational return scales with knowledge-intensive workforce (craft/industry + coordination),
-            // information complexity logPiI, and productive lifespan (zero Paleolithic literacy, 10..14 yr modern schooling).
-            double knowledgeSectorShare = tCraft + 1.5 * tCoord;
-            double targetH = 16.5 * Math.tanh(knowledgeSectorShare * 2.4
-                    * SmoothMath.sigmoid(logPiI, 2.5, 1.0)
+            // Formal schooling separates tiny pre-industrial scribal/administrative elites (tCoord) from mass
+            // industrial/post-industrial human capital where high converter power density (psiConv) raises the
+            // return to abstract education across the craft and coordination workforce (prevents Bronze-Age 60% literacy).
+            double scribalSchooling = 0.45 * tCoord * SmoothMath.sigmoid(logPiI, 3.2, 0.65);
+            double industrialSchooling = (tCraft + 1.5 * tCoord) * 2.1
+                    * SmoothMath.sigmoid(psiConv, 35.0, 12.0)
+                    * SmoothMath.sigmoid(logPiI, 5.4, 0.55);
+            double targetH = 15.5 * Math.tanh((scribalSchooling + industrialSchooling)
                     * Math.clamp(lifespanArr[i] / 55.0, 0.35, 1.35));
             double hAlpha = 1.0 - Math.exp(-0.055 * dtYears); // ~18-yr generational schooling cohort turnover
             humanCapArr[i] = (float) Math.clamp(humanCapArr[i] + (targetH - humanCapArr[i]) * hAlpha, 0.0, 18.0);

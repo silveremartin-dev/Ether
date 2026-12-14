@@ -322,23 +322,28 @@ public class DemographicKernel {
             double infoBits = (infoBitsArr != null && hIdx < infoBitsArr.length)
                     ? Math.max(0.0, infoBitsArr[hIdx]) : 0.0;
             double piInfo = infoBits / basalInfoBits;
-            // Medical/antibiotic/vaccine knowledge diffusion (Omran 1971; Cutler, Deaton & Lleras-Muney 2006)
+            // Medical/antibiotic/vaccine knowledge diffusion (Omran 1971; Cutler, Deaton & Lleras-Muney 2006):
+            // Low-cost non-rival medical interventions (vaccines, antibiotics, ORT, chlorination) diffuse rapidly
+            // across developing high-density basins (piK >= 6, ~400 kg/cap clinics/roads) without waiting for heavy
+            // Western underground sewage networks (piK > 38), driving the 1950-1985 global e_0 jump (46 -> 65+ yr).
             double log10PiInfo = Math.log10(1.0 + piInfo);
-            double medicalKnowledgeMitigation = 0.72 * SmoothMath.sigmoid(log10PiInfo, 1.8, 0.35);
-            double modernMedicine = SmoothMath.sigmoid(log10PiInfo, 2.35, 0.38) * SmoothMath.sigmoid(piK, 22.0, 8.0);
-            double fClean = Math.min(1.0, (piK / (piK + 18.461538)) * Math.min(1.0, waterSecurity) + medicalKnowledgeMitigation * 0.55);
+            double medicalKnowledgeMitigation = 0.78 * SmoothMath.sigmoid(log10PiInfo, 1.8, 0.35);
+            double modernMedicine = SmoothMath.sigmoid(log10PiInfo, 2.25, 0.35) * SmoothMath.sigmoid(piK, 6.0, 3.0);
+            double fClean = Math.min(1.0, (piK / (piK + 18.461538)) * Math.min(1.0, waterSecurity) + medicalKnowledgeMitigation * 0.60);
             double piKSq = piK * piK;
             double fSewer = piKSq / (piKSq + (38.461538 * 38.461538));
             double oneMinusClean = Math.max(0.0, 1.0 - fClean);
-            double unsanitaryExposure = oneMinusClean * Math.sqrt(oneMinusClean) * (1.0 - 0.5 * fSewer) * (1.0 - 0.65 * medicalKnowledgeMitigation);
+            double unsanitaryExposure = oneMinusClean * Math.sqrt(oneMinusClean) * (1.0 - 0.5 * fSewer) * (1.0 - 0.72 * medicalKnowledgeMitigation);
             double nutritionalStress = 1.5 - 0.5 * foodSatisfaction;
             double waterStress = 1.0 + 0.5 * (1.0 - waterSecurity) * (1.0 - 0.70 * fClean);
             double q0 = Math.clamp((0.005 + 0.295 * unsanitaryExposure) * nutritionalStress * waterStress, 0.005, 0.55);
 
             // Unsanitized urban crowding endemic disease hazard (McNeill 1976; Woods 2003; Contract 3 intensive density):
-            // Curbs unphysical millennial regional overpopulation in pre-sanitation basins without affecting modern cities.
+            // Curbs unphysical millennial regional overpopulation in pre-sanitation basins while yielding to modern
+            // vaccination, antibiotics, and chlorination across 20th-century developing cities.
             double popDensityKm2 = totalCellPop / (1770.49 * cellAreaScale);
-            double crowdingDiseaseHazard = (0.016 * Math.tanh(popDensityKm2 / 65.0) * (1.0 - fSewer) * (1.0 - 0.75 * modernMedicine)) / lifespanScale;
+            double crowdingMedShield = Math.max(modernMedicine, medicalKnowledgeMitigation);
+            double crowdingDiseaseHazard = (0.016 * Math.tanh(popDensityKm2 / 65.0) * (1.0 - fSewer) * (1.0 - 0.88 * crowdingMedShield)) / lifespanScale;
 
             // Siler (1979) / Coale-Demeny Model West stage-specific hazards (mu0: 0-14, mu1: 15-44, mu2: 45-64, mu3: 65+)
             double acuteDeficit = Math.max(0.0, 1.0 - foodSatisfaction);
@@ -389,9 +394,9 @@ public class DemographicKernel {
             double importedFoodFlowGJ = food[hIdx] * invFoodHorizon;
             double annualCellProductivityGJ = renewableAnnualFlowGJ + importedFoodFlowGJ;
 
-            // Boserup + Haber-Bosch synthetic fertilizer carrying capacity expansion (dimensionless Pi_K + Pi_I)
+            // Boserup + Haber-Bosch / Green Revolution synthetic fertilizer carrying capacity expansion (dimensionless Pi_K + Pi_I)
             double boserupIntensification = 1.0 + 0.36 * Math.tanh(piK / 1.230769)
-                    + 1.60 * SmoothMath.sigmoid(piK, 25.0, 8.0) * (0.4 + 0.6 * medicalKnowledgeMitigation);
+                    + 1.85 * SmoothMath.sigmoid(piK, 10.0, 4.0) * (0.35 + 0.65 * crowdingMedShield);
             double carryingCapacity = Math.max(1.0, (annualCellProductivityGJ * boserupIntensification) / annualMetabolicGJ);
             double malthusianPressure = totalCellPop / carryingCapacity;
             double pNorm = malthusianPressure / 0.94;

@@ -353,18 +353,21 @@ public class NetworkFlowKernel {
                 }
             }
             double tradeNetworkBoost = 1.0 + 3.0 * Math.tanh(comm[i] / (50.0 * p + 100.0));
-            double nNet = (p + nbPopWeighted) * tradeNetworkBoost;
+            // Contract 3 resolution invariance: normalize connected network population to canonical Res-4 cell area
+            // so coarse H3 Res-3 provincial cells do not inflate logNet and trigger premature antiquity/medieval steam.
+            double areaScaleVsRes4 = Math.max(0.01, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
+            double nNet = ((p + nbPopWeighted) / areaScaleVsRes4) * tradeNetworkBoost;
             double logNet = Math.log1p(nNet);
 
             // Kremer (1993) + Arthur (2009) cumulative knowledge growth bounded by Landauer (1961) / Tainter (1988)
-            // energetic & institutional channel capacity ceiling: prevents pre-industrial agrarian empires (536 CE,
-            // 1206 CE, -3000 BCE) from crossing industrial steam thresholds without high-power-density converters.
+            // energetic & institutional channel capacity ceiling: prevents pre-industrial agrarian empires (-334 BCE,
+            // 536 CE, 1206 CE, -3000 BCE) from crossing industrial steam thresholds without high-power-density converters.
             double psiConv = (psiArr != null) ? Math.max(1.5, psiArr[i]) : 5.0;
             double usefulWPerCap = (usefulArr != null)
                     ? (org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(usefulArr[i]) / Math.max(1.0, p))
                     : 0.0;
             double logChannelCeiling = 1.0
-                    + 0.22 * logNet
+                    + 0.20 * logNet
                     + 0.85 * Math.tanh(Math.max(0.0, humanCap[i]) / 8.0)
                     + 1.15 * Math.tanh(usefulWPerCap / 350.0)
                     + 2.80 * SmoothMath.sigmoid(psiConv, 35.0, 10.0)

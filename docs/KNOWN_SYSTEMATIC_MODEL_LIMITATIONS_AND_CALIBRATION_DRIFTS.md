@@ -61,6 +61,7 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
 | Scenario Preset | Resolution | Audited Window | Global MAPE | Mean Pearson $r$ | Tier 1 Key Checks (Pop / CO₂ / $e_0$ / 2D $r$) | Primary Residual Limit(s) |
 |---|:---:|:---:|:---:|:---:|---|---|
 | `earth_-20000_lgm_solutrean` | Res 3 | -20000–-18000 BP | *LGM verified* | *Zero runaway* | Pop `5.75M` (no singularity), CO₂ `190 ppm` med, fossil `0.00%` med, speed `8.4 km/d`, $e_0$ `25.7 yr` | `LIM-02`, `LIM-03` |
+| `earth_-334_alexander_hellenistic_334bc` | Res 3 | -334–-303 BCE | **31.82%** | **+0.657** | Energy `1.77 vs 1.41 EJ`, fossil `0.01%`, lit `1.65% vs 2.56%`, speed `60.3 vs 78.1 km/d`, $e_0$ `30.8 yr` | `LIM-02`, `LIM-03` |
 | `earth_+0_pax_romana_augustus_0` | Res 3 | 0–28 CE | **30.35%** | **+0.293** | Pop `18.1%` ($r=+0.99$), CO₂ `1.1%` ($r=+1.00$), $e_0$ `1.5%`, lit `3.2%`, 2D $r=+0.993$ | `LIM-02`, `LIM-03` |
 | `earth_+536_late_antique_ice_age` | Res 3 | 536–564 CE | **26.28%** | **+0.423** | Pop `8.45%` ($r=+0.86$), CO₂ `0.27%` ($r=+1.00$), $e_0$ `2.7%`, 2D $r=+0.994$ | `LIM-01`, `LIM-02`, `LIM-03` |
 | `earth_+800_carolingian_800` | Res 3 | 800–818 CE | **38.22%** | **+0.242** | Energy `2.94 vs 2.80 EJ`, CO₂ `279.0 vs 279.1 ppm`, fossil `0.08%`, speed `68.5 km/d`, 2D $r=+0.998$ | `LIM-02`, `LIM-03` |
@@ -68,5 +69,5 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
 | `earth_+1347_black_death_1347` | Res 3 & 4 | 1347–1364 CE | **25.25%** | **-0.259** | Pop `5.77%`, CO₂ `0.60%` ($r=+1.00$), $e_0$ `0.5%`, energy `5.1%`, 2D $r=+0.997$ | `LIM-01`, `LIM-03` |
 | `earth_+1800_industrial_1800` | Res 3 | 1800–1897 CE | *Re-audit pending* | **+0.700** | 4 vars `ns` (urb, lit, $e_0$, forest), Pop `7.4%`, CO₂ `2.16%`, Gini `8.4%`, 2D $r=+0.889$ | `LIM-03` |
 | `earth_+1914_world_wars_totalitarian_1914` | Res 3 | 1914–1923 CE | **33.77%** | **+0.304** | Pop `3.0%` ($r=+0.99$), CO₂ `1.0%`, $e_0$ `1.7%`, urb `1.3%` (`ns`), fossil T0 `8.8%`, 2D $r=+0.983$ | `LIM-01`, `LIM-02`, `LIM-03` |
-| `earth_+1950_great_acceleration` | Res 3 | 1950–1978 CE | **36.10%** | **+0.458** | Pop `12.1%` ($r=+0.97$), CO₂ `1.35%` ($r=+1.00$), energy `194 vs 183 EJ` ($d=0.22$), 2D $r=+0.953$ | `LIM-03` |
+| `earth_+1950_great_acceleration` | Res 3 | 1950–1972 CE | **31.54%** | **+0.354** | Pop `8.5%` ($r=+0.98$), CO₂ `1.06%`, energy `168 vs 163 EJ` (`ns`, T0 `11.4%`), forest `8.8%`, 2D $r=+0.924$ | `LIM-03` |
 | `earth_-3000_ancient_egypt` | Res 7 | -3000–-1019 BCE | *Re-audit on latest* | **+0.421** | Pop `0.53M vs 0.59M` (`21.2%`, $r=+0.76$), Gini `13.6%`, IER `14.7%`, $e_0$ `14.4%` | `LIM-02`, `LIM-03` |
