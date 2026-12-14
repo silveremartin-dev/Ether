@@ -202,6 +202,8 @@ public final class CompiledTelemetryPlan {
         int arableCells = 0;
         double weightedSoilErosionLoss = 0.0;
         double soilErosionWeight = 0.0;
+        float[] humanCapArr = world.getHumanCapital();
+        double weightedHumanCapital = 0.0;
 
         double cellAreaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveMeanCellAreaKm2(world);
 
@@ -227,6 +229,9 @@ public final class CompiledTelemetryPlan {
                     }
                     if (lifeArr != null && lifeArr[i] > 0.0f && !Float.isNaN(lifeArr[i])) {
                         weightedLifespan += p * lifeArr[i];
+                    }
+                    if (humanCapArr != null && i < humanCapArr.length && humanCapArr[i] > 0.0f && !Float.isNaN(humanCapArr[i])) {
+                        weightedHumanCapital += p * humanCapArr[i];
                     }
                     if (needUrban) {
                         float cellCap = (capArr != null && capArr[i] > 0.0f) ? capArr[i] : 0.0f;
@@ -407,6 +412,7 @@ public final class CompiledTelemetryPlan {
             double asaSum = 0.0;
             double instSum = 0.0;
             double eliSum = 0.0;
+            double popWeightSum = 0.0;
             for (Polity p : nations) {
                 long tp = p.getTotalPopulation(world);
                 if (tp > largestUnitSize) largestUnitSize = tp;
@@ -418,14 +424,18 @@ public final class CompiledTelemetryPlan {
                 }
                 int hLvl = (int) Math.clamp(1 + Math.log10(Math.max(10.0, tp) / 1000.0), 1, 6);
                 if (hLvl > maxHierarchy) maxHierarchy = hLvl;
-                asaSum += p.getAsabiyyah();
-                instSum += p.getPoliticalInstability();
-                eliSum += p.getEliteOverproduction();
+                // Population-weighted aggregation prevents newly nucleated micro-polities from diluting major empires
+                double w = Math.max(1.0, (double) tp);
+                asaSum += p.getAsabiyyah() * w;
+                instSum += p.getPoliticalInstability() * w;
+                eliSum += p.getEliteOverproduction() * w;
+                popWeightSum += w;
             }
-            int pn = nations.size();
-            avgAsabiyyahPct = Math.clamp((asaSum / pn) * 100.0, 0.0, 100.0);
-            meanPolityInstab = Math.clamp((instSum / pn) * 100.0, 0.0, 100.0);
-            meanEliteOverprodPolity = Math.clamp(eliSum / pn, 0.0, 4.5);
+            if (popWeightSum > 0.0) {
+                avgAsabiyyahPct = Math.clamp((asaSum / popWeightSum) * 100.0, 0.0, 100.0);
+                meanPolityInstab = Math.clamp((instSum / popWeightSum) * 100.0, 0.0, 100.0);
+                meanEliteOverprodPolity = Math.clamp(eliSum / popWeightSum, 0.0, 4.5);
+            }
         }
 
         // -----------------------------------------------------------------
@@ -434,6 +444,10 @@ public final class CompiledTelemetryPlan {
         double physicalSoilErosionPct = soilErosionWeight > 0.0
                 ? Math.clamp(weightedSoilErosionLoss / soilErosionWeight, 0.0, 75.0)
                 : -1.0;
+
+        double meanHumanCapitalYears = (popSum > 0.0 && weightedHumanCapital > 0.0)
+                ? Math.clamp(weightedHumanCapital / popSum, 0.0, 18.0)
+                : 0.0;
 
         TelemetryEvaluationContext ctx = new TelemetryEvaluationContext(
                 n, popSum, totalPopLong, foodSum, foodPerCapita, waterSum,
@@ -444,7 +458,8 @@ public final class CompiledTelemetryPlan {
                 cityStatesCount, avgAsabiyyahPct, meanPolityInstab, meanEliteOverprodPolity,
                 largestUnitSize, maxHierarchy, initialPopulation, t0Co2Ppm, elapsedYears, engineTps,
                 year, initialInformationPerCapita, cellAreaKm2,
-                totalFossilGJ, totalPrimaryGJ, baselineBioNatSum, curBioNatForBaselineSum);
+                totalFossilGJ, totalPrimaryGJ, baselineBioNatSum, curBioNatForBaselineSum,
+                meanHumanCapitalYears);
 
         Map<String, Double> memo = new LinkedHashMap<>(topologicalOrder.size() * 2);
         for (String nodeId : topologicalOrder) {

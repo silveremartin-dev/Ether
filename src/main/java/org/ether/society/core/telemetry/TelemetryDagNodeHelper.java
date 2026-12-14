@@ -98,12 +98,18 @@ final class TelemetryDagNodeHelper {
                 yield Math.clamp(spatialUrbanPct, 0.0, 95.0);
             }
             case "literacyRate" -> {
-                // Canonical C^1 endogenous multi-tier literacy emergence (Goody 1986; Graff 1987; Buringh & van Zanden 2009)
-                // Continuously driven by live physical capital per capita, power per capita, and urban agglomeration
+                // Canonical C^1 endogenous multi-tier literacy emergence (Goody 1986; Galor & Weil 2000; Buringh & van Zanden 2009)
+                // Couples live physical capital/urbanization baseline with Galor-Weil humanCapital h_i [yr] when active.
                 double kpc = c.kpc();
                 double powerW = c.powerWattsPerCapita();
                 double urbanPct = m.getOrDefault("urbanizationRate", c.popSum > 0.0 ? (c.urbanPop / c.popSum) * 100.0 : 0.0);
-                yield CliodynamicFormulasRegistry.computeLiteracyRate(kpc, powerW, urbanPct, c.initialInformationPerCapita);
+                double baseLit = CliodynamicFormulasRegistry.computeLiteracyRate(kpc, powerW, urbanPct, c.initialInformationPerCapita);
+                if (c.meanHumanCapitalYears > 0.05) {
+                    double humanCapLit = Math.clamp(100.0 * Math.tanh(c.meanHumanCapitalYears / 9.5), 0.0, 99.0);
+                    double blend = SmoothMath.sigmoid(c.meanHumanCapitalYears, 1.5, 0.8);
+                    yield Math.clamp((1.0 - 0.65 * blend) * baseLit + (0.65 * blend) * humanCapLit, 0.0, 99.0);
+                }
+                yield baseLit;
             }
             case "asabiyyah" -> {
                 if (c.polityCount > 0) yield c.avgAsabiyyahPct;
@@ -190,16 +196,11 @@ final class TelemetryDagNodeHelper {
                 yield totalBioTonnes > 0.0 ? Math.clamp((c.bioNatSum / totalBioTonnes) * 100.0, 0.0, 100.0) : 100.0;
             }
             case "informationSpeed" -> {
-                double fosPct = m.getOrDefault("fossilSharePrimaryEnergy", 0.0);
-                if (fosPct > 15.0) {
-                    double vMat = 120.0;
-                    double waveShare = org.ether.society.core.math.SmoothMath.sigmoid(fosPct, 35.0, 10.0);
-                    double vWave = 500_000.0
-                            + 18_000_000.0 * org.ether.society.core.math.SmoothMath.sigmoid(fosPct, 55.0, 8.0)
-                            + 160_000_000.0 * org.ether.society.core.math.SmoothMath.sigmoid(fosPct, 75.0, 6.0);
-                    yield Math.clamp((1.0 - waveShare) * vMat + waveShare * vWave, 4.0, 3.0e8);
-                }
-                yield CliodynamicFormulasRegistry.computeInformationTravelSpeed(c.phiExergy());
+                // Evaluate live fossilShare directly from context (zero DAG ordering dependency, smooth C^infty parallel channel)
+                double fosPct = (c.totalPrimaryGJ > 1.0e-3)
+                        ? Math.clamp((c.totalFossilGJ / c.totalPrimaryGJ) * 100.0, 0.0, 95.0)
+                        : CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(c.phiExergy());
+                yield CliodynamicFormulasRegistry.computeInformationTravelSpeed(c.phiExergy(), fosPct);
             }
             case "metalSmeltingPerCapita" -> CliodynamicFormulasRegistry.computeMetalSmeltingPerCapita(c.phiExergy());
             case "fossilSharePrimaryEnergy" -> {

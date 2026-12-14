@@ -63,6 +63,7 @@ public final class TelemetryEvaluationContext {
     final double totalPrimaryGJ;
     final double baselineBioNatSum;
     final double curBioNatForBaselineSum;
+    final double meanHumanCapitalYears;
 
     private Double cachedPhiExergy;
 
@@ -77,7 +78,8 @@ public final class TelemetryEvaluationContext {
                                       long initialPop, double t0Co2Ppm, double elapsedYears, double engineTps,
                                       long year, double initialInformationPerCapita, double cellAreaKm2,
                                       double totalFossilGJ, double totalPrimaryGJ,
-                                      double baselineBioNatSum, double curBioNatForBaselineSum) {
+                                      double baselineBioNatSum, double curBioNatForBaselineSum,
+                                      double meanHumanCapitalYears) {
         this.capacity = capacity;
         this.popSum = popSum;
         this.popLong = popLong;
@@ -121,6 +123,7 @@ public final class TelemetryEvaluationContext {
         this.totalPrimaryGJ = totalPrimaryGJ;
         this.baselineBioNatSum = baselineBioNatSum;
         this.curBioNatForBaselineSum = curBioNatForBaselineSum;
+        this.meanHumanCapitalYears = meanHumanCapitalYears;
     }
 
     double kpc() {

@@ -70,8 +70,10 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
 | `earth_-20000_lgm_solutrean` | Res 3 | -20000–-18000 BP | *LGM verified* | *Zero runaway* | Pop `5.75M` (no singularity), CO₂ `190 ppm` med, fossil `0.00%` med, speed `8.4 km/d`, $e_0$ `25.7 yr` | `LIM-03`, `LIM-04` |
 | `earth_+0_pax_romana_augustus_0` | Res 3 | 0–28 CE | **30.35%** | **+0.293** | Pop `18.1%` ($r=+0.99$), CO₂ `1.1%` ($r=+1.00$), $e_0$ `1.5%`, lit `3.2%`, 2D $r=+0.993$ | `LIM-03`, `LIM-04` |
 | `earth_+536_late_antique_ice_age` | Res 3 | 536–564 CE | **26.28%** | **+0.423** | Pop `8.45%` ($r=+0.86$), CO₂ `0.27%` ($r=+1.00$), $e_0$ `2.7%`, 2D $r=+0.994$ | `LIM-01`, `LIM-03`, `LIM-04` |
+| `earth_+800_carolingian_800` | Res 3 | 800–818 CE | **38.22%** | **+0.242** | Energy `2.94 vs 2.80 EJ`, CO₂ `279.0 vs 279.1 ppm`, fossil `0.08%`, speed `68.5 km/d`, 2D $r=+0.998$ | `LIM-03`, `LIM-04` |
+| `earth_+1324_mali_empire` | Res 7 | 1324–1590 CE | **49.39%** | **+0.356** | Wage `ns` (`115 vs 112`), $e_0$ `5.4%`, erosion `14.9%`, speed `16.2%`, 2D $r=+0.997$ | `LIM-04` |
 | `earth_+1347_black_death_1347` | Res 3 & 4 | 1347–1364 CE | **25.25%** | **-0.259** | Pop `5.77%`, CO₂ `0.60%` ($r=+1.00$), $e_0$ `0.5%`, energy `5.1%`, 2D $r=+0.997$ | `LIM-01`, `LIM-04` |
-| `earth_+1914_world_wars_totalitarian_1914` | Res 3 | 1914–1943 CE | **30.21%** | **+0.319** | Pop `2.97%` ($r=+0.97$, ns), CO₂ `1.02%` ($r=+1.00$), $e_0$ `1.4%`, 2D $r=+0.971$ | `LIM-01`, `LIM-02`, `LIM-04` |
+| `earth_+1800_industrial_1800` | Res 3 | 1800–1897 CE | *Re-audit pending* | **+0.700** | 4 vars `ns` (urb, lit, $e_0$, forest), Pop `7.4%`, CO₂ `2.16%`, Gini `8.4%`, 2D $r=+0.889$ | `LIM-02`, `LIM-04` |
+| `earth_+1914_world_wars_totalitarian_1914` | Res 3 | 1914–1932 CE | **26.34%** | **+0.309** | Pop `2.3%` ($r=+0.98$), CO₂ `1.0%`, $e_0$ `2.3%`, instab `44.7 vs 50.9`, IER `13.4%`, 2D $r=+0.978$ | `LIM-01`, `LIM-02`, `LIM-04` |
 | `earth_+1950_great_acceleration` | Res 3 | 1950–1978 CE | **36.10%** | **+0.458** | Pop `12.1%` ($r=+0.97$), CO₂ `1.35%` ($r=+1.00$), energy `194 vs 183 EJ` ($d=0.22$), 2D $r=+0.953$ | `LIM-02`, `LIM-04` |
-| `earth_-3000_ancient_egypt` | Res 7 | -3000–-1000 BCE | *Colab batch* | *Colab batch* | Crowding disease & Rust parity active | `LIM-03`, `LIM-04` |
-| `earth_+1206_mongol_conquest_1206` | Res 3 | 1206–1365 CE | *Queued* | *Queued* | Landauer-Tainter ceiling & Rust parity active | `LIM-03`, `LIM-04` |
+| `earth_-3000_ancient_egypt` | Res 7 | -3000–-1019 BCE | *Re-audit on latest* | **+0.421** | Pop `0.53M vs 0.59M` (`21.2%`, $r=+0.76$), Gini `13.6%`, IER `14.7%`, $e_0$ `14.4%` | `LIM-03`, `LIM-04` |

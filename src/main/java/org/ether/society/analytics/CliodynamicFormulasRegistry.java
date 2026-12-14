@@ -374,11 +374,32 @@ public final class CliodynamicFormulasRegistry {
         double opticalSpeed = 2.59e7 / (1.0 + Math.exp(-(phiExergy - 2.80) / 0.06));
         double vWave = telegraphSpeed + radioSpeed + opticalSpeed;
 
-        // 3. Thermodynamic channel transition fraction (RES-01: sigmoid(Phi, 2.25, 0.07))
+        // 3. Thermodynamic channel transition fraction
         double phiWave = SmoothMath.sigmoid(phiExergy, 2.25, 0.07);
-
-        // 4. Harmonic Amdahl mean across material and electromagnetic channels
         double vEffective = 1.0 / (((1.0 - phiWave) / vMaterial) + (phiWave / vWave));
+        return Math.clamp(vEffective, 4.0, 3.0e8);
+    }
+
+    /**
+     * Smooth $C^\infty$ Decoupled Dual-Channel Parallel Information Travel Speed (km/day) driven
+     * directly by live physical fossil-industrial power share (zero DAG dependency, zero step cliff,
+     * and decoupled from the $\Phi_{\text{exergy}}$ scalar).
+     *
+     * @param phiExergy      Garrett-Lotka exergy-capital index for baseline courier speed
+     * @param fossilSharePct live fossil primary energy share in $[0, 95]\,\%$
+     * @return dispatch propagation velocity in kilometers per day (km/day)
+     */
+    public static double computeInformationTravelSpeed(double phiExergy, double fossilSharePct) {
+        double courierRelay = SmoothMath.sigmoid(phiExergy, 0.98, 0.03);
+        double vMaterial = 4.0 + 24.0 * courierRelay + 86.0 * Math.tanh(Math.max(0.0, phiExergy - 0.95) * 1.5);
+
+        double fosSafe = Math.clamp(fossilSharePct, 0.0, 95.0);
+        double waveShare = SmoothMath.sigmoid(fosSafe, 38.0, 6.0);
+        double vWave = 3_000.0
+                + 18_000_000.0 * SmoothMath.sigmoid(fosSafe, 55.0, 7.0)
+                + 160_000_000.0 * SmoothMath.sigmoid(fosSafe, 76.0, 6.0);
+
+        double vEffective = (1.0 - waveShare) * vMaterial + waveShare * vWave;
         return Math.clamp(vEffective, 4.0, 3.0e8);
     }
 
@@ -438,8 +459,11 @@ public final class CliodynamicFormulasRegistry {
         }
         double gMax = (alpha - 1.0) / alpha;
         // Distinguish coercive surplus extraction from egalitarian forager interpersonal wealth Gini (~0.19, Borgerhoff Mulder 2009)
+        // and apply North, Wallis & Weingast (2009) open-access institutional compression in industrial regimes (P >= 1400 W/cap).
         double extractiveRegime = SmoothMath.sigmoid(gini, 0.24, 0.015) * SmoothMath.sigmoid(alpha, 1.15, 0.03);
-        return Math.clamp(((gini * extractiveRegime) / Math.max(0.05, gMax)) * 100.0, 0.0, 100.0);
+        double openAccessCompression = 1.0 - 0.35 * SmoothMath.sigmoid(powerWattsPerCapita, 1400.0, 450.0)
+                * SmoothMath.sigmoid(gini, 0.52, 0.04);
+        return Math.clamp(((gini * extractiveRegime * openAccessCompression) / Math.max(0.05, gMax)) * 100.0, 0.0, 100.0);
     }
 
     /**
@@ -463,7 +487,7 @@ public final class CliodynamicFormulasRegistry {
         // prevents industrial 20th-century polities from scaling linearly to 10^8+ multiples while keeping medieval ~250k.
         double openAccessDampening = 1.0 + 3.5 * SmoothMath.sigmoid(powerWattsPerCapita, 1400.0, 450.0);
         double popScale = Math.pow((double) largestPolityPop, 0.80);
-        double apexMultiple = 1.0 + (0.45 * (gClamped * gClamped) * popScale * Math.pow(surplusRatio, 0.65) * (ierPct / 100.0)) / openAccessDampening;
+        double apexMultiple = 1.0 + (0.68 * (gClamped * gClamped) * popScale * Math.pow(surplusRatio, 0.65) * (ierPct / 100.0)) / openAccessDampening;
         return Math.clamp(apexMultiple, 1.0, 1.0e8);
     }
 

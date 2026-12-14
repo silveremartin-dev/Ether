@@ -313,31 +313,42 @@ public class EnvironmentalKernel {
                     : retainedFood;
             food[i] = Math.clamp(nextFood, 0.0f, maxCellFoodCeiling);
 
+            // Compute cultivated land fraction first to enforce physical land-area conservation between
+            // wild forest biomass (bioNat) and tilled farmland (bioAgri) on the same H3 cell.
+            float tAgri = (thetaAgriArr != null && i < thetaAgriArr.length) ? Math.clamp(thetaAgriArr[i], 0.0f, 1.0f) : 0.0f;
+            float farmers = humanPop * tAgri;
+            double workedFrac = 0.0;
+            if (farmers > 0.001f) {
+                float convCapPerFarmer = (convCapArr != null && i < convCapArr.length)
+                        ? (convCapArr[i] / Math.max(1.0f, farmers)) : 0.0f;
+                // Mechanized & draft-animal area worked per farmer [ha/farmer]: 0.8 ha manual -> 2.5 ha plow -> 25 ha tractor
+                double haPerFarmer = 0.8 + 1.8 * animalTractionRatio + 22.0 * Math.tanh(convCapPerFarmer / 1200.0);
+                double cellHa = Math.max(1.0, world.getCellAreaKm2(i) * 100.0);
+                double arableFrac = Math.clamp(slopeRetention * frostFactor * (0.25 + 0.75 * soilFert), 0.02, 0.85);
+                workedFrac = Math.min(1.0, (farmers * haPerFarmer) / Math.max(1.0, cellHa * arableFrac));
+            }
+
             if (bioNatArr != null && i < bioNatArr.length) {
                 double forestAffinity = SmoothMath.sigmoid(effectiveMoisture, 450.0, 166.67)
                         * SmoothMath.sigmoid(tempC, 2.0, 4.0);
                 float residenceYears = (float) (25.0 * forestAffinity + 4.0 * (1.0 - forestAffinity));
-                float analyticalCapacityTons = Math.max(10000.0f * areaScale, npp * refAreaKm2 * areaScale * residenceYears * 0.025f);
+                float landClearingFactor = (float) Math.clamp(1.0 - 0.85 * workedFrac, 0.15, 1.0);
+                float analyticalCapacityTons = Math.max(10000.0f * areaScale, npp * refAreaKm2 * areaScale * residenceYears * 0.025f)
+                        * landClearingFactor;
                 float foragerDependence = hasCap ? (1.0f - (float) Math.tanh(capPerCap / 25.0f)) : 1.0f;
                 float minForagerBiomassTons = humanPop * 48.0f * foragerDependence;
-                float natCeiling = Math.max(bioNatArr[i], Math.max(analyticalCapacityTons, minForagerBiomassTons));
-                bioNatArr[i] = Math.min(natCeiling, bioNatArr[i] + naturalProd * 0.5f);
+                float natCeiling = Math.max(analyticalCapacityTons, minForagerBiomassTons);
+                if (bioNatArr[i] > natCeiling) {
+                    // Smooth land-clearing relaxation when farmland expands into wild canopy
+                    float clearAlpha = 1.0f - (float) Math.exp(-0.12 * dtInYears);
+                    bioNatArr[i] = bioNatArr[i] + (natCeiling - bioNatArr[i]) * clearAlpha;
+                } else {
+                    bioNatArr[i] = Math.min(natCeiling, bioNatArr[i] + naturalProd * 0.5f * landClearingFactor);
+                }
             }
             if (bioAgriArr != null && i < bioAgriArr.length) {
                 float currentAgri = bioAgriArr[i];
-                // Ether v2: Zero hardcoded agricultural trigger (no packGate/capGate one-way ratchet!).
-                // Cultivated biomass grows strictly from labor allocated via the reversible simplex thetaAgri[i]
-                // and reverts smoothly to wild biomassNatural via ecological succession when thetaAgri -> 0.
-                float tAgri = (thetaAgriArr != null && i < thetaAgriArr.length) ? Math.clamp(thetaAgriArr[i], 0.0f, 1.0f) : 0.0f;
-                float farmers = humanPop * tAgri;
                 if (farmers > 0.001f || currentAgri > 0.0f) {
-                    float convCapPerFarmer = (convCapArr != null && i < convCapArr.length && farmers > 0.001f)
-                            ? (convCapArr[i] / Math.max(1.0f, farmers)) : 0.0f;
-                    // Mechanized & draft-animal area worked per farmer [ha/farmer]: 0.8 ha manual -> 2.5 ha plow -> 25 ha tractor
-                    double haPerFarmer = 0.8 + 1.8 * animalTractionRatio + 22.0 * Math.tanh(convCapPerFarmer / 1200.0);
-                    double cellHa = Math.max(1.0, world.getCellAreaKm2(i) * 100.0);
-                    double arableFrac = Math.clamp(slopeRetention * frostFactor * (0.25 + 0.75 * soilFert), 0.02, 0.85);
-                    double workedFrac = Math.min(1.0, (farmers * haPerFarmer) / Math.max(1.0, cellHa * arableFrac));
                     // Standing annual dry-grain crop biomass [kg] strictly bounded by biophysical yield, worked area,
                     // and Richerson, Boyd & Bettinger (2001) climatic stability exp(-6.0 * sigma_clim^2)
                     double localClimVol = (climVolArr != null && i < climVolArr.length) ? Math.max(0.05, climVolArr[i]) : 0.12;

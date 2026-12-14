@@ -65,8 +65,8 @@ This registry isolates **strictly the exceptions to the original published equat
 * **Canonical Published Formulation**: Empirical crop-cover factor $C \in [0.05, 0.35]$ tabulated by discrete tillage technology (manual/ard vs. deep moldboard/mechanized plow).
 * **Runtime Formulation**:
   $$C_{\text{crop}}(k_{\text{pc}}) = 0.08 + 0.16\,\sigma(k_{\text{pc}}; 1200, 400), \qquad \lambda_{\text{erode}} = \frac{P}{1000}\,0.075\,g_{\text{canopy/TRI}}(C_{\text{crop}})$$
-  $$\text{SOC}_{k+1} = 2 + (\text{SOC}_k - 2)e^{-\lambda_{\text{erode}}\Delta t} + (0.012\,f_{\text{veg}} + 0.022\,f_{\text{alluvial}})(\text{SOC}_{\text{nat}} - \text{SOC}_k)\Delta t$$
-* **Units & Closure**: $k_{\text{pc}}$ [$\text{kg/cap}$], $P$ [$\text{mm/yr}$], $\text{SOC}$ [$\text{tC/ha}$]. Smoothly distinguishes shallow pre-industrial tillage ($C \approx 0.08$) from deep mechanized plowing ($C \approx 0.24$) while accounting for pedogenic humus formation and river-valley silt replenishment.
+  $$\text{SOC}_{k+1} = 2 + (\text{SOC}_k - 2)e^{-\lambda_{\text{erode}}\Delta t} + (0.012\,f_{\text{veg}} + 0.045\,f_{\text{alluvial}})(\text{SOC}_{\text{nat}} - \text{SOC}_k)\Delta t$$
+* **Units & Closure**: $k_{\text{pc}}$ [$\text{kg/cap}$], $P$ [$\text{mm/yr}$], $\text{SOC}$ [$\text{tC/ha}$]. Smoothly distinguishes shallow pre-industrial tillage ($C \approx 0.08$) from deep mechanized plowing ($C \approx 0.24$) while accounting for pedogenic humus formation, river-valley silt replenishment, and physical land-area conservation between wild canopy and cultivated fields ($K_{\text{forest}} \propto 1 - 0.85\,f_{\text{work}}$ in `EnvironmentalKernel`).
 
 ### Entry 7: Discrete H3 Darcy-Boussinesq Groundwater Stencil (`AquiferDepletionEngine`)
 * **Canonical Literature**: Darcy (1856); Wada et al. (2010, *GRL* 37:L20402, DOI `10.1029/2010GL044571`).
@@ -180,16 +180,16 @@ All macro-telemetry functions are strictly **read-only diagnostics** over conser
 ### Entry 21: Parallel Electromagnetic Information Velocity & Human-Capital Literacy (`CliodynamicFormulasRegistry`, `PostHocCliodynamicMetricDispatcher`)
 * **Canonical Literature**: Scheidel (2014); Standage (1998); Galor & Weil (2000); van Zanden et al. (2014).
 * **Runtime Formulation**:
-  * **Parallel-Channel Information Speed**: Replaces series Amdahl bottlenecking with parallel superposition $(1 - \phi_{\text{wave}})v_{\text{mat}} + \phi_{\text{wave}} v_{\text{wave}}$ (with Paleolithic courier floor $4.0\,\text{km/day}$ and electromagnetic carrier channel scaling smoothly to $10^7\text{–}10^8\,\text{km/day}$ once electrical/telegraph infrastructure emerges).
-  * **Literacy Rate**: Directly couples `literacyRate` to Law 3/4's physical `WorldBuffer.humanCapital` $h_i$ [yr] (schooling years) rather than saturating early on raw `informationBits` / $\Phi_{\text{exergy}}$.
+  * **Parallel-Channel Information Speed**: Evaluates live fossil share directly from `WorldBuffer` fluxes (zero DAG ordering dependency) and replaces step thresholds with a single $C^\infty$ parallel superposition $(1 - \phi_{\text{wave}})v_{\text{mat}} + \phi_{\text{wave}} v_{\text{wave}}$ ($\phi_{\text{wave}} = \sigma(\text{fosPct}; 38, 6)$, courier floor $4\,\text{km/day}$ $\to$ equine relay $\le 114\,\text{km/day}$ $\to$ electromagnetic $10^7\text{--}10^8\,\text{km/day}$).
+  * **Literacy Rate & Population-Weighted Polity SDT**: Couples `literacyRate` directly to population-weighted `WorldBuffer.humanCapital` $h_i$ [yr] (`100 * tanh(h / 9.5)`) and aggregates polity `asabiyyah`, `eliteOverproduction`, and `politicalInstability` weighted by polity population (`CompiledTelemetryPlan`) so micro-polities never dilute major empires.
 
 ### Entry 22: Forager-Regime Milanovic IER Filter & Open-Access Dampened Apex Wealth Multiple (`CliodynamicFormulasRegistry`, `PostHocCliodynamicMetricDispatcher`)
 * **Canonical Literature**: Borgerhoff Mulder et al. (2009, *Science* 326:682); Milanovic et al. (2011, *Econ. J.* 121:255); Scheidel (2017); North, Wallis & Weingast (2009).
 * **Runtime Formulation**:
-  * **Forager IER Filter**: $\sigma(G; 0.24, 0.015)\,\sigma(\alpha; 1.15, 0.03)$ ensures egalitarian foraging bands ($\alpha \approx 1$) report $\text{IER} \approx 0\%$ while evaluating to $1.000$ for all agrarian and industrial economies.
+  * **Forager IER Filter & Open-Access Compression**: $\sigma(G; 0.24, 0.015)\,\sigma(\alpha; 1.15, 0.03)$ ensures egalitarian foraging bands ($\alpha \approx 1$) report $\text{IER} \approx 0\%$, while $1 - 0.35\,\sigma(P; 1400, 450)\,\sigma(G; 0.52, 0.04)$ applies North-Wallis-Weingast open-access redistributive compression to industrial excess Gini.
   * **Open-Access Dampened Pareto Apex Ratio**:
-    $$M_{\text{apex}} = 1 + c_{\text{Pareto}}\,G^2\,N_{\text{largest}}^{0.80}\,\max(0, \alpha - 1)\,\frac{\text{IER}}{100}\,D_{\text{open}}(I_{\text{incl}})$$
-    where sublinear $N_{\text{largest}}^{0.80}$ and North-Wallis-Weingast open-access dampening $D_{\text{open}}(I_{\text{incl}})$ prevent 19th/20th-century industrial empires from overshooting apex wealth ratios by $100\times$.
+    $$M_{\text{apex}} = 1 + 0.68\,G^2\,N_{\text{largest}}^{0.80}\,(\alpha - 1)^{0.65}\,\frac{\text{IER}}{100}\,D_{\text{open}}(P)$$
+    where sublinear $N_{\text{largest}}^{0.80}$ and North-Wallis-Weingast open-access dampening $D_{\text{open}}(P)$ preserve Roman/medieval multiples ($\sim 10^5\times$) while preventing 19th/20th-century industrial empires from overshooting by $100\times$.
 
 ### Entry 23: Sovereign Debt Regime Baseline, Deep-Mine Fossil Lock & Bullion Purity (`CliodynamicFormulasRegistry`)
 * **Canonical Literature**: Reinhart & Rogoff (2009); Stasavage (2011); Wrigley (2010); Bolt & van Zanden (2020); Sargent & Velde (2002).

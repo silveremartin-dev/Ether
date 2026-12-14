@@ -71,7 +71,7 @@ public class DeforestationErosionEngine extends AbstractSimulationEngine {
         double erosionGate = disturbanceGate * slopeFactor * rainGate;
 
         // Pedogenic humus formation + alluvial river silt replenishment (Montgomery 2007)
-        double alluvialReplenish = 0.022 * Math.tanh(riverM3s / 500.0) * (1.0 - 0.7 * slopeFactor);
+        double alluvialReplenish = 0.045 * Math.tanh(riverM3s / 400.0) * (1.0 - 0.75 * slopeFactor);
         double naturalHumusTarget = Math.max(15.0, 95.0 * soilFert);
         double pedogenicGainRate = 0.012 * (1.0 - 0.5 * disturbanceGate) + alluvialReplenish;
         double annualDecayRate = (rain / 1000.0) * 0.075 * erosionGate;
