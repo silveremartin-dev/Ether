@@ -60,6 +60,140 @@ public class ThermodynamicCapitalKernel {
     }
 
     /**
+     * Populates instantaneous steady-state thermodynamic fluxes ({@code energyFire}, {@code fossilEnergyFlux},
+     * {@code usefulWorkFlux}, and {@code entropyProductionRate}) at \(t_0\) directly from already-installed
+     * converter capital \(K_{\text{conv}}\), power-to-mass density \(\psi_{\text{conv}}\), non-rival
+     * {@code informationBits}, and local fuel stocks, with <strong>zero stock debit</strong>.
+     *
+     * <p>Eliminates the cold-start warm-up artifact where industrial scenarios (\(1800, 1914, 1950\,\text{CE}\))
+     * began at \(0\,\text{GJ/yr}\) fossil combustion at \(t = 0\) and required \(\sim 1.5\,\text{yr}\) of
+     * exponential relaxation before matching active industrial output, while naturally remaining \(0\) in all
+     * pre-industrial epochs where {@code steamEngineAccess} \(\approx 0\).</p>
+     *
+     * @param world DOD world buffer already populated with population, capital, and resource stocks
+     */
+    public static void initializeEquilibriumFluxes(WorldBuffer world) {
+        if (world == null || world.getCapacity() <= 0) {
+            return;
+        }
+        world.ensureBiClassCapitalInitialized();
+        int cap = world.getCapacity();
+        double seaLevelM = world.getDynamicSeaLevelM();
+        float[] elevArr = world.getElevation();
+        float[] popArr = world.getHumanPopulation();
+        float[] kConvArr = world.getCapitalConverter();
+        float[] psiConvArr = world.getConverterPowerDensity();
+        float[] infoArr = world.getInformationBits();
+        float[] tempArr = world.getTemperature();
+        float[] woodArr = world.getWoodResource();
+        float[] bioNatArr = world.getBiomassNatural();
+        float[] bioLiveArr = world.getBiomassLivestock();
+        float[] riverArr = world.getRiverDischarge();
+        float[] metalArr = world.getMetalResource();
+        float[] coalArr = world.getResourceCoal();
+        float[] oilArr = world.getResourceOil();
+        float[] gasArr = world.getResourceGas();
+        float[] uraniumArr = world.getResourceUranium();
+        float[] outcropArr = world.getCoalOutcropFraction();
+        float[] energyFireArr = world.getEnergyFire();
+        float[] fossilFluxArr = world.getFossilEnergyFlux();
+        float[] usefulWorkArr = world.getUsefulWorkFlux();
+        float[] entropyArr = world.getEntropyProductionRate();
+
+        OrganismBiophysicalProfile organism = world.getOrganismProfile();
+        double basalPowerW = Math.max(1.0e-9, organism.basalMetabolicPowerWatts());
+        double basalInfo = Math.max(1.0, organism.basalInformationBitsPerIndividual());
+
+        for (int i = 0; i < cap; i++) {
+            double pop = popArr[i];
+            if (elevArr[i] <= seaLevelM || pop <= 0.001) {
+                continue;
+            }
+            double kConv = Math.max(0.0, kConvArr[i]);
+            double psiConv = Math.max(1.5, psiConvArr[i]);
+            double tempK = PhysicalUnitsHelper.celsiusToKelvin(tempArr[i]);
+            double infoBits = Math.max(basalInfo, infoArr[i]);
+            double logPiI = Math.log1p(infoBits / basalInfo);
+            double tExtract = Math.clamp(world.getThetaExtract()[i], 0.0, 1.0);
+            double tCraft = Math.clamp(world.getThetaCraft()[i], 0.0, 1.0);
+
+            double coalT = Math.max(0.0, coalArr[i]);
+            double oilT = Math.max(0.0, oilArr[i]);
+            double gasT = Math.max(0.0, gasArr[i]);
+            double uranT = Math.max(0.0, uraniumArr[i]);
+            double metalT = Math.max(0.0, metalArr[i]);
+            double outcropShare = Math.clamp(outcropArr[i], 0.0, 1.0);
+
+            double steamEngineAccess = SmoothMath.sigmoid(psiConv, 32.0, 8.0) * SmoothMath.sigmoid(logPiI, 5.8, 0.45);
+            double deepMiningAccess = Math.max(outcropShare * 0.02, SmoothMath.sigmoid(psiConv, 42.0, 10.0) * SmoothMath.sigmoid(logPiI, 5.8, 0.45));
+            double oilEngineAccess = SmoothMath.sigmoid(psiConv, 160.0, 40.0) * SmoothMath.sigmoid(logPiI, 7.6, 0.55);
+            double nuclearAccess = SmoothMath.sigmoid(psiConv, 1800.0, 450.0) * SmoothMath.sigmoid(logPiI, 9.0, 0.60);
+
+            double woodAvailT = Math.max(0.0, woodArr[i]);
+            double natAvailT = Math.max(0.0, bioNatArr[i]);
+            double fossilHearthSub = 0.82 * steamEngineAccess * Math.tanh((coalT + gasT) / (8.0 * pop + 20.0));
+            double baseHearthW = organism.powerWattsForRatio(2.15);
+            double desiredWoodHearthW = baseHearthW * (1.0 - fossilHearthSub) * ((woodAvailT + natAvailT) / (woodAvailT + natAvailT + 0.05 * pop + 1.0));
+            double desiredWoodHearthGJPerYr = PhysicalUnitsHelper.wattsToGjPerYear(pop * desiredWoodHearthW);
+            double woodCapGJPerYr = (woodAvailT + natAvailT) * WOOD_LHV_GJ_T;
+            double hearthGJPerYr = Math.min(woodCapGJPerYr, desiredWoodHearthGJPerYr);
+            double fossilHearthDirectW = pop * baseHearthW * fossilHearthSub;
+
+            double livePerCap = Math.max(0.0, bioLiveArr[i]) / pop;
+            double draftShaftW = pop * organism.powerWattsForRatio(0.65) * (livePerCap / (livePerCap + 0.25));
+            double hydroPotentialW = Math.max(0.0, riverArr[i]) * 250.0;
+            double operatorCapW = pop * 0.55 * (tCraft + tExtract + 0.15) * psiConv * 12.0 * (1.0 + 0.25 * logPiI);
+            double activeConvCapacityW = Math.min(kConv * psiConv * 0.008, operatorCapW);
+            double renewableShaftW = Math.min(activeConvCapacityW * 0.45, hydroPotentialW + pop * 18.0 * Math.tanh(kConv / (pop * 80.0 + 1.0)));
+
+            double tHotK = 390.0 + 860.0 * Math.tanh(psiConv / 450.0);
+            double etaCarnot = Math.max(0.05, 1.0 - (tempK / Math.max(tempK + 30.0, tHotK)));
+            double etaSecondLaw = 0.12 + 0.52 * Math.tanh(logPiI / 6.0);
+            double etaThermal = Math.clamp(etaCarnot * etaSecondLaw, 0.015, 0.46);
+
+            double metalFactor = metalT / (metalT + 1.0);
+            double directOutcropHeatW = pop * 5.0 * outcropShare * SmoothMath.sigmoid(logPiI, 4.2, 0.5) * metalFactor + fossilHearthDirectW;
+            double thermalDemandShaftW = Math.max(0.0, activeConvCapacityW - renewableShaftW) * steamEngineAccess * metalFactor;
+            double actualFossilThermalGJPerYr = 0.0;
+            double fossilShaftW = 0.0;
+            if ((thermalDemandShaftW > 1.0 || directOutcropHeatW > 1.0) && (coalT > 0.0 || oilT > 0.0 || gasT > 0.0 || uranT > 0.0)) {
+                double reqShaftThermalGJ = PhysicalUnitsHelper.wattsToGjPerYear(thermalDemandShaftW / etaThermal);
+                double reqDirectHeatGJ = PhysicalUnitsHelper.wattsToGjPerYear(directOutcropHeatW);
+                double reqThermalGJ = reqShaftThermalGJ + reqDirectHeatGJ;
+                double extractWorkers = pop * 0.55 * (tExtract + 0.03);
+                double coalLaborCapT = extractWorkers * (40.0 + 1.8 * psiConv);
+                double oilGasLaborCapT = extractWorkers * (25.0 + 1.5 * psiConv);
+                double coalUseT = Math.min(Math.min(coalT * 0.012 * deepMiningAccess, coalLaborCapT), reqThermalGJ / COAL_LHV_GJ_T);
+                double remGJ = Math.max(0.0, reqThermalGJ - coalUseT * COAL_LHV_GJ_T);
+                double oilUseT = Math.min(Math.min(oilT * 0.012 * oilEngineAccess, oilGasLaborCapT), remGJ / OIL_LHV_GJ_T);
+                remGJ = Math.max(0.0, remGJ - oilUseT * OIL_LHV_GJ_T);
+                double gasUseT = Math.min(Math.min(gasT * 0.012 * oilEngineAccess, oilGasLaborCapT), remGJ / GAS_LHV_GJ_T);
+                remGJ = Math.max(0.0, remGJ - gasUseT * GAS_LHV_GJ_T);
+                double uranUseT = Math.min(uranT * 0.010 * nuclearAccess, remGJ / URANIUM_LHV_GJ_T);
+
+                actualFossilThermalGJPerYr = coalUseT * COAL_LHV_GJ_T + oilUseT * OIL_LHV_GJ_T
+                        + gasUseT * GAS_LHV_GJ_T + uranUseT * URANIUM_LHV_GJ_T;
+                double shaftShare = (reqThermalGJ > 1.0e-6) ? (reqShaftThermalGJ / reqThermalGJ) : 0.0;
+                fossilShaftW = PhysicalUnitsHelper.gjPerYearToWatts(actualFossilThermalGJPerYr * shaftShare) * etaThermal;
+            }
+
+            double totalFireGJPerYr = hearthGJPerYr + actualFossilThermalGJPerYr;
+            energyFireArr[i] = (float) totalFireGJPerYr;
+            fossilFluxArr[i] = (float) actualFossilThermalGJPerYr;
+
+            double somaticWorkW = pop * basalPowerW * 0.22;
+            double totalUsefulW = somaticWorkW + draftShaftW + renewableShaftW + fossilShaftW;
+            usefulWorkArr[i] = (float) PhysicalUnitsHelper.wattsToGjPerYear(totalUsefulW);
+
+            double totalPowerW = pop * basalPowerW + PhysicalUnitsHelper.gjPerYearToWatts(totalFireGJPerYr) + draftShaftW + renewableShaftW;
+            double fossilPowerW = PhysicalUnitsHelper.gjPerYearToWatts(actualFossilThermalGJPerYr);
+            double sDotIrr = fossilPowerW * (1.0 / tempK - 1.0 / Math.max(tempK + 30.0, tHotK))
+                    + (totalPowerW - fossilPowerW) / tempK;
+            entropyArr[i] = (float) Math.max(0.0, sDotIrr);
+        }
+    }
+
+    /**
      * Executes one pure-flux thermodynamic capital and energy conversion step with explicit {@code dtYears}.
      *
      * @param world   contiguous world buffer
