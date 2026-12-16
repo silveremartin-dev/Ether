@@ -91,7 +91,7 @@ public final class PolityEvolutionEngine {
             for (int i = 0; i < cap && created < maxNewPerTick && polities.size() < MAX_POLITIES; i++) {
                 if (polityIdArr[i] != -1) continue;
                 float pop = popArr[i];
-                if (pop < 2500.0f) continue;
+                if (pop <= 1.0f || world.getPopulationDensityPerKm2(i) < 1.5) continue;
                 double tCoord = world.getThetaCoord(i);
                 double kpc = kStructArr[i] / pop;
                 if (tCoord >= 0.035 && appArr[i] >= 0.35f && kpc >= 35.0) {
@@ -136,6 +136,7 @@ public final class PolityEvolutionEngine {
         double[] polHumanCapSum = new double[nPol];
         double[] polPsiSum = new double[nPol];
         double[] polGiniSum = new double[nPol];
+        double[] polAreaKm2 = new double[nPol];
         int[] polCells = new int[nPol];
         int[] polRivalBorders = new int[nPol];
 
@@ -144,6 +145,7 @@ public final class PolityEvolutionEngine {
             if (pid < 0 || pid >= nPol) continue;
             float p = popArr[i];
             polCells[pid]++;
+            polAreaKm2[pid] += world.getCellAreaKm2(i);
             polPop[pid] += p;
             polWorkGJ[pid] += Math.max(0.0, usefulWorkArr[i]);
             polCraftSum[pid] += thetaCraftArr[i] * p;
@@ -200,8 +202,8 @@ public final class PolityEvolutionEngine {
             double nextDebt = Math.clamp(pol.getSovereignDebtGJ() + warDeficit - fiscalRepayment, 0.0, annualOutputGJ * 2.2);
             pol.setSovereignDebtGJ(nextDebt);
 
-            // Ibn Khaldun Asabiyyah & Turchin SDT (stabilized by institutional inclusiveness, stressed by overextension & debt)
-            double overextension = Math.max(0.0, Math.sqrt(polCells[pid] * 1770.0) / Math.max(100.0, lProj) - 0.85);
+            // Ibn Khaldun Asabiyyah & Turchin SDT (Contract 3 geodesic area, stabilized by inclusiveness)
+            double overextension = Math.max(0.0, Math.sqrt(Math.max(1.0, polAreaKm2[pid])) / Math.max(100.0, lProj) - 0.85);
             double debtStress = Math.min(1.0, nextDebt / annualOutputGJ);
             double targetAsab = Math.clamp(0.82 - 0.25 * overextension - 0.30 * Math.max(0.0, meanGini - 0.35) + 0.15 * borderThreat, 0.15, 0.95);
             pol.setAsabiyyah(pol.getAsabiyyah() + (targetAsab - pol.getAsabiyyah()) * relax);
@@ -230,9 +232,9 @@ public final class PolityEvolutionEngine {
                     continue;
                 }
             }
-            // Expansion into adjacent high-conductance populated cells if within logistical reach
-            double maxCells = Math.max(2.0, (pol.getProjectionLengthKm() * pol.getProjectionLengthKm()) / 4000.0);
-            if (polCells[pid] >= maxCells) continue;
+            // Expansion into adjacent high-conductance populated cells if within geodesic logistical reach (Contract 3)
+            double maxAreaKm2 = Math.max(4000.0, pol.getProjectionLengthKm() * pol.getProjectionLengthKm() * 0.45);
+            if (polAreaKm2[pid] >= maxAreaKm2) continue;
 
             int base = i * 6;
             if (nbrs != null && base + 6 <= nbrs.length) {

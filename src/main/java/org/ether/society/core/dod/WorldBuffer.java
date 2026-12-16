@@ -696,6 +696,32 @@ public class WorldBuffer {
                     double initInfo = basalInfo * (1.0 + 9.0 * Math.pow(Math.max(0.0, piK), 1.15));
                     informationBits[i] = (float) Math.clamp(initInfo, basalInfo, basalInfo * 1.0e7);
                 }
+                // Initialize reversible activity simplex at T0 from empirical standing crops & physical capital
+                // (zero calendar gating): prevents agrarian/industrial scenarios (especially annual-step Res 7
+                // -3000 Egypt & -1500 Mesoamerica) from starting at 88% foraging / 2% farming and wiping out crops on Tick 1.
+                if (thetaForage[i] > 0.85f && thetaAgri[i] < 0.03f) {
+                    double bioAgriKg = Math.max(0.0, biomassAgriculture[i]);
+                    double bioLiveT = Math.max(0.0, biomassLivestock[i]);
+                    double agriSignal = 0.65 * Math.tanh(bioAgriKg / (pop * 120.0 + 1.0))
+                            + 0.35 * org.ether.society.core.math.SmoothMath.sigmoid(kpc, 25.0, 12.0);
+                    if (agriSignal > 0.08) {
+                        double tForage = Math.max(0.01, 0.88 * (1.0 - agriSignal));
+                        double tPast = 0.02 + 0.14 * Math.tanh((bioLiveT / pop) / 0.6);
+                        double tCraft = 0.03 + 0.22 * Math.tanh(kpc / 1200.0)
+                                + 0.12 * org.ether.society.core.math.SmoothMath.sigmoid(initPsi, 40.0, 15.0);
+                        double tExtract = 0.04 + 0.06 * Math.tanh(kpc / 2500.0);
+                        double tCoord = 0.01 + 0.08 * Math.tanh(kpc / 1500.0);
+                        double tAgri = Math.max(0.02, 1.0 - tForage - tPast - tCraft - tExtract - tCoord);
+                        double sum5 = tForage + tPast + tAgri + tExtract + tCraft;
+                        double targetSum = Math.clamp(1.0 - tCoord, 0.85, 0.99);
+                        double norm = (sum5 > 1.0e-6) ? (targetSum / sum5) : 1.0;
+                        thetaForage[i] = (float) (tForage * norm);
+                        thetaPastoral[i] = (float) (tPast * norm);
+                        thetaAgri[i] = (float) (tAgri * norm);
+                        thetaExtract[i] = (float) (tExtract * norm);
+                        thetaCraft[i] = (float) (tCraft * norm);
+                    }
+                }
             }
         }
     }

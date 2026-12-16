@@ -423,12 +423,16 @@ public class ThermodynamicCapitalKernel {
             double annualMetalT = usedMetalT / Math.max(1.0e-6, dtYears);
             metalFluxArr[i] += (float) ((annualMetalT - metalFluxArr[i]) * fluxRelax);
 
-            // Robert Allen (2009) Relative Factor-Price Ratio: w_real / (p_fuel * c_conv)
-            // Cheap labor (Rome, Paleolithic) -> build K_struct; high wages + cheap fuel + metal + know-how -> build K_conv!
+            // Robert Allen (2009) & E.A. Wrigley (2010) Relative Factor-Price & Wood-Scarcity Wedge:
+            // Cheap labor + abundant timber (Antiquity, Middle Ages) -> build K_struct; high wages + deforested
+            // timber scarcity + cheap coal/oil + metal + know-how (18th/19th c. Britain/Ruhr) -> build K_conv!
             double localFuelAccess = Math.tanh((coalT + oilT * 1.5 + gasT * 1.5) / (25.0 * pop + 50.0));
             double fuelPriceIndex = 3.5 - 2.8 * localFuelAccess; // Low fuel price near coal/oil basins
+            double woodPerCapT = (woodArr[i] + bioNatArr[i] * 0.15) / Math.max(1.0, pop);
+            double woodScarcityPremium = 1.0 + 0.90 * (1.0 - Math.tanh(woodPerCapT / 8.0));
             double metalAvailability = metalArr[i] / (metalArr[i] + 2.0);
-            double allenRatio = (realWage / Math.max(0.4, fuelPriceIndex)) * metalAvailability * SmoothMath.sigmoid(logPiI, 5.4, 0.55);
+            double allenRatio = (realWage / Math.max(0.4, fuelPriceIndex)) * woodScarcityPremium
+                    * metalAvailability * SmoothMath.sigmoid(logPiI, 5.4, 0.55);
             double phiConv = 0.02 + 0.36 * SmoothMath.sigmoid(allenRatio, 1.35, 0.45);
 
             double investStruct = realizedInvestKg * (1.0 - phiConv);
@@ -447,7 +451,7 @@ public class ThermodynamicCapitalKernel {
             // --- 4. Smil Power-to-Mass Vintage Evolution psi_conv [W/kg] (Unlocks Steam -> Aviation -> Rockets Physically) ---
             double vintagePsi = 2.5
                     + 18.0 * Math.tanh(logPiI / 5.5) * metalAvailability
-                    + 140.0 * SmoothMath.sigmoid(allenRatio, 1.75, 0.38) * SmoothMath.sigmoid(logPiI, 6.0, 0.38) * Math.tanh(coalT / (10.0 * pop + 20.0))
+                    + 140.0 * SmoothMath.sigmoid(allenRatio, 1.62, 0.38) * SmoothMath.sigmoid(logPiI, 6.0, 0.38) * Math.tanh(coalT / (10.0 * pop + 20.0))
                     + 1200.0 * SmoothMath.sigmoid(logPiI, 7.8, 0.55) * Math.tanh((oilT + gasT) / (10.0 * pop + 20.0))
                     + 6000.0 * SmoothMath.sigmoid(logPiI, 9.2, 0.60) * Math.tanh((uranT * 100.0 + oilT + gasT) / (20.0 * pop + 50.0));
             double vintageWeight = (nextConv > 1.0e-3) ? Math.clamp(investConv / (nextConv + 1.0), 0.0, 1.0) : 0.0;

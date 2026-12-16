@@ -415,7 +415,9 @@ public class DemographicKernel {
             float[] humanCapArr = world.getHumanCapital();
             double humanCapYr = (humanCapArr != null && hIdx < humanCapArr.length) ? Math.max(0.0, humanCapArr[hIdx]) : 0.0;
             double quantityQualityAtten = 1.0 - 0.30 * Math.tanh(humanCapYr / 7.5);
-            double desiredSurvivingChildren = (2.08 + 0.24 * Math.min(1.0, perceivedImr / 0.25)) * quantityQualityAtten;
+            // Malthus (1798) & Wrigley-Schofield (1981) replacement-anchored precautionary fertility target:
+            // eliminates structural +0.35%/yr agrarian overshoot while preserving the 1950-1985 IMR-lag boom.
+            double desiredSurvivingChildren = (2.02 + 0.10 * Math.min(1.0, perceivedImr / 0.25)) * quantityQualityAtten;
             double agrarianTfr = Math.clamp(desiredSurvivingChildren / perceivedAdultSurv, 1.15, 8.0);
             double foragerTfr = Math.clamp(2.35 / perceivedAdultSurv, 3.8, 6.2); // Bentley et al. (1993) lactational-amenorrhea IBI (~3.5-4 yr)
             double effectiveTfr = ((1.0 - neolithicWeight) * foragerTfr + neolithicWeight * agrarianTfr)
