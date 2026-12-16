@@ -24,7 +24,7 @@ import java.util.Date;
  */
 public class EtherSecurityAuditLogger {
     private static final Logger logger = LoggerFactory.getLogger(EtherSecurityAuditLogger.class);
-    private static final File auditLogFile = new File("ether_network_security_audit.log");
+    private static final File auditLogFile = new File("logs", "ether_network_security_audit.log");
 
     /**
      * Log audit event.
@@ -39,6 +39,10 @@ public class EtherSecurityAuditLogger {
 
         logger.info(logEntry);
 
+        File parent = auditLogFile.getParentFile();
+        if (parent != null && !parent.exists()) {
+            parent.mkdirs();
+        }
         try (FileWriter writer = new FileWriter(auditLogFile, java.nio.charset.StandardCharsets.UTF_8, true)) {
             writer.write(logEntry + "\n");
         } catch (IOException e) {
