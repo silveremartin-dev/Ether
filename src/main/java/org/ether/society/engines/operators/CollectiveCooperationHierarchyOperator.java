@@ -75,6 +75,11 @@ public class CollectiveCooperationHierarchyOperator extends AbstractSimulationEn
         if (buffer == null || dtYears <= 0.0) {
             return;
         }
+        // Contract 4 Single Responsibility: when Law 3 (ThermodynamicCapitalKernel) is active on this cell,
+        // it owns both cellular Hamilton-Milanovic Gini evolution and Tainter maintenance drag.
+        if (buffer.getUsefulWorkFlux() != null && buffer.getUsefulWorkFlux()[i] > 0.0f) {
+            return;
+        }
         double pop = buffer.getHumanPopulation()[i];
         if (pop <= 0.001) {
             return;

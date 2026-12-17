@@ -339,16 +339,21 @@ pub fn process_stratum2_operators(
             }
 
             // --- Operator 5 (bit 4): CollectiveEcologyAndSanitationOperator ---
+            // bit 5 (32) indicates Six Coupled Laws are active: yield Law 1 forest fragmentation
+            // and Law 4 baseline crowding mortality to eliminate Contract 4 double-counting.
             if (mask & 16) != 0 {
+                let six_laws_active = (mask & 32) != 0;
                 let bio_nat_t = bio_nat_raw;
                 let bio_agr_kg = unsafe { if !w.biomass_agriculture.is_null() { (*w.biomass_agriculture.add(i)).max(0.0) as f64 } else { 0.0 } };
                 let bio_agr_t = bio_agr_kg * 1.0e-3;
-                let crop_share = bio_agr_t / (bio_agr_t + bio_nat_t + 1.0);
-                let settle_fp = 0.35 * (pop_density_km2 / 50.0).tanh() * sigmoid(pi_k, 0.35, 0.15);
-                let anthro = (crop_share + settle_fp).clamp(0.0, 1.0);
-                if bio_nat_t > 0.0 && anthro > 0.05 {
-                    let frag_rate = 0.015 * anthro.powf(1.4);
-                    d_bio_nat -= (bio_nat_t * (1.0 - (-frag_rate * dt).exp())) as f32;
+                if !six_laws_active {
+                    let crop_share = bio_agr_t / (bio_agr_t + bio_nat_t + 1.0);
+                    let settle_fp = 0.35 * (pop_density_km2 / 50.0).tanh() * sigmoid(pi_k, 0.35, 0.15);
+                    let anthro = (crop_share + settle_fp).clamp(0.0, 1.0);
+                    if bio_nat_t > 0.0 && anthro > 0.05 {
+                        let frag_rate = 0.015 * anthro.powf(1.4);
+                        d_bio_nat -= (bio_nat_t * (1.0 - (-frag_rate * dt).exp())) as f32;
+                    }
                 }
                 if pol_cur > 1.0 {
                     let reg_cap = sigmoid(log_pi_i, 5.0, 1.0) * sigmoid(pi_k, 15.0, 5.0);
@@ -363,7 +368,7 @@ pub fn process_stratum2_operators(
                 }
                 let crowding = sigmoid(pop_density_km2, 250.0, 80.0);
                 let sanit = sigmoid(pi_k, 18.0, 6.0);
-                let water_mort = 0.004 * crowding * (1.0 - 0.88 * sanit);
+                let water_mort = if six_laws_active { 0.0 } else { 0.004 * crowding * (1.0 - 0.88 * sanit) };
                 let ecotox = 0.003 * sigmoid(pol_cur, 60.0, 20.0);
                 let corridor = if comm_flux > 1.0 && crowding > 0.05 && nb_valid > 0 {
                     0.0015 * crowding * (1.0 - 0.80 * sanit) * (comm_flux / 500.0).tanh() * (nb_pol_stress / nb_valid as f64)

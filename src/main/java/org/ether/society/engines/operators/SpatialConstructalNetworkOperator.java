@@ -82,6 +82,11 @@ public class SpatialConstructalNetworkOperator extends AbstractSimulationEngine 
         if (buffer == null || dtYears <= 0.0) {
             return;
         }
+        // Contract 4 Single Responsibility: when Law 5 (NetworkFlowKernel) is active on this cell,
+        // it is the sole owner of conservative anisotropic conductance trade flux (commercialFluxVolume).
+        if (buffer.getUsefulWorkFlux() != null && buffer.getUsefulWorkFlux()[i] > 0.0f) {
+            return;
+        }
         double pop = buffer.getHumanPopulation()[i];
         if (pop <= 0.001) {
             double curFlux = buffer.getCommercialFluxVolume()[i];

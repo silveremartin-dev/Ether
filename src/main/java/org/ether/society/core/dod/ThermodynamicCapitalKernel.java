@@ -239,12 +239,15 @@ public class ThermodynamicCapitalKernel {
         float[] usefulWorkArr = world.getUsefulWorkFlux();
         float[] entropyArr = world.getEntropyProductionRate();
         float[] complexityArr = world.getInstitutionalComplexity();
+        float[] giniArr = world.getGiniIndex();
         float[] lifespanArr = world.getLifespan();
 
         OrganismBiophysicalProfile organism = world.getOrganismProfile();
         double bodyMassKg = Math.max(1.0e-9, organism.adultBodyMassKg());
         double basalPowerW = Math.max(1.0e-9, organism.basalMetabolicPowerWatts());
         double basalInfo = Math.max(1.0, organism.basalInformationBitsPerIndividual());
+        double rKin = organism.meanKinRelatedness();
+        double giniRelax = 1.0 - Math.exp(-0.08 * dtYears);
         double embodiedGjPerKg = PhysicalUnitsHelper.megajoulesToGigajoules(15.0);
         double fluxRelax = 1.0 - Math.exp(-2.0 * dtYears);
 
@@ -475,9 +478,21 @@ public class ThermodynamicCapitalKernel {
             double hAlpha = 1.0 - Math.exp(-0.055 * dtYears); // ~18-yr generational schooling cohort turnover
             humanCapArr[i] = (float) Math.clamp(humanCapArr[i] + (targetH - humanCapArr[i]) * hAlpha, 0.0, 18.0);
 
-            // Update institutional complexity diagnostic directly from coordination share & total built capital
+            // Update institutional complexity & Hamilton-Milanovic cellular inequality Gini directly in Law 3
+            // (Contract 4 single-owner unification: eliminates duplicate capital drag from CollectiveCooperationHierarchyOperator)
             double piK = organism.computeExtendedPhenotypeRatio(nextStruct + nextConv, pop);
             complexityArr[i] = (float) Math.clamp(Math.log1p(piK * 8.0 + tCoord * 12.0 + humanCapArr[i] * 0.5), 0.0, 6.0);
+            if (giniArr != null && i < giniArr.length) {
+                double areaScale = Math.max(1.0e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
+                double popDensityEq = pop / areaScale;
+                double surplusPotential = SmoothMath.sigmoid(piK, 0.75, 0.35) * SmoothMath.sigmoid(popDensityEq, 80.0, 30.0);
+                double massEducationCompression = 0.22 * SmoothMath.sigmoid(logPiI, 5.5, 1.2);
+                double targetGini = Math.clamp(
+                        0.14 * (1.0 - 0.6 * rKin)
+                                + (1.0 - rKin) * surplusPotential * Math.max(0.15, 0.44 * Math.tanh(piK / 6.0) - massEducationCompression),
+                        0.05, 0.82);
+                giniArr[i] = (float) Math.clamp(giniArr[i] + (targetGini - giniArr[i]) * giniRelax, 0.05, 0.85);
+            }
         }
     }
 }

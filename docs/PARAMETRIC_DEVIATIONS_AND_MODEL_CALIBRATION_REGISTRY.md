@@ -127,9 +127,11 @@ This registry isolates **strictly the exceptions to the original published equat
 
 ## 🏛️ 3. Tier 2 Optional Cliodynamic Engine Closures (Entries 13–19)
 
-### Entry 13: Multi-Theory Capital & Forestry Non-Diluting Envelope (`TypeBEnginePassRunner`)
-* **Canonical Literature**: Krausmann et al. (2017, *PNAS* 114:1880); Smil (2017); Ramankutty & Foley (1999).
-* **Runtime Formulation**: Overlapping positive Tier 2 capital derivatives combine via upper envelope $\Delta K^+_{\text{env}} = \max_e \Delta K^+_e$ and negative drags via lower envelope $\Delta K^-_{\text{env}} = \min_e \Delta K^-_e$ (similarly `minNegNatBio` for Tier 2 forestry). Net positive deepening above Phase 1 replacement is bounded by remaining net exergy surplus above the $348\,\text{W/cap}$ somatic+hearth floor ($s_{\text{marg}} = 0.12$, $e_{\text{emb}} = 15\,\text{MJ/kg}$) and debits $5\%$ metal, $7\%$ wood, and $10\%$ clay in metric tonnes.
+### Entry 13: Multi-Theory Capital & Forestry Non-Diluting Envelope & Single-Owner Operator Unification (`TypeBEnginePassRunner`, `operators.rs`)
+* **Canonical Literature**: Krausmann et al. (2017, *PNAS* 114:1880); Smil (2017); Ramankutty & Foley (1999); Wiener (1948); Jacobsen & Adams (1958); Colborn (1996); Balcan et al. (2009).
+* **Runtime Formulation**:
+  * Overlapping positive Tier 2 capital derivatives combine via upper envelope $\Delta K^+_{\text{env}} = \max_e \Delta K^+_e$ and negative drags via lower envelope $\Delta K^-_{\text{env}} = \min_e \Delta K^-_e$ (similarly `minNegNatBio` for Tier 2 forestry). Net positive deepening above Phase 1 replacement is bounded by remaining net exergy surplus above the $348\,\text{W/cap}$ somatic+hearth floor ($s_{\text{marg}} = 0.12$, $e_{\text{emb}} = 15\,\text{MJ/kg}$) and debits $5\%$ metal, $7\%$ wood, and $10\%$ clay in metric tonnes.
+  * **Single-Owner Unification (`Contract 4`)**: Whenever the Six Coupled Laws are active (`usefulWorkFlux > 0`), `NonRivalInformationOperator` (Law 5), `CollectiveExergyCapitalOperator` (Law 3), `CollectiveCooperationHierarchyOperator` (Law 3 cellular Gini), and `SpatialConstructalNetworkOperator` (Law 5 conservative `commercialFluxVolume`) yield completely in both Java and native Rust (`enable_mask = (mask & ~15) | 32`), while `CollectiveEcologyAndSanitationOperator` yields Law 1 forest fragmentation and Law 4 baseline crowding mortality and executes strictly its orthogonal processes (Wiener abatement, Colborn ecotoxicology, Balcan corridor contagion, Oke urban heat island, Jacobsen-Adams arid salinization, Boserup hydrological retention, and IPCC coastal inundation).
 
 ### Entry 14: Spatial Economic Closures — Ring-1 Krugman, Von Thünen Disk & Pomeranz Subterranean Forest (`KrugmanCorePeripheryEngine`, `VonThunenAgriculturalRingsEngine`, `PomeranzGreatDivergenceEngine`)
 * **Canonical Literature**: Krugman (1991); von Thünen (1826); Pomeranz (2000); Wrigley (2010).
