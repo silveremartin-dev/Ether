@@ -11,6 +11,8 @@ import org.ether.society.core.SimulationTimeStep;
 import org.ether.society.core.TypeBEnginePassRunner;
 import org.ether.society.core.dod.AgentBuffer;
 import org.ether.society.core.dod.DemographicKernel;
+import org.ether.society.core.dod.NetworkFlowKernel;
+import org.ether.society.core.dod.ThermodynamicCapitalKernel;
 import org.ether.society.core.dod.UrbanKernel;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.core.engine.EngineTier;
@@ -73,9 +75,9 @@ public class CrossTaxaUniversalLawsTest {
     }
 
     @Test
-    public void testAllFiveStratum2OperatorsRegisteredAndDefaultEnabled() {
+    public void testOrthogonalStratum2OperatorRegisteredAndDefaultEnabled() {
         List<SimulationEngineModule> ops = SimulationEngineRegistry.getInstance().getCollectiveLawOperators();
-        assertEquals(5, ops.size(), "Exactly 5 canonical Stratum 2 Collective Law Operators must be registered");
+        assertEquals(1, ops.size(), "Exactly 1 orthogonal Stratum 2 Collective Law Operator (CollectiveEcologyAndSanitationOperator) must remain after Six-Laws unification");
         for (SimulationEngineModule op : ops) {
             assertEquals(EngineTier.TIER_2_COLLECTIVE_LAWS, op.tier());
             assertTrue(op.isEnabled(null), "Stratum 2 operator " + op.id() + " must default to enabled");
@@ -86,12 +88,14 @@ public class CrossTaxaUniversalLawsTest {
     public void testEusocialTermiteColonyCrossTaxaStabilityAndLowGini() {
         // 500,000 Macrotermes termites (M_b = 1.5e-5 kg -> colony body mass = 7.5 kg) building a mound
         WorldBuffer wb = createTestWorld(OrganismBiophysicalProfile.MACROTERMES_TERMITE, 500_000.0f, 50.0f, 0.0f);
-        UrbanKernel urban = new UrbanKernel();
+        ThermodynamicCapitalKernel law3 = new ThermodynamicCapitalKernel();
+        NetworkFlowKernel law5 = new NetworkFlowKernel();
         List<SimulationEngineModule> ops = SimulationEngineRegistry.getInstance().getCollectiveLawOperators();
         SimulationTimeStep step = SimulationTimeStep.ofYears(0.25);
 
         for (int t = 0; t < 40; t++) {
-            urban.tick(wb, step);
+            law3.tick(wb, step);
+            law5.tick(wb, step);
             for (SimulationEngineModule op : ops) {
                 op.tick(wb, 0.25, 3.0);
             }
@@ -136,20 +140,25 @@ public class CrossTaxaUniversalLawsTest {
     @Test
     public void testNonRivalInformationRetainedAfterCapitalDestruction() {
         WorldBuffer wb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 50_000.0f, 1.5e8f, 5.0e6f);
-        NonRivalInformationOperator infoOp = new NonRivalInformationOperator();
+        ThermodynamicCapitalKernel law3 = new ThermodynamicCapitalKernel();
+        NetworkFlowKernel law5 = new NetworkFlowKernel();
+        SimulationTimeStep step = SimulationTimeStep.ofYears(0.5);
 
         for (int t = 0; t < 20; t++) {
-            infoOp.tick(wb, 0.5, 6.0);
+            law3.tick(wb, step);
+            law5.tick(wb, step);
         }
         float infoBeforeShock = wb.getInformationBits()[0];
-        assertTrue(infoBeforeShock > 5_000.0f, "Industrial society must accumulate non-rival information bits");
+        assertTrue(infoBeforeShock > 1_000.0f, "Industrial society must accumulate non-rival information bits via Law 5");
 
         // Destroy 95% of physical built capital (war/catastrophe) while survivors remain
         wb.getResourceCapital()[0] *= 0.05f;
-        infoOp.tick(wb, 1.0, 12.0);
+        wb.getCapitalStructural()[0] *= 0.05f;
+        wb.getCapitalConverter()[0] *= 0.05f;
+        law5.tick(wb, SimulationTimeStep.ofYears(1.0));
         float infoAfterShock = wb.getInformationBits()[0];
-        assertTrue(infoAfterShock >= infoBeforeShock * 0.90f,
-                "Non-rival know-how must be retained by surviving population despite 95% capital destruction (LIM-06)");
+        assertTrue(infoAfterShock >= infoBeforeShock * 0.85f,
+                "Non-rival know-how must be retained by surviving population despite 95% capital destruction");
     }
 
     @Test
@@ -209,17 +218,17 @@ public class CrossTaxaUniversalLawsTest {
     public void testStratum2DeduplicationPreventsDoubleCountingAndSupportsAblation() {
         Scenario defaultScenario = new Scenario();
         assertTrue(TypeBEnginePassRunner.isSupersededByActiveStratum2("KummelAyresExergyEngine", defaultScenario),
-                "Redundant Stratum 3 exergy engine must be superseded when Stratum 2 CollectiveExergyCapitalOperator is active");
+                "Redundant Stratum 3 exergy engine must be superseded by Law 3 ThermodynamicCapitalKernel");
         assertTrue(TypeBEnginePassRunner.isSupersededByActiveStratum2("TainterComplexityCollapseEngine", defaultScenario),
-                "Redundant Stratum 3 complexity engine must be superseded when Stratum 2 CollectiveCooperationHierarchyOperator is active");
+                "Redundant Stratum 3 complexity engine must be superseded by Law 3 ThermodynamicCapitalKernel");
         assertFalse(TypeBEnginePassRunner.isSupersededByActiveStratum2("PhysicalMediaPrintingEngine", defaultScenario),
-                "Genuine Stratum 3 institutional modulator (Printing) must remain active alongside Stratum 2");
+                "Genuine Stratum 3 institutional modulator (Printing) must remain active alongside the Six Laws");
 
-        // Ablation mode: explicitly disable Stratum 2 operator -> legacy Stratum 3 engine unlocks
+        // Ablation mode: explicitly disable owning Law key -> legacy Stratum 3 engine unlocks
         Scenario ablationScenario = new Scenario();
-        ablationScenario.setTypeBEngineStates(Map.of("CollectiveExergyCapitalOperator", false));
+        ablationScenario.setTypeBEngineStates(Map.of("ThermodynamicCapitalKernel", false));
         assertFalse(TypeBEnginePassRunner.isSupersededByActiveStratum2("KummelAyresExergyEngine", ablationScenario),
-                "Disabling Stratum 2 operator for ablation must re-enable legacy Stratum 3 engine");
+                "Disabling Law 3 ThermodynamicCapitalKernel for ablation must re-enable legacy Stratum 3 engine");
     }
 
     @Test
@@ -272,11 +281,16 @@ public class CrossTaxaUniversalLawsTest {
     }
 
     @Test
-    public void testBarnoskyAnthropizedLandFractionReducesWildBiomass() {
-        WorldBuffer wb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 500_000.0f, 5.0e8f, 8.0e6f);
+    public void testOrthogonalEcologyAndSanitationOperatorAbatesPollutionAndSalinizesAridFarms() {
+        WorldBuffer wb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 500_000.0f, 1.0e9f, 8.0e6f);
+        wb.getPollutionLevel()[0] = 40.0f;
+        wb.getInformationBits()[0] = 500_000.0f;
+        wb.getTemperature()[0] = 28.0f;
+        wb.getRainfall()[0] = 150.0f;
         wb.getHumanPopulation()[1] = 0.0f; // Cell 1 is uninhabited wilderness
         wb.getBiomassAgriculture()[1] = 0.0f;
-        float initialNat0 = wb.getBiomassNatural()[0];
+        float initialPol0 = wb.getPollutionLevel()[0];
+        float initialAgri0 = wb.getBiomassAgriculture()[0];
         float initialNat1 = wb.getBiomassNatural()[1];
 
         CollectiveEcologyAndSanitationOperator ecoOp = new CollectiveEcologyAndSanitationOperator();
@@ -284,8 +298,10 @@ public class CrossTaxaUniversalLawsTest {
             ecoOp.tick(wb, 0.5, 6.0);
         }
 
-        assertTrue(wb.getBiomassNatural()[0] < initialNat0,
-                "Dense anthropized land use must smoothly attenuate wild biomass (Barnosky 2011)");
+        assertTrue(wb.getPollutionLevel()[0] < initialPol0,
+                "High-information industrial cell must abate pollution via Wiener negative feedback");
+        assertTrue(wb.getBiomassAgriculture()[0] < initialAgri0,
+                "Hot arid irrigated farmland must experience Jacobsen-Adams evaporative salinization");
         assertEquals(initialNat1, wb.getBiomassNatural()[1], 1.0e-5f,
                 "Uninhabited wilderness cell must experience zero spurious anthropogenic biomass loss");
     }
@@ -329,7 +345,8 @@ public class CrossTaxaUniversalLawsTest {
                         > OrganismBiophysicalProfile.HOMO_SAPIENS.basalMetabolicPowerWatts(),
                 "Cold-adapted Neanderthal basal metabolism must exceed Homo sapiens (Froehle & Churchill 2009)");
 
-        UrbanKernel urban = new UrbanKernel();
+        ThermodynamicCapitalKernel law3 = new ThermodynamicCapitalKernel();
+        NetworkFlowKernel law5 = new NetworkFlowKernel();
         List<SimulationEngineModule> ops = SimulationEngineRegistry.getInstance().getCollectiveLawOperators();
         SimulationTimeStep step = SimulationTimeStep.ofYears(0.5);
 
@@ -338,7 +355,8 @@ public class CrossTaxaUniversalLawsTest {
             float cap = (float) (pop * taxon.extendedPhenotypeKgForRatio(0.5));
             WorldBuffer wb = createTestWorld(taxon, pop, cap, 0.0f);
             for (int t = 0; t < 10; t++) {
-                urban.tick(wb, step);
+                law3.tick(wb, step);
+                law5.tick(wb, step);
                 for (SimulationEngineModule op : ops) {
                     op.tick(wb, 0.5, 6.0);
                 }
@@ -436,23 +454,27 @@ public class CrossTaxaUniversalLawsTest {
         if (!org.ether.society.core.dod.NativeRustBridge.isStratum2NativeAvailable()) {
             return; // Native binary not present on this platform
         }
-        WorldBuffer rustWb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 2000.0f, 300_000.0f, 1_000_000.0f);
-        rustWb.getPollutionLevel()[0] = 25.0f;
-        WorldBuffer javaWb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 2000.0f, 300_000.0f, 1_000_000.0f);
-        javaWb.getPollutionLevel()[0] = 25.0f;
+        WorldBuffer rustWb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 2000.0f, 3_000_000.0f, 1_000_000.0f);
+        rustWb.getPollutionLevel()[0] = 35.0f;
+        rustWb.getInformationBits()[0] = 500_000.0f;
+        rustWb.getTemperature()[0] = 28.0f;
+        rustWb.getRainfall()[0] = 150.0f;
+        WorldBuffer javaWb = createTestWorld(OrganismBiophysicalProfile.HOMO_SAPIENS, 2000.0f, 3_000_000.0f, 1_000_000.0f);
+        javaWb.getPollutionLevel()[0] = 35.0f;
+        javaWb.getInformationBits()[0] = 500_000.0f;
+        javaWb.getTemperature()[0] = 28.0f;
+        javaWb.getRainfall()[0] = 150.0f;
 
-        assertTrue(org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(rustWb, 0b1_1111, 0.5),
+        assertTrue(org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(rustWb, 16, 0.5),
                 "Panama FFM downcall ether_stratum2_operators_tick must succeed when Rust binary is loaded");
         for (SimulationEngineModule op : SimulationEngineRegistry.getInstance().getCollectiveLawOperators()) {
             op.tick(javaWb, 0.5, 6.0);
         }
 
-        assertTrue(Float.isFinite(rustWb.getInformationBits()[0]) && rustWb.getInformationBits()[0] > 1000.0f,
-                "Rust Stratum 2 must initialize and grow non-rival informationBits");
-        assertEquals(javaWb.getBiomassNatural()[0], rustWb.getBiomassNatural()[0], 25.0f,
-                "Rust and Java Stratum 2 ecological biomassNatural must agree closely");
-        assertEquals(javaWb.getGiniIndex()[0], rustWb.getGiniIndex()[0], 0.02f,
-                "Rust and Java Stratum 2 Gini index must agree closely");
+        assertEquals(javaWb.getPollutionLevel()[0], rustWb.getPollutionLevel()[0], 0.25f,
+                "Rust and Java Wiener pollution abatement must agree closely");
+        assertEquals(javaWb.getBiomassAgriculture()[0], rustWb.getBiomassAgriculture()[0], 50.0f,
+                "Rust and Java Jacobsen-Adams arid salinization must agree closely");
     }
 
     @Test

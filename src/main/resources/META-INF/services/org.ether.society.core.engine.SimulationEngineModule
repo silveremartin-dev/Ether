@@ -95,11 +95,7 @@ org.ether.society.engines.tier1.UrbanThermodynamicsEngine
 org.ether.society.engines.tier1.WetBulbTemperatureEngine
 org.ether.society.engines.tier1.XylemHydraulicCavitationEngine
 org.ether.society.engines.tier2.historical.AmerindianEcosystemEngine
-org.ether.society.engines.operators.CollectiveCooperationHierarchyOperator
 org.ether.society.engines.operators.CollectiveEcologyAndSanitationOperator
-org.ether.society.engines.operators.CollectiveExergyCapitalOperator
-org.ether.society.engines.operators.NonRivalInformationOperator
-org.ether.society.engines.operators.SpatialConstructalNetworkOperator
 org.ether.society.engines.tier2.historical.AsymmetricColonialTradeEngine
 org.ether.society.engines.tier2.historical.CulturalMaterialismPureEngine
 org.ether.society.engines.tier2.historical.DynamicMaritimeRoutingGraph

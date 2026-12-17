@@ -85,27 +85,10 @@ public class CollectiveEcologyAndSanitationOperator extends AbstractSimulationEn
         OrganismBiophysicalProfile organism = buffer.getOrganismProfile();
         double cellAreaKm2 = Math.max(1.0e-3, SpatialSurfaceHelper.resolveCellAreaKm2(buffer, i));
         double popDensityPerKm2 = pop / cellAreaKm2;
-        double biomassNatT = Math.max(0.0, buffer.getBiomassNatural()[i]);
         double biomassAgriT = PhysicalUnitsHelper.kgToMetricTonnes(Math.max(0.0, buffer.getBiomassAgriculture()[i]));
         double piK = organism.computeExtendedPhenotypeRatio(buffer.getResourceCapital()[i], pop);
 
-        boolean sixLawsActive = buffer.getUsefulWorkFlux() != null && buffer.getUsefulWorkFlux()[i] > 0.0f;
-
-        // 1. Barnosky et al. (2011) anthropized land-use fragmentation pressure on wild ecosystems
-        // Contract 4 Single Responsibility: yielded to Law 1 (EnvironmentalKernel land-area conservation) when active.
-        if (!sixLawsActive) {
-            double cropConversionShare = biomassAgriT / (biomassAgriT + biomassNatT + 1.0);
-            double settlementFootprint = 0.35 * Math.tanh(popDensityPerKm2 / 50.0) * SmoothMath.sigmoid(piK, 0.35, 0.15);
-            double anthropizedFraction = Math.clamp(cropConversionShare + settlementFootprint, 0.0, 1.0);
-
-            if (biomassNatT > 0.0 && anthropizedFraction > 0.05) {
-                double fragmentationLossRateYr = 0.015 * Math.pow(anthropizedFraction, 1.4);
-                double deltaNatLossT = biomassNatT * (1.0 - Math.exp(-fragmentationLossRateYr * dtYears));
-                acc.dBiomassNatural -= (float) deltaNatLossT;
-            }
-        }
-
-        // 2. Wiener (1948) cybernetic negative-feedback pollution abatement in high-information societies
+        // 1. Wiener (1948) cybernetic negative-feedback pollution abatement in high-information societies
         double pollution = Math.max(0.0, buffer.getPollutionLevel()[i]);
         if (pollution > 1.0 && buffer.getInformationBits() != null) {
             double piI = Math.max(0.0, buffer.getInformationBits()[i]) / Math.max(1.0, organism.basalInformationBitsPerIndividual());
@@ -127,11 +110,10 @@ public class CollectiveEcologyAndSanitationOperator extends AbstractSimulationEn
             acc.dBiomassAgriculture -= (float) agriLossKg;
         }
 
-        // 4. Snow (1855) / Cutler & Miller (2005) sanitation vs crowding + Balcan (2009) corridor SEIR + Colborn (1996) ecotoxicology
-        // Contract 4 Single Responsibility: baseline crowding waterborne mortality is owned by Law 4 (DemographicKernel mu_crowd) when active.
+        // 3. Colborn (1996) ecotoxicology + Balcan (2009) corridor SEIR contagion
+        // (Baseline crowding mortality is owned exclusively by Law 4 DemographicKernel mu_crowd.)
         double crowdingRisk = SmoothMath.sigmoid(popDensityPerKm2, 250.0, 80.0);
         double sanitationProtection = SmoothMath.sigmoid(piK, 18.0, 6.0);
-        double waterborneMortalityYr = sixLawsActive ? 0.0 : (0.004 * crowdingRisk * (1.0 - 0.88 * sanitationProtection));
 
         // Ecotoxicological fertility/survival drag from persistent chemical pollution (Colborn 1996; Swan 2021)
         double ecotoxDragYr = 0.003 * SmoothMath.sigmoid(pollution, 60.0, 20.0);
@@ -183,7 +165,7 @@ public class CollectiveEcologyAndSanitationOperator extends AbstractSimulationEn
             acc.dResourceCapital -= (float) (buffer.getResourceCapital()[i] * (1.0 - Math.exp(-coastalDragYr * dtYears)));
         }
 
-        double totalBioMortalityYr = waterborneMortalityYr + ecotoxDragYr + corridorContagionYr;
+        double totalBioMortalityYr = ecotoxDragYr + corridorContagionYr;
         if (totalBioMortalityYr > 1.0e-6) {
             double deltaPop = pop * (1.0 - Math.exp(-totalBioMortalityYr * dtYears));
             acc.dHumanPopulation -= (float) deltaPop;

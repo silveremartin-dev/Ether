@@ -38,54 +38,53 @@ public final class TypeBEnginePassRunner {
             ThreadLocal.withInitial(org.ether.society.core.engine.DerivativeAccumulator::new);
 
     /**
-     * Explicit Stratum 2 -> Stratum 3 consolidation ownership table preventing double-counting.
-     * Whenever the owning Stratum 2 Collective Law Operator is enabled for a scenario, the
-     * redundant legacy Stratum 3 engine is automatically skipped in Phase 2 (while remaining
-     * runnable if the Stratum 2 operator is explicitly disabled for ablation or H0/H1 falsification).
+     * Explicit Six-Laws &amp; Collective-Ecology consolidation ownership table preventing double-counting.
+     * Whenever the owning universal law or operator is active for a scenario, the redundant legacy
+     * Stratum 3 engine is automatically skipped in Phase 2 (while remaining runnable if the owner
+     * key is explicitly set to {@code false} in {@code scenario.getTypeBEngineStates()} for ablation).
      */
     private static final Map<String, String> CONSOLIDATED_BY_STRATUM_2 = Map.ofEntries(
-            // Owned by CollectiveExergyCapitalOperator
-            Map.entry("KummelAyresExergyEngine", "CollectiveExergyCapitalOperator"),
-            Map.entry("WhiteEnergyEvolutionEngine", "CollectiveExergyCapitalOperator"),
-            Map.entry("SmilMaterialTransitionsPureEngine", "CollectiveExergyCapitalOperator"),
-            Map.entry("JevonsParadoxEngine", "CollectiveExergyCapitalOperator"),
-            Map.entry("HotellingResourceDepletionEngine", "CollectiveExergyCapitalOperator"),
-            Map.entry("World3CouplingEngine", "CollectiveExergyCapitalOperator"),
-            Map.entry("World3HybridEngine", "CollectiveExergyCapitalOperator"),
-            Map.entry("NordhausDiceHybridEngine", "CollectiveExergyCapitalOperator"),
-            Map.entry("PhysicalLeontiefInputOutputEngine", "CollectiveExergyCapitalOperator"),
-            Map.entry("BifurcationChaosEngine", "CollectiveExergyCapitalOperator"),
-            // Owned by NonRivalInformationOperator
-            Map.entry("CulturalSociologyEngine", "NonRivalInformationOperator"),
-            Map.entry("TasmanianCulturalRegressionEngine", "NonRivalInformationOperator"),
-            Map.entry("ArthurCombinatorialTechnologyEngine", "NonRivalInformationOperator"),
-            Map.entry("InformationEntropyEngine", "NonRivalInformationOperator"),
-            // Owned by CollectiveCooperationHierarchyOperator
-            Map.entry("KinSelectionHamiltonEngine", "CollectiveCooperationHierarchyOperator"),
-            Map.entry("PriceMultilevelSelectionEngine", "CollectiveCooperationHierarchyOperator"),
-            Map.entry("SelfDomesticationEngine", "CollectiveCooperationHierarchyOperator"),
-            Map.entry("SexualSelectionMatingEngine", "CollectiveCooperationHierarchyOperator"),
-            Map.entry("GranovetterThresholdCascadeEngine", "CollectiveCooperationHierarchyOperator"),
-            Map.entry("SchellingAxelrodSegregationEngine", "CollectiveCooperationHierarchyOperator"),
-            Map.entry("TainterComplexityCollapseEngine", "CollectiveCooperationHierarchyOperator"),
-            Map.entry("LenskiEcologicalEvolutionaryEngine", "CollectiveCooperationHierarchyOperator"),
-            Map.entry("HarrisCulturalMaterialismEngine", "CollectiveCooperationHierarchyOperator"),
-            Map.entry("FrontierAsabiyyahEngine", "CollectiveCooperationHierarchyOperator"),
-            Map.entry("ThermodynamicWarfareEngine", "CollectiveCooperationHierarchyOperator"),
-            Map.entry("HandyNasaHybridEngine", "CollectiveCooperationHierarchyOperator"),
+            // Owned by Law 3 (ThermodynamicCapitalKernel)
+            Map.entry("KummelAyresExergyEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("WhiteEnergyEvolutionEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("SmilMaterialTransitionsPureEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("JevonsParadoxEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("HotellingResourceDepletionEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("World3CouplingEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("World3HybridEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("NordhausDiceHybridEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("PhysicalLeontiefInputOutputEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("BifurcationChaosEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("KinSelectionHamiltonEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("PriceMultilevelSelectionEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("SelfDomesticationEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("SexualSelectionMatingEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("GranovetterThresholdCascadeEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("SchellingAxelrodSegregationEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("TainterComplexityCollapseEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("LenskiEcologicalEvolutionaryEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("HarrisCulturalMaterialismEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("FrontierAsabiyyahEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("ThermodynamicWarfareEngine", "ThermodynamicCapitalKernel"),
+            Map.entry("HandyNasaHybridEngine", "ThermodynamicCapitalKernel"),
+            // Owned by Law 5 (NetworkFlowKernel)
+            Map.entry("CulturalSociologyEngine", "NetworkFlowKernel"),
+            Map.entry("TasmanianCulturalRegressionEngine", "NetworkFlowKernel"),
+            Map.entry("ArthurCombinatorialTechnologyEngine", "NetworkFlowKernel"),
+            Map.entry("InformationEntropyEngine", "NetworkFlowKernel"),
+            Map.entry("ConstructalFlowArchitectureEngine", "NetworkFlowKernel"),
+            Map.entry("TradeNetworkRouter", "NetworkFlowKernel"),
+            Map.entry("WestBettencourtAllometryEngine", "NetworkFlowKernel"),
+            Map.entry("SpatialCityFractalEngine", "NetworkFlowKernel"),
+            Map.entry("VonThunenAgriculturalRingsEngine", "NetworkFlowKernel"),
+            Map.entry("KrugmanCorePeripheryEngine", "NetworkFlowKernel"),
+            Map.entry("DynamicMaritimeRoutingGraph", "NetworkFlowKernel"),
+            Map.entry("MaritimeHighwayEngine", "NetworkFlowKernel"),
+            Map.entry("NavalHydrodynamicsFreightEngine", "NetworkFlowKernel"),
+            Map.entry("PhysicalSupplyChainEngine", "NetworkFlowKernel"),
+            // Owned by TurchinGoldstoneSDTEngine
             Map.entry("StructuralDemographicBifurcationEngine", "TurchinGoldstoneSDTEngine"),
             Map.entry("CliodynamicsEngine", "TurchinGoldstoneSDTEngine"),
-            // Owned by SpatialConstructalNetworkOperator
-            Map.entry("ConstructalFlowArchitectureEngine", "SpatialConstructalNetworkOperator"),
-            Map.entry("TradeNetworkRouter", "SpatialConstructalNetworkOperator"),
-            Map.entry("WestBettencourtAllometryEngine", "SpatialConstructalNetworkOperator"),
-            Map.entry("SpatialCityFractalEngine", "SpatialConstructalNetworkOperator"),
-            Map.entry("VonThunenAgriculturalRingsEngine", "SpatialConstructalNetworkOperator"),
-            Map.entry("KrugmanCorePeripheryEngine", "SpatialConstructalNetworkOperator"),
-            Map.entry("DynamicMaritimeRoutingGraph", "SpatialConstructalNetworkOperator"),
-            Map.entry("MaritimeHighwayEngine", "SpatialConstructalNetworkOperator"),
-            Map.entry("NavalHydrodynamicsFreightEngine", "SpatialConstructalNetworkOperator"),
-            Map.entry("PhysicalSupplyChainEngine", "SpatialConstructalNetworkOperator"),
             // Owned by CollectiveEcologyAndSanitationOperator
             Map.entry("WienerCyberneticHomeostasisEngine", "CollectiveEcologyAndSanitationOperator"),
             Map.entry("UrbanThermodynamicsEngine", "CollectiveEcologyAndSanitationOperator"),
@@ -121,6 +120,15 @@ public final class TypeBEnginePassRunner {
         String ownerOpId = CONSOLIDATED_BY_STRATUM_2.get(engineId);
         if (ownerOpId == null) {
             return false;
+        }
+        // Permanent Six Coupled Laws (Law 3 ThermodynamicCapitalKernel, Law 5 NetworkFlowKernel) are always active
+        // unless explicitly disabled in scenario.getTypeBEngineStates() for ablation testing.
+        if ("ThermodynamicCapitalKernel".equals(ownerOpId) || "NetworkFlowKernel".equals(ownerOpId)) {
+            if (scenario != null && scenario.getTypeBEngineStates() != null
+                    && Boolean.FALSE.equals(scenario.getTypeBEngineStates().get(ownerOpId))) {
+                return false;
+            }
+            return true;
         }
         SimulationEngineModule owner = SimulationEngineRegistry.getInstance().getEngine(ownerOpId);
         return owner != null && owner.isEnabled(scenario);
@@ -213,13 +221,9 @@ public final class TypeBEnginePassRunner {
                 if (checkSupersede && isSupersededByActiveStratum2(engine.id(), scenario)) continue;
                 boolean isNativeS2 = false;
                 if (t == org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS) {
-                    switch (engine.id()) {
-                        case "NonRivalInformationOperator" -> { cachedStratum2Mask |= 1; isNativeS2 = true; }
-                        case "CollectiveExergyCapitalOperator" -> { cachedStratum2Mask |= 2; isNativeS2 = true; }
-                        case "CollectiveCooperationHierarchyOperator" -> { cachedStratum2Mask |= 4; isNativeS2 = true; }
-                        case "SpatialConstructalNetworkOperator" -> { cachedStratum2Mask |= 8; isNativeS2 = true; }
-                        case "CollectiveEcologyAndSanitationOperator" -> { cachedStratum2Mask |= 16; isNativeS2 = true; }
-                        default -> { /* custom Stratum 2 operator handled in JVM */ }
+                    if ("CollectiveEcologyAndSanitationOperator".equals(engine.id())) {
+                        cachedStratum2Mask |= 16;
+                        isNativeS2 = true;
                     }
                 }
                 if (engine.supportsCellularDerivatives()) {
@@ -274,24 +278,8 @@ public final class TypeBEnginePassRunner {
         if (useRustNative && worldBuffer != null && worldBuffer.getCapacity() >= 256
                 && org.ether.society.core.dod.NativeRustBridge.isStratum2NativeAvailable()) {
             ensureTierPartitionsCached(scenario);
-            int effectiveMask = cachedStratum2Mask;
-            // Single-Responsibility Yield (Contract 4 Maxwell Unification): when the Six Coupled Laws are active
-            // (usefulWorkFlux > 0), mask out native Rust bits 0 (NonRivalInformation -> Law 5),
-            // 1 (CollectiveExergyCapital -> Law 3), 2 (CollectiveCooperationHierarchy -> Law 3 Gini),
-            // and 3 (SpatialConstructalNetwork -> Law 5 trade flux), and set bit 5 (32) so bit 4
-            // (CollectiveEcologyAndSanitation) skips Law 1 forest & Law 4 crowding-mortality duplicates.
-            float[] uw = worldBuffer.getUsefulWorkFlux();
-            if (uw != null) {
-                for (int k = 0; k < uw.length; k++) {
-                    if (uw[k] > 0.0f) {
-                        effectiveMask = (effectiveMask & ~15) | 32;
-                        break;
-                    }
-                }
-            }
             if (cachedStratum2Mask != 0
-                    && ((effectiveMask & 31) == 0
-                        || org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(worldBuffer, effectiveMask, dtYears, sharedArena))) {
+                    && org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(worldBuffer, cachedStratum2Mask, dtYears, sharedArena)) {
                 SimulationEngineModule[] customBuf = cachedBufferByTier.get(org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS);
                 if (cachedStratum2CustomCellular.length == 0 && (customBuf == null || customBuf.length == 0)) return;
                 executeActiveEngines(org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS,
