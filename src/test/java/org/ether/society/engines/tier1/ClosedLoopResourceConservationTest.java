@@ -97,25 +97,6 @@ public class ClosedLoopResourceConservationTest {
     }
 
     @Test
-    @DisplayName("Supply Chain: Logistics loss is damped by infrastructure capital rather than fixed 0.02")
-    void testInfrastructureCapitalDampsTransportFriction() {
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(2);
-        buf.getHumanPopulation()[0] = 1000.0f;
-        buf.getEnergyFire()[0] = 1000.0f;
-        buf.getResourceCapital()[0] = 10.0f; // Low capital
-
-        buf.getHumanPopulation()[1] = 1000.0f;
-        buf.getEnergyFire()[1] = 1000.0f;
-        buf.getResourceCapital()[1] = 5000.0f; // High paved road / rail infrastructure capital
-
-        PhysicalSupplyChainEngine.processSupplyChains(buf, 1.0);
-
-        // High infrastructure cell must retain more work output due to lower transport friction
-        assertTrue(buf.getEnergyFire()[1] > buf.getEnergyFire()[0],
-                "High infrastructure capital must damp mechanical logistics loss");
-    }
-
-    @Test
     @DisplayName("Trade Network: Bilateral fossil energy arbitrage redistributes coal and oil between hubs")
     void testFossilEnergyTradeArbitrage() {
         H3Cell miningHub = new H3Cell();

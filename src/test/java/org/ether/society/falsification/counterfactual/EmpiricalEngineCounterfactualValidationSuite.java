@@ -234,7 +234,8 @@ public class EmpiricalEngineCounterfactualValidationSuite {
         @DisplayName("Validate prosocial cohesion advantage in inter-polity competitive dynamics")
         void testPriceEquationCulturalSelection() {
             logger.info("=== Executing Price Multilevel Cultural Selection Benchmark ===");
-            PriceMultilevelSelectionEngine engine = new PriceMultilevelSelectionEngine();
+            // Law 3 ThermodynamicCapitalKernel owns Hamilton-Milanovic cohesion & capital accumulation
+            org.ether.society.core.dod.ThermodynamicCapitalKernel engine = new org.ether.society.core.dod.ThermodynamicCapitalKernel();
             ProceduralGenerator generator = new ProceduralGenerator();
 
             double[] capitalCooperative = new double[MONTE_CARLO_SEEDS.length];
@@ -249,7 +250,7 @@ public class EmpiricalEngineCounterfactualValidationSuite {
                     buf.getResourceCapital()[i] = 200.0f;
                 }
 
-                engine.tick(buf, 1.0, 12.0);
+                engine.tick(buf, org.ether.society.core.SimulationTimeStep.ofYears(1.0));
                 double sum = 0.0;
                 for (int i = 0; i < buf.getCapacity(); i++) {
                     sum += buf.getResourceCapital()[i];
@@ -379,7 +380,7 @@ public class EmpiricalEngineCounterfactualValidationSuite {
 
             org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(cells.size());
             org.ether.society.data.DODDataGenerator.populateWorldBuffer(cells, buf, false);
-            new ThermodynamicWarfareEngine().tick(buf, 1.0, 12.0);
+            new org.ether.society.engines.tier1.InfrastructureInertiaEngine().tick(buf, 1.0, 12.0);
 
             double sumCap = 0.0;
             for (int i = 0; i < cells.size(); i++) {

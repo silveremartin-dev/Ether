@@ -269,9 +269,6 @@ public class SimulationPipeline implements AutoCloseable {
                                 engine.getNations(), wb, cachedH3ToSlot, activeScenario, dtYears);
                     }
                 }
-                if (states == null || Boolean.TRUE.equals(states.get("SovereignTreasuryBondEngine"))) {
-                    org.ether.society.engines.tier2.theories.SovereignTreasuryBondEngine.processPolityFiscalCycles(engine.getNations(), wb, dtYears);
-                }
             }
         }
 

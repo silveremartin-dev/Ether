@@ -34,22 +34,10 @@ final class ScenarioHistoricalEnginesRegistry {
             // =========================================================================
             // 1. DEEP-TIME BIOCULTURAL, EVOLUTIONARY & FORAGER-MOBILITY ENGINES (8)
             // =========================================================================
-            new EngineMeta("SelfDomesticationEngine", "🐕 Auto-Domestication Humaine & Réduction de l'Agressivité (-3 000 000 BP)",
-                "Sélection contre l'agressivité réactive dans les fortes densités. Sélectionne les comportements coopératifs indispensables à la vie sociale et urbaine.",
-                "Ref: Hare, B. (2017). Survival of the Friendliest; Wrangham, R. (2019). The Goodness Paradox.",
-                "• Réduction Agressivité Réactive : dAgressivité/dt = -k_urbain · Densité_Cellule"),
-            new EngineMeta("SexualSelectionMatingEngine", "💑 Sélection Sexuelle & Marché Matrimonial (-3 000 000 BP)",
-                "Structures de parenté et polygamie/monogamie selon les ressources. Régule l'accès aux partenaires selon l'inégalité de capital.",
-                "Ref: Buss, D. M. (1989). Sex differences in human mate preferences. BBS; Henrich, J. (2012).",
-                "• Indice Polygynie = f(Gini_Richesse, Monopole_Ressources_Élites)"),
             new EngineMeta("KinSelectionHamiltonEngine", "🧬 Sélection de Parentèle (Règle de Hamilton -3 000 000 BP / 1964)",
                 "Évolution de l'altruisme génétique et coopération inter-individus (rB > C). Détermine la cohésion des petites tribus et familles étendues.",
                 "Ref: Hamilton, W. D. (1964). The Genetical Evolution of Social Behaviour. J. Theor. Biol.",
                 "• Condition d'Altruisme : r · Benefit > Cost avec r = Coefficient d'Apparentement Génétique"),
-            new EngineMeta("PriceMultilevelSelectionEngine", "🧬 Sélection Multi-Niveau & Altruisme de Groupe (-3 000 000 BP / Price 1970)",
-                "Équation de Price décomposant l'évolution des comportements prosociaux : la sélection intra-groupe favorise les égoïstes, mais la sélection inter-groupes élimine les sociétés divisées.",
-                "Ref: Price, G. R. (1970). Selection and Covariance. Nature; Bowles & Gintis (2011).",
-                "• Équation de Price : Δz_moyen = (1/w) · Cov(w_g, z_g) + (1/w) · E[w_g · Δz_g]"),
             new EngineMeta("LanguageLinguisticEngine", "🗣️ Évolution Linguistique & Divergence Dialectale (-300 000 BP)",
                 "Matrice de glottochronologie et dérive des langues selon la distance géographique et les barrières orographiques. Régit l'intercompréhension et les frictions d'intégration.",
                 "Ref: Swadesh, M. (1952); Cavalli-Sforza, L. L. (1994). History and Geography of Human Genes.",
@@ -90,30 +78,6 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Projection de force militaire et résolution des conflits inter-étatiques. Détermine les attritions de siège, les coûts logistiques de campagne et les annexions territoriales.",
                 "Ref: Clausewitz, C. von (1832). Vom Kriege; Lanchester, F. W. (1916). Aircraft in Warfare.",
                 "• Lois de Lanchester (Attrition) : dN_A/dt = -β · N_B\n• Déperdition Logistique : Puissance_Projetée = Puissance_Base · exp(-k_dist · Distance)"),
-            new EngineMeta("ThermodynamicWarfareEngine", "🛡️ Guerre Cinétique & Dissipation Thermodynamique des Conflits (-3 000 BP)",
-                "Dissipation exergétique des conflits armés, destruction du capital physique bâti et mortalité cinétique localisée sur les théâtres d'opérations.",
-                "Ref: Lanchester, F. W. (1916); Richardson, L. F. (1960). Statistics of Deadly Quarrels.",
-                "• Destruction de Capital : dK/dt = -γ_war · E_cinétique\n• Attrition Démographique : dN/dt = -μ_combat · Intensité_Conflit"),
-            new EngineMeta("MaritimeHighwayEngine", "⛵ Autoroute Maritime & Thalassocraties (-3 000 BP)",
-                "Réseau de navigation côtière et autoroutes maritimes universelles. Réduit la friction de transport sur l'eau libre de glace et stimule l'accumulation de capital.",
-                "Ref: Braudel, F. (1949). La Méditerranée; Archimedes Buoyancy Transport Models.",
-                "• Multiplicateur de Transport Maritime = 0.20 × Friction_Terrestre (Cap : +5%/tick)"),
-            new EngineMeta("HydrologicalEngineeringEngine", "💧 Ingénierie Hydrologique & Transgressions Paysagères (-3 000 BP)",
-                "Assèchement/remplissage de lacs urbains (Texcoco / Tenochtitlan), assèchement anthropique de mers intérieures endoréiques (Mer d'Aral) et retenues d'eau / barrages de montagne.",
-                "Ref: Wittfogel, K. A. (1957). Oriental Despotism; World Commission on Dams (2000).",
-                "• Drainage Lacustre & Canaux : Irrigation fluviale et retenues hydrauliques selon le capital par habitant"),
-            new EngineMeta("SoilSalinizationHydrologyEngine", "🧂 Salinisation & Hydrogéologie d'Irrigation Fluviale (-2 400 BP)",
-                "Bilan hydro-minéral des périmètres irrigués sous climat aride (Mésopotamie antique, Indus). La remontée de la nappe phréatique dépose des sels toxiques par capillarité et évaporation.",
-                "Ref: Jacobsen & Adams (1958). Salt and Silt in Ancient Mesopotamian Agriculture. Science.",
-                "• Accumulation Saline : dSel/dt = Q_irrigation · [Sel]_eau - Drainage · [Sel]_lessivé\n• Perte Rendement Céréalier : Y = Y₀ · exp(-k_sel · Concentration_Sel_Sol)"),
-            new EngineMeta("SpatialCityFractalEngine", "🏙️ Distribution Fractale des Villes (-3 000 BP / 1949)",
-                "Hiérarchie des métropoles et loi rang-taille urbaine. Organise le réseau urbain en sous-centres régionaux et métropoles primatiales.",
-                "Ref: Batty, M. (2008). The Size, Scale, and Shape of Cities. Science; Zipf, G. K. (1949).",
-                "• Loi de Zipf Rang-Taille : Pop(Rang r) = Pop_Max / r^α avec α ≈ 1.0"),
-            new EngineMeta("VonThunenAgriculturalRingsEngine", "🌻 Anneaux Agricoles & Rente Foncière Spatiale (Johann von Thünen 1826)",
-                "Organisation concentrique des ceintures d'usage des sols autour des marchés urbains : maraîchage périmétropolitain, puis sylviculture/bois de feu, céréales intensives, élevage extensif.",
-                "Ref: von Thünen, J. H. (1826). Der isolierte Staat in Beziehung auf Landwirtschaft und Nationalökonomie.",
-                "• Rente Foncière R = Y · (p - c) - Y · f · d\n• Allocation du Sol = Argmax_usage(Rente(usage, distance))"),
             new EngineMeta("WestBettencourtAllometryEngine", "📐 Lois d'Échelle Allométrique Urbaine (West & Bettencourt 2007)",
                 "Lois d'échelle universelles des villes : les métriques socio-économiques croissent de façon super-linéaire en N^1.15, tandis que les infrastructures croissent de façon sous-linéaire en N^0.85.",
                 "Ref: Bettencourt, L. M. A. et al. (2007). Growth, Innovation, Scaling. PNAS; West, G. (2017). Scale.",
@@ -126,10 +90,6 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Calcul du point de basculement vers l'effondrement ou la révolution civile par accumulation conjointe de la pression populaire, de l'encombrement des élites et de la faillite de l'État.",
                 "Ref: Goldstone, J. A. (1991). Revolution and Rebellion in the Early Modern World.",
                 "• Potentiel de Crise Démo-Structurelle PSI = MMP · EMP · SFD\n• Déclencheur Révolte si PSI > Seuil_Critique"),
-            new EngineMeta("TainterComplexityCollapseEngine", "🏛️ Rendements Décroissants de la Complexité Organisationnelle (Joseph Tainter 1988)",
-                "Modèle d'effondrement des sociétés complexes : chaque nouvelle crise est résolue en ajoutant une couche bureaucratique coûteuse, jusqu'à ce que le rendement marginal de la complexité devienne négatif.",
-                "Ref: Tainter, J. A. (1988). The Collapse of Complex Societies. Cambridge Univ. Press.",
-                "• Rendement Marginal MR = dB/dC = B₀ / (1 + exp(α·C)) - κ · C^1.15\n• Effondrement Brutal lors d'un Choc Externe si MR <= 0"),
             new EngineMeta("CliodynamicsEngine", "⚔️ Cliodynamique Séculaire & Asabiyyah Globale (Peter Turchin 2003)",
                 "Dynamique macro-historique des cycles séculaires intégrant la solidarité collective d'Ibn Khaldoun et la mortalité de guerre civile proportionnelle à l'indice de crise politique.",
                 "Ref: Turchin, P. (2003). Historical Dynamics: Why States Rise and Fall. Princeton Univ. Press.",
@@ -150,18 +110,6 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Propagation multiscalaire des agents pathogènes le long des corridors commerciaux et réseaux de transport à maillage hexagonal.",
                 "Ref: Balcan, D. et al. (2009). Multiscale Mobility Networks and Spreading. PNAS.",
                 "• Transmission Corridors : ΔI_i = β_i · S_i · I_i/N_i + Σ_{j} Flux_{ji} · (I_j / N_j) · S_i"),
-            new EngineMeta("HarrisCulturalMaterialismEngine", "🥩 Matérialisme Culturel & Primauté de l'Infrastructure (Marvin Harris 1979)",
-                "Primauté causale de l'infrastructure techno-environnementale sur la structure politique et la superstructure idéologique. Les déficits caloriques forcent l'effondrement des structures politiques.",
-                "Ref: Harris, M. (1979). Cultural Materialism: The Struggle for a Science of Culture. Random House.",
-                "• Primauté Causale : Infrastructure -> Structure -> Superstructure\n• Effondrement Structurel si Nourriture/Pop < 0.05 : Décroissance Capital -10%/an"),
-            new EngineMeta("LenskiEcologicalEvolutionaryEngine", "📊 Stratification Écologique-Évolutive & Courbe de Gini (Gerhard Lenski 1966)",
-                "Loi de Lenski : les inégalités économiques (Gini) sont fonction du mode technologique de production, culminant dans les empires agraires avant de se stabiliser sous le capitalisme industriel.",
-                "Ref: Lenski, G. (1966). Power and Privilege: A Theory of Social Stratification. McGraw-Hill; Milanovic (2011).",
-                "• Courbe de Gini G*(k_pc) = G_forager + ΔG_agr · exp(-[ln(k_pc/k_agr)]^2/(2σ^2)) + ΔG_ind · k_pc^2/(k_pc^2 + k_ind^2)"),
-            new EngineMeta("WhiteEnergyEvolutionEngine", "⚡ Loi d'Évolution Énergétique Culturelle (Leslie White 1949)",
-                "Loi de White : la complexité culturelle et le développement sociétal progressent proportionnellement à la quantité d'exergie captée par habitant multipliée par l'efficacité des transducteurs d'énergie (C = E · T).",
-                "Ref: White, L. A. (1949). The Science of Culture. Farrar, Straus and Giroux.",
-                "• Complexité Culturelle C = E · T\n• Approfondissement du Capital Actif = f(Exergie_Par_Habitant) · Efficacité"),
             new EngineMeta("FrontierAsabiyyahEngine", "⚔️ Asabiyyah de Frontière (Ibn Khaldoun 1377 & Peter Turchin 2003)",
                 "Théorie Khaldounienne de la solidarité de groupe et déclin des dynasties (Badiya vs Hadara). Modélise l'érosion de la cohésion sociale lors du passage de la frontière métastable aux métropoles opulentes.",
                 "Ref: Ibn Khaldun (1377). Muqaddimah; Turchin, P. (2003). Historical Dynamics, Princeton Univ. Press.",
@@ -190,10 +138,6 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Régulation conjointe des routes d'échange et mutualisation des coûts de sécurité des convois (Ligue Hanséatique, Foires de Champagne) prévenant la prédation seigneuriale.",
                 "Ref: Greif, A. (2006). Institutions and the Path to the Modern Economy. Cambridge Univ. Press.",
                 "• Abaissement Friction : Friction_marchande = Friction_base · (1 - 0.35 · CoGouvernance)"),
-            new EngineMeta("LandReclamationEngine", "🏗️ Poldérisation & Gain sur la Mer (1200)",
-                "Transformation de zones côtières peu profondes en polders agricoles et terre-pleins gagnés sur la mer selon le capital physique accumulé.",
-                "Ref: TeBrake, W. H. (1985). Medieval Frontier: Culture and Ecology in Rijnland.",
-                "• Poldérisation Côtière : Conversion de mailles littorales basses en terres arables endiguées"),
             new EngineMeta("MilitaryTechShockEngine", "💣 Chocs de Technologie Militaire & Poudre à Canon (1200)",
                 "Révolution militaire et transformation de l'architecture des fortifications (trace italienne, artillerie). Augmente la capacité de consolidation étatique.",
                 "Ref: Parker, G. (1988). The Military Revolution; McNeill, W. H. (1982). The Pursuit of Power.",
@@ -214,14 +158,6 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Impact des normes d'épargne ascétique sur la formation du capital marchand et industriel. Stimule le réinvestissement des bénéfices dans le capital productif.",
                 "Ref: Weber, M. (1905). Die protestantische Ethik und der Geist des Kapitalismus.",
                 "• Taux d'Épargne Réinvestie : S_épargne = S_base · (1 + α_éthique_travail)"),
-            new EngineMeta("SovereignTreasuryBondEngine", "📜 Marchés de Rente & Emprunts Souverains (1688)",
-                "Révolution financière post-Glorious Revolution. Institution de la dette publique perpétuelle adossée au Parlement, stabilisant les taux d'intérêt de guerre.",
-                "Ref: North, D. C. & Weingast, B. R. (1989). Constitutions and Commitment. J. Econ. Hist.",
-                "• Taux d'Intérêt Dette r_dette = r_base + Prime_Risque · exp(Dette / Recettes_Fiscales)"),
-            new EngineMeta("NavalHydrodynamicsFreightEngine", "⚓ Hydrodynamique Navale & Fret Maritime Massif (1750)",
-                "Résistance hydrodynamique de carène de Froude et transition de la voile à la vapeur. Abaisse exponentiellement la friction de transport des pondéreux.",
-                "Ref: Froude, W. (1874). On the Resistance of Ships; Stopford, M. (2009). Maritime Economics.",
-                "• Traînée Hydrodynamique R_hull = 0.5 · ρ · v² · S_coque · C_f\n• Coût Unitaire de Fret = Coût_Base / (Port en lourd tonnage)^0.67"),
             new EngineMeta("InnisStaplesThesisEngine", "🪵 Théorie des Staples & Dépendance Frontalière (Harold Innis 1930)",
                 "Développement des territoires périphériques par l'extraction et l'exportation de matières premières brutes (fourrures, bois, morue, minerais).",
                 "Ref: Innis, H. A. (1930). The Fur Trade in Canada. Univ. of Toronto Press; Mackintosh, W. A. (1923).",
@@ -254,10 +190,6 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Cycles séculaires de 52 ans de renouvellement des grandes infrastructures matérielles (canaux, rail, électricité) ponctués de phases de destruction créatrice.",
                 "Ref: Kondratiev, N. D. (1925). The Major Economic Cycles; Schumpeter, J. A. (1939). Business Cycles.",
                 "• Phase Cyclique θ(t) = ((Year - 1750) mod 52) / 52.0\n• Modulation d'Investissement W_k = sin(2π · θ(t)) · σ(k_pc - 120, 30)"),
-            new EngineMeta("UrbanThermodynamicsEngine", "🏙️ Thermodynamique Urbaine & Îlots de Chaleur (1850)",
-                "Îlots de chaleur urbains et densité bâtie hyper-concentrée. Élève la température locale des métropoles et consomme de la puissance de climatisation.",
-                "Ref: Oke, T. R. (1982). The Energetic Basis of the Urban Heat Island. Q. J. R. Meteorol. Soc.",
-                "• Îlot de Chaleur Urbain ΔT_urbain = a · log₁₀(Densité_Bâtie) + b"),
             new EngineMeta("SmilMaterialTransitionsPureEngine", "🏗️ Transitions Matérielles & Énergétiques (Vaclav Smil 2019)",
                 "Inertie physique des transitions vers l'acier, le béton, l'ammoniac et le plastique. Impose des délais de plusieurs décennies pour remplacer un matériau de base.",
                 "Ref: Smil, V. (2019). Material World & Energy Transitions: History, Requirements.",
@@ -286,30 +218,10 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Tableau d'échanges inter-industriels en unités physiques (tonnes d'acier, MWh d'électricité, boisseaux de blé). Modélise les goulets d'étranglement de chaînes de production interconnectées.",
                 "Ref: Leontief, W. (1941). The Structure of American Economy 1919-1929. Harvard Univ. Press.",
                 "• Équilibre de Production : X = (I - A)^{-1} · D_finale\n• Contrainte de Capacité Minérale : Production <= Min_i(Stock_i / A_{i,j})"),
-            new EngineMeta("PhysicalSupplyChainEngine", "🚢 Chaînes Logistiques & Flux Tendus Inter-Industriels (1900+)",
-                "Propagation des ruptures d'approvisionnement en matières premières et composants intermédiaires le long des chaînes logistiques industrielles mondialisées.",
-                "Ref: Forrester, J. W. (1961). Industrial Dynamics; Helbing, D. (2013). Globally Networked Risks. Nature.",
-                "• Effet Coup de Fouet (Bullwhip) & Goulet d'Étranglement des Intrants Physiques"),
-            new EngineMeta("WienerCyberneticHomeostasisEngine", "🔄 Homéostasie Cybernétique & Boucles Rétroactives (Norbert Wiener 1948)",
-                "Régulation cybernétique des systèmes complexes par boucle de rétroaction négative : amortit les oscillations violentes des ressources autour des points de consigne physiologiques.",
-                "Ref: Wiener, N. (1948). Cybernetics: Or Control and Communication in the Animal and the Machine. MIT Press.",
-                "• Erreur Consigne e(t) = (Ressource_Réelle - Consigne_Cible) / Consigne_Cible\n• Amortissement Rétroactif : ΔEffort = -Gain · e(t) · dt"),
-            new EngineMeta("InformationEntropyEngine", "📶 Entropie Informationnelle & Réseaux de Télécommunication (1948)",
-                "Capacité de canal et compression de l'information selon le théorème de Shannon. Modélise la vitesse de synchronisation des marchés et de la coordination bureaucratique.",
-                "Ref: Shannon, C. E. (1948). A Mathematical Theory of Communication. Bell System Tech. J.",
-                "• Capacité de Shannon C = B · log₂(1 + S/N)\n• Entropie H(X) = - Σ p(x) · log₂(p(x))"),
-            new EngineMeta("EcotoxicologyFertilityEngine", "🧪 Écotoxicologie & Perturbateurs Endocrinien Synthétiques (1950)",
-                "Impacts des polluants chimiques de synthèse persistants sur le taux de fécondité humaine.",
-                "Ref: Colborn, T. et al. (1996). Our Stolen Future; Swan, S. H. (2021). Count Down.",
-                "• Baisse de Fécondité : F_effective = F_naturelle · exp(-k_tox · Charge_Pollution_Cumulée)"),
             new EngineMeta("NuclearSafetyRadiotoxicityEngine", "⚛️ Radiotoxicité & Sûreté des Réacteurs Nucléaires (1950)",
                 "Gestion des risques d'accidents électronucléaires et retombées radiotoxiques. Simule la contamination des terres et les coûts de sûreté industrielle.",
                 "Ref: Perrow, C. (1984). Normal Accidents: Living with High-Risk Technologies.",
                 "• Probabilité d'Accident Majeur = 1 - exp(-Taux_Défaillance_Système · Nombre_Réacteurs)"),
-            new EngineMeta("MarineSubmersionEngine", "🚨 Submersion Marine & Évacuation Côtière Physique (1950+)",
-                "Modélisation physique de l'élévation du niveau de la mer, de la maintenance des digues et des flux d'évacuation préventive des littoraux.",
-                "Ref: IPCC Coastal Inundation & Flood Early Warning Physics; Adger, W. N. (2006). Vulnerability.",
-                "• Évacuation Physique : Ratio_Evac = 1 - exp(-0.4 · (1 + K/500))\n• Déplacement de Population vers mailles sèches adjacentes"),
             new EngineMeta("World3CouplingEngine", "📉 Modèle Couplé World3 & Limites à la Croissance (1972)",
                 "Rétroactions entre population, pollution industrielle persistante et capital (Club de Rome). Connecte le modèle World3 de Meadows aux cellules hexagonales H3 (valide ≥ 1950 CE).",
                 "Ref: Meadows, D. H., Meadows, D. L., Randers, J., & Behrens, W. W. (1972). Limits to Growth.",
@@ -362,18 +274,10 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Baisse séculaire de la mortalité violente par le monopole étatique de la force légitime (Léviathan), le doux commerce et l'alphabétisation.",
                 "Ref: Pinker, S. (2011). The Better Angels of Our Nature: Why Violence Has Declined.",
                 "• Taux de Mortalité Violente = V₀ · exp(-k_état · Monopole_Violence - k_commerce · Commerce)"),
-            new EngineMeta("World3HybridEngine", "📉 Modèle World3 Hybride Spatialisé (Meadows 1972 / 2004)",
-                "Couplage de la dynamique FCAOR et de la pollution persistante de World3 aux variables spatiales H3 pour tests de sensibilité.",
-                "Ref: Meadows, D. H. et al. (1972, 2004). Limits to Growth: The 30-Year Update.",
-                "• Réallocation du Capital vers l'Extraction (FCAOR) & Mortalité de Pollution Persistante"),
             new EngineMeta("World3PureEngine", "📉 Modèle World3 Pur Non-Couplé (Équations du Club de Rome 1972)",
                 "Reproduction autonome des 5 sous-systèmes du rapport Meadows 1972 (Population, Capital, Agriculture, Pollution, Ressources) pour comparaison théorique pure.",
                 "Ref: Meadows, D. H. et al. (1972). Dynamics of Growth in a Finite World.",
                 "• Système d'Équations Différentielles Ordinaires World3 (DYNAMO / Stella)"),
-            new EngineMeta("HandyNasaHybridEngine", "📉 Modèle HANDY NASA Hybride (Motesharrei 2014)",
-                "Rétroactions couplées entre élites, travailleurs et ressources naturelles (Modèle HANDY) sur maillage H3.",
-                "Ref: Motesharrei, S., Rivas, J., & Kalnay, E. (2014). Human and Nature Dynamics (HANDY). Ecological Economics 101.",
-                "• Surconsommation Élitaire & Déplétion Locale des Éco-Dollars"),
             new EngineMeta("HandyNasaPureEngine", "📉 Modèle HANDY NASA Pur (4 Équations Différentielles 2014)",
                 "Système dynamique pur à 4 équations différentielles couplées (Élites, Roturiers, Nature, Richesse) pour falsification théorique.",
                 "Ref: Motesharrei, S. et al. (2014). HANDY Model Equations. Ecological Economics 101:90-102.",
@@ -389,66 +293,52 @@ final class ScenarioHistoricalEnginesRegistry {
             new EngineMeta("GeoengineeringAlbedoFeedbackEngine", "🌥️ Géo-Ingénierie Solaire & Injection d'Aérosols Stratosphériques (2030+)",
                 "Injection délibérée d'aérosols soufrés stratosphériques augmentant l'albédo planétaire pour compenser le forçage radiatif des gaz à effet de serre.",
                 "Ref: Crutzen, P. J. (2006). Albedo Enhancement by Stratospheric Sulfur Injections. Climatic Change 77:211.",
-                "• Delta Albédo Artificiel : ΔAlbédo = k_aerosol · Masse_SO2_Injectée"),
-            new EngineMeta("BifurcationChaosEngine", "🌀 Analyse de Chaos Déterministe & Exposants de Lyapunov (1963)",
-                "Injection contrôlée de micro-perturbations logistiques pour mesurer la sensibilité aux conditions initiales et l'exposant de Lyapunov maximal.",
-                "Ref: Lorenz, E. N. (1963). Deterministic Nonperiodic Flow; May, R. M. (1976). Nature.",
-                "• Bifurcation Logistique : x_{t+1} = r · x_t · (1 - x_t)")
+                "• Delta Albédo Artificiel : ΔAlbédo = k_aerosol · Masse_SO2_Injectée")
         );
     }
 
     /**
-     * Resolves the historical emergence year (BCE/CE) for each of the 86 verified Type B engines.
+     * Resolves the historical emergence year (BCE/CE) for each verified Type B engine.
      *
      * @param key unique engine identifier
      * @return emergence year in astronomical calendar convention
      */
     static long getHistoricalApparitionYear(String key) {
         return switch (key) {
-            case "SelfDomesticationEngine", "SexualSelectionMatingEngine",
-                 "KinSelectionHamiltonEngine", "PriceMultilevelSelectionEngine",
-                 "TasmanianCulturalRegressionEngine" -> -3000000L;
+            case "KinSelectionHamiltonEngine", "TasmanianCulturalRegressionEngine" -> -3000000L;
             case "LanguageLinguisticEngine", "CulturalSociologyEngine" -> -300000L;
             case "DynamicMaritimeRoutingGraph" -> -60000L;
             case "BoserupAgriculturalIntensificationEngine" -> -8000L;
             case "AmerindianEcosystemEngine", "ScottAgainstTheGrainPureEngine" -> -4000L;
             case "DraftAnimalFodderAllocationEngine", "TradeNetworkRouter", "WarDiplomacyEngine",
-                 "ThermodynamicWarfareEngine", "MaritimeHighwayEngine", "HydrologicalEngineeringEngine",
-                 "SoilSalinizationHydrologyEngine", "SpatialCityFractalEngine", "VonThunenAgriculturalRingsEngine",
                  "WestBettencourtAllometryEngine", "TurchinGoldstoneSDTEngine",
-                 "StructuralDemographicBifurcationEngine", "TainterComplexityCollapseEngine",
-                 "CliodynamicsEngine", "ArthurCombinatorialTechnologyEngine",
-                 "GranovetterThresholdCascadeEngine", "SchellingAxelrodSegregationEngine",
-                 "SpatialMetapopulationSEIREngine", "HarrisCulturalMaterialismEngine",
-                 "LenskiEcologicalEvolutionaryEngine", "WhiteEnergyEvolutionEngine",
+                 "StructuralDemographicBifurcationEngine", "CliodynamicsEngine",
+                 "ArthurCombinatorialTechnologyEngine", "GranovetterThresholdCascadeEngine",
+                 "SchellingAxelrodSegregationEngine", "SpatialMetapopulationSEIREngine",
                  "FrontierAsabiyyahEngine", "OstromCommonsPureEngine", "PinkerViolenceDeclinePureEngine" -> -3000L;
             case "AxialAgeMoralizingGodsEngine", "BarfieldNomadicSteppeEmpireEngine" -> -1000L;
             case "AcemogluRobinsonInstitutionsEngine", "KrugmanCorePeripheryEngine" -> -500L;
             case "RomanImperialCliodynamicEngine" -> -27L;
             case "MonasticDemographicBufferEngine" -> 500L;
             case "CoGovernanceTradeEngine" -> 1000L;
-            case "LandReclamationEngine", "MilitaryTechShockEngine" -> 1200L;
+            case "MilitaryTechShockEngine" -> 1200L;
             case "PhysicalMediaPrintingEngine" -> 1450L;
             case "AsymmetricColonialTradeEngine", "CrosbyColumbianExchangeEngine" -> 1492L;
             case "ProtestantWorkEthicEngine" -> 1550L;
             case "EdoJapanIsolationEngine" -> 1635L;
-            case "SovereignTreasuryBondEngine" -> 1650L;
-            case "NavalHydrodynamicsFreightEngine", "InnisStaplesThesisEngine" -> 1700L;
+            case "InnisStaplesThesisEngine" -> 1700L;
             case "PomeranzGreatDivergenceEngine", "RicardoDifferentialLandRentEngine" -> 1750L;
             case "KummelAyresExergyEngine", "PolanyiFictitiousCommoditiesEngine",
                  "HotellingResourceDepletionEngine", "KondratievSchumpeterLongWaveEngine" -> 1800L;
-            case "UrbanThermodynamicsEngine",
-                 "SmilMaterialTransitionsPureEngine", "CordenNearyDutchDiseaseEngine",
+            case "SmilMaterialTransitionsPureEngine", "CordenNearyDutchDiseaseEngine",
                  "LewisDualSectorTurningPointEngine" -> 1850L;
             case "JevonsParadoxEngine" -> 1865L;
             case "BagehotFractionalReserveEngine" -> 1873L;
-            case "PhysicalLeontiefInputOutputEngine", "PhysicalSupplyChainEngine",
-                 "WienerCyberneticHomeostasisEngine", "InformationEntropyEngine" -> 1900L;
+            case "PhysicalLeontiefInputOutputEngine" -> 1900L;
             case "NuclearWarfareClimateEngine" -> 1945L;
-            case "EcotoxicologyFertilityEngine", "NuclearSafetyRadiotoxicityEngine",
-                 "MarineSubmersionEngine", "World3CouplingEngine", "World3HybridEngine",
+            case "NuclearSafetyRadiotoxicityEngine", "World3CouplingEngine",
                  "World3PureEngine", "NordhausDiceHybridEngine", "NordhausDicePureEngine",
-                 "HandyNasaHybridEngine", "HandyNasaPureEngine", "BifurcationChaosEngine" -> 1950L;
+                 "HandyNasaPureEngine" -> 1950L;
             case "KurzweilAcceleratingReturnsEngine" -> 1990L;
             case "CliodynamicAdvisor" -> 2020L;
             case "GeoengineeringAlbedoFeedbackEngine" -> 2030L;

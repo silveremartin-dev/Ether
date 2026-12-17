@@ -32,27 +32,6 @@ import static org.junit.jupiter.api.Assertions.*;
 public class Tier2AdvancedCliodynamicsTest {
 
     @Test
-    @DisplayName("Price Equation Engine: Multilevel cultural selection on civic altruism")
-    public void testPriceMultilevelSelection() {
-        PriceMultilevelSelectionEngine engine = new PriceMultilevelSelectionEngine();
-        assertNotNull(engine.getEquationsTooltip());
-        assertTrue(engine.getEquationsTooltip().contains("Price"));
-
-        WorldBuffer buffer = new WorldBuffer(1);
-        buffer.getHumanPopulation()[0] = 1000.0f;
-        buffer.getGiniIndex()[0] = 0.20f; // Low inequality -> high cooperation
-        buffer.getResourceCapital()[0] = 500.0f;
-        buffer.getInstitutionalComplexity()[0] = 0.2f;
-
-        float capBefore = buffer.getResourceCapital()[0];
-        float instBefore = buffer.getInstitutionalComplexity()[0];
-        engine.tick(buffer, 1.0, 12.0);
-
-        assertTrue(buffer.getResourceCapital()[0] > capBefore, "High civic prosociality must increase collective physical capital output");
-        assertTrue(buffer.getInstitutionalComplexity()[0] > instBefore, "High civic prosociality must strengthen institutional complexity");
-    }
-
-    @Test
     @DisplayName("Boserup Intensification Engine: Demographic pressure triggering capital deepening")
     public void testBoserupIntensification() {
         BoserupAgriculturalIntensificationEngine engine = new BoserupAgriculturalIntensificationEngine();

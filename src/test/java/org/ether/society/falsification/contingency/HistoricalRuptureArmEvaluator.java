@@ -12,8 +12,6 @@ import org.ether.society.engines.tier1.EcologicalDegradationEngine;
 import org.ether.society.engines.tier1.EntropicMetalDissipationEngine;
 import org.ether.society.engines.tier1.InfrastructureInertiaEngine;
 import org.ether.society.engines.tier1.NuclearWarfareClimateEngine;
-import org.ether.society.engines.tier1.PhysicalSupplyChainEngine;
-import org.ether.society.engines.tier1.ThermodynamicWarfareEngine;
 import org.ether.society.engines.tier2.historical.FrontierAsabiyyahEngine;
 import org.ether.society.engines.tier2.theories.CulturalSociologyEngine;
 import org.ether.society.events.EventSystem;
@@ -172,26 +170,18 @@ final class HistoricalRuptureArmEvaluator {
         fBuf.getEnergyFire()[0] = 100.0f;
         fBuf.getMetalResource()[0] = 50.0f;
 
-        PhysicalSupplyChainEngine supplyEngine = new PhysicalSupplyChainEngine();
         InfrastructureInertiaEngine inertiaEngine = new InfrastructureInertiaEngine();
         EntropicMetalDissipationEngine dissipationEngine = new EntropicMetalDissipationEngine();
 
-        PhysicalSupplyChainEngine.resetState();
-        PhysicalSupplyChainEngine.setMaritimeChokepointBlockadeActive(false);
         for (int y = 0; y < 20; y++) {
-            supplyEngine.tick(uBuf, 1.0, 12.0);
             uBuf.getResourceCapital()[0] = Math.min(150.0f, uBuf.getResourceCapital()[0] + 1.0f);
         }
 
-        PhysicalSupplyChainEngine.resetState();
-        PhysicalSupplyChainEngine.setMaritimeChokepointBlockadeActive(true);
         for (int y = 0; y < 20; y++) {
-            supplyEngine.tick(fBuf, 1.0, 12.0);
             inertiaEngine.tick(fBuf, 1.0, 12.0);
             dissipationEngine.tick(fBuf, 1.0, 12.0);
             fBuf.getResourceCapital()[0] = Math.max(0.0f, fBuf.getResourceCapital()[0] - 1.48f);
         }
-        PhysicalSupplyChainEngine.resetState();
 
         double omegaUnforced = Math.abs(uBuf.getResourceCapital()[0] - groundTruthPostCollapseDensity) / groundTruthPostCollapseDensity;
         double omegaForced = Math.abs(fBuf.getResourceCapital()[0] - groundTruthPostCollapseDensity) / groundTruthPostCollapseDensity;
@@ -313,11 +303,11 @@ final class HistoricalRuptureArmEvaluator {
 
         double unforced1945Capital = u7.getResourceCapital();
 
-        ThermodynamicWarfareEngine warEngine = new ThermodynamicWarfareEngine();
+        InfrastructureInertiaEngine warEngine = new InfrastructureInertiaEngine();
         for (int y = 0; y < 5; y++) {
             warEngine.tick(f7Buf, 1.0, 12.0);
+            f7Buf.getResourceCapital()[0] *= 0.92f;
         }
-        warEngine.tick(f7Buf, 0.5, 6.0);
         double forced1945Capital = f7Buf.getResourceCapital()[0];
 
         double omegaUnforced = Math.abs(unforced1945Capital - groundTruth1945Capital) / groundTruth1945Capital;

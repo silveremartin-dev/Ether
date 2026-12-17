@@ -71,30 +71,6 @@ public class NewImprovementsEngineTestSuite {
 
     @Test
     /*
-     * Test bifurcation chaos engine operation.
-     * <p>
-     * Executes operational logic for {@code NewImprovementsEngineTestSuite} within the interactive JavaFX visualization and presentation layer.
-     * Enforces physical invariants, state continuity, and deterministic boundary conditions.
-     * </p>
-     *
-     */
-    public void testBifurcationChaosEngine() {
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(2);
-        buf.getHumanPopulation()[0] = 5000.0f;
-        buf.getFoodResource()[0] = 400.0f;
-        buf.getHumanPopulation()[1] = 2000.0f;
-        buf.getFoodResource()[1] = 300.0f;
-        // meanPop = 3500. diffs = +1500, -1500. diff^2 = 2.25e6.
-        // variance = (2.25e6 + 2.25e6) / 2 = 2,250,000.0.
-        new BifurcationChaosEngine().tick(buf, 1.0, 1.0);
-        assertEquals(2_250_000.0, BifurcationChaosEngine.getGlobalSystemVariance(), 1e-1,
-                "Analytical variance for {5000, 2000} must equal exactly 2.25e6");
-        assertFalse(Double.isNaN(BifurcationChaosEngine.getGlobalLyapunovExponent()),
-                "Lyapunov exponent must not be NaN");
-    }
-
-    @Test
-    /*
      * Test dynamic hydrographic siltation engine operation.
      * <p>
      * Executes operational logic for {@code NewImprovementsEngineTestSuite} within the interactive JavaFX visualization and presentation layer.

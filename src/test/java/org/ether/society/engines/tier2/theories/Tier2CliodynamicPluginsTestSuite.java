@@ -149,37 +149,6 @@ public class Tier2CliodynamicPluginsTestSuite {
     }
 
     @Test
-    @DisplayName("Tainter Complexity Collapse: Diminishing returns on bureaucratic complexity")
-    public void testTainterComplexity() {
-        TainterComplexityCollapseEngine engine = new TainterComplexityCollapseEngine();
-        assertNotNull(engine.getEquationsTooltip());
-        assertTrue(engine.getEquationsTooltip().contains("Tainter"));
-
-        // Set an extremely high capital with very low population (unsustainable complexity trap)
-        WorldBuffer vulnBuf = new WorldBuffer(1);
-        vulnBuf.getHumanPopulation()[0] = 10.0f;
-        vulnBuf.getResourceCapital()[0] = 100_000.0f;
-
-        engine.tick(vulnBuf, 1.0, 12.0);
-        assertTrue(vulnBuf.getResourceCapital()[0] < 100_000.0f, "Unsustainable complexity must erode capital");
-    }
-
-    @Test
-    @DisplayName("Soil Salinization Hydrology: Salt accumulation degrades crop yield in arid basins")
-    public void testSoilSalinization() {
-        WorldBuffer buf = new WorldBuffer(1);
-        buf.getHumanPopulation()[0] = 5000.0f;
-        buf.getRainfall()[0] = 180.0f;
-        buf.getTemperature()[0] = 26.0f;
-        buf.getElevation()[0] = 50.0f;
-        buf.getFoodResource()[0] = 5000.0f;
-        buf.getResourceCapital()[0] = 250000.0f;
-
-        new SoilSalinizationHydrologyEngine().tick(buf, 10.0, 10.0);
-        assertTrue(buf.getFoodResource()[0] < 5000.0f, "Intensive irrigation in arid lowland must trigger salinization yield penalty");
-    }
-
-    @Test
     @DisplayName("Draft Animal Fodder Allocation: Work amplification balanced by fodder land competition")
     public void testDraftAnimalFodderAllocation() {
         DraftAnimalFodderAllocationEngine engine = new DraftAnimalFodderAllocationEngine();

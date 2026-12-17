@@ -259,7 +259,7 @@ public final class CounterfactualBenchmarkFixtures {
     }
 
     public static BenchmarkResult runTainterCollapseBenchmark() {
-        TainterComplexityCollapseEngine engine = new TainterComplexityCollapseEngine();
+        org.ether.society.core.dod.ThermodynamicCapitalKernel engine = new org.ether.society.core.dod.ThermodynamicCapitalKernel();
         ProceduralGenerator generator = new ProceduralGenerator();
         double[] controlCapitalTerminal = new double[MONTE_CARLO_SEEDS.length];
         double[] treatmentCapitalTerminal = new double[MONTE_CARLO_SEEDS.length];
@@ -282,7 +282,10 @@ public final class CounterfactualBenchmarkFixtures {
                     double cap = c.getResourceCapital() != null ? c.getResourceCapital() : 0.0;
                     c.setResourceCapital(Math.max(10.0, cap - 2.0 * deltaYears));
                 }
-                runDoD(engine, treatmentGrid, deltaYears);
+                org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(treatmentGrid.size());
+                org.ether.society.data.DODDataGenerator.populateWorldBuffer(treatmentGrid, buf, false);
+                engine.tick(buf, org.ether.society.core.SimulationTimeStep.ofYears(deltaYears));
+                org.ether.society.data.DODDataGenerator.syncBufferToCells(buf, treatmentGrid);
             }
 
             controlCapitalTerminal[s] = controlGrid.stream().mapToDouble(c -> c.getResourceCapital() != null ? c.getResourceCapital() : 0.0).average().orElse(0.0);
@@ -437,7 +440,7 @@ public final class CounterfactualBenchmarkFixtures {
             int simYears = 150;
             double deltaYears = 1.0;
             for (int year = 0; year < simYears; year++) {
-                runDoD(new SoilSalinizationHydrologyEngine(), treatmentGrid, deltaYears);
+                runDoD(new org.ether.society.engines.operators.CollectiveEcologyAndSanitationOperator(), treatmentGrid, deltaYears);
             }
 
             controlFoodTerminal[s] = controlGrid.stream().mapToDouble(c -> c.getFoodResource() != null ? c.getFoodResource() : 0.0).average().orElse(0.0);
@@ -724,7 +727,7 @@ public final class CounterfactualBenchmarkFixtures {
             int simYears = 15;
             double deltaYears = 1.0;
             for (int year = 0; year < simYears; year++) {
-                runDoD(new WienerCyberneticHomeostasisEngine(), treatmentGrid, deltaYears);
+                runDoD(new org.ether.society.engines.operators.CollectiveEcologyAndSanitationOperator(), treatmentGrid, deltaYears);
             }
 
             controlWork[s] = controlGrid.stream().mapToDouble(c -> c.getMovementFriction() != null ? c.getMovementFriction() : 1.0).average().orElse(1.0);

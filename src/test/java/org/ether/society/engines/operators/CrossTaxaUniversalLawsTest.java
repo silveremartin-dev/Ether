@@ -217,17 +217,19 @@ public class CrossTaxaUniversalLawsTest {
     @Test
     public void testStratum2DeduplicationPreventsDoubleCountingAndSupportsAblation() {
         Scenario defaultScenario = new Scenario();
-        assertTrue(TypeBEnginePassRunner.isSupersededByActiveStratum2("KummelAyresExergyEngine", defaultScenario),
-                "Redundant Stratum 3 exergy engine must be superseded by Law 3 ThermodynamicCapitalKernel");
-        assertTrue(TypeBEnginePassRunner.isSupersededByActiveStratum2("TainterComplexityCollapseEngine", defaultScenario),
-                "Redundant Stratum 3 complexity engine must be superseded by Law 3 ThermodynamicCapitalKernel");
+        assertTrue(TypeBEnginePassRunner.isSupersededByActiveStratum2("JevonsParadoxEngine", defaultScenario),
+                "Redundant Stratum 3 exergy rebound engine must be superseded by Law 3 ThermodynamicCapitalKernel");
+        assertTrue(TypeBEnginePassRunner.isSupersededByActiveStratum2("HotellingResourceDepletionEngine", defaultScenario),
+                "Redundant Stratum 3 resource depletion engine must be superseded by Law 3 ThermodynamicCapitalKernel");
         assertFalse(TypeBEnginePassRunner.isSupersededByActiveStratum2("PhysicalMediaPrintingEngine", defaultScenario),
                 "Genuine Stratum 3 institutional modulator (Printing) must remain active alongside the Six Laws");
+        assertFalse(TypeBEnginePassRunner.isSupersededByActiveStratum2("KummelAyresExergyEngine", defaultScenario),
+                "Exposed H0/H1 debate engine must NOT be masked so users and falsification suites can toggle it directly");
 
         // Ablation mode: explicitly disable owning Law key -> legacy Stratum 3 engine unlocks
         Scenario ablationScenario = new Scenario();
         ablationScenario.setTypeBEngineStates(Map.of("ThermodynamicCapitalKernel", false));
-        assertFalse(TypeBEnginePassRunner.isSupersededByActiveStratum2("KummelAyresExergyEngine", ablationScenario),
+        assertFalse(TypeBEnginePassRunner.isSupersededByActiveStratum2("JevonsParadoxEngine", ablationScenario),
                 "Disabling Law 3 ThermodynamicCapitalKernel for ablation must re-enable legacy Stratum 3 engine");
     }
 
@@ -443,10 +445,10 @@ public class CrossTaxaUniversalLawsTest {
         assertFalse(customNeanderthalEngine.isEnabled(sapiensScen),
                 "Custom user engine declaring HOMO_NEANDERTHALENSIS must stay disabled for Homo sapiens scenarios");
 
-        // 4. Verify Wave 3 + Stratum 3 deduplication reduced optional Type B catalog to 39 orthogonal engines
+        // 4. Verify optional Type B catalog contains 45 orthogonal + H0/H1 debate engines (38 orthogonal + 7 H0/H1)
         int optionalCount = org.ether.society.ui.scenario.ScenarioOptionalEnginesRegistry.getOptionalEngines().size();
-        assertEquals(39, optionalCount,
-                "Expected 39 orthogonal cultural/institutional Type B engines after Stratum 2/3 deduplication, got " + optionalCount);
+        assertEquals(45, optionalCount,
+                "Expected 45 cultural/institutional & H0/H1 debate Type B engines after Engine Factory Cleanup, got " + optionalCount);
     }
 
     @Test

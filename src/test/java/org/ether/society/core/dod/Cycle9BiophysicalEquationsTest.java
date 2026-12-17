@@ -214,9 +214,7 @@ public class Cycle9BiophysicalEquationsTest {
         world.getSoilOrganicCarbon()[0] = 50.0f;
 
         org.ether.society.core.engine.DerivativeAccumulator acc = new org.ether.society.core.engine.DerivativeAccumulator();
-        new org.ether.society.engines.tier1.LifeHistoryInvariantsEngine().accumulateCellularDerivatives(world, 0, 1.0, 12.0, acc);
         new org.ether.society.engines.tier1.BiologicalDemographicsEngine().accumulateCellularDerivatives(world, 0, 1.0, 12.0, acc);
-        new org.ether.society.engines.tier1.EcotoxicologyFertilityEngine().accumulateCellularDerivatives(world, 0, 1.0, 12.0, acc);
         new org.ether.society.engines.tier1.NetEnergyEROEIEngine().accumulateCellularDerivatives(world, 0, 1.0, 12.0, acc);
         assertEquals(0.0f, acc.dHumanPopulation, 1e-6f,
                 "Tier 1 engines must not double-count human population growth/mortality when DemographicKernel manages cohorts");

@@ -79,7 +79,6 @@ class AutoEpochScenarioTest {
         assertTrue(engines.get("WarDiplomacyEngine"));
         assertTrue(engines.get("TurchinGoldstoneSDTEngine"));
         assertFalse(engines.get("PhysicalMediaPrintingEngine"));
-        assertFalse(engines.get("SovereignTreasuryBondEngine"));
         assertFalse(engines.get("EdoJapanIsolationEngine"));
     }
 
@@ -94,8 +93,7 @@ class AutoEpochScenarioTest {
 
         Map<String, Boolean> engines = s.getTypeBEngineStates();
         assertTrue(engines.get("PhysicalMediaPrintingEngine"));
-        assertTrue(engines.get("SovereignTreasuryBondEngine"));
-        assertTrue(engines.get("PomeranzGreatDivergenceEngine"));
+        assertFalse(engines.get("PomeranzGreatDivergenceEngine")); // Opt-in H0/H1 debate variant (Law 3 owns baseline coal/wood wedge)
         assertTrue(engines.get("RicardoDifferentialLandRentEngine"));
         assertTrue(engines.get("KondratievSchumpeterLongWaveEngine"));
         assertFalse(engines.get("KurzweilAcceleratingReturnsEngine"));
@@ -132,9 +130,7 @@ class AutoEpochScenarioTest {
         // Category III: Early Modern & Mercantile engines active within their realistic windows on Earth
         assertFalse(paleo.get("PhysicalMediaPrintingEngine"));
         assertFalse(medieval.get("PhysicalMediaPrintingEngine"));
-        assertFalse(medieval.get("SovereignTreasuryBondEngine"));
         assertTrue(earlyModern.get("PhysicalMediaPrintingEngine"));
-        assertTrue(earlyModern.get("SovereignTreasuryBondEngine"));
         assertTrue(earlyModern.get("CrosbyColumbianExchangeEngine"));
         assertTrue(post1950.get("PhysicalMediaPrintingEngine"));
         assertFalse(future2050.get("PhysicalMediaPrintingEngine")); // Superseded by digital InformationEntropyEngine after 2010 CE
@@ -143,7 +139,7 @@ class AutoEpochScenarioTest {
         // Category IV & V: Industrial, Modern & Prospective engines with realistic upper & lower bounds up to 2200 CE
         assertFalse(medieval.get("PomeranzGreatDivergenceEngine"));
         assertFalse(earlyModern.get("PomeranzGreatDivergenceEngine"));
-        assertTrue(industrial1800.get("PomeranzGreatDivergenceEngine")); // Active [1750, 1914 CE]
+        assertFalse(industrial1800.get("PomeranzGreatDivergenceEngine")); // Opt-in H0/H1 debate variant (default false)
         assertTrue(industrial1800.get("RicardoDifferentialLandRentEngine")); // Active [1750, 1950 CE]
         assertFalse(post1950.get("PomeranzGreatDivergenceEngine")); // Deactivates after 1914 CE
         assertFalse(post1950.get("RicardoDifferentialLandRentEngine")); // Deactivates after 1950 CE
@@ -190,11 +186,11 @@ class AutoEpochScenarioTest {
         List<EngineMeta> uiCatalog = ScenarioEngineRegistry.getOptionalEngines();
         Map<String, Boolean> calibrated = AutoEpochScenarioHelper.calibrateTypeBEngines("earth", 1800L);
 
-        assertEquals(39, uiCatalog.size(), "UI Optional Engines Catalog must contain the 39 orthogonal Stratum 3 institutional/historical engines");
-        assertEquals(39, calibrated.size(), "AutoEpochScenarioHelper must calibrate the 39 orthogonal Stratum 3 institutional/historical engines");
+        assertEquals(45, uiCatalog.size(), "UI Optional Engines Catalog must contain the 45 cultural/institutional & H0/H1 debate engines");
+        assertEquals(45, calibrated.size(), "AutoEpochScenarioHelper must calibrate the 45 cultural/institutional & H0/H1 debate engines");
 
         Set<String> uiIds = uiCatalog.stream().map(EngineMeta::id).collect(Collectors.toSet());
-        assertEquals(39, uiIds.size(), "UI Optional Engines Catalog must not contain duplicate engine IDs");
+        assertEquals(45, uiIds.size(), "UI Optional Engines Catalog must not contain duplicate engine IDs");
         assertEquals(uiIds, calibrated.keySet(), "UI Optional Engines Catalog IDs and AutoEpochScenarioHelper keys must match 1-to-1");
 
         // Verify deleted/phantom engines are completely absent

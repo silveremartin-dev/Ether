@@ -38,63 +38,33 @@ public final class TypeBEnginePassRunner {
             ThreadLocal.withInitial(org.ether.society.core.engine.DerivativeAccumulator::new);
 
     /**
-     * Explicit Six-Laws &amp; Collective-Ecology consolidation ownership table preventing double-counting.
-     * Whenever the owning universal law or operator is active for a scenario, the redundant legacy
-     * Stratum 3 engine is automatically skipped in Phase 2 (while remaining runnable if the owner
-     * key is explicitly set to {@code false} in {@code scenario.getTypeBEngineStates()} for ablation).
+     * Explicit Six-Laws &amp; Collective-Ecology consolidation ownership table preventing double-counting
+     * for legacy utility/helper engines still referenced by calibration or event subsystems.
+     * Note: The 7 H0/H1 falsification debate engines (Boserup, Cliodynamics, Granovetter, KummelAyres,
+     * SmilMaterialTransitionsPure, StructuralDemographicBifurcation, TasmanianCulturalRegression) are NOT
+     * consolidated here — they are explicitly exposed in the UI (default {@code false}) so users and
+     * falsification suites can toggle them directly on their valid historical windows.
      */
     private static final Map<String, String> CONSOLIDATED_BY_STRATUM_2 = Map.ofEntries(
             // Owned by Law 3 (ThermodynamicCapitalKernel)
-            Map.entry("KummelAyresExergyEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("WhiteEnergyEvolutionEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("SmilMaterialTransitionsPureEngine", "ThermodynamicCapitalKernel"),
             Map.entry("JevonsParadoxEngine", "ThermodynamicCapitalKernel"),
             Map.entry("HotellingResourceDepletionEngine", "ThermodynamicCapitalKernel"),
             Map.entry("World3CouplingEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("World3HybridEngine", "ThermodynamicCapitalKernel"),
             Map.entry("NordhausDiceHybridEngine", "ThermodynamicCapitalKernel"),
             Map.entry("PhysicalLeontiefInputOutputEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("BifurcationChaosEngine", "ThermodynamicCapitalKernel"),
             Map.entry("KinSelectionHamiltonEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("PriceMultilevelSelectionEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("SelfDomesticationEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("SexualSelectionMatingEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("GranovetterThresholdCascadeEngine", "ThermodynamicCapitalKernel"),
             Map.entry("SchellingAxelrodSegregationEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("TainterComplexityCollapseEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("LenskiEcologicalEvolutionaryEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("HarrisCulturalMaterialismEngine", "ThermodynamicCapitalKernel"),
             Map.entry("FrontierAsabiyyahEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("ThermodynamicWarfareEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("HandyNasaHybridEngine", "ThermodynamicCapitalKernel"),
             // Owned by Law 5 (NetworkFlowKernel)
             Map.entry("CulturalSociologyEngine", "NetworkFlowKernel"),
-            Map.entry("TasmanianCulturalRegressionEngine", "NetworkFlowKernel"),
             Map.entry("ArthurCombinatorialTechnologyEngine", "NetworkFlowKernel"),
-            Map.entry("InformationEntropyEngine", "NetworkFlowKernel"),
             Map.entry("ConstructalFlowArchitectureEngine", "NetworkFlowKernel"),
             Map.entry("TradeNetworkRouter", "NetworkFlowKernel"),
             Map.entry("WestBettencourtAllometryEngine", "NetworkFlowKernel"),
-            Map.entry("SpatialCityFractalEngine", "NetworkFlowKernel"),
-            Map.entry("VonThunenAgriculturalRingsEngine", "NetworkFlowKernel"),
             Map.entry("KrugmanCorePeripheryEngine", "NetworkFlowKernel"),
             Map.entry("DynamicMaritimeRoutingGraph", "NetworkFlowKernel"),
-            Map.entry("MaritimeHighwayEngine", "NetworkFlowKernel"),
-            Map.entry("NavalHydrodynamicsFreightEngine", "NetworkFlowKernel"),
-            Map.entry("PhysicalSupplyChainEngine", "NetworkFlowKernel"),
-            // Owned by TurchinGoldstoneSDTEngine
-            Map.entry("StructuralDemographicBifurcationEngine", "TurchinGoldstoneSDTEngine"),
-            Map.entry("CliodynamicsEngine", "TurchinGoldstoneSDTEngine"),
             // Owned by CollectiveEcologyAndSanitationOperator
-            Map.entry("WienerCyberneticHomeostasisEngine", "CollectiveEcologyAndSanitationOperator"),
-            Map.entry("UrbanThermodynamicsEngine", "CollectiveEcologyAndSanitationOperator"),
-            Map.entry("SoilSalinizationHydrologyEngine", "CollectiveEcologyAndSanitationOperator"),
-            Map.entry("EcotoxicologyFertilityEngine", "CollectiveEcologyAndSanitationOperator"),
-            Map.entry("SpatialMetapopulationSEIREngine", "CollectiveEcologyAndSanitationOperator"),
-            Map.entry("BoserupAgriculturalIntensificationEngine", "CollectiveEcologyAndSanitationOperator"),
-            Map.entry("HydrologicalEngineeringEngine", "CollectiveEcologyAndSanitationOperator"),
-            Map.entry("LandReclamationEngine", "CollectiveEcologyAndSanitationOperator"),
-            Map.entry("MarineSubmersionEngine", "CollectiveEcologyAndSanitationOperator")
+            Map.entry("SpatialMetapopulationSEIREngine", "CollectiveEcologyAndSanitationOperator")
     );
 
     /**

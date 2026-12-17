@@ -238,7 +238,6 @@ public class ScenarioAutomatedTestSuite {
         SimulationEngineRegistry.getInstance().register(new FrontierAsabiyyahEngine());
         SimulationEngineRegistry.getInstance().register(new MonasticDemographicBufferEngine());
         SimulationEngineRegistry.getInstance().register(new LenskiPureEngine());
-        SimulationEngineRegistry.getInstance().register(new World3HybridEngine());
         SimulationEngineRegistry.getInstance().register(new NordhausDiceHybridEngine());
 
         Scenario scenario = new Scenario();
@@ -255,7 +254,6 @@ public class ScenarioAutomatedTestSuite {
         SoilNutrientNPKEngine npkEngine = new SoilNutrientNPKEngine();
         NetEnergyEROEIEngine eroeiEngine = new NetEnergyEROEIEngine();
         MetallurgyEnthalpyEngine metalEngine = new MetallurgyEnthalpyEngine();
-        InformationEntropyEngine infoEngine = new InformationEntropyEngine();
         KurzweilAcceleratingReturnsEngine kurzweilEngine = new KurzweilAcceleratingReturnsEngine();
         World3CouplingEngine world3Engine = new World3CouplingEngine();
         for (int step = 0; step < 15; step++) {
@@ -264,7 +262,6 @@ public class ScenarioAutomatedTestSuite {
             npkEngine.tick(tier2Buf, 1.0, 12.0);
             eroeiEngine.tick(tier2Buf, 1.0, 12.0);
             metalEngine.tick(tier2Buf, 1.0, 12.0);
-            infoEngine.tick(tier2Buf, 1.0, 1.0);
             kurzweilEngine.tick(tier2Buf, 1.0, 1.0);
             world3Engine.tick(tier2Buf, 1.0, 1.0);
 

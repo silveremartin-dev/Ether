@@ -110,20 +110,17 @@ public final class AutoEpochScenarioHelper {
         // Valid from Plio-Pleistocene hominin emergence (-3,000,000 BP) through 2200 CE
         // =========================================================================
         boolean withinHorizon = year <= 2200L;
-        states.put("SelfDomesticationEngine", isEarth && year >= -3000000L && withinHorizon);
-        states.put("SexualSelectionMatingEngine", isEarth && year >= -3000000L && withinHorizon);
         states.put("KinSelectionHamiltonEngine", (!isEarth || year >= -3000000L) && withinHorizon);
-        states.put("PriceMultilevelSelectionEngine", isEarth && year >= -3000000L && withinHorizon);
         states.put("LanguageLinguisticEngine", (!isEarth || year >= -300000L) && withinHorizon);
         states.put("CulturalSociologyEngine", (!isEarth || year >= -300000L) && withinHorizon);
         states.put("DynamicMaritimeRoutingGraph", isEarth && year >= -60000L && withinHorizon);
         states.put("TasmanianCulturalRegressionEngine", false); // Specialized demographic isolation / treadmill loss test
 
         // =========================================================================
-        // 2. NEOLITHIC, BRONZE AGE & CLASSICAL AGRARIAN-STATE ENGINES (24)
+        // 2. NEOLITHIC, BRONZE AGE & CLASSICAL AGRARIAN-STATE ENGINES
         // =========================================================================
-        boolean isAgrarianOrLater = isEarth && year >= -8000L && withinHorizon;
-        states.put("BoserupAgriculturalIntensificationEngine", isAgrarianOrLater);
+        // H0/H1 debate engines default to false (explicitly toggleable in UI/falsification suites)
+        states.put("BoserupAgriculturalIntensificationEngine", false);
         states.put("ScottAgainstTheGrainPureEngine", isEarth && year >= -4000L && year <= 1500L);
 
         boolean isStateEraOrLater = isEarth && year >= -3000L && withinHorizon;
@@ -131,61 +128,47 @@ public final class AutoEpochScenarioHelper {
         states.put("DraftAnimalFodderAllocationEngine", isEarth && year >= -3000L && year <= 1950L);
         states.put("TradeNetworkRouter", !isEarth || isStateEraOrLater);
         states.put("WarDiplomacyEngine", isStateEraOrLater);
-        states.put("ThermodynamicWarfareEngine", isStateEraOrLater);
-        states.put("MaritimeHighwayEngine", isStateEraOrLater);
-        states.put("HydrologicalEngineeringEngine", isStateEraOrLater);
-        states.put("SoilSalinizationHydrologyEngine", isStateEraOrLater);
-        states.put("SpatialCityFractalEngine", !isEarth || isStateEraOrLater);
-        states.put("VonThunenAgriculturalRingsEngine", isStateEraOrLater);
         states.put("WestBettencourtAllometryEngine", !isEarth || isStateEraOrLater);
         states.put("TurchinGoldstoneSDTEngine", isStateEraOrLater);
-        states.put("StructuralDemographicBifurcationEngine", isStateEraOrLater);
-        states.put("TainterComplexityCollapseEngine", !isEarth || isStateEraOrLater);
-        states.put("CliodynamicsEngine", isStateEraOrLater);
+        states.put("StructuralDemographicBifurcationEngine", false); // H0/H1 debate variant
+        states.put("CliodynamicsEngine", false); // H0/H1 debate variant
         states.put("ArthurCombinatorialTechnologyEngine", (!isEarth || year >= -3000L) && withinHorizon);
-        states.put("GranovetterThresholdCascadeEngine", isStateEraOrLater);
+        states.put("GranovetterThresholdCascadeEngine", false); // H0/H1 debate variant
         states.put("SchellingAxelrodSegregationEngine", isStateEraOrLater);
         states.put("SpatialMetapopulationSEIREngine", isStateEraOrLater);
-        states.put("HarrisCulturalMaterialismEngine", isStateEraOrLater);
-        states.put("LenskiEcologicalEvolutionaryEngine", isStateEraOrLater);
-        states.put("WhiteEnergyEvolutionEngine", isStateEraOrLater);
         states.put("FrontierAsabiyyahEngine", isEarth && year >= -3000L && year <= 1800L);
         states.put("AxialAgeMoralizingGodsEngine", isEarth && year >= -1000L && withinHorizon);
 
         // =========================================================================
-        // 3. IRON AGE, MEDIEVAL & EARLY MODERN MERCANTILE ENGINES (13)
+        // 3. IRON AGE, MEDIEVAL & EARLY MODERN MERCANTILE ENGINES
         // =========================================================================
         states.put("BarfieldNomadicSteppeEmpireEngine", isEarth && year >= -1000L && year <= 1750L);
         states.put("AcemogluRobinsonInstitutionsEngine", isEarth && year >= -500L && withinHorizon);
         states.put("KrugmanCorePeripheryEngine", isEarth && year >= -500L && withinHorizon);
         states.put("CoGovernanceTradeEngine", isEarth && year >= 1000L && withinHorizon);
-        states.put("LandReclamationEngine", isEarth && year >= 1200L && withinHorizon);
         states.put("MilitaryTechShockEngine", isEarth && year >= 1200L && withinHorizon);
-        // Gutenberg physical paper press (1450 CE) superseded after 2010 CE by digital InformationEntropyEngine
+        // Gutenberg physical paper press (1450 CE) superseded after 2010 CE
         states.put("PhysicalMediaPrintingEngine", isEarth && year >= 1450L && year <= 2010L);
         states.put("AsymmetricColonialTradeEngine", isEarth && year >= 1492L && year <= 1960L);
         states.put("CrosbyColumbianExchangeEngine", isEarth && year >= 1492L && year <= 1750L);
         states.put("ProtestantWorkEthicEngine", isEarth && year >= 1550L && year <= 1950L);
-        states.put("SovereignTreasuryBondEngine", isEarth && year >= 1650L && withinHorizon);
-        states.put("NavalHydrodynamicsFreightEngine", isEarth && year >= 1700L && withinHorizon);
         // Raw colonial frontier staple extraction (fur, cod, timber) from 1700 CE to 1960 CE
         states.put("InnisStaplesThesisEngine", isEarth && year >= 1700L && year <= 1960L);
 
         // =========================================================================
-        // 4. INDUSTRIAL, FOSSIL-EXERGY & MODERN MACROECONOMIC ENGINES (13)
+        // 4. INDUSTRIAL, FOSSIL-EXERGY & MODERN MACROECONOMIC ENGINES
         // =========================================================================
-        // Pomeranz Great Divergence: 18th-19th century coal & ghost acreage takeoff (1750-1914 CE)
-        states.put("PomeranzGreatDivergenceEngine", isEarth && year >= 1750L && year <= 1914L);
+        // Pomeranz Great Divergence: H0/H1 debate variant (baseline coal/timber wedge is in Law 3 Wrigley-Allen)
+        states.put("PomeranzGreatDivergenceEngine", false);
         // Ricardian landlord rent squeeze prior to Haber-Bosch synthetic yields (1750-1950 CE)
         states.put("RicardoDifferentialLandRentEngine", isEarth && year >= 1750L && year <= 1950L);
         states.put("KondratievSchumpeterLongWaveEngine", isEarth && year >= 1780L && withinHorizon);
 
         boolean isIndustrialOrLater = isEarth && year >= 1800L && withinHorizon;
-        states.put("KummelAyresExergyEngine", (!isEarth || year >= 1800L) && withinHorizon);
+        states.put("KummelAyresExergyEngine", false); // H0/H1 debate variant
         states.put("PolanyiFictitiousCommoditiesEngine", isIndustrialOrLater);
         states.put("HotellingResourceDepletionEngine", isIndustrialOrLater);
-        states.put("UrbanThermodynamicsEngine", isEarth && year >= 1850L && withinHorizon);
-        states.put("SmilMaterialTransitionsPureEngine", isEarth && year >= 1850L && withinHorizon);
+        states.put("SmilMaterialTransitionsPureEngine", false); // H0/H1 debate variant
         // Hydrocarbon/mineral export Dutch Disease during the fossil era (1850-2060 CE)
         states.put("CordenNearyDutchDiseaseEngine", isEarth && year >= 1850L && year <= 2060L);
         // Lewis rural peasant labor surplus absorption (1850-2050 CE, completed globally by mid-21st century)
@@ -194,15 +177,10 @@ public final class AutoEpochScenarioHelper {
         states.put("BagehotFractionalReserveEngine", isEarth && year >= 1873L && withinHorizon);
 
         // =========================================================================
-        // 5. CONTEMPORARY, GREAT ACCELERATION & OFF-EARTH HABITAT ENGINES (12)
+        // 5. CONTEMPORARY, GREAT ACCELERATION & OFF-EARTH HABITAT ENGINES
         // =========================================================================
         states.put("PhysicalLeontiefInputOutputEngine", (!isEarth || year >= 1900L) && withinHorizon);
-        states.put("PhysicalSupplyChainEngine", (!isEarth || year >= 1900L) && withinHorizon);
-        states.put("WienerCyberneticHomeostasisEngine", (!isEarth || year >= 1900L) && withinHorizon);
-        states.put("InformationEntropyEngine", (!isEarth || year >= 1900L) && withinHorizon);
-        states.put("EcotoxicologyFertilityEngine", isEarth && year >= 1950L && withinHorizon);
         states.put("NuclearSafetyRadiotoxicityEngine", (!isEarth || year >= 1950L) && withinHorizon);
-        states.put("MarineSubmersionEngine", isEarth && year >= 1950L && withinHorizon);
         // MIT Club of Rome World3 model calibrated for the 20th-21st century industrial horizon (1950-2100 CE)
         states.put("World3CouplingEngine", isEarth && year >= 1950L && year <= 2100L);
         // Silicon photolithography Moore's Law up to atomic/Landauer physical limits (1990-2060 CE)
@@ -222,16 +200,13 @@ public final class AutoEpochScenarioHelper {
         states.put("EdoJapanIsolationEngine", false);
         states.put("OstromCommonsPureEngine", false);
         states.put("PinkerViolenceDeclinePureEngine", false);
-        states.put("World3HybridEngine", false);
         states.put("World3PureEngine", false);
-        states.put("HandyNasaHybridEngine", false);
         states.put("HandyNasaPureEngine", false);
         states.put("NordhausDiceHybridEngine", false);
         states.put("NordhausDicePureEngine", false);
         states.put("NuclearWarfareClimateEngine", false);
         states.put("GeoengineeringAlbedoFeedbackEngine", false);
         states.put("TerraformingEngine", false);
-        states.put("BifurcationChaosEngine", false);
 
         // Remove universal engines consolidated into Stratum 2 Collective Law Operators (Core / Type A)
         states.keySet().removeIf(org.ether.society.core.TypeBEnginePassRunner::isConsolidatedByStratum2);

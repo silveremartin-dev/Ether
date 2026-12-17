@@ -11,7 +11,6 @@ import org.ether.society.core.H3SimulationEngine;
 import org.ether.society.core.SimulationMetricsAggregator;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.database.H3Cell;
-import org.ether.society.engines.tier1.EcotoxicologyFertilityEngine;
 import org.ether.society.engines.tier1.EntropicMetalDissipationEngine;
 import org.ether.society.engines.tier1.InfrastructureEnergyEngine;
 import org.ether.society.engines.tier2.theories.World3CouplingEngine;
@@ -81,7 +80,6 @@ public class TelemetryAndDimensionalInvarianceBugFixTest {
         double pollutionAfter1Year = buf.getPollutionLevel()[0];
         assertTrue(pollutionAfter1Year > 0.0 && pollutionAfter1Year < 1.0,
                 "Areal-normalized metallic dissipation must remain < 1.0 unit/km2/yr in low-density cells, got: " + pollutionAfter1Year);
-        assertEquals(1.0, EcotoxicologyFertilityEngine.calculateEcotoxicFertilityFactor(0.0), 1e-6);
     }
 
     @Test

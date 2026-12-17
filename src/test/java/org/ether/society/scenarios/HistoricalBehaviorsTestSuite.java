@@ -169,18 +169,18 @@ public class HistoricalBehaviorsTestSuite {
     public void testFertileCrescentSalinization() {
         H3Cell cell = testCells.get(0);
         org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
-        double initialFood = cell.getFoodResource();
+        double initialAgri = 500_000.0;
         buf.getHumanPopulation()[0] = (float) (cell.getPopulation());
         buf.getRainfall()[0] = 200.0f;
         buf.getTemperature()[0] = 25.0f;
         buf.getElevation()[0] = 50.0f;
-        buf.getFoodResource()[0] = (float) initialFood;
+        buf.getBiomassAgriculture()[0] = (float) initialAgri;
         buf.getResourceCapital()[0] = (float) cell.getResourceCapitalOr(10000.0);
 
-        new org.ether.society.engines.tier2.theories.SoilSalinizationHydrologyEngine().tick(buf, 100.0, 100.0); // 1 century of irrigation
+        new org.ether.society.engines.operators.CollectiveEcologyAndSanitationOperator().tick(buf, 100.0, 100.0);
 
-        assertTrue(buf.getFoodResource()[0] < initialFood,
-            "Fertile Crescent engine: Canal irrigation topsoil salinization should degrade food yields over time.");
+        assertTrue(buf.getBiomassAgriculture()[0] < initialAgri,
+            "Fertile Crescent arid salinization should degrade irrigated agricultural biomass over time.");
     }
 
     @Test

@@ -110,36 +110,6 @@ public class AdvancedPhysicalFeaturesTestSuite {
 
     @Test
     /*
-     * Test physical supply chain engine operation.
-     */
-    public void testPhysicalSupplyChainEngine() {
-        PhysicalSupplyChainEngine.setMaritimeChokepointBlockadeActive(true);
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(testCells.size());
-        org.ether.society.data.DODDataGenerator.populateWorldBuffer(testCells, buf, false);
-        buf.getEnergyFire()[0] = 100.0f;
-        double initialWork = buf.getEnergyFire()[0];
-
-        new PhysicalSupplyChainEngine().tick(buf, 1.0, 12.0);
-
-        assertTrue(buf.getEnergyFire()[0] < initialWork, "Chokepoint blockade logistics friction should lower work output.");
-    }
-
-    @Test
-    /*
-     * Test urban thermodynamics engine operation.
-     */
-    public void testUrbanThermodynamicsEngine() {
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(testCells.size());
-        org.ether.society.data.DODDataGenerator.populateWorldBuffer(testCells, buf, false);
-        double initialTemp = buf.getTemperature()[0];
-
-        new UrbanThermodynamicsEngine().tick(buf, 1.0, 12.0);
-
-        assertTrue(buf.getTemperature()[0] > initialTemp, "Urban Heat Island effect should increase city temperature.");
-    }
-
-    @Test
-    /*
      * Test scenario branching tree operation.
      * <p>
      * Executes operational logic for {@code AdvancedPhysicalFeaturesTestSuite} within the interactive JavaFX visualization and presentation layer.

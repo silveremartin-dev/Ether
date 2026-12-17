@@ -168,27 +168,6 @@ public class Tier1UntestedEnginesComprehensiveTest {
     }
 
     @Test
-    @DisplayName("EcotoxicologyFertilityEngine: exponential fertility decay under heavy pollution")
-    void testEcotoxicologyFertilityEngine() {
-        double cleanFertility = EcotoxicologyFertilityEngine.calculateEcotoxicFertilityFactor(0.0);
-        double heavyPollutionFertility = EcotoxicologyFertilityEngine.calculateEcotoxicFertilityFactor(5000.0);
-        double extremePollutionFertility = EcotoxicologyFertilityEngine.calculateEcotoxicFertilityFactor(50000.0);
-
-        assertEquals(1.0, cleanFertility, 1e-4, "Clean environment should have 100% baseline fertility");
-        assertTrue(heavyPollutionFertility < 1.0, "Pollution must decrease effective fertility");
-        assertEquals(0.35, extremePollutionFertility, 1e-2, "Extreme pollution must truncate at floor 0.35");
-
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
-        buf.getH3Indexes()[0] = 0x851f1d4bffffff4L;
-        buf.getBiomes()[0] = (byte) Biome.PLAINS.ordinal();
-        buf.getElevation()[0] = 50.0f;
-        buf.getTemperature()[0] = 20.0f;
-        buf.getHumanPopulation()[0] = 1000.0f;
-        buf.getPollutionLevel()[0] = 2000.0f;
-        assertDoesNotThrow(() -> new EcotoxicologyFertilityEngine().tick(buf, 1.0 / 12.0, 1.0));
-    }
-
-    @Test
     @DisplayName("InfrastructureEnergyEngine: capital investment lowers overland friction")
     void testInfrastructureEnergyEngine() {
         org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);

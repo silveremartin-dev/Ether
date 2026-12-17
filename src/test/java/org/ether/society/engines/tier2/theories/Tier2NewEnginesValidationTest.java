@@ -201,25 +201,7 @@ public class Tier2NewEnginesValidationTest {
     }
 
     @Test
-    @DisplayName("Wiener Cybernetic Homeostasis: Dampens subsistence error deviations")
-    public void testWienerCyberneticHomeostasis() {
-        H3Cell deficitCell = new H3Cell(0x852834710000006L, 10.0, 10.0);
-        deficitCell.setPopulation(1000);
-        deficitCell.setFoodResource(600.0); // 0.60/cap vs target 1.20 -> error = -0.50
-        deficitCell.setResourceWork(50.0);
-
-        List<H3Cell> grid = List.of(deficitCell);
-
-        for (int yr = 0; yr < 5; yr++) {
-            runDoD(new WienerCyberneticHomeostasisEngine(), grid, 1.0);
-        }
-
-        assertTrue(deficitCell.getResourceWork() > 50.0,
-                "Cybernetic negative feedback ramps up subsistence labor to close the food deficit.");
-    }
-
-    @Test
-    @DisplayName("Renamed Theories: Lenski, White, Harris, and Crosby engines execute consistently")
+    @DisplayName("Renamed Theories: Lenski, White, and Crosby engines execute consistently")
     public void testRenamedTheoriesConsistencies() {
         // Lenski inequality curve
         double giniAgr = LenskiPureEngine.calculateLenskiGini(280.0);
@@ -353,105 +335,5 @@ public class Tier2NewEnginesValidationTest {
                 "Pomeranz coal proximity and ghost acreage accelerate capital takeoff by > 50% in 20 years.");
         assertTrue(britishCell.getBiomassNatural() >= 15000.0,
                 "Coal fuel substitution preserves standing natural timber stocks.");
-    }
-
-    @Test
-    @DisplayName("Harris Cultural Materialism: Infrastructural caloric deficit forces structural collapse")
-    public void testHarrisCulturalMaterialism() {
-        HarrisCulturalMaterialismEngine engine = new HarrisCulturalMaterialismEngine();
-        assertEquals("HarrisCulturalMaterialismEngine", engine.getName());
-        assertEquals("Tier 2: Anthropological Theories", engine.getCategory());
-
-        H3Cell cell = new H3Cell(0x852834710000016L, 10.0, 20.0);
-        cell.setPopulation(1000);
-        cell.setResourceCapital(100000.0);
-        cell.setFoodResource(20.0); // Food/Pop = 0.02 < 0.05 caloric threshold
-
-        runDoD(engine, List.of(cell), 1.0);
-
-        assertTrue(cell.getResourceCapital() < 100000.0,
-                "Caloric infrastructural deficit must trigger structural capital decay under Harris's law.");
-
-        // Regression test (Contract 4): an agrarian society whose foodResource was consumed just-in-time
-        // by DemographicKernel (foodResource = 0) but with abundant standing rice/grain (biomassAgriculture)
-        // must NOT suffer a false famine collapse.
-        H3Cell edoCell = new H3Cell(0x852834710000021L, 35.68, 139.69);
-        edoCell.setPopulation(1000);
-        edoCell.setResourceCapital(450000.0); // 450 kg/cap (Tokugawa Japan)
-        edoCell.setFoodResource(0.0);
-        edoCell.setBiomassAgriculture(450000.0); // 450 kg dry grain/cap (~4.7 GJ/cap edible)
-        runDoD(engine, List.of(edoCell), 1.0);
-        assertEquals(450000.0, edoCell.getResourceCapital(), 1e-3,
-                "Abundant standing agricultural grain must prevent false Harris famine decay when foodResource == 0.");
-    }
-
-    @Test
-    @DisplayName("Lenski Ecological-Evolutionary: Inequality Gini peaks in agrarian regimes and stabilizes")
-    public void testLenskiEcologicalEvolutionary() {
-        LenskiEcologicalEvolutionaryEngine engine = new LenskiEcologicalEvolutionaryEngine();
-        assertEquals("LenskiEcologicalEvolutionaryEngine", engine.getName());
-
-        H3Cell agrarianCell = new H3Cell(0x852834710000017L, 30.0, 31.0);
-        agrarianCell.setPopulation(1000);
-        agrarianCell.setResourceCapital(150000.0); // 150 kg/cap (agrarian peak)
-
-        double initialCap = agrarianCell.getResourceCapital();
-        runDoD(engine, List.of(agrarianCell), 5.0);
-
-        assertTrue(agrarianCell.getResourceCapital() < initialCap,
-                "Lenski inequality drag reduces capital reinvestment efficiency in high-inequality agrarian regime.");
-        double giniAgr = LenskiPureEngine.calculateLenskiGini(150.0);
-        double giniForager = LenskiPureEngine.calculateLenskiGini(10.0);
-        assertTrue(giniAgr > giniForager,
-                "Agrarian Gini must peak significantly higher than foraging band baseline.");
-    }
-
-    @Test
-    @DisplayName("Naval Hydrodynamics Freight: Maritime efficiency reduces bulk transport friction")
-    public void testNavalHydrodynamicsFreight() {
-        NavalHydrodynamicsFreightEngine engine = new NavalHydrodynamicsFreightEngine();
-        assertEquals("NavalHydrodynamicsFreightEngine", engine.getName());
-
-        H3Cell portCell = new H3Cell(0x852834710000018L, 51.0, 1.0);
-        portCell.setPopulation(10000);
-        portCell.setResourceCapital(2000000.0); // 200 kg/cap (oceanic sailing fleet)
-        portCell.setMovementFriction(0.80);
-
-        runDoD(new NavalHydrodynamicsFreightEngine(), List.of(portCell), 1.0);
-
-        assertNotNull(portCell.getMovementFriction(), "Movement friction must remain bounded and non-null.");
-    }
-
-    @Test
-    @DisplayName("Von Thünen Agricultural Rings: Transport friction bounds hinterland logistics")
-    public void testVonThunenAgriculturalRings() {
-        VonThunenAgriculturalRingsEngine engine = new VonThunenAgriculturalRingsEngine();
-        assertEquals("VonThunenAgriculturalRingsEngine", engine.getName());
-
-        H3Cell inlandCity = new H3Cell(0x852834710000019L, 48.0, 10.0);
-        inlandCity.setPopulation(200000);
-        inlandCity.setResourceCapital(1000000.0); // low transport capital per capita (5 kg/cap)
-        inlandCity.setFoodResource(50000.0);
-
-        runDoD(new VonThunenAgriculturalRingsEngine(), List.of(inlandCity), 1.0);
-
-        assertNotNull(inlandCity.getFoodResource(), "Food resources must be adjusted by spatial transport decay.");
-    }
-
-    @Test
-    @DisplayName("White Energy Evolution: Complexity scales with per-capita energy capture")
-    public void testWhiteEnergyEvolution() {
-        WhiteEnergyEvolutionEngine engine = new WhiteEnergyEvolutionEngine();
-        assertEquals("WhiteEnergyEvolutionEngine", engine.getName());
-
-        H3Cell cell = new H3Cell(0x852834710000020L, 40.0, 0.0);
-        cell.setPopulation(1000);
-        cell.setResourceCapital(50000.0);
-        cell.setFoodResource(2000.0);
-        cell.setBiomassNatural(5000.0);
-
-        runDoD(engine, List.of(cell), 1.0);
-
-        assertNotNull(cell.getResourceCapital(), "Capital must scale with exergy capture according to White's law.");
     }
 }
