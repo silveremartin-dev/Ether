@@ -16,11 +16,6 @@ $$\text{Computational ROI} = \frac{\text{Emergent Impact on History, Demographic
 * **Approve ($O(1)$ per cell)**: Direct analytical formulations driving mortality, food yield, exergy conversion, or institutional stability with zero per-tick heap allocations.
 * **Reject ($O(N^2)$ / 3D continuum solvers)**: Expensive fluid/matrix loops yielding unobservable aesthetic outputs or violating real-time interactive throughput.
 
-4. **Three-Rule Diagnostic, Report-Reading & Correction Loop**:
-   * **Rule 1 — Inspect Conserved `WorldBuffer` State Before Telemetry**: Whenever a scenario report exhibits an anomaly or drift, ALWAYS inspect the raw conserved `WorldBuffer` physical arrays (`humanPopulation`, `lifespan`, `fertility`, `thetaAgri`, `biomassAgriculture`, `soilOrganicCarbon`, `fossilEnergyFlux`, `energyFire`, `asabiyyah`, `politicalInstability`) at intermediate checkpoints BEFORE modifying any physics equation, so telemetry/DAG bugs are never misdiagnosed as physics failures.
-   * **Rule 2 — Five-Epoch Anchor Benchmark Suite**: Evaluate every structural or equation change against 5 canonical anchor epochs spanning the full historical arc rather than chasing isolated runs: (1) `-20,000 BP` (Pleistocene LGM — zero singularity), (2) `-3,000 BCE` (Ancient Egypt Res 7 — long-horizon alluvial agriculture), (3) `-334 BCE` (Alexander/Hellenistic — organic empires), (4) `+1800 CE` (Industrial Revolution — coal/steam transition), and (5) `+1950 CE` (Great Acceleration — modern demographic & fossil boom).
-   * **Rule 3 — Strict Separation of Bug, Missing Law & Calibration**: Fix verified Category A bugs immediately and cleanly (zero masking, zero dual-mode code); propose missing peer-reviewed canonical laws only after proving the gap directly in `WorldBuffer` state; never stack ad-hoc scalar tweaks across successive commits.
-
 ---
 
 ## 🔬 2. Three-Level Reductionist Ontological Architecture (General → Particular)
@@ -41,11 +36,6 @@ Ether is structured strictly **from the most general natural laws down to the mo
    * **Type B (Domain-Bounded Historical & Socio-Technical Engines)**: Specific institutional, infrastructural, or geopolitical regimes active within explicit domain validity conditions (§7).
 4. **Permanent Reductionist Mandate (Level 2 → Level 1 → Level 0)**:
    * Every cultural/institutional Type B engine is provisional. The continuous scientific direction of Ether is to **migrate and reduce Level 2 cultural laws into their underlying Level 1 biophysical laws, and Level 1 biophysical laws into their underlying Level 0 physical laws** whenever a deeper, more general mechanistic derivation is established.
-
-4. **Three-Rule Diagnostic, Report-Reading & Correction Loop**:
-   * **Rule 1 — Inspect Conserved `WorldBuffer` State Before Telemetry**: Whenever a scenario report exhibits an anomaly or drift, ALWAYS inspect the raw conserved `WorldBuffer` physical arrays (`humanPopulation`, `lifespan`, `fertility`, `thetaAgri`, `biomassAgriculture`, `soilOrganicCarbon`, `fossilEnergyFlux`, `energyFire`, `asabiyyah`, `politicalInstability`) at intermediate checkpoints BEFORE modifying any physics equation, so telemetry/DAG bugs are never misdiagnosed as physics failures.
-   * **Rule 2 — Five-Epoch Anchor Benchmark Suite**: Evaluate every structural or equation change against 5 canonical anchor epochs spanning the full historical arc rather than chasing isolated runs: (1) `-20,000 BP` (Pleistocene LGM — zero singularity), (2) `-3,000 BCE` (Ancient Egypt Res 7 — long-horizon alluvial agriculture), (3) `-334 BCE` (Alexander/Hellenistic — organic empires), (4) `+1800 CE` (Industrial Revolution — coal/steam transition), and (5) `+1950 CE` (Great Acceleration — modern demographic & fossil boom).
-   * **Rule 3 — Strict Separation of Bug, Missing Law & Calibration**: Fix verified Category A bugs immediately and cleanly (zero masking, zero dual-mode code); propose missing peer-reviewed canonical laws only after proving the gap directly in `WorldBuffer` state; never stack ad-hoc scalar tweaks across successive commits.
 
 ---
 
@@ -75,11 +65,6 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
    * **Finite-Volume Edge Conservation (`FluxKernel` & `flux.rs`)**: Spatial resource diffusion across the 6 H3 neighbors MUST enforce $\Phi_{ij} = -\Phi_{ji}$ with per-edge outflow bounded to $\le \frac{1}{6}$ of source stock so total mass is conserved to exact floating-point precision without negative clipping.
    * **Exact Demographic Closure & Zero `H3Cell` Split-Brain**: `SimulationPipeline` snapshots `WorldBuffer.humanPopulation` before Tier 1b/Tier 2 passes and reconciles survival/growth ratios onto `AgentBuffer.mass` (`H3BufferSyncHelper.reconcileEngineDemographicDeltas`), followed by `InvariantConservationGuard.enforcePositivityAndBounds`. `H3Cell` is strictly a downstream read-only projection updated via `syncBufferToCells()`.
 
-4. **Three-Rule Diagnostic, Report-Reading & Correction Loop**:
-   * **Rule 1 — Inspect Conserved `WorldBuffer` State Before Telemetry**: Whenever a scenario report exhibits an anomaly or drift, ALWAYS inspect the raw conserved `WorldBuffer` physical arrays (`humanPopulation`, `lifespan`, `fertility`, `thetaAgri`, `biomassAgriculture`, `soilOrganicCarbon`, `fossilEnergyFlux`, `energyFire`, `asabiyyah`, `politicalInstability`) at intermediate checkpoints BEFORE modifying any physics equation, so telemetry/DAG bugs are never misdiagnosed as physics failures.
-   * **Rule 2 — Five-Epoch Anchor Benchmark Suite**: Evaluate every structural or equation change against 5 canonical anchor epochs spanning the full historical arc rather than chasing isolated runs: (1) `-20,000 BP` (Pleistocene LGM — zero singularity), (2) `-3,000 BCE` (Ancient Egypt Res 7 — long-horizon alluvial agriculture), (3) `-334 BCE` (Alexander/Hellenistic — organic empires), (4) `+1800 CE` (Industrial Revolution — coal/steam transition), and (5) `+1950 CE` (Great Acceleration — modern demographic & fossil boom).
-   * **Rule 3 — Strict Separation of Bug, Missing Law & Calibration**: Fix verified Category A bugs immediately and cleanly (zero masking, zero dual-mode code); propose missing peer-reviewed canonical laws only after proving the gap directly in `WorldBuffer` state; never stack ad-hoc scalar tweaks across successive commits.
-
 ---
 
 ## ⚖️ 4. Conservation of Matter & Energy vs. Non-Conservation of Information
@@ -95,11 +80,6 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
    * Food/land conversions (`EcologicalStoichiometryEngine`, `WienerCyberneticHomeostasisEngine`, `PolanyiFictitiousCommoditiesEngine`, `DraftAnimalFodderAllocationEngine`) MUST debit upstream `biomassAgriculture`, `biomassNatural`, or `biomassLivestock`.
    * Crustal metallogenic uplift (`AiryIsostasyCrustalRootEngine`) MUST operate at true geological rates ($\sim 10^{-6}\,\text{yr}^{-1}$).
 
-4. **Three-Rule Diagnostic, Report-Reading & Correction Loop**:
-   * **Rule 1 — Inspect Conserved `WorldBuffer` State Before Telemetry**: Whenever a scenario report exhibits an anomaly or drift, ALWAYS inspect the raw conserved `WorldBuffer` physical arrays (`humanPopulation`, `lifespan`, `fertility`, `thetaAgri`, `biomassAgriculture`, `soilOrganicCarbon`, `fossilEnergyFlux`, `energyFire`, `asabiyyah`, `politicalInstability`) at intermediate checkpoints BEFORE modifying any physics equation, so telemetry/DAG bugs are never misdiagnosed as physics failures.
-   * **Rule 2 — Five-Epoch Anchor Benchmark Suite**: Evaluate every structural or equation change against 5 canonical anchor epochs spanning the full historical arc rather than chasing isolated runs: (1) `-20,000 BP` (Pleistocene LGM — zero singularity), (2) `-3,000 BCE` (Ancient Egypt Res 7 — long-horizon alluvial agriculture), (3) `-334 BCE` (Alexander/Hellenistic — organic empires), (4) `+1800 CE` (Industrial Revolution — coal/steam transition), and (5) `+1950 CE` (Great Acceleration — modern demographic & fossil boom).
-   * **Rule 3 — Strict Separation of Bug, Missing Law & Calibration**: Fix verified Category A bugs immediately and cleanly (zero masking, zero dual-mode code); propose missing peer-reviewed canonical laws only after proving the gap directly in `WorldBuffer` state; never stack ad-hoc scalar tweaks across successive commits.
-
 ---
 
 ## ⚛️ 5. Physical Observables Invariant, $C^1$ Smoothness & Deep-Time Baselines
@@ -111,11 +91,6 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
 3. **Deep-Time Invariant Boundary Initialization ($-3\,000\,000\,\text{BP}$ to $-10\,000\,\text{BP}$)**:
    * Across all Plio-Pleistocene and Paleolithic epochs prior to sedentary civilization, initializers and telemetry enforce exact zero baselines (`0.0`) for: **Literacy Rate** (emerges $\sim -3400\,\text{BCE}$), **Urbanization Rate** ($> 5\,000\,\text{hab}$, emerges $\sim -4000\,\text{BCE}$), **Sovereign States / Bureaucracy / Debt**, **Currency Debasement & Monetary Elites**, **Anthropogenic Deforestation & Fossil Energy**, and **Extractive Metal Smelting** (emerges $\sim -5000\,\text{BCE}$).
 
-4. **Three-Rule Diagnostic, Report-Reading & Correction Loop**:
-   * **Rule 1 — Inspect Conserved `WorldBuffer` State Before Telemetry**: Whenever a scenario report exhibits an anomaly or drift, ALWAYS inspect the raw conserved `WorldBuffer` physical arrays (`humanPopulation`, `lifespan`, `fertility`, `thetaAgri`, `biomassAgriculture`, `soilOrganicCarbon`, `fossilEnergyFlux`, `energyFire`, `asabiyyah`, `politicalInstability`) at intermediate checkpoints BEFORE modifying any physics equation, so telemetry/DAG bugs are never misdiagnosed as physics failures.
-   * **Rule 2 — Five-Epoch Anchor Benchmark Suite**: Evaluate every structural or equation change against 5 canonical anchor epochs spanning the full historical arc rather than chasing isolated runs: (1) `-20,000 BP` (Pleistocene LGM — zero singularity), (2) `-3,000 BCE` (Ancient Egypt Res 7 — long-horizon alluvial agriculture), (3) `-334 BCE` (Alexander/Hellenistic — organic empires), (4) `+1800 CE` (Industrial Revolution — coal/steam transition), and (5) `+1950 CE` (Great Acceleration — modern demographic & fossil boom).
-   * **Rule 3 — Strict Separation of Bug, Missing Law & Calibration**: Fix verified Category A bugs immediately and cleanly (zero masking, zero dual-mode code); propose missing peer-reviewed canonical laws only after proving the gap directly in `WorldBuffer` state; never stack ad-hoc scalar tweaks across successive commits.
-
 ---
 
 ## 🔒 6. Strict Bitwise Determinism & Seeded PRNG Directives
@@ -124,11 +99,6 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
   * Unseeded `new Random()`, `Math.random()`, and non-deterministic `UUID.randomUUID()` are **strictly prohibited** across all simulation engines, kernels, domain entities (`Polity`), and data/procedural generators (permitted in UI panels *only* on explicit user "Roll Seed" button clicks).
   * Injecting stochastic jitter into empirical rasters or historical boundary conditions at $t = t_0$ is **strictly forbidden**.
 * **Stateless Order-Independent `DeterministicPRNG`**: All stochastic evaluations across cells/cohorts MUST use SplitMix64 `DeterministicPRNG` keyed to `(seed, tick, cellIndex, streamId)` anchored to `scenario.getSeed()`.
-
-4. **Three-Rule Diagnostic, Report-Reading & Correction Loop**:
-   * **Rule 1 — Inspect Conserved `WorldBuffer` State Before Telemetry**: Whenever a scenario report exhibits an anomaly or drift, ALWAYS inspect the raw conserved `WorldBuffer` physical arrays (`humanPopulation`, `lifespan`, `fertility`, `thetaAgri`, `biomassAgriculture`, `soilOrganicCarbon`, `fossilEnergyFlux`, `energyFire`, `asabiyyah`, `politicalInstability`) at intermediate checkpoints BEFORE modifying any physics equation, so telemetry/DAG bugs are never misdiagnosed as physics failures.
-   * **Rule 2 — Five-Epoch Anchor Benchmark Suite**: Evaluate every structural or equation change against 5 canonical anchor epochs spanning the full historical arc rather than chasing isolated runs: (1) `-20,000 BP` (Pleistocene LGM — zero singularity), (2) `-3,000 BCE` (Ancient Egypt Res 7 — long-horizon alluvial agriculture), (3) `-334 BCE` (Alexander/Hellenistic — organic empires), (4) `+1800 CE` (Industrial Revolution — coal/steam transition), and (5) `+1950 CE` (Great Acceleration — modern demographic & fossil boom).
-   * **Rule 3 — Strict Separation of Bug, Missing Law & Calibration**: Fix verified Category A bugs immediately and cleanly (zero masking, zero dual-mode code); propose missing peer-reviewed canonical laws only after proving the gap directly in `WorldBuffer` state; never stack ad-hoc scalar tweaks across successive commits.
 
 ---
 
@@ -148,11 +118,6 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
      * Localized regime or pure-theory sandbox engines (`EdoJapanIsolationEngine`, `RomanImperialCliodynamicEngine`, `AmerindianEcosystemEngine`, `World3PureEngine`, `HandyNasaPureEngine`, etc.): `false` except on their target scenario.
    * **1-to-1 Code Bijection**: Every entry across `ScenarioEngineCatalog`, `AutoEpochScenarioHelper`, and `docs/TYPE_B_ENGINES_VALIDITY_CONDITIONS_CATALOG.md` MUST map 1-to-1 to a real executable class in `src/main/java/org/ether/society/engines/`.
 
-4. **Three-Rule Diagnostic, Report-Reading & Correction Loop**:
-   * **Rule 1 — Inspect Conserved `WorldBuffer` State Before Telemetry**: Whenever a scenario report exhibits an anomaly or drift, ALWAYS inspect the raw conserved `WorldBuffer` physical arrays (`humanPopulation`, `lifespan`, `fertility`, `thetaAgri`, `biomassAgriculture`, `soilOrganicCarbon`, `fossilEnergyFlux`, `energyFire`, `asabiyyah`, `politicalInstability`) at intermediate checkpoints BEFORE modifying any physics equation, so telemetry/DAG bugs are never misdiagnosed as physics failures.
-   * **Rule 2 — Five-Epoch Anchor Benchmark Suite**: Evaluate every structural or equation change against 5 canonical anchor epochs spanning the full historical arc rather than chasing isolated runs: (1) `-20,000 BP` (Pleistocene LGM — zero singularity), (2) `-3,000 BCE` (Ancient Egypt Res 7 — long-horizon alluvial agriculture), (3) `-334 BCE` (Alexander/Hellenistic — organic empires), (4) `+1800 CE` (Industrial Revolution — coal/steam transition), and (5) `+1950 CE` (Great Acceleration — modern demographic & fossil boom).
-   * **Rule 3 — Strict Separation of Bug, Missing Law & Calibration**: Fix verified Category A bugs immediately and cleanly (zero masking, zero dual-mode code); propose missing peer-reviewed canonical laws only after proving the gap directly in `WorldBuffer` state; never stack ad-hoc scalar tweaks across successive commits.
-
 ---
 
 ## 📄 8. Tri-Document Scientific Documentation & Calibration Discipline
@@ -169,7 +134,6 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
    * **Category C (Ad-Hoc Curve-Fitting — Strictly Forbidden)**: Polynomial patches, multi-stage sigmoids, or epoch-gated tweaks to force trajectories through noisy historical reconstructions are **strictly prohibited**. Residual discrepancies are evaluated against the continuous $C^1$ uncertainty envelope:
      $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1 + \exp\!\left(\frac{t - 1200}{300}\right)}, \qquad \tau_{\text{paleo}} = 50\%, \quad \tau_{\text{mod}} = 5\%$$
      Any Category B/C anomaly report must answer whether a peer-reviewed mechanistic differential equation can model the missing causal link via a 4-part analysis (*Empirical Constat*, *Physical Root Cause*, *Literature ODE/PDE & Units*, *Computational ROI*).
-
 4. **Three-Rule Diagnostic, Report-Reading & Correction Loop**:
    * **Rule 1 — Inspect Conserved `WorldBuffer` State Before Telemetry**: Whenever a scenario report exhibits an anomaly or drift, ALWAYS inspect the raw conserved `WorldBuffer` physical arrays (`humanPopulation`, `lifespan`, `fertility`, `thetaAgri`, `biomassAgriculture`, `soilOrganicCarbon`, `fossilEnergyFlux`, `energyFire`, `asabiyyah`, `politicalInstability`) at intermediate checkpoints BEFORE modifying any physics equation, so telemetry/DAG bugs are never misdiagnosed as physics failures.
    * **Rule 2 — Five-Epoch Anchor Benchmark Suite**: Evaluate every structural or equation change against 5 canonical anchor epochs spanning the full historical arc rather than chasing isolated runs: (1) `-20,000 BP` (Pleistocene LGM — zero singularity), (2) `-3,000 BCE` (Ancient Egypt Res 7 — long-horizon alluvial agriculture), (3) `-334 BCE` (Alexander/Hellenistic — organic empires), (4) `+1800 CE` (Industrial Revolution — coal/steam transition), and (5) `+1950 CE` (Great Acceleration — modern demographic & fossil boom).
@@ -185,11 +149,6 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
   * `historical/paleo_sources_1d.json` (`PALEO_SOURCES`, $t_0 < -10\,000\,\text{BP}$), `historical/hyde_maddison_historical_1d.json` (`HYDE_MADDISON`, $-10\,000\,\text{BP} \le t_0 \le 2025\,\text{CE}$), and `projections/` (`SSP1`–`SSP5`, `ETHER_CALIBRATED`, $t_0 \ge 2025\,\text{CE}$).
   * Observational ERA5/HYDE/Maddison series transition directly to prospective projections in 2025 with PCHIP monotone cubic Hermite interpolation (Fritsch & Carlson 1980) preventing Runge overshoot.
 
-4. **Three-Rule Diagnostic, Report-Reading & Correction Loop**:
-   * **Rule 1 — Inspect Conserved `WorldBuffer` State Before Telemetry**: Whenever a scenario report exhibits an anomaly or drift, ALWAYS inspect the raw conserved `WorldBuffer` physical arrays (`humanPopulation`, `lifespan`, `fertility`, `thetaAgri`, `biomassAgriculture`, `soilOrganicCarbon`, `fossilEnergyFlux`, `energyFire`, `asabiyyah`, `politicalInstability`) at intermediate checkpoints BEFORE modifying any physics equation, so telemetry/DAG bugs are never misdiagnosed as physics failures.
-   * **Rule 2 — Five-Epoch Anchor Benchmark Suite**: Evaluate every structural or equation change against 5 canonical anchor epochs spanning the full historical arc rather than chasing isolated runs: (1) `-20,000 BP` (Pleistocene LGM — zero singularity), (2) `-3,000 BCE` (Ancient Egypt Res 7 — long-horizon alluvial agriculture), (3) `-334 BCE` (Alexander/Hellenistic — organic empires), (4) `+1800 CE` (Industrial Revolution — coal/steam transition), and (5) `+1950 CE` (Great Acceleration — modern demographic & fossil boom).
-   * **Rule 3 — Strict Separation of Bug, Missing Law & Calibration**: Fix verified Category A bugs immediately and cleanly (zero masking, zero dual-mode code); propose missing peer-reviewed canonical laws only after proving the gap directly in `WorldBuffer` state; never stack ad-hoc scalar tweaks across successive commits.
-
 ---
 
 ## 🎨 10. User Interface, 5-Language Localization & Accessibility
@@ -197,11 +156,6 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
    * **Zero hardcoded user-facing strings** in `src/main/java/org/ether/society/ui` (`new Label`, `new Button`, `new CheckBox`, `.setText`, `.setTitle`, dialog metadata).
    * **Mandatory Technical Tooltips**: Every interactive UI control MUST provide a localized tooltip explaining the underlying physical variable, SI unit, or equation.
 2. **High-Contrast Theme Discipline**: Dark theme uses high-luminance text/strokes on dark surfaces; Light theme uses dark text/strokes on light surfaces (`ThemeManager`). Low-contrast combinations are strictly forbidden.
-
-4. **Three-Rule Diagnostic, Report-Reading & Correction Loop**:
-   * **Rule 1 — Inspect Conserved `WorldBuffer` State Before Telemetry**: Whenever a scenario report exhibits an anomaly or drift, ALWAYS inspect the raw conserved `WorldBuffer` physical arrays (`humanPopulation`, `lifespan`, `fertility`, `thetaAgri`, `biomassAgriculture`, `soilOrganicCarbon`, `fossilEnergyFlux`, `energyFire`, `asabiyyah`, `politicalInstability`) at intermediate checkpoints BEFORE modifying any physics equation, so telemetry/DAG bugs are never misdiagnosed as physics failures.
-   * **Rule 2 — Five-Epoch Anchor Benchmark Suite**: Evaluate every structural or equation change against 5 canonical anchor epochs spanning the full historical arc rather than chasing isolated runs: (1) `-20,000 BP` (Pleistocene LGM — zero singularity), (2) `-3,000 BCE` (Ancient Egypt Res 7 — long-horizon alluvial agriculture), (3) `-334 BCE` (Alexander/Hellenistic — organic empires), (4) `+1800 CE` (Industrial Revolution — coal/steam transition), and (5) `+1950 CE` (Great Acceleration — modern demographic & fossil boom).
-   * **Rule 3 — Strict Separation of Bug, Missing Law & Calibration**: Fix verified Category A bugs immediately and cleanly (zero masking, zero dual-mode code); propose missing peer-reviewed canonical laws only after proving the gap directly in `WorldBuffer` state; never stack ad-hoc scalar tweaks across successive commits.
 
 ---
 
@@ -221,11 +175,6 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
      * `scripts/i18n/audit-i18n-and-hardcoded-strings.ps1` / `.sh` (100% key parity across all 6 bundles, 0 hardcoded UI strings).
 3. **Cross-Platform Script Parity & Subdirectory Structure (`scripts/`)**:
    * Every operational script MUST provide both Windows (`.ps1` and/or `.bat`) and POSIX (`.sh`) versions. No scripts may sit loose at the root of `scripts/`; all reside in `scripts/{build,run,test,benchmark,i18n,gcp,gis,ingest}`.
-
-4. **Three-Rule Diagnostic, Report-Reading & Correction Loop**:
-   * **Rule 1 — Inspect Conserved `WorldBuffer` State Before Telemetry**: Whenever a scenario report exhibits an anomaly or drift, ALWAYS inspect the raw conserved `WorldBuffer` physical arrays (`humanPopulation`, `lifespan`, `fertility`, `thetaAgri`, `biomassAgriculture`, `soilOrganicCarbon`, `fossilEnergyFlux`, `energyFire`, `asabiyyah`, `politicalInstability`) at intermediate checkpoints BEFORE modifying any physics equation, so telemetry/DAG bugs are never misdiagnosed as physics failures.
-   * **Rule 2 — Five-Epoch Anchor Benchmark Suite**: Evaluate every structural or equation change against 5 canonical anchor epochs spanning the full historical arc rather than chasing isolated runs: (1) `-20,000 BP` (Pleistocene LGM — zero singularity), (2) `-3,000 BCE` (Ancient Egypt Res 7 — long-horizon alluvial agriculture), (3) `-334 BCE` (Alexander/Hellenistic — organic empires), (4) `+1800 CE` (Industrial Revolution — coal/steam transition), and (5) `+1950 CE` (Great Acceleration — modern demographic & fossil boom).
-   * **Rule 3 — Strict Separation of Bug, Missing Law & Calibration**: Fix verified Category A bugs immediately and cleanly (zero masking, zero dual-mode code); propose missing peer-reviewed canonical laws only after proving the gap directly in `WorldBuffer` state; never stack ad-hoc scalar tweaks across successive commits.
 
 ---
 
