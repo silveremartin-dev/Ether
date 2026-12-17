@@ -61,55 +61,6 @@ public class AdvancedPhysicalFeaturesTestSuite {
 
     @Test
     /*
-     * Test terraforming engine operation.
-     * <p>
-     * Executes operational logic for {@code AdvancedPhysicalFeaturesTestSuite} within the interactive JavaFX visualization and presentation layer.
-     * Enforces physical invariants, state continuity, and deterministic boundary conditions.
-     * </p>
-     *
-     */
-    public void testTerraformingEngine() {
-        TerraformingEngine.setCo2Ppm(800.0);
-        TerraformingEngine.setSolarMirrorInsolationMultiplier(1.05);
-        TerraformingEngine.setAsteroidMiningFluxTonnesPerYear(1000.0);
-
-        TerraformingEngine.setTerraformingActive(true);
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
-        buf.getTemperature()[0] = testCells.get(0).getTemperature() != null ? testCells.get(0).getTemperature().floatValue() : 15.0f;
-        buf.getHumanPopulation()[0] = (float) testCells.get(0).getPopulationOr(1000);
-        buf.getMetalResource()[0] = (float) testCells.get(0).getResourceMetalOr(1.0);
-
-        double initialTemp = buf.getTemperature()[0];
-        new TerraformingEngine().tick(buf, 1.0, 1.0);
-
-        assertTrue(buf.getTemperature()[0] > initialTemp, "Terraforming radiative forcing should increase temperature.");
-        assertTrue(buf.getMetalResource()[0] > 1.0f, "Asteroid mining influx should increase mineral density.");
-    }
-
-    @Test
-    /*
-     * Test trophic ecosystem engine operation.
-     * <p>
-     * Executes operational logic for {@code AdvancedPhysicalFeaturesTestSuite} within the interactive JavaFX visualization and presentation layer.
-     * Enforces physical invariants, state continuity, and deterministic boundary conditions.
-     * </p>
-     *
-     */
-    public void testTrophicEcosystemEngine() {
-        TrophicEcosystemEngine.setPleistoceneRewildingActive(true);
-        TrophicEcosystemEngine.setMegafaunaDensityPerKm2(2.0);
-
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(testCells.size());
-        org.ether.society.data.DODDataGenerator.populateWorldBuffer(testCells, buf, false);
-        buf.getTemperature()[0] = 2.0f; // Cold boreal/steppe permafrost regime (<= 4.0°C)
-        double initialSoc = buf.getSoilOrganicCarbon()[0];
-        new TrophicEcosystemEngine().tick(buf, 1.0, 12.0);
-
-        assertTrue(buf.getSoilOrganicCarbon()[0] > initialSoc, "Pleistocene rewilding megafauna should accumulate soil organic carbon.");
-    }
-
-    @Test
-    /*
      * Test scenario branching tree operation.
      * <p>
      * Executes operational logic for {@code AdvancedPhysicalFeaturesTestSuite} within the interactive JavaFX visualization and presentation layer.

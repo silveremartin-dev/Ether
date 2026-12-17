@@ -65,7 +65,7 @@ public final class PlanetaryBoundariesEvaluator {
         double npkRisk = Math.min(1.0, (totalSocDeficit / cells.size()) / 80.0);
         double pollutionRisk = Math.min(1.0, (totalPollution / cells.size()) / 500.0);
         double biosphereRisk = Math.min(1.0, 1.0 - UnifiedNeutralBiodiversityEngine.getGlobalBiodiversityIndex());
-        double aerosolRisk = Math.min(1.0, NuclearWarfareClimateEngine.getGlobalSootOpticalDepth() / 2.0);
+        double aerosolRisk = Math.min(1.0, AlbedoClimateEngine.getGlobalSootOpticalDepth() / 2.0);
 
         return new BoundaryStatus(
             climateRisk, biosphereRisk, freshwaterRisk, npkRisk,

@@ -8,7 +8,7 @@ package org.ether.society.core;
 
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.database.Polity;
-import org.ether.society.engines.tier1.NuclearWarfareClimateEngine;
+import org.ether.society.engines.tier1.AlbedoClimateEngine;
 import org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine;
 import org.ether.society.model.PhysicalShockType;
 
@@ -85,14 +85,14 @@ public final class EventCellularShockHelper {
     public static void applyAtmosphericGlobalForcing(PhysicalShockType shockType, double mag, int durationDays) {
         if (shockType == null) return;
         switch (shockType) {
-            case VOLCANO -> NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(
-                    NuclearWarfareClimateEngine.getGlobalSootOpticalDepth() + 0.05 * mag);
-            case NUCLEAR_STRIKE, NUCLEAR_WINTER -> NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(
-                    NuclearWarfareClimateEngine.getGlobalSootOpticalDepth() + 0.20 * mag);
-            case METEOR -> NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(
-                    NuclearWarfareClimateEngine.getGlobalSootOpticalDepth() + 0.35 * mag);
-            case GEOENGINEERING -> NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(
-                    Math.max(0.0, NuclearWarfareClimateEngine.getGlobalSootOpticalDepth() - 0.10 * mag));
+            case VOLCANO -> AlbedoClimateEngine.setGlobalSootOpticalDepth(
+                    AlbedoClimateEngine.getGlobalSootOpticalDepth() + 0.05 * mag);
+            case NUCLEAR_STRIKE, NUCLEAR_WINTER -> AlbedoClimateEngine.setGlobalSootOpticalDepth(
+                    AlbedoClimateEngine.getGlobalSootOpticalDepth() + 0.20 * mag);
+            case METEOR -> AlbedoClimateEngine.setGlobalSootOpticalDepth(
+                    AlbedoClimateEngine.getGlobalSootOpticalDepth() + 0.35 * mag);
+            case GEOENGINEERING -> AlbedoClimateEngine.setGlobalSaiAerosolLoadingTg(
+                    AlbedoClimateEngine.getGlobalSaiAerosolLoadingTg() + 1.5 * mag);
             default -> {}
         }
     }

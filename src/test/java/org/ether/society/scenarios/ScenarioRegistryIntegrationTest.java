@@ -105,7 +105,7 @@ public class ScenarioRegistryIntegrationTest {
         preCompute.execute(mockCells);
 
         // Verify nuclear warfare climate engine global soot optical depth set
-        assertEquals(1.5, NuclearWarfareClimateEngine.getGlobalSootOpticalDepth(), 0.001,
+        assertEquals(1.5, org.ether.society.engines.tier1.AlbedoClimateEngine.getGlobalSootOpticalDepth(), 0.001,
                 "Global soot optical depth must be 1.5 following Nuclear Winter scenario forcing");
 
         // Verify population assigned

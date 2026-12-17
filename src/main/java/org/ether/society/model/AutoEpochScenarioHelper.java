@@ -135,7 +135,6 @@ public final class AutoEpochScenarioHelper {
         // =========================================================================
         states.put("BarfieldNomadicSteppeEmpireEngine", isEarth && year >= -1000L && year <= 1750L);
         states.put("AcemogluRobinsonInstitutionsEngine", isEarth && year >= -500L && withinHorizon);
-        states.put("CoGovernanceTradeEngine", isEarth && year >= 1000L && withinHorizon);
         states.put("MilitaryTechShockEngine", isEarth && year >= 1200L && withinHorizon);
         // Gutenberg physical paper press (1450 CE) superseded after 2010 CE
         states.put("PhysicalMediaPrintingEngine", isEarth && year >= 1450L && year <= 2010L);
@@ -180,18 +179,11 @@ public final class AutoEpochScenarioHelper {
         // Unchecked (false) by default on general global auto-scenarios; enabled only
         // in dedicated regional/thematic presets or when explicitly checked by the user.
         // =========================================================================
-        states.put("AmerindianEcosystemEngine", false);
-        states.put("RomanImperialCliodynamicEngine", false);
-        states.put("MonasticDemographicBufferEngine", false);
-        states.put("EdoJapanIsolationEngine", false);
         states.put("OstromCommonsPureEngine", false);
         states.put("PinkerViolenceDeclinePureEngine", false);
         states.put("World3PureEngine", false);
         states.put("HandyNasaPureEngine", false);
         states.put("NordhausDicePureEngine", false);
-        states.put("NuclearWarfareClimateEngine", false);
-        states.put("GeoengineeringAlbedoFeedbackEngine", false);
-        states.put("TerraformingEngine", false);
 
         // Remove universal engines consolidated into Stratum 2 Collective Law Operators (Core / Type A)
         // Declarative taxon compatibility: query each engine's own getSupportedTaxa() contract

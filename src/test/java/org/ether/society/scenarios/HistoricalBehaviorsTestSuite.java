@@ -56,10 +56,6 @@ public class HistoricalBehaviorsTestSuite {
      *
      */
     public void setUp() {
-        RomanImperialCliodynamicEngine.resetState();
-        EdoJapanIsolationEngine.resetState();
-        AmerindianEcosystemEngine.resetState();
-
         SimulationEngineRegistry.getInstance().resetAll();
         testCells = new ArrayList<>();
         H3Cell cell = new H3Cell(613503380827930701L, 35.0, 35.0);
@@ -77,66 +73,14 @@ public class HistoricalBehaviorsTestSuite {
 
     @AfterEach
     public void tearDown() {
-        RomanImperialCliodynamicEngine.resetState();
-        EdoJapanIsolationEngine.resetState();
-        AmerindianEcosystemEngine.resetState();
+        SimulationEngineRegistry.getInstance().resetAll();
     }
 
     @Test
     /*
-     * Test rome imperial cliodynamics operation.
-     * <p>
-     * Executes operational logic for {@code HistoricalBehaviorsTestSuite} within the interactive JavaFX visualization and presentation layer.
-     * Enforces physical invariants, state continuity, and deterministic boundary conditions.
-     * </p>
-     *
+     * Test crosby columbian exchange operation.
      */
-    public void testRomeImperialCliodynamics() {
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
-        buf.getHumanPopulation()[0] = (float) testCells.get(0).getPopulationOr(0);
-        buf.getResourceCapital()[0] = (float) testCells.get(0).getResourceCapitalOr(0.0);
-        double initialCapital = buf.getResourceCapital()[0];
-
-        RomanImperialCliodynamicEngine.setImperialRadiusKm(2000.0); // Expanded empire
-        new RomanImperialCliodynamicEngine().tick(buf, 1.0, 1.0);
-
-        assertTrue(buf.getResourceCapital()[0] < initialCapital,
-            "Roman engine: Quadratic administrative friction O(R^2) and elite overproduction should reduce net capital.");
-    }
-
-    @Test
-    /*
-     * Test edo japan isolation equilibrium operation.
-     * <p>
-     * Executes operational logic for {@code HistoricalBehaviorsTestSuite} within the interactive JavaFX visualization and presentation layer.
-     * Enforces physical invariants, state continuity, and deterministic boundary conditions.
-     * </p>
-     *
-     */
-    public void testEdoJapanIsolationEquilibrium() {
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
-        buf.getHumanPopulation()[0] = 50000.0f; // Exceeds 30k cell target cap
-        buf.getPollutionLevel()[0] = 20.0f;
-        buf.getFertility()[0] = 6.0f;
-        double initialFertility = buf.getFertility()[0];
-
-        EdoJapanIsolationEngine.setSakokuIsolationActive(true);
-        new EdoJapanIsolationEngine().tick(buf, 1.0, 1.0);
-
-        assertTrue(buf.getPollutionLevel()[0] < 20.0f,
-            "Edo Japan engine: Organic recycling should reduce pollution levels.");
-    }
-
-    @Test
-    /*
-     * Test amerindian epidemics and draft constraint operation.
-     * <p>
-     * Executes operational logic for {@code HistoricalBehaviorsTestSuite} within the interactive JavaFX visualization and presentation layer.
-     * Enforces physical invariants, state continuity, and deterministic boundary conditions.
-     * </p>
-     *
-     */
-    public void testAmerindianEpidemicsAndDraftConstraint() {
+    public void testCrosbyEpidemicsAndDraftConstraint() {
         H3Cell cell = testCells.get(0);
         org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
         double initialBiomass = cell.getPopulation();
@@ -145,16 +89,15 @@ public class HistoricalBehaviorsTestSuite {
         buf.getBiomassLivestock()[0] = 0.0f;
         buf.getResourceCapital()[0] = (float) initialCapital;
 
-        // Trigger European/Old World contact epidemic shock
-        AmerindianEcosystemEngine.setOldWorldContactTriggered(true);
-        new AmerindianEcosystemEngine().tick(buf, 1.0, 1.0);
+        CrosbyColumbianExchangeEngine.setOldWorldContactTriggered(true);
+        new CrosbyColumbianExchangeEngine().tick(buf, 1.0, 1.0);
 
         assertTrue(buf.getHumanPopulation()[0] < initialBiomass * 0.95,
-            "Amerindian engine: Virgin-soil epidemic shock should cause severe demographic crash upon contact.");
+            "Crosby engine: Virgin-soil epidemic shock should cause severe demographic crash upon contact.");
         assertTrue(buf.getResourceCapital()[0] < initialCapital,
-            "Amerindian engine: Lack of draft animals should constrain capital accumulation.");
+            "Crosby engine: Lack of draft animals should constrain capital accumulation.");
 
-        AmerindianEcosystemEngine.setOldWorldContactTriggered(false); // Reset
+        CrosbyColumbianExchangeEngine.resetState();
     }
 
     @Test
@@ -224,28 +167,6 @@ public class HistoricalBehaviorsTestSuite {
 
         assertTrue(buf.getResourceCapital()[0] > initialCapital,
             "Protestant Work Ethic: High savings rate should boost capital formation.");
-    }
-
-    @Test
-    /*
-     * Test celibate monastic demographic buffer operation.
-     * <p>
-     * Executes operational logic for {@code HistoricalBehaviorsTestSuite} within the interactive JavaFX visualization and presentation layer.
-     * Enforces physical invariants, state continuity, and deterministic boundary conditions.
-     * </p>
-     *
-     */
-    public void testCelibateMonasticDemographicBuffer() {
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
-        buf.getFoodResource()[0] = 500.0f;
-        buf.getHumanPopulation()[0] = 10000.0f; // Food stress: food / pop = 0.05 < 0.10 threshold
-        buf.getFertility()[0] = 6.0f;
-        double initialFertility = buf.getFertility()[0];
-
-        new MonasticDemographicBufferEngine().tick(buf, 1.0, 1.0);
-
-        assertTrue(buf.getFertility()[0] < initialFertility,
-            "Celibate Clergy engine: Monastic vocation under Malthusian stress should absorb demographic surplus.");
     }
 }
 

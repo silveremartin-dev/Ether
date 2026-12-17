@@ -121,7 +121,7 @@ public final class CliodynamicAdvisor extends org.ether.society.core.engine.Abst
 
 
 
-        if (NuclearWarfareClimateEngine.getGlobalSootOpticalDepth() > 0.5) {
+        if (org.ether.society.engines.tier1.AlbedoClimateEngine.getGlobalSootOpticalDepth() > 0.5) {
 
             alerts.add(new CliodynamicAlert("CRITICAL", I18n.getOrDefault("advisor.alert.nuclear_winter.title", "âÂâ€žïÂ¸Â NUCLEAR / VOLCANIC WINTER ALERT"),
 

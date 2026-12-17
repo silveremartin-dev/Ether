@@ -9,7 +9,6 @@ package org.ether.society.falsification.debates;
 import org.ether.society.database.H3Cell;
 import org.ether.society.database.H3CellPhysicsAndStateHelper;
 import org.ether.society.database.Polity;
-import org.ether.society.engines.tier1.BiologicalDemographicsEngine;
 import org.ether.society.engines.tier1.EcologicalDegradationEngine;
 import org.ether.society.engines.tier1.SoilNutrientNPKEngine;
 import org.ether.society.engines.tier2.historical.NordhausDicePureEngine;
@@ -71,7 +70,6 @@ final class FalsificationDebateFixtures {
         org.ether.society.data.DODDataGenerator.populateWorldBuffer(malthusGrid, malthusBuf, false);
         org.ether.society.data.DODDataGenerator.populateWorldBuffer(boserupGrid, boserupBuf, false);
         EcologicalDegradationEngine ecoEngine = new EcologicalDegradationEngine();
-        BiologicalDemographicsEngine bioEngine = new BiologicalDemographicsEngine();
 
         for (int t = 0; t < 50; t++) {
             int simYear = 1750 + (t * 2);
@@ -88,7 +86,6 @@ final class FalsificationDebateFixtures {
 
             boserupEngine.tick(boserupBuf, 2.0, 24.0);
             ecoEngine.tick(boserupBuf, 2.0, 24.0);
-            bioEngine.tick(boserupBuf, 2.0, 24.0);
 
             double malthusPopSum = 0.0;
             double boserupPopSum = 0.0;

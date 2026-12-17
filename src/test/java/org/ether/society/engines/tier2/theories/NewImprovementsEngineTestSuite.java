@@ -107,40 +107,4 @@ public class NewImprovementsEngineTestSuite {
         assertTrue(buf.getResourceCapital()[0] > initialCapital, "Capital should expand under Leontief production");
         assertTrue(buf.getMetalResource()[0] < initialMetal, "Metal inputs should be consumed");
     }
-
-    @Test
-    public void testGeoengineeringAlbedoFeedbackEngine() {
-        GeoengineeringAlbedoFeedbackEngine.resetState();
-        org.ether.society.core.dod.WorldBuffer baseBuf = new org.ether.society.core.dod.WorldBuffer(testCells.size());
-        org.ether.society.data.DODDataGenerator.populateWorldBuffer(testCells, baseBuf, false);
-        double initialTemp = baseBuf.getTemperature()[0]; // 20.0 C
-
-        GeoengineeringAlbedoFeedbackEngine engine = new GeoengineeringAlbedoFeedbackEngine();
-        // Case 1: Initial state without massive tech cluster, cooling effect should be 0.0
-        engine.tick(baseBuf, 1.0, 12.0);
-        assertEquals(0.0, GeoengineeringAlbedoFeedbackEngine.getGlobalCoolingEffectCelsius(), 1e-4,
-                "Baseline without active SAI deployment should have zero artificial cooling");
-        assertEquals(initialTemp, baseBuf.getTemperature()[0], 1e-4, "Temperature should remain unchanged without SAI");
-
-        // Case 2: Deploy planetary SAI with active high-tech industrial civilizations on canonical Res 4 cells
-        org.ether.society.core.dod.WorldBuffer indBuf = new org.ether.society.core.dod.WorldBuffer(30);
-        for (int i = 0; i < 30; i++) {
-            indBuf.getCellAreaKm2Array()[i] = (float) org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
-            indBuf.getHumanPopulation()[i] = 10000.0f;
-            indBuf.getResourceCapital()[i] = 4500.0f * 10000.0f; // k_pc = 4500 kg/cap > 2500 kg/cap SAI threshold
-            indBuf.getTemperature()[i] = 20.0f;
-            indBuf.getRainfall()[i] = 1000.0f;
-        }
-
-        engine.tick(indBuf, 1.0, 12.0);
-        // Crutzen (2006) / Robock et al. (2009): C^infty stratospheric loading with 1.5-yr residence time and logarithmic forcing
-        double loadingTg = GeoengineeringAlbedoFeedbackEngine.getGlobalSaiAerosolLoadingTg();
-        double expectedCooling = 1.5 * Math.log1p(loadingTg / 10.0);
-        assertTrue(loadingTg > 5.0 && loadingTg <= 20.0,
-                "SAI aerosol loading must build substantially for 30 high-tech Res 4 nodes (actual=" + loadingTg + " Tg)");
-        assertEquals(expectedCooling, GeoengineeringAlbedoFeedbackEngine.getGlobalCoolingEffectCelsius(), 1e-6,
-                "Stratospheric cooling must follow Crutzen/Robock logarithmic radiative forcing 1.5 * ln(1 + M/10)");
-        assertTrue(indBuf.getTemperature()[0] < 20.0f,
-                "Cell temperature must cool toward the stratospheric aerosol forcing offset");
-    }
 }

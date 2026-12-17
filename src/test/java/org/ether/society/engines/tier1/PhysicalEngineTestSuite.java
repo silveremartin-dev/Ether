@@ -50,7 +50,7 @@ public class PhysicalEngineTestSuite {
 
     @AfterEach
     public void tearDown() {
-        NuclearWarfareClimateEngine.resetState();
+        AlbedoClimateEngine.resetAtmosphericForcing();
         NuclearSafetyRadiotoxicityEngine.resetState();
     }
 
@@ -73,15 +73,6 @@ public class PhysicalEngineTestSuite {
         assertTrue(buf.getBiomassAgriculture()[0] > 0.0f, "Agricultural biomass must remain positive");
         assertTrue(buf.getBiomassAgriculture()[0] <= initialBiomass,
                 "Biomass above physical land ceiling must undergo physical maintenance depreciation towards equilibrium");
-    }
-
-    @Test
-    @DisplayName("Net Energy EROEI Master Cliodynamic Engine Test")
-    public void testNetEnergyEROEIEngine() {
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(testCells.size());
-        org.ether.society.data.DODDataGenerator.populateWorldBuffer(testCells, buf, false);
-        new NetEnergyEROEIEngine().tick(buf, 1.0 / 12.0, 1.0);
-        assertTrue(buf.getResourceCapital()[0] >= 0.0f);
     }
 
     @Test
@@ -121,14 +112,12 @@ public class PhysicalEngineTestSuite {
     }
 
     @Test
-    @DisplayName("Nuclear Warfare & Climate Soot Engine Test")
-    public void testNuclearWarfareClimateEngine() {
+    @DisplayName("Stratospheric Soot & Volcanic Winter Cooling Test via AlbedoClimateEngine")
+    public void testStratosphericSootClimateForcing() {
         org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(testCells.size());
         org.ether.society.data.DODDataGenerator.populateWorldBuffer(testCells, buf, false);
-        NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(1.2);
-        double transmittance = NuclearWarfareClimateEngine.calculateSolarTransmittance(1.2);
-        assertTrue(transmittance < 0.35, "Soot optical depth tau=1.2 must attenuate solar irradiance by >65%");
-        NuclearWarfareClimateEngine.processNuclearWarfareClimate(buf, 1.0 / 12.0);
-        assertTrue(NuclearWarfareClimateEngine.getGlobalSootOpticalDepth() > 0.0);
+        buf.setStratosphericSootOpticalDepth(1.2);
+        new AlbedoClimateEngine().tick(buf, 1.0 / 12.0, 1.0);
+        assertTrue(buf.getStratosphericSootOpticalDepth() > 0.0 && buf.getStratosphericSootOpticalDepth() < 1.2);
     }
 }

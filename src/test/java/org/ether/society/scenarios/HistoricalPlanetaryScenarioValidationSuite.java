@@ -8,11 +8,8 @@ package org.ether.society.scenarios;
 import org.ether.society.core.PreComputePhase;
 import org.ether.society.database.H3Cell;
 import org.ether.society.core.engine.SimulationEngineRegistry;
-import org.ether.society.engines.tier1.BiologicalDemographicsEngine;
 import org.ether.society.engines.tier1.SoilNutrientNPKEngine;
-import org.ether.society.engines.tier2.theories.CoGovernanceTradeEngine;
 import org.ether.society.engines.tier2.historical.FrontierAsabiyyahEngine;
-import org.ether.society.engines.tier2.historical.RomanImperialCliodynamicEngine;
 import org.ether.society.generation.ProceduralGenerator;
 import org.ether.society.h3.H3Service;
 import org.ether.society.model.Scenario;
@@ -155,13 +152,9 @@ public class HistoricalPlanetaryScenarioValidationSuite {
         org.ether.society.core.dod.WorldBuffer coGovBuf = new org.ether.society.core.dod.WorldBuffer(planetaryGrid.size());
         org.ether.society.data.DODDataGenerator.populateWorldBuffer(planetaryGrid, coGovBuf, false);
         SoilNutrientNPKEngine npkEngine = new SoilNutrientNPKEngine();
-        BiologicalDemographicsEngine bioEngine = new BiologicalDemographicsEngine();
-        CoGovernanceTradeEngine coGovEngine = new CoGovernanceTradeEngine();
         java.util.Set<H3Cell> riverSet = new java.util.HashSet<>(riverCells);
         for (int tick = 1; tick <= 50; tick++) {
             npkEngine.tick(coGovBuf, 1.0, 12.0);
-            bioEngine.tick(coGovBuf, 1.0, 12.0);
-            coGovEngine.tick(coGovBuf, 1.0, 1.0);
 
             for (int i = 0; i < planetaryGrid.size(); i++) {
                 H3Cell c = planetaryGrid.get(i);
@@ -265,10 +258,8 @@ public class HistoricalPlanetaryScenarioValidationSuite {
             romanBuf.getHumanPopulation()[i] = (float) c.getPopulationOr(0);
             romanBuf.getResourceCapital()[i] = (float) c.getResourceCapitalOr(0.0);
         }
-        RomanImperialCliodynamicEngine romanEngine = new RomanImperialCliodynamicEngine();
         FrontierAsabiyyahEngine asabiyyahEngine = new FrontierAsabiyyahEngine();
         for (int tick = 1; tick <= 30; tick++) {
-            romanEngine.tick(romanBuf, 1.0, 1.0);
             asabiyyahEngine.tick(romanBuf, 1.0, 1.0);
         }
         for (int i = 0; i < planetaryGrid.size(); i++) {

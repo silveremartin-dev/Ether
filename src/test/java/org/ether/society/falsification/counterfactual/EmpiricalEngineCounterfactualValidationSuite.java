@@ -349,7 +349,6 @@ public class EmpiricalEngineCounterfactualValidationSuite {
             for (int i = 0; i < cells.size(); i++) {
                 initialPop += buf.getHumanPopulation()[i];
             }
-            new NetEnergyEROEIEngine().tick(buf, 1.0, 12.0);
             double postCollapsePop = 0.0;
             for (int i = 0; i < cells.size(); i++) {
                 postCollapsePop += buf.getHumanPopulation()[i];

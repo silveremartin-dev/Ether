@@ -5,7 +5,7 @@
  */
 package org.ether.society.core.dod;
 
-import org.ether.society.engines.tier1.NuclearWarfareClimateEngine;
+import org.ether.society.engines.tier1.AlbedoClimateEngine;
 import org.ether.society.engines.tier1.ThermohalineStommelAMOCEngine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -89,14 +89,23 @@ public final class NativeTier1BatchDispatcher {
                 amocSouthShift = st.southernOceanWarmingShiftC();
             }
 
-            // Advance O(1) stratospheric soot aerosol cooling in Java if bit 4 is active
+            // Advance O(1) stratospheric soot & SAI aerosol cooling in Java if bit 4 is active
             double aerosolCooling = 0.0;
             if ((enableMask & BIT_ALBEDO) != 0) {
-                double tau = NuclearWarfareClimateEngine.getGlobalSootOpticalDepth();
+                double dtSafe = Math.max(0.0001, dtYears);
+                double tau = Math.max(wb.getStratosphericSootOpticalDepth(), AlbedoClimateEngine.getGlobalSootOpticalDepth());
                 if (tau > 0.001) {
-                    double dtSafe = Math.max(0.0001, dtYears);
-                    aerosolCooling = -12.0 * (1.0 - Math.exp(-0.85 * tau));
-                    NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(tau * Math.exp(-0.693 * dtSafe));
+                    aerosolCooling += -12.0 * (1.0 - Math.exp(-0.85 * tau));
+                    double nextTau = tau * Math.exp(-0.693 * dtSafe);
+                    wb.setStratosphericSootOpticalDepth(nextTau);
+                    AlbedoClimateEngine.setGlobalSootOpticalDepth(nextTau);
+                }
+                double saiTg = Math.max(wb.getStratosphericAerosolLoadingTg(), AlbedoClimateEngine.getGlobalSaiAerosolLoadingTg());
+                if (saiTg > 0.001) {
+                    aerosolCooling += -Math.min(4.5, 0.30 * saiTg);
+                    double nextSai = saiTg * Math.exp(-0.50 * dtSafe);
+                    wb.setStratosphericAerosolLoadingTg(nextSai);
+                    AlbedoClimateEngine.setGlobalSaiAerosolLoadingTg(nextSai);
                 }
             }
 

@@ -49,8 +49,6 @@ public final class TypeBEnginePassRunner {
     private int cachedEngineStatesHash = 0;
     private final java.util.EnumMap<org.ether.society.core.engine.EngineTier, SimulationEngineModule[]> cachedCellularByTier =
             new java.util.EnumMap<>(org.ether.society.core.engine.EngineTier.class);
-    private final java.util.EnumMap<org.ether.society.core.engine.EngineTier, SimulationEngineModule[]> cachedCellularManagedByTier =
-            new java.util.EnumMap<>(org.ether.society.core.engine.EngineTier.class);
     private final java.util.EnumMap<org.ether.society.core.engine.EngineTier, SimulationEngineModule[]> cachedBufferByTier =
             new java.util.EnumMap<>(org.ether.society.core.engine.EngineTier.class);
     private SimulationEngineModule[] cachedStratum2CustomCellular = new SimulationEngineModule[0];
@@ -67,7 +65,6 @@ public final class TypeBEnginePassRunner {
     public void configure(Scenario scenario, long seed) {
         cachedPartitionScenario = null;
         cachedCellularByTier.clear();
-        cachedCellularManagedByTier.clear();
         cachedBufferByTier.clear();
         cachedStratum2CustomCellular = new SimulationEngineModule[0];
         cachedStratum2Mask = 0;
@@ -94,7 +91,6 @@ public final class TypeBEnginePassRunner {
             return;
         }
         cachedCellularByTier.clear();
-        cachedCellularManagedByTier.clear();
         cachedBufferByTier.clear();
         cachedStratum2CustomCellular = new SimulationEngineModule[0];
         cachedStratum2Mask = 0;
@@ -104,7 +100,6 @@ public final class TypeBEnginePassRunner {
         for (org.ether.society.core.engine.EngineTier t : org.ether.society.core.engine.EngineTier.values()) {
             List<SimulationEngineModule> active = registry.getActiveEngines(t, scenario);
             List<SimulationEngineModule> cel = new java.util.ArrayList<>(active.size());
-            List<SimulationEngineModule> celManaged = new java.util.ArrayList<>(active.size());
             List<SimulationEngineModule> customS2 = new java.util.ArrayList<>();
             List<SimulationEngineModule> buf = new java.util.ArrayList<>(active.size());
             List<SimulationEngineModule> nonNativeT1Buf = new java.util.ArrayList<>();
@@ -118,7 +113,6 @@ public final class TypeBEnginePassRunner {
                 }
                 if (engine.supportsCellularDerivatives()) {
                     cel.add(engine);
-                    if (!engine.requiresUnmanagedDemographics()) celManaged.add(engine);
                     if (t == org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS && !isNativeS2) customS2.add(engine);
                 } else {
                     buf.add(engine);
@@ -129,7 +123,6 @@ public final class TypeBEnginePassRunner {
                 }
             }
             cachedCellularByTier.put(t, cel.toArray(new SimulationEngineModule[0]));
-            cachedCellularManagedByTier.put(t, celManaged.toArray(new SimulationEngineModule[0]));
             cachedBufferByTier.put(t, buf.toArray(new SimulationEngineModule[0]));
             if (t == org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS) cachedStratum2CustomCellular = customS2.toArray(new SimulationEngineModule[0]);
             else if (t == org.ether.society.core.engine.EngineTier.TIER_1_BIOPHYSICAL) cachedTier1NonNativeBuffer = nonNativeT1Buf.toArray(new SimulationEngineModule[0]);
@@ -228,8 +221,7 @@ public final class TypeBEnginePassRunner {
         if (worldBuffer == null || tier == null) return;
 
         ensureTierPartitionsCached(scenario);
-        SimulationEngineModule[] cellularEngines = worldBuffer.isDemographicKernelManaged()
-                ? cachedCellularManagedByTier.get(tier) : cachedCellularByTier.get(tier);
+        SimulationEngineModule[] cellularEngines = cachedCellularByTier.get(tier);
         SimulationEngineModule[] bufferEngines = cachedBufferByTier.get(tier);
         executeActiveEngines(tier, worldBuffer, dtYears, dtMonthly, cellularEngines, bufferEngines);
     }
@@ -245,14 +237,33 @@ public final class TypeBEnginePassRunner {
             return;
         }
 
+        double currentYear = worldBuffer.getCurrentYear();
         // --- SINGLE-PASS KERNEL FUSION FOR CELLULAR DERIVATIVES ---
         if (cellularEngines != null && cellularEngines.length > 0) {
             int capacity = worldBuffer.getCapacity();
             SimulationEngineModule[] activeCellular = cellularEngines;
             int engineCount = cellularEngines.length;
+            boolean[] yearEligible = new boolean[engineCount];
+            int eligibleCount = 0;
             for (int e = 0; e < engineCount; e++) {
-                activeCellular[e].prepareTick(worldBuffer, dtYears);
+                if (activeCellular[e].appliesAtYear(currentYear)) {
+                    yearEligible[e] = true;
+                    eligibleCount++;
+                    activeCellular[e].prepareTick(worldBuffer, dtYears);
+                }
             }
+            if (eligibleCount < engineCount) {
+                SimulationEngineModule[] filtered = new SimulationEngineModule[eligibleCount];
+                int idx = 0;
+                for (int e = 0; e < engineCount; e++) {
+                    if (yearEligible[e]) filtered[idx++] = activeCellular[e];
+                }
+                activeCellular = filtered;
+                engineCount = eligibleCount;
+            }
+            if (engineCount > 0) {
+                final SimulationEngineModule[] runCellular = activeCellular;
+                final int runCount = engineCount;
 
             DerivativeAccumulator acc = reusableAcc;
             final double embodiedEnergyGjPerKg = org.ether.society.model.PhysicalUnitsHelper.megajoulesToGigajoules(15.0);
@@ -282,23 +293,26 @@ public final class TypeBEnginePassRunner {
                     int start = c * chunkSize;
                     int end = Math.min(capacity, start + chunkSize);
                     org.ether.society.core.engine.DerivativeAccumulator localAcc = THREAD_LOCAL_ACC.get();
-                    runCellularRange(worldBuffer, activeCellular, engineCount, dtYears, dtMonthly, isEnvelopeTier,
+                    runCellularRange(worldBuffer, runCellular, runCount, dtYears, dtMonthly, isEnvelopeTier,
                             embodiedEnergyGjPerKg, maxMarginalExergyInvestmentShare, somaticAndHearthWattsPerInd,
                             popArr, capArr, fireArr, windArr, solarArr, foodEnergyArr, woodArr, bioNatArr, metalArr, clayArr, elevArr,
                             localAcc, start, end);
                 });
             } else {
-                runCellularRange(worldBuffer, activeCellular, engineCount, dtYears, dtMonthly, isEnvelopeTier,
+                runCellularRange(worldBuffer, runCellular, runCount, dtYears, dtMonthly, isEnvelopeTier,
                         embodiedEnergyGjPerKg, maxMarginalExergyInvestmentShare, somaticAndHearthWattsPerInd,
                         popArr, capArr, fireArr, windArr, solarArr, foodEnergyArr, woodArr, bioNatArr, metalArr, clayArr, elevArr,
                         acc, 0, capacity);
+            }
             }
         }
 
         // --- WHOLE BUFFER / STENCIL PASSES (DIFFUSION, WATER GRID, ETC.) ---
         if (bufferEngines != null) {
             for (SimulationEngineModule engine : bufferEngines) {
-                engine.tick(worldBuffer, dtYears, dtMonthly);
+                if (engine.appliesAtYear(currentYear)) {
+                    engine.tick(worldBuffer, dtYears, dtMonthly);
+                }
             }
         }
     }
@@ -315,6 +329,7 @@ public final class TypeBEnginePassRunner {
             acc.clear();
             double maxPosCap = 0.0, minNegCap = 0.0, maxPosNatBio = 0.0, minNegNatBio = 0.0;
             for (int e = 0; e < engineCount; e++) {
+                if (!activeCellular[e].appliesToCell(worldBuffer, i)) continue;
                 float beforeCap = acc.dResourceCapital;
                 float beforeNat = acc.dBiomassNatural;
                 activeCellular[e].accumulateCellularDerivatives(worldBuffer, i, dtYears, dtMonthly, acc);

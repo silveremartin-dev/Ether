@@ -48,7 +48,6 @@ public class AdvancedSociologyAndLawsTest {
     public void setUp() {
         PhysicalLawEngine.resetState();
         CulturalSociologyEngine.resetState();
-        CoGovernanceTradeEngine.resetState();
 
         testCells = new ArrayList<>();
         H3Cell cell = new H3Cell(613503380827930701L, 45.0, 10.0);
@@ -63,7 +62,6 @@ public class AdvancedSociologyAndLawsTest {
     public void tearDown() {
         PhysicalLawEngine.resetState();
         CulturalSociologyEngine.resetState();
-        CoGovernanceTradeEngine.resetState();
     }
 
     @Test
@@ -103,25 +101,6 @@ public class AdvancedSociologyAndLawsTest {
 
         new CulturalSociologyEngine().tick(buf, 1.0, 1.0);
         assertTrue(buf.getSoilOrganicCarbon()[0] > initialSoc, "High environmental stewardship should increase soil organic carbon.");
-    }
-
-    @Test
-    /*
-     * Test co governance trade engine operation.
-     * <p>
-     * Executes operational logic for {@code AdvancedSociologyAndLawsTest} within the automated verification and regression test suite.
-     * Enforces physical invariants, state continuity, and deterministic boundary conditions.
-     * </p>
-     *
-     */
-    public void testCoGovernanceTradeEngine() {
-        CoGovernanceTradeEngine.setGlobalCarbonQuotaTreatyActive(true);
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
-        buf.getPollutionLevel()[0] = 300.0f;
-        double initialPollution = buf.getPollutionLevel()[0];
-
-        new CoGovernanceTradeEngine().tick(buf, 1.0, 1.0);
-        assertTrue(buf.getPollutionLevel()[0] < initialPollution, "Carbon quota treaty should reduce high pollution levels.");
     }
 
     @Test

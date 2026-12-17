@@ -416,11 +416,15 @@ public class CrossTaxaUniversalLawsTest {
         }
 
         // 2. Built-in Stratum 3 Type B engines explicitly declare HOMO_SAPIENS
-        SimulationEngineModule roman = SimulationEngineRegistry.getInstance().getEngine("RomanImperialCliodynamicEngine");
-        assertNotNull(roman);
-        assertEquals(java.util.Set.of("HOMO_SAPIENS"), roman.getSupportedTaxa());
-        assertTrue(roman.supportsTaxon("HOMO_SAPIENS"));
-        assertFalse(roman.supportsTaxon("HOMO_NEANDERTHALENSIS"));
+        SimulationEngineModule institutions = SimulationEngineRegistry.getInstance().getEngine("AcemogluRobinsonInstitutionsEngine");
+        assertNotNull(institutions);
+        assertEquals(java.util.Set.of("HOMO_SAPIENS"), institutions.getSupportedTaxa());
+        assertTrue(institutions.supportsTaxon("HOMO_SAPIENS"));
+        assertFalse(institutions.supportsTaxon("HOMO_NEANDERTHALENSIS"));
+
+        // 2b. Optional spatiotemporal applicability guards default to true (universal) and can bound rare custom engines
+        assertTrue(institutions.appliesAtYear(1800.0));
+        assertTrue(institutions.appliesToCell(null, 0));
 
         // 3. Custom user Java engine declaring HOMO_NEANDERTHALENSIS activates only for Neanderthal scenarios
         SimulationEngineModule customNeanderthalEngine = new org.ether.society.core.engine.AbstractSimulationEngine(
@@ -442,10 +446,10 @@ public class CrossTaxaUniversalLawsTest {
         assertFalse(customNeanderthalEngine.isEnabled(sapiensScen),
                 "Custom user engine declaring HOMO_NEANDERTHALENSIS must stay disabled for Homo sapiens scenarios");
 
-        // 4. Verify optional Type B catalog contains 45 orthogonal + H0/H1 debate engines (38 orthogonal + 7 H0/H1)
+        // 4. Verify optional Type B catalog contains 37 orthogonal + H0/H1 debate engines (29 orthogonal + 8 H0/H1)
         int optionalCount = org.ether.society.ui.scenario.ScenarioOptionalEnginesRegistry.getOptionalEngines().size();
-        assertEquals(45, optionalCount,
-                "Expected 45 cultural/institutional & H0/H1 debate Type B engines after Engine Factory Cleanup, got " + optionalCount);
+        assertEquals(37, optionalCount,
+                "Expected 37 cultural/institutional & H0/H1 debate Type B engines after God-Mode/Regional purge, got " + optionalCount);
     }
 
     @Test

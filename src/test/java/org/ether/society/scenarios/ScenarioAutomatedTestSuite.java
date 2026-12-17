@@ -144,11 +144,9 @@ public class ScenarioAutomatedTestSuite {
         // Run simulation ticks (simulating demographic kernel & physical engines)
         org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(mockCells.size());
         org.ether.society.data.DODDataGenerator.populateWorldBuffer(mockCells, buf, false);
-        BiologicalDemographicsEngine bioEngine = new BiologicalDemographicsEngine();
         PhysicalLawEngine physEngine = new PhysicalLawEngine();
         ThermodynamicMigrationEngine migEngine = new ThermodynamicMigrationEngine();
         for (int tick = 0; tick < 30; tick++) {
-            bioEngine.tick(buf, 1.0, 12.0);
             physEngine.tick(buf, 1.0, 12.0);
             migEngine.tick(buf, 1.0, 12.0);
 
@@ -197,11 +195,9 @@ public class ScenarioAutomatedTestSuite {
 
             org.ether.society.core.dod.WorldBuffer stabBuf = new org.ether.society.core.dod.WorldBuffer(mockCells.size());
             org.ether.society.data.DODDataGenerator.populateWorldBuffer(mockCells, stabBuf, false);
-            BiologicalDemographicsEngine bioEngine = new BiologicalDemographicsEngine();
             PhysicalEnergyGridEngine gridEngine = new PhysicalEnergyGridEngine();
             EcologicalDegradationEngine ecoEngine = new EcologicalDegradationEngine();
             for (int tick = 0; tick < 20; tick++) {
-                bioEngine.tick(stabBuf, 1.0, 12.0);
                 gridEngine.tick(stabBuf, 1.0, 12.0);
                 ecoEngine.tick(stabBuf, 1.0, 12.0);
 
@@ -236,7 +232,7 @@ public class ScenarioAutomatedTestSuite {
     public void testModelEngineInvariantsAndTypeBPlugins() {
         // Register representative Type B plugins
         SimulationEngineRegistry.getInstance().register(new FrontierAsabiyyahEngine());
-        SimulationEngineRegistry.getInstance().register(new MonasticDemographicBufferEngine());
+        
         SimulationEngineRegistry.getInstance().register(new LenskiPureEngine());
         SimulationEngineRegistry.getInstance().register(new NordhausDiceHybridEngine());
 
@@ -252,7 +248,6 @@ public class ScenarioAutomatedTestSuite {
         RenewableEnergyPhysicsEngine renewEngine = new RenewableEnergyPhysicsEngine();
         AtmosphericOxygenEngine o2Engine = new AtmosphericOxygenEngine();
         SoilNutrientNPKEngine npkEngine = new SoilNutrientNPKEngine();
-        NetEnergyEROEIEngine eroeiEngine = new NetEnergyEROEIEngine();
         MetallurgyEnthalpyEngine metalEngine = new MetallurgyEnthalpyEngine();
         KurzweilAcceleratingReturnsEngine kurzweilEngine = new KurzweilAcceleratingReturnsEngine();
         World3CouplingEngine world3Engine = new World3CouplingEngine();
@@ -260,7 +255,6 @@ public class ScenarioAutomatedTestSuite {
             renewEngine.tick(tier2Buf, 1.0, 12.0);
             o2Engine.tick(tier2Buf, 1.0, 12.0);
             npkEngine.tick(tier2Buf, 1.0, 12.0);
-            eroeiEngine.tick(tier2Buf, 1.0, 12.0);
             metalEngine.tick(tier2Buf, 1.0, 12.0);
             kurzweilEngine.tick(tier2Buf, 1.0, 1.0);
             world3Engine.tick(tier2Buf, 1.0, 1.0);
@@ -326,10 +320,8 @@ public class ScenarioAutomatedTestSuite {
                 org.ether.society.core.dod.WorldBuffer batBuf = new org.ether.society.core.dod.WorldBuffer(mockCells.size());
                 org.ether.society.data.DODDataGenerator.populateWorldBuffer(mockCells, batBuf, false);
                 PhysicalLawEngine physEngine = new PhysicalLawEngine();
-                BiologicalDemographicsEngine bioEngine = new BiologicalDemographicsEngine();
                 for (int t = 0; t < 5; t++) {
                     physEngine.tick(batBuf, 1.0, 12.0);
-                    bioEngine.tick(batBuf, 1.0, 12.0);
                 }
             }, "Physics execution must complete safely for scenario: " + scenario.getName());
         }

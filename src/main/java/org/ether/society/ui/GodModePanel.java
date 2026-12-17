@@ -21,7 +21,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import org.ether.society.core.H3SimulationEngine;
 import org.ether.society.database.H3Cell;
-import org.ether.society.engines.tier1.NuclearWarfareClimateEngine;
+import org.ether.society.engines.tier1.AlbedoClimateEngine;
 import org.ether.society.i18n.I18n;
 import org.ether.society.model.ScenarioTimeline;
 import org.ether.society.ui.godmode.GodModeDisasterExecutor;
@@ -275,7 +275,7 @@ public class GodModePanel extends VBox {
 
         resetTitleLabel = new Label(); resetTitleLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #f59e0b;");
         resetDisastersBtn = styledBtn("#d97706", "6 12", 6, e -> {
-            NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(0.0);
+            AlbedoClimateEngine.resetAtmosphericForcing();
             recordIntervention("RESET_CLIMATE", I18n.getOrDefault("godmode.reset.title", "Aerosol Dissipation"),
                     I18n.getOrDefault("godmode.reset.details", "Return to climate equilibrium and standard stratospheric transparency (τ = 0.0)"));
         });

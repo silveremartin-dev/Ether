@@ -71,7 +71,7 @@ public class Tier1UntestedEnginesComprehensiveTest {
     @Test
     @DisplayName("AlbedoClimateEngine: verifies empirical baseline preservation, desert-forest contrast, mean invariance, and volcanic aerosol recovery")
     void testAlbedoClimateEngine() {
-        NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(0.0);
+        AlbedoClimateEngine.resetAtmosphericForcing();
         org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(3);
         org.ether.society.h3.H3Service h3 = org.ether.society.h3.H3Service.getInstance();
         // 0: Sahara Desert (23N, 12E); 1: Amazon Rainforest (-3S, -60W); 2: Antarctica Ice Sheet (-78S, 20E)
@@ -117,34 +117,14 @@ public class Tier1UntestedEnginesComprehensiveTest {
                 "Multi-decadal global mean temperature must stay conserved within 1.5C of empirical baseline");
 
         // Volcanic / stratospheric soot optical pulse cools sharply and recovers asymptotically
-        NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(1.5);
+        buf.setStratosphericSootOpticalDepth(1.5);
         engine.tick(buf, 1.0, 12.0);
         assertTrue(buf.getTemperature()[1] < forestTemp - 2.0, "Stratospheric aerosol pulse must induce rapid cooling");
         for (int yr = 0; yr < 15; yr++) {
             engine.tick(buf, 1.0, 12.0);
         }
         assertTrue(buf.getTemperature()[1] > forestTemp - 0.5, "Temperature must recover toward equilibrium once soot decays");
-        NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(0.0);
-    }
-
-    @Test
-    @DisplayName("BioMolecularEpidemiologyEngine: starving populations suffer immune arrest")
-    void testBioMolecularEpidemiologyEngine() {
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
-        buf.getH3Indexes()[0] = org.ether.society.h3.H3Service.getInstance().latLngToH3(30.0, 31.0, 5);
-        buf.getBiomes()[0] = (byte) Biome.PLAINS.ordinal();
-        buf.getElevation()[0] = 50.0f;
-        buf.getTemperature()[0] = 20.0f;
-        buf.getHumanPopulation()[0] = 10000.0f;
-        buf.getFoodResource()[0] = 0.0f;
-        buf.getBiomassAgriculture()[0] = 0.0f;
-        buf.getBiomassNatural()[0] = 0.0f;
-        buf.getLifespan()[0] = 65.0f;
-
-        double initialLifespan = buf.getLifespan()[0];
-        new BioMolecularEpidemiologyEngine().tick(buf, 0.5, 6.0); // 6 months of absolute famine
-        assertTrue(buf.getLifespan()[0] < initialLifespan,
-                "Starvation must induce immunological collapse and reduce biological lifespan");
+        AlbedoClimateEngine.resetAtmosphericForcing();
     }
 
     @Test

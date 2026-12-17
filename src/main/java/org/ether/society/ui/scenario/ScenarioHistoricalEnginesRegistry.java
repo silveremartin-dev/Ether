@@ -94,10 +94,6 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Divergence économique mondiale gouvernée par la qualité institutionnelle et les droits de propriété. Différencie les institutions extractives des institutions inclusives.",
                 "Ref: Acemoglu, D. & Robinson, J. A. (2012). Why Nations Fail; Acemoglu, Johnson & Robinson (2001). AER.",
                 "• Indice d'Inclusivité dI_inc/dt = θ₁ · Société_Civile - θ₂ · Rente_Élites\n• Accumulation Capital : ΔK = K · 0.02 · (I_inc - 0.35) · Δt"),
-            new EngineMeta("CoGovernanceTradeEngine", "🤝 Co-Gouvernance des Réseaux Marchands (1100)",
-                "Régulation conjointe des routes d'échange et mutualisation des coûts de sécurité des convois (Ligue Hanséatique, Foires de Champagne) prévenant la prédation seigneuriale.",
-                "Ref: Greif, A. (2006). Institutions and the Path to the Modern Economy. Cambridge Univ. Press.",
-                "• Abaissement Friction : Friction_marchande = Friction_base · (1 - 0.35 · CoGouvernance)"),
             new EngineMeta("MilitaryTechShockEngine", "💣 Chocs de Technologie Militaire & Poudre à Canon (1200)",
                 "Révolution militaire et transformation de l'architecture des fortifications (trace italienne, artillerie). Augmente la capacité de consolidation étatique.",
                 "Ref: Parker, G. (1988). The Military Revolution; McNeill, W. H. (1982). The Pursuit of Power.",
@@ -182,30 +178,10 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Fermeture thermodynamique des colonies lunaires et martiennes par synthèse d'ergols et d'oxygène in-situ (ISRU) sans dépendance logistique terrestre.",
                 "Ref: Zubrin, R. (1996). The Case for Mars; NASA ISRU Technical Reports.",
                 "• Autarcie ISRU = Min(O2_synthèse / O2_requis, H2O_recyclée / H2O_requise)"),
-            new EngineMeta("TerraformingEngine", "🪐 Ingénierie Planétaire & Terraformation Globale (2100+)",
-                "Altération délibérée de la pression atmosphérique, de la composition gazeuse et de l'hydrosphère pour rendre habitable un corps céleste stérile (Mars, Vénus, Lune).",
-                "Ref: Sagan, C. (1973). Planetary Engineering on Mars; McKay, C. P. et al. (1991). Nature.",
-                "• Épaississement Atmosphère dP_atm/dt = Flux_Volatils_Dégazage - Échappement_Solaire"),
 
             // =========================================================================
             // 6. SPECIALIZED REGIONAL, COUNTERFACTUAL & PURE-THEORY SANDBOX ENGINES (14)
             // =========================================================================
-            new EngineMeta("AmerindianEcosystemEngine", "🌾 Agro-foresterie Amérindienne & Terra Preta (-4 000 BP)",
-                "Techniques agricoles précolombiennes et enrichissement des sols en biochar (Terra Preta). Augmente la capacité portante et la résilience des sols de forêt tropicale.",
-                "Ref: Denevan, W. M. (1992). The Pristine Myth; Glaser, B. et al. (2002). Terra Preta Biochar.",
-                "• Formation de Terra Preta : dC_biochar/dt = Apport_Charbon_Organique - Oxydation_Lente(0.001)"),
-            new EngineMeta("RomanImperialCliodynamicEngine", "🪙 Cycle Cliodynamique Romain & Altération du Denier (-27 / 193)",
-                "Dégradation de la pureté du Denier d'argent et crises fiscales impériales. Entraîne l'inflation et le déclin du pouvoir d'achat des légions.",
-                "Ref: Turchin, P. & Scheidel, W. (2009). Coin Debasement and Structural Cycles in Rome.",
-                "• Pureté de la Monnaie : Teneur_Argent = T₀ · exp(-k_solde_fiscal · Déficit_Armée)"),
-            new EngineMeta("MonasticDemographicBufferEngine", "🏛️ Buffers Démographiques Monastiques & Préservation du Savoir (500)",
-                "Préservation du capital d'instruction écrit et régulation démographique par les réseaux monastiques lors des effondrements d'empires.",
-                "Ref: Collins, R. (1998). The Sociology of Philosophies; Weber, M. (1905).",
-                "• Plancher de Rétention du Savoir : Conservation des manuscrits face aux destructions"),
-            new EngineMeta("EdoJapanIsolationEngine", "⛩️ Isolationnisme du Japon Edo / Sakoku (1635)",
-                "Maintien d'un équilibre zéro-croissance, reboisement sylvicole strict et fermeture des frontières commerciales sous le shogunat Tokugawa.",
-                "Ref: Totman, C. (1993). Early Modern Japan; Diamond, J. (2005). Collapse (Tokugawa Forestry).",
-                "• Équilibre Sylvicole & Zéro-Croissance : Extraction_Bois <= Auto_Régénération_Forêt"),
             new EngineMeta("OstromCommonsPureEngine", "🏞️ Auto-Gouvernance Polycentrique des Communs (Elinor Ostrom 1990)",
                 "Règles institutionnelles locales et surveillance mutuelle pour éviter la tragédie des communs sans privatisation ni coercition centrale.",
                 "Ref: Ostrom, E. (1990). Governing the Commons: The Evolution of Institutions for Collective Action.",
@@ -225,15 +201,7 @@ final class ScenarioHistoricalEnginesRegistry {
             new EngineMeta("NordhausDicePureEngine", "🌡️ Modèle DICE Pur (Coût Social du Carbone & PIB 1992)",
                 "Modélisation analytique pure du modèle DICE de Nordhaus pour la comparaison directe avec la thermodynamique biophysique.",
                 "Ref: Nordhaus, W. D. (1992). An Optimal Transition Path for Controlling Greenhouse Gases. Science 258:1315-1319.",
-                "• Dommage Quadratique Pur : Y_net = Y / (1 + 0.00236 · ΔT²)"),
-            new EngineMeta("NuclearWarfareClimateEngine", "💥 Guerre Thermonucléaire & Hiver Nucléaire (TTAPS 1983)",
-                "Injection massive de suie stratosphérique issue d'incendies urbains/industriels bloquant le rayonnement solaire et provoquant un hiver nucléaire global.",
-                "Ref: Turco, R. P., Toon, O. B., Ackerman, T. P., Pollack, J. B., & Sagan, C. (1983). Nuclear Winter. Science 222:1283.",
-                "• Baisse Température Mondiale ΔT_nucléaire = -15.0 °C · (Masse_Suie / 150 Tg)"),
-            new EngineMeta("GeoengineeringAlbedoFeedbackEngine", "🌥️ Géo-Ingénierie Solaire & Injection d'Aérosols Stratosphériques (2030+)",
-                "Injection délibérée d'aérosols soufrés stratosphériques augmentant l'albédo planétaire pour compenser le forçage radiatif des gaz à effet de serre.",
-                "Ref: Crutzen, P. J. (2006). Albedo Enhancement by Stratospheric Sulfur Injections. Climatic Change 77:211.",
-                "• Delta Albédo Artificiel : ΔAlbédo = k_aerosol · Masse_SO2_Injectée")
+                "• Dommage Quadratique Pur : Y_net = Y / (1 + 0.00236 · ΔT²)")
         );
     }
 

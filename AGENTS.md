@@ -117,6 +117,9 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
      * Industrial, contemporary & off-Earth engines ($t \ge 1750 / 1800 / 1950\,\text{CE}$): `false` in all pre-industrial scenarios.
      * Localized regime or pure-theory sandbox engines (`EdoJapanIsolationEngine`, `RomanImperialCliodynamicEngine`, `AmerindianEcosystemEngine`, `World3PureEngine`, `HandyNasaPureEngine`, etc.): `false` except on their target scenario.
    * **1-to-1 Code Bijection**: Every entry across `ScenarioEngineCatalog`, `AutoEpochScenarioHelper`, and `docs/TYPE_B_ENGINES_VALIDITY_CONDITIONS_CATALOG.md` MUST map 1-to-1 to a real executable class in `src/main/java/org/ether/society/engines/`.
+3. **Prohibition of God-Mode Engines & Spatiotemporal Applicability Contract**:
+   * **Ban on God-Mode / Exogenous-Shock Engines**: Exogenous interventions, disasters, geoengineering, nuclear winter, terraforming, and rewilding MUST NEVER be implemented as `SimulationEngineModule` classes with mutable `static` switches. They MUST be modeled as multi-tick **`EventSystem` / `HistoricalIntervention`** events that wake up over consecutive days, weeks, months, or years with recalculated intensity and modify conserved `WorldBuffer` physical variables (e.g., `stratosphericSootOpticalDepth`, `stratosphericAerosolLoadingTg`, `biomassLivestock`, `globalCo2Ppm`) consumed by the universal physical/biophysical engines.
+   * **Optional Spatiotemporal Applicability Guards**: Universal physical, biophysical, and general cliodynamic laws apply planet-wide without exceptions. If a rare custom or user-defined plugin engine applies only to a bounded historical epoch or geographic region, it MUST declare `appliesAtYear(double currentYear)` and `appliesToCell(WorldBuffer buffer, int cellIndex)` on `SimulationEngineModule` so `TypeBEnginePassRunner` enforces its exact spatiotemporal domain without global spill.
 
 ---
 

@@ -30,7 +30,6 @@ import org.ether.society.core.engine.EngineTier;
  *
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
- * @see AmerindianEcosystemEngine
  */
 public class CrosbyColumbianExchangeEngine extends AbstractSimulationEngine {
     public CrosbyColumbianExchangeEngine() {
@@ -67,21 +66,48 @@ public class CrosbyColumbianExchangeEngine extends AbstractSimulationEngine {
         return true;
     }
 
+    private static volatile boolean oldWorldContactTriggered = false;
+    private static final double EPIDEMIC_MORTALITY_RATE = 0.90;
+
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
-        AmerindianEcosystemEngine.applyPreColumbianConstraints(buffer, i, dtYears, acc, true);
+        if (buffer == null || dtYears <= 0.0) return;
+        double humanPopulation = buffer.getHumanPopulation()[i];
+        if (humanPopulation <= 0.0) return;
+
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double livestock = buffer.getBiomassLivestock()[i];
+        double kpc = buffer.getResourceCapital()[i] / Math.max(1.0, humanPopulation);
+
+        double noDraftGate = (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(livestock, 1.0 * areaScale, 0.3 * areaScale))
+                * (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(kpc, 1500.0, 300.0));
+        if (noDraftGate > 1e-4) {
+            acc.dResourceCapital -= (float) (0.005 * noDraftGate * buffer.getResourceCapital()[i] * dtYears);
+            if (buffer.getInstitutionalComplexity() != null && buffer.getInstitutionalComplexity()[i] > 0.399f) {
+                acc.dInstitutionalComplexity += (float) ((0.399f - buffer.getInstitutionalComplexity()[i]) * noDraftGate);
+            }
+        }
+
+        if (oldWorldContactTriggered) {
+            double naiveGate = 1.0 - org.ether.society.core.math.SmoothMath.sigmoid(livestock, 5.0 * areaScale, 1.5 * areaScale);
+            if (naiveGate > 1e-4) {
+                double survivalRate = Math.exp(-EPIDEMIC_MORTALITY_RATE * 0.10 * naiveGate * dtYears);
+                double newPop = Math.min(humanPopulation, Math.max(0.60 * areaScale, humanPopulation * survivalRate));
+                acc.dHumanPopulation += (float) (newPop - humanPopulation);
+            }
+        }
     }
 
     public static boolean isOldWorldContactTriggered() {
-        return AmerindianEcosystemEngine.isOldWorldContactTriggered();
+        return oldWorldContactTriggered;
     }
 
     public static void setOldWorldContactTriggered(boolean contact) {
-        AmerindianEcosystemEngine.setOldWorldContactTriggered(contact);
+        oldWorldContactTriggered = contact;
     }
 
     public static void resetState() {
-        AmerindianEcosystemEngine.resetState();
+        oldWorldContactTriggered = false;
     }
 
     @Override

@@ -15,7 +15,7 @@ Unlike **Level 0** planetary physics and **Level 1** cross-taxa biophysical laws
 
 Per **`AGENTS.md §2, §7`**:
 1. **Strict 1-to-1 Bijection Between Catalog, UI Checkboxes, and Java Classes**:
-   Every single optional engine exposed in `ScenarioOptionalEnginesRegistry.getOptionalEngines()` and calibrated in `AutoEpochScenarioHelper.calibrateTypeBEngines(planetKey, year, taxonId)` corresponds **strictly 1-to-1** to an executable Java class in `src/main/java/org/ether/society/engines/`: **45 optional Type B engines** (**38 orthogonal cultural/institutional/regime/off-Earth/sandbox engines** + **7 opt-in $H_0/H_1$ falsification debate engines**, each declaring `getSupportedTaxa() = HOMO_SAPIENS_ONLY`).
+   Every single optional engine exposed in `ScenarioOptionalEnginesRegistry.getOptionalEngines()` and calibrated in `AutoEpochScenarioHelper.calibrateTypeBEngines(planetKey, year, taxonId)` corresponds **strictly 1-to-1** to an executable Java class in `src/main/java/org/ether/society/engines/`: **37 optional Type B engines** (**29 orthogonal cultural/institutional/off-Earth/sandbox engines** + **8 opt-in $H_0/H_1$ falsification debate engines**, each declaring `getSupportedTaxa() = HOMO_SAPIENS_ONLY`).
    - Legacy utility/helper classes still invoked by calibration or event subsystems are explicitly guarded against double-counting by `TypeBEnginePassRunner.CONSOLIDATED_BY_STRATUM_2` (16 internal helpers) and excluded from the UI optional catalog.
    - All **7 $H_0/H_1$ debate engines** (`BoserupAgriculturalIntensificationEngine`, `CliodynamicsEngine`, `GranovetterThresholdCascadeEngine`, `KummelAyresExergyEngine`, `SmilMaterialTransitionsPureEngine`, `StructuralDemographicBifurcationEngine`, `TasmanianCulturalRegressionEngine`) plus `PomeranzGreatDivergenceEngine` are **exposed in the UI catalog**, **NOT masked** by `CONSOLIDATED_BY_STRATUM_2`, and **default to `false`** in `AutoEpochScenarioHelper` so users and `ScientificModelFalsificationAndValidationSuite` can toggle them directly without polluting baseline runs.
 2. **Full Deep-Time to Multi-Century Prospective Horizon Coverage ($-3\,000\,000\text{ BP}$ to $2200\text{ CE}$)**:
@@ -46,14 +46,13 @@ Per **`AGENTS.md §2, §7`**:
 
 ---
 
-## 4. Category III: Iron Age, Axial Age, Medieval & Early Modern Mercantile Engines ($-1\,000\text{ BCE}$ to $2200\text{ CE}$ — 10 Active Engines)
+## 4. Category III: Iron Age, Axial Age, Medieval & Early Modern Mercantile Engines ($-1\,000\text{ BCE}$ to $2200\text{ CE}$ — 9 Active Engines)
 
 | # | Engine Key (`Class`) | Package | Literature Provenance | Temporal Window ($[t_{\min}, t_{\max}]$) | Spatial / Planetary Scope | Prerequisites | Default State in `AutoEpochScenarioHelper` |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 6 | `AxialAgeMoralizingGodsEngine` | `tier2.theories` | Jaspers (1949); Whitehouse et al. (2019) *Nature* | $[-1\,000\text{ BCE}, 2200\text{ CE}]$ | Mega-empires & large polities | Written scriptures, monumental architecture | `true` if `isEarth && year >= -1000 && year <= 2200` |
 | 7 | `BarfieldNomadicSteppeEmpireEngine` | `tier2.theories` | Barfield (1989) *The Perilous Frontier* | $[-1\,000\text{ BCE}, 1750\text{ CE}]$ | Eurasian steppe & sedentary borders | Horse archery, high livestock-to-human ratio | `true` if `isEarth && year >= -1000 && year <= 1750` |
 | 8 | `AcemogluRobinsonInstitutionsEngine` | `tier2.theories` | Acemoglu, Johnson & Robinson (2001, 2012) | $[-500\text{ BCE}, 2200\text{ CE}]$ | Territorial states with formal law | Codified legal systems & property registries | `true` if `isEarth && year >= -500 && year <= 2200` |
-| 9 | `CoGovernanceTradeEngine` | `tier2.theories` | Greif (2006) | $[1000\text{ CE}, 2200\text{ CE}]$ | Mercantile leagues & treaty networks | Commercial contract enforcement & multilateral governance | `true` if `isEarth && year >= 1000 && year <= 2200` |
 | 10 | `MilitaryTechShockEngine` | `tier2.historical` | Parker (1988); McNeill (1982) | $[1200\text{ CE}, 2200\text{ CE}]$ | Earth | Saltpeter chemistry, artillery metallurgy, mechanized defense | `true` if `isEarth && year >= 1200 && year <= 2200` |
 | 11 | `PhysicalMediaPrintingEngine` | `tier2.theories` | Eisenstein (1979); Buringh & van Zanden (2009) | $[1450\text{ CE}, 2010\text{ CE}]$ | Earth | Movable metal type, paper mills, printing presses | `true` if `isEarth && year >= 1450 && year <= 2010` |
 | 12 | `AsymmetricColonialTradeEngine` | `tier2.historical` | Wallerstein (1974); Frank (1967) | $[1492\text{ CE}, 1960\text{ CE}]$ | Trans-oceanic colonial empires | Ocean-going navigation & core-periphery unequal exchange | `true` if `isEarth && year >= 1492 && year <= 1960` |
@@ -63,7 +62,7 @@ Per **`AGENTS.md §2, §7`**:
 
 ---
 
-## 5. Category IV: Industrial, Modern & Off-Earth Engines ($1750\text{ CE}$ to $2200\text{ CE}$ — 10 Active Engines)
+## 5. Category IV: Industrial, Modern & Off-Earth Engines ($1750\text{ CE}$ to $2200\text{ CE}$ — 9 Active Engines)
 
 | # | Engine Key (`Class`) | Package | Literature Provenance | Temporal Window ($[t_{\min}, t_{\max}]$) | Spatial / Planetary Scope | Prerequisites | Default State in `AutoEpochScenarioHelper` |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -97,22 +96,15 @@ These 8 engines are explicitly exposed in the UI catalog and **not masked** by `
 
 ---
 
-## 7. Category VI: Specialized Regional, Counterfactual, Speculative & Pure-Theory Sandbox Engines (Always `false` by Default — 12 Engines)
+## 7. Category VI: Specialized Regional, Counterfactual, Speculative & Pure-Theory Sandbox Engines (Always `false` by Default — 5 Engines)
 
 | # | Engine Key (`Class`) | Package | Literature Provenance | Valid Domain / Purpose | Why Unchecked (`false`) by Default |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 34 | `AmerindianEcosystemEngine` | `tier2.historical` | Denevan (1992); Glaser et al. (2002) | Pre-Columbian Americas ($-4\,000\text{ BCE}$ to $1500\text{ CE}$) | Regional pre-Columbian biochar & virgin-soil contact scenario switch |
-| 35 | `RomanImperialCliodynamicEngine` | `tier2.historical` | Turchin & Scheidel (2009) | Roman Empire ($-27\text{ BCE}$ to $476\text{ CE}$) | Specific to Roman denarius silver debasement & legionary fiscality |
-| 36 | `MonasticDemographicBufferEngine` | `tier2.historical` | Weber (1905); Collins (1998) | Post-Classical Christendom & Buddhist monasticism ($500\text{--}1500\text{ CE}$) | Regional celibate monastic literacy preservation buffer |
-| 37 | `EdoJapanIsolationEngine` | `tier2.historical` | Totman (1993); Diamond (2005) | Tokugawa Japan (*Sakoku*, $1635\text{--}1853\text{ CE}$) | Enforces zero external trade and Tokugawa stationary-state forestry |
 | 38 | `OstromCommonsPureEngine` | `tier2.historical` | Ostrom (1990) | Polycentric commons governance ($[-3\,000\text{ BCE}, 2200\text{ CE}]$) | Pure-theory benchmark contrasting Ostrom vs. Hardin tragedy of the commons |
 | 39 | `PinkerViolenceDeclinePureEngine` | `tier2.historical` | Pinker (2011) | Leviathan pacification hypothesis ($[-3\,000\text{ BCE}, 2200\text{ CE}]$) | Pure-theory benchmark contrasting secular violence decline vs. Turchin SDT |
 | 40 | `World3PureEngine` | `tier2.historical` | Meadows et al. (1972) | Uncoupled homogeneous World3 ODEs ($[1950\text{ CE}, 2100\text{ CE}]$) | Pure-theory benchmark disabling spatial H3 heterogeneity |
 | 41 | `HandyNasaPureEngine` | `tier2.historical` | Motesharrei et al. (2014) | Uncoupled 4-ODE HANDY system ($[-3\,000\text{ BCE}, 2200\text{ CE}]$) | Pure-theory benchmark for isolated mathematical falsification |
 | 42 | `NordhausDicePureEngine` | `tier2.historical` | Nordhaus (1992) *Science* | Uncoupled homogeneous DICE quadratic damages ($[1950\text{ CE}, 2200\text{ CE}]$) | Pure-theory benchmark contrasting DICE vs. biophysical wet-bulb & exergy limits |
-| 43 | `NuclearWarfareClimateEngine` | `tier1` | Turco, Toon, Ackerman, Pollack & Sagan (1983) | Counterfactual thermonuclear exchange ($[1945\text{ CE}, 2200\text{ CE}]$) | Counterfactual shock ($150\text{ Tg}$ stratospheric soot, nuclear winter) |
-| 44 | `GeoengineeringAlbedoFeedbackEngine` | `tier1` | Crutzen (2006) | Speculative stratospheric $\text{SO}_2$ aerosol injection ($[2030\text{ CE}, 2200\text{ CE}]$) | Speculative future solar radiation management intervention |
-| 45 | `TerraformingEngine` | `tier2.theories` | Sagan (1973); McKay et al. (1991) | Speculative planetary atmospheric engineering ($[2100\text{ CE}, 2200\text{ CE}]$) | Speculative planetary-scale terraforming intervention |
 
 ---
 

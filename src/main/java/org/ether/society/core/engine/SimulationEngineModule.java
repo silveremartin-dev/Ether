@@ -108,13 +108,26 @@ public interface SimulationEngineModule {
     }
 
     /**
-     * Returns {@code true} if this engine only operates when {@link WorldBuffer#isDemographicKernelManaged()}
-     * is {@code false} (i.e. standalone fallback demographic models bypassed when {@code DemographicKernel} is active).
+     * Optional temporal applicability guard for rare epoch-bounded custom engines.
+     * Universal physical, biophysical, and general cliodynamic engines return {@code true}.
      *
-     * @return {@code true} to skip this engine at tick level whenever {@code DemographicKernel} owns demographics
+     * @param currentYear current astronomical simulation year (negative = BCE, positive = CE)
+     * @return {@code true} if this engine is applicable at {@code currentYear}
      */
-    default boolean requiresUnmanagedDemographics() {
-        return false;
+    default boolean appliesAtYear(double currentYear) {
+        return true;
+    }
+
+    /**
+     * Optional spatial applicability guard for rare region-bounded custom engines.
+     * Universal physical, biophysical, and general cliodynamic engines return {@code true}.
+     *
+     * @param buffer    contiguous world memory buffer
+     * @param cellIndex slot index of the H3 cell
+     * @return {@code true} if this engine is applicable to cell {@code cellIndex}
+     */
+    default boolean appliesToCell(WorldBuffer buffer, int cellIndex) {
+        return true;
     }
 
     /**

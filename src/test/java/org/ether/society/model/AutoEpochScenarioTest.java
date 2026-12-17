@@ -79,7 +79,6 @@ class AutoEpochScenarioTest {
         assertTrue(engines.get("WarDiplomacyEngine"));
         assertTrue(engines.get("TurchinGoldstoneSDTEngine"));
         assertFalse(engines.get("PhysicalMediaPrintingEngine"));
-        assertFalse(engines.get("EdoJapanIsolationEngine"));
     }
 
     @Test
@@ -144,39 +143,27 @@ class AutoEpochScenarioTest {
         assertFalse(post1950.get("PomeranzGreatDivergenceEngine")); // Deactivates after 1914 CE
         assertFalse(post1950.get("RicardoDifferentialLandRentEngine")); // Deactivates after 1950 CE
         assertTrue(post1950.get("LewisDualSectorTurningPointEngine")); // Active [1850, 2050 CE]
-        assertFalse(post1950.get("GeoengineeringAlbedoFeedbackEngine"));
         assertFalse(post1950.get("NordhausDicePureEngine"));
 
-        // Future 2050 CE: Lewis & Kurzweil still active; speculative geoengineering, terraforming & Earth ISRU stay unchecked (false)
+        // Future 2050 CE: Lewis & Kurzweil still active; Earth ISRU stays unchecked (false)
         assertTrue(future2050.get("LewisDualSectorTurningPointEngine"));
         assertTrue(future2050.get("KurzweilAcceleratingReturnsEngine"));
-        assertFalse(future2050.get("GeoengineeringAlbedoFeedbackEngine"));
         assertFalse(future2050.get("IsruAutarkyAndSpaceColonizationEngine"));
-        assertFalse(future2050.get("TerraformingEngine"));
 
-        // Deep Prospective 2200 CE: Transitional 20th/21st-century regimes deactivate; speculative engines remain unchecked (false) by default
+        // Deep Prospective 2200 CE: Transitional 20th/21st-century regimes deactivate; Earth ISRU stays unchecked (false)
         assertFalse(prospective2200.get("LewisDualSectorTurningPointEngine")); // Ends 2050 CE
         assertFalse(prospective2200.get("CordenNearyDutchDiseaseEngine")); // Ends 2060 CE
         assertFalse(prospective2200.get("KurzweilAcceleratingReturnsEngine")); // Ends 2060 CE
-        assertFalse(prospective2200.get("GeoengineeringAlbedoFeedbackEngine"));
         assertFalse(prospective2200.get("IsruAutarkyAndSpaceColonizationEngine"));
-        assertFalse(prospective2200.get("TerraformingEngine"));
-        // On Mars, sealed-dome ISRU autarky is active, whereas planetary Terraforming stays unchecked by default
+        // On Mars, sealed-dome ISRU autarky is active
         assertTrue(mars.get("IsruAutarkyAndSpaceColonizationEngine"));
-        assertFalse(mars.get("TerraformingEngine"));
 
-        // Category VI: Specialized regional, counterfactual, speculative & pure-theory sandbox engines ALWAYS unchecked by default
+        // Category VI: Pure-theory sandbox engines ALWAYS unchecked by default
         for (Map<String, Boolean> cfg : List.of(plio, paleo, medieval, earlyModern, industrial1800, post1950, future2050, prospective2200, mars)) {
-            assertFalse(cfg.get("AmerindianEcosystemEngine"));
-            assertFalse(cfg.get("EdoJapanIsolationEngine"));
-            assertFalse(cfg.get("RomanImperialCliodynamicEngine"));
             assertFalse(cfg.get("World3PureEngine"));
             assertFalse(cfg.get("HandyNasaPureEngine"));
             assertFalse(cfg.get("NordhausDicePureEngine"));
             assertFalse(cfg.get("PinkerViolenceDeclinePureEngine"));
-            assertFalse(cfg.get("NuclearWarfareClimateEngine"));
-            assertFalse(cfg.get("GeoengineeringAlbedoFeedbackEngine"));
-            assertFalse(cfg.get("TerraformingEngine"));
         }
     }
 
@@ -186,11 +173,11 @@ class AutoEpochScenarioTest {
         List<EngineMeta> uiCatalog = ScenarioEngineRegistry.getOptionalEngines();
         Map<String, Boolean> calibrated = AutoEpochScenarioHelper.calibrateTypeBEngines("earth", 1800L);
 
-        assertEquals(45, uiCatalog.size(), "UI Optional Engines Catalog must contain the 45 cultural/institutional & H0/H1 debate engines");
-        assertEquals(45, calibrated.size(), "AutoEpochScenarioHelper must calibrate the 45 cultural/institutional & H0/H1 debate engines");
+        assertEquals(37, uiCatalog.size(), "UI Optional Engines Catalog must contain the 37 cultural/institutional & H0/H1 debate engines");
+        assertEquals(37, calibrated.size(), "AutoEpochScenarioHelper must calibrate the 37 cultural/institutional & H0/H1 debate engines");
 
         Set<String> uiIds = uiCatalog.stream().map(EngineMeta::id).collect(Collectors.toSet());
-        assertEquals(45, uiIds.size(), "UI Optional Engines Catalog must not contain duplicate engine IDs");
+        assertEquals(37, uiIds.size(), "UI Optional Engines Catalog must not contain duplicate engine IDs");
         assertEquals(uiIds, calibrated.keySet(), "UI Optional Engines Catalog IDs and AutoEpochScenarioHelper keys must match 1-to-1");
 
         // Verify deleted/phantom engines are completely absent

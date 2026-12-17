@@ -7,7 +7,6 @@ package org.ether.society.scenarios;
 
 import org.ether.society.core.PreComputePhase;
 import org.ether.society.database.H3Cell;
-import org.ether.society.engines.tier1.BiologicalDemographicsEngine;
 import org.ether.society.generation.PlanetPreset;
 import org.ether.society.generation.ProceduralGenerator;
 import org.ether.society.h3.H3Service;
@@ -122,14 +121,7 @@ final class HistoricalPlanetaryScenarioSupport {
         boolean targetSettled = false;
         double maxDispersalKm = 0.0;
 
-        BiologicalDemographicsEngine bioEngine = new BiologicalDemographicsEngine();
         for (int tick = 1; tick <= ticks; tick++) {
-            org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(planetaryGrid.size());
-            org.ether.society.data.DODDataGenerator.populateWorldBuffer(planetaryGrid, buf, false);
-            bioEngine.tick(buf, 1.0, 12.0);
-            for (int i = 0; i < planetaryGrid.size(); i++) {
-                planetaryGrid.get(i).setPopulation((int) Math.round(buf.getHumanPopulation()[i]));
-            }
             processMaritimeAndTerrestrialDispersal(planetaryGrid, cellMap, h3Service, allowSeafaring);
 
             for (H3Cell c : planetaryGrid) {

@@ -164,11 +164,9 @@ public class HistoricalEmergenceAndLongTermStabilityTestSuite {
         // Execute 40 simulation ticks of demographic growth & spatial migration
         org.ether.society.core.dod.WorldBuffer buf1 = new org.ether.society.core.dod.WorldBuffer(globalCells.size());
         org.ether.society.data.DODDataGenerator.populateWorldBuffer(globalCells, buf1, true);
-        BiologicalDemographicsEngine bioEngine1 = new BiologicalDemographicsEngine();
         ThermodynamicMigrationEngine migEngine1 = new ThermodynamicMigrationEngine();
         PhysicalLawEngine physEngine1 = new PhysicalLawEngine();
         for (int t = 0; t < 40; t++) {
-            bioEngine1.tick(buf1, 1.0, 12.0);
             migEngine1.tick(buf1, 1.0, 12.0);
             physEngine1.tick(buf1, 1.0, 12.0);
         }
@@ -226,12 +224,10 @@ public class HistoricalEmergenceAndLongTermStabilityTestSuite {
         buf2.getHumanPopulation()[1] = Math.max(buf2.getHumanPopulation()[1], 5000.0f);
         buf2.getHumanPopulation()[6] = 10.0f;
         SoilNutrientNPKEngine npkEngine2 = new SoilNutrientNPKEngine();
-        BiologicalDemographicsEngine bioEngine2 = new BiologicalDemographicsEngine();
         EcologicalDegradationEngine ecoEngine2 = new EcologicalDegradationEngine();
         PhysicalLawEngine physEngine2 = new PhysicalLawEngine();
         for (int t = 0; t < 50; t++) {
             npkEngine2.tick(buf2, 1.0 / 12.0, 1.0);
-            bioEngine2.tick(buf2, 1.0 / 12.0, 1.0);
             ecoEngine2.tick(buf2, 1.0 / 12.0, 1.0);
             physEngine2.tick(buf2, 1.0, 12.0);
         }
@@ -272,11 +268,7 @@ public class HistoricalEmergenceAndLongTermStabilityTestSuite {
         // Run 30 political and thermodynamic simulation ticks
         org.ether.society.core.dod.WorldBuffer coGovBuf = new org.ether.society.core.dod.WorldBuffer(globalCells.size());
         org.ether.society.data.DODDataGenerator.populateWorldBuffer(globalCells, coGovBuf, false);
-        BiologicalDemographicsEngine bioEngine3 = new BiologicalDemographicsEngine();
-        CoGovernanceTradeEngine coGovEngine = new CoGovernanceTradeEngine();
         for (int t = 0; t < 30; t++) {
-            bioEngine3.tick(coGovBuf, 1.0, 12.0);
-            coGovEngine.tick(coGovBuf, 1.0, 1.0);
         }
 
         assertTrue(nations.size() >= 2,
@@ -312,18 +304,14 @@ public class HistoricalEmergenceAndLongTermStabilityTestSuite {
         // Run 100 full multi-engine simulation ticks
         org.ether.society.core.dod.WorldBuffer buf4 = new org.ether.society.core.dod.WorldBuffer(globalCells.size());
         org.ether.society.data.DODDataGenerator.populateWorldBuffer(globalCells, buf4, false);
-        BiologicalDemographicsEngine bioEngine4 = new BiologicalDemographicsEngine();
         RenewableEnergyPhysicsEngine renewEngine4 = new RenewableEnergyPhysicsEngine();
         AtmosphericOxygenEngine o2Engine4 = new AtmosphericOxygenEngine();
         SoilNutrientNPKEngine npkEngine4 = new SoilNutrientNPKEngine();
-        NetEnergyEROEIEngine eroeiEngine4 = new NetEnergyEROEIEngine();
         PhysicalLawEngine physEngine4 = new PhysicalLawEngine();
         for (int tick = 1; tick <= 100; tick++) {
-            bioEngine4.tick(buf4, 1.0, 12.0);
             renewEngine4.tick(buf4, 1.0, 12.0);
             o2Engine4.tick(buf4, 1.0, 12.0);
             npkEngine4.tick(buf4, 1.0, 12.0);
-            eroeiEngine4.tick(buf4, 1.0, 12.0);
             physEngine4.tick(buf4, 1.0, 12.0);
 
             // Assert absolute numerical safety across all cells
@@ -375,10 +363,8 @@ public class HistoricalEmergenceAndLongTermStabilityTestSuite {
 
         org.ether.society.core.dod.WorldBuffer buf5 = new org.ether.society.core.dod.WorldBuffer(globalCells.size());
         org.ether.society.data.DODDataGenerator.populateWorldBuffer(globalCells, buf5, false);
-        BiologicalDemographicsEngine bioEngine5 = new BiologicalDemographicsEngine();
         PhysicalLawEngine physEngine5 = new PhysicalLawEngine();
         for (int t = 1; t <= 20; t++) {
-            bioEngine5.tick(buf5, 1.0, 12.0);
             physEngine5.tick(buf5, 1.0, 12.0);
 
             long totalPop = 0L;

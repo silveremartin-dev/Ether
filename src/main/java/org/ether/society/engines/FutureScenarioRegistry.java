@@ -87,8 +87,8 @@ public class FutureScenarioRegistry {
                 // High energy grid capability (50,000 W/capita)
                 cell.setResourceCapital((cell.getResourceCapitalOr(1000.0)) + 50000.0);
             } else if (preset.id().equals("NUCLEAR_WINTER")) {
-                // Stratospheric soot injection
-                NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(1.5);
+                // Stratospheric soot injection via universal AlbedoClimateEngine forcing
+                org.ether.society.engines.tier1.AlbedoClimateEngine.setGlobalSootOpticalDepth(1.5);
             } else if (preset.id().equals("AMOC_COLLAPSE")) {
                 // Ocean thermohaline collapse (-8A°C cooling drop)
                 cell.setTemperature((cell.getTemperatureOr(15.0)) - 8.0);

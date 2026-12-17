@@ -136,7 +136,6 @@ public class OutofAfricaGlobalDispersalSimulationTest {
 
         org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(planetaryGrid.size());
         org.ether.society.data.DODDataGenerator.populateWorldBuffer(planetaryGrid, buf, false);
-        BiologicalDemographicsEngine bioEngine = new BiologicalDemographicsEngine();
         SoilNutrientNPKEngine npkEngine = new SoilNutrientNPKEngine();
         PhysicalLawEngine physEngine = new PhysicalLawEngine();
 
@@ -145,7 +144,6 @@ public class OutofAfricaGlobalDispersalSimulationTest {
                 buf.getHumanPopulation()[i] = (float) (planetaryGrid.get(i).getPopulationOr(0));
             }
             // 1. Demographic reproduction & aging
-            bioEngine.tick(buf, 1.0, 12.0);
             for (int i = 0; i < planetaryGrid.size(); i++) {
                 planetaryGrid.get(i).setPopulation((int) Math.round(buf.getHumanPopulation()[i]));
             }
@@ -237,12 +235,10 @@ public class OutofAfricaGlobalDispersalSimulationTest {
         org.ether.society.data.DODDataGenerator.populateWorldBuffer(singleOriginGrid, singleBuf, false);
         org.ether.society.core.dod.WorldBuffer multiBuf = new org.ether.society.core.dod.WorldBuffer(multiRegionalGrid.size());
         org.ether.society.data.DODDataGenerator.populateWorldBuffer(multiRegionalGrid, multiBuf, false);
-        BiologicalDemographicsEngine bioEngine2 = new BiologicalDemographicsEngine();
         for (int t = 0; t < 50; t++) {
             for (int i = 0; i < singleOriginGrid.size(); i++) {
                 singleBuf.getHumanPopulation()[i] = (float) (singleOriginGrid.get(i).getPopulationOr(0));
             }
-            bioEngine2.tick(singleBuf, 1.0, 12.0);
             for (int i = 0; i < singleOriginGrid.size(); i++) {
                 singleOriginGrid.get(i).setPopulation((int) Math.round(singleBuf.getHumanPopulation()[i]));
             }
@@ -251,7 +247,6 @@ public class OutofAfricaGlobalDispersalSimulationTest {
             for (int i = 0; i < multiRegionalGrid.size(); i++) {
                 multiBuf.getHumanPopulation()[i] = (float) (multiRegionalGrid.get(i).getPopulationOr(0));
             }
-            bioEngine2.tick(multiBuf, 1.0, 12.0);
             for (int i = 0; i < multiRegionalGrid.size(); i++) {
                 multiRegionalGrid.get(i).setPopulation((int) Math.round(multiBuf.getHumanPopulation()[i]));
             }

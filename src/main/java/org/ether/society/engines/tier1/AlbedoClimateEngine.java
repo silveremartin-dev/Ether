@@ -35,6 +35,25 @@ import java.util.List;
  * @version 1.0.0-beta.3
  */
 public class AlbedoClimateEngine extends AbstractSimulationEngine {
+    /** Pending event-injected stratospheric soot optical depth (tau) synced into WorldBuffer on next tick. */
+    private static volatile double globalSootOpticalDepth = 0.0;
+    /** Pending event-injected stratospheric SO2 aerosol loading (Tg, Crutzen 2006) synced into WorldBuffer on next tick. */
+    private static volatile double globalSaiAerosolLoadingTg = 0.0;
+
+    public static double getGlobalSootOpticalDepth() { return globalSootOpticalDepth; }
+    public static void setGlobalSootOpticalDepth(double tau) { globalSootOpticalDepth = Math.clamp(tau, 0.0, 15.0); }
+    public static double getGlobalSaiAerosolLoadingTg() { return globalSaiAerosolLoadingTg; }
+    public static void setGlobalSaiAerosolLoadingTg(double tg) { globalSaiAerosolLoadingTg = Math.clamp(tg, 0.0, 200.0); }
+
+    public static void resetAtmosphericForcing() {
+        globalSootOpticalDepth = 0.0;
+        globalSaiAerosolLoadingTg = 0.0;
+    }
+
+    @Override
+    public void reset() {
+        resetAtmosphericForcing();
+    }
     public AlbedoClimateEngine() {
         super("AlbedoClimateEngine", "AlbedoClimateEngine", EngineTier.TIER_1_BIOPHYSICAL);
     }
@@ -56,14 +75,24 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
         byte oceanOrd = (byte) Biome.OCEAN.ordinal();
         byte deepOceanOrd = (byte) Biome.DEEP_OCEAN.ordinal();
 
-        // Coupled Stratospheric Aerosol & Volcanic Winter Cooling (Robock 2000, Sigl et al. 2015 Nature)
-        double tau = NuclearWarfareClimateEngine.getGlobalSootOpticalDepth();
+        // Coupled Stratospheric Aerosol, Volcanic Winter & SAI Cooling (Robock 2000, Crutzen 2006, Sigl et al. 2015)
+        double tau = Math.max(buf.getStratosphericSootOpticalDepth(), globalSootOpticalDepth);
+        double saiTg = Math.max(buf.getStratosphericAerosolLoadingTg(), globalSaiAerosolLoadingTg);
         double aerosolCooling = 0.0;
         if (tau > 0.001) {
             double transmittance = Math.exp(-0.85 * tau);
-            aerosolCooling = -12.0 * (1.0 - transmittance);
+            aerosolCooling += -12.0 * (1.0 - transmittance);
             // Stratospheric residence time: exponential decay with ~1.0 year half-life
-            NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(tau * Math.exp(-0.693 * dtSafe));
+            double nextTau = tau * Math.exp(-0.693 * dtSafe);
+            buf.setStratosphericSootOpticalDepth(nextTau);
+            globalSootOpticalDepth = nextTau;
+        }
+        if (saiTg > 0.001) {
+            // Crutzen (2006) stratospheric SO2 albedo cooling: ~-0.3 C per Tg SO2, saturating at -4.5 C
+            aerosolCooling += -Math.min(4.5, 0.30 * saiTg);
+            double nextSai = saiTg * Math.exp(-0.50 * dtSafe);
+            buf.setStratosphericAerosolLoadingTg(nextSai);
+            globalSaiAerosolLoadingTg = nextSai;
         }
 
         float[] baseTempArr = buf.getBaselineTemperature();

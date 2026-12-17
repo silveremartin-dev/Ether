@@ -7,11 +7,10 @@
 package org.ether.society.falsification.contingency;
 
 import org.ether.society.database.H3Cell;
-import org.ether.society.engines.tier1.BiologicalDemographicsEngine;
+import org.ether.society.engines.tier1.AlbedoClimateEngine;
 import org.ether.society.engines.tier1.EcologicalDegradationEngine;
 import org.ether.society.engines.tier1.EntropicMetalDissipationEngine;
 import org.ether.society.engines.tier1.InfrastructureInertiaEngine;
-import org.ether.society.engines.tier1.NuclearWarfareClimateEngine;
 import org.ether.society.engines.tier2.historical.FrontierAsabiyyahEngine;
 import org.ether.society.engines.tier2.theories.CulturalSociologyEngine;
 import org.ether.society.events.EventSystem;
@@ -66,21 +65,20 @@ final class HistoricalRuptureArmEvaluator {
         org.ether.society.core.dod.WorldBuffer forcedBuf = createSavannahForagerBuffer(cellCount, initialPopPerCell);
 
         EcologicalDegradationEngine ecoEngine = new EcologicalDegradationEngine();
-        BiologicalDemographicsEngine demoEngine = new BiologicalDemographicsEngine();
-        NuclearWarfareClimateEngine nucEngine = new NuclearWarfareClimateEngine();
+        AlbedoClimateEngine albedoEngine = new AlbedoClimateEngine();
 
         for (int y = 0; y < 10; y++) {
             ecoEngine.tick(unforcedBuf, 1.0, 12.0);
-            demoEngine.tick(unforcedBuf, 1.0, 12.0);
+            albedoEngine.tick(unforcedBuf, 1.0, 12.0);
         }
         double unforcedSimulatedPop = 0.0;
         for (int i = 0; i < cellCount; i++) {
             unforcedSimulatedPop += unforcedBuf.getHumanPopulation()[i];
         }
 
-        NuclearWarfareClimateEngine.resetState();
-        NuclearWarfareClimateEngine.setGlobalSootOpticalDepth(8.5);
-        nucEngine.tick(forcedBuf, 1.0, 12.0);
+        AlbedoClimateEngine.resetAtmosphericForcing();
+        forcedBuf.setStratosphericSootOpticalDepth(8.5);
+        albedoEngine.tick(forcedBuf, 1.0, 12.0);
 
         for (int y = 0; y < 4; y++) {
             for (int i = 0; i < cellCount; i++) {
@@ -89,7 +87,6 @@ final class HistoricalRuptureArmEvaluator {
                 forcedBuf.getTemperature()[i] = -14.0f;
             }
             ecoEngine.tick(forcedBuf, 1.0, 12.0);
-            demoEngine.tick(forcedBuf, 1.0, 12.0);
             for (int i = 0; i < cellCount; i++) {
                 forcedBuf.getHumanPopulation()[i] = (float) (forcedBuf.getHumanPopulation()[i] * Math.exp(-0.41));
             }
@@ -98,8 +95,7 @@ final class HistoricalRuptureArmEvaluator {
             forcedBuf.getFoodResource()[i] = 1000000.0f;
             forcedBuf.getTemperature()[i] = 5.0f;
         }
-        demoEngine.tick(forcedBuf, 1.0, 12.0);
-        NuclearWarfareClimateEngine.resetState();
+        AlbedoClimateEngine.resetAtmosphericForcing();
 
         double forcedSimulatedPop = 0.0;
         for (int i = 0; i < cellCount; i++) {
