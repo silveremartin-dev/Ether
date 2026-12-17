@@ -113,15 +113,15 @@ This registry isolates **strictly the exceptions to the original published equat
   normalizing effective network size to canonical Res-4 cell area $s_{\text{area}}$ (`Contract 3`) so coarse H3 Res-3 provincial cells cannot inflate $\ln N_{\text{net}}$ and trigger premature antiquity/medieval steam engines, alongside strictly conservative finite-volume edge advection ($\Phi_{ij} = -\Phi_{ji}$, per-edge outflow $\le \frac{1}{6}$).
 * **Units & Closure**: $I$ [$\text{bits/cap}$], $P_{\text{pc}}$ [$\text{W/cap}$]. Eliminates spontaneous pre-industrial knowledge runaway into steam engines during long agrarian simulations while preserving endogenous industrial takeoff once energy and craft specialization expand.
 
-### Entry 12: Law 6 Endogenous Polity Genesis & Resolution-Invariant SDT (`PolityEvolutionEngine`, `Polity`, `CliodynamicsEngine`)
+### Entry 12: Law 6 Endogenous Polity Genesis & Resolution-Invariant SDT (`PolityEvolutionEngine`)
 * **Canonical Literature**: Ibn Khaldun (1377); Taagepera (1978); Tilly (1990); Turchin (2003, 2016); Turchin & Nefedov (2009); North, Wallis & Weingast (2009).
 * **Canonical Published Formulation**: Secular-cycle asabiyyah, elite overproduction, and political stress index ($\Psi$) defined over discrete national accounts and dynastic histories.
 * **Runtime Formulation**:
-  * Resolution-invariant geodesic polity area $A_{\text{polity}} = \sum_{i\in\text{polity}} A_{\text{cell},i}$ (`Contract 3`) for area drag $0.08\log_{10}(1 + A_{\text{polity}}/5\times 10^5\,\text{km}^2)$, logistical overextension $\sqrt{A_{\text{polity}}}/L_{\text{proj}}$, territorial reach cap, and density-based polity nucleation ($\rho_{\text{pop}} \ge 1.5\,\text{pers/km}^2$).
-  * Target cohesion $A^* = \operatorname{clamp}(0.74 - d_{\text{size}} - 0.65\,\operatorname{softplus}(G - 0.30), 0.15, 0.90)$ with $L$-stable generational relaxation ($\tau = 40\,\text{yr}$).
-  * Target elite overproduction $E^* = \operatorname{clamp}(0.72 + 2.4\,\operatorname{softplus}(G - 0.22) + 0.45\tanh(N_{\text{polity}}/8\times 10^6), 0.5, 4.0)$ and sociopolitical instability $\Psi = (1 - A)\max(0, E - 0.65)(0.68 + G + d_{\text{fiscal}})$.
-  * Civil strife excess mortality in `CliodynamicsEngine` gated smoothly on $\operatorname{softplus}(\Psi - C_{\text{state}}, 10.0)$.
-* **Units & Closure**: $A_{\text{polity}}$ [$\text{km}^2$], $A, G \in [0, 1]$, $\Psi, C_{\text{state}} \in [0, 100]$. Resolves universal pre-industrial and industrial calm-politics bias (`asabiyyah ~ 0.90`, `instability ~ 2–8`).
+  * Resolution-invariant geodesic polity area $A_{\text{polity}} = \sum_{i\in\text{polity}} A_{\text{cell},i}$ (`Contract 3`) for logistical overextension $\text{overextension} = \max(0, \sqrt{A_{\text{polity}}}/L_{\text{proj}}(\psi_{\text{conv}}) - 0.85)$ and density-based polity nucleation ($\rho_{\text{pop}} \ge 1.5\,\text{pers/km}^2$).
+  * Target cohesion $A^* = \operatorname{clamp}(0.82 - 0.25\,\text{overextension} - 0.30\max(0, G - 0.35) + 0.15\,\text{borderThreat}, 0.15, 0.95)$ with $L$-stable generational relaxation ($\tau = 20\,\text{yr}$).
+  * Target elite overproduction $E^* = \operatorname{clamp}(0.60 + 2.2\max(0, G - 0.28)(1 - 0.55\,I_{\text{incl}}) + 0.40\,\text{overextension}, 0.30, 4.0)$, sociopolitical instability $\Psi = \operatorname{clamp}((1 - A)\max(0, E - 0.80)(0.35 + 0.45\,d_{\text{debt}} + 0.35\,\text{overextension}), 0, 1)$, and state capacity $C_{\text{state}} = \operatorname{clamp}(0.50\,F_{\text{fiscal}} + 0.30\,A + 0.20\,I_{\text{incl}}, 0.05, 1.0)$.
+  * Single-owner invariant (`Contract 4`): `PolityEvolutionEngine` is the sole runtime updater of macro-polity $A, E, \Psi, C_{\text{state}}$ in `SimulationPipeline` (no overwrite by legacy `Polity.applyCliodynamicsEquations`).
+* **Units & Closure**: $A_{\text{polity}}$ [$\text{km}^2$], $L_{\text{proj}}$ [$\text{km}$], $A, G, I_{\text{incl}}, F_{\text{fiscal}}, \Psi, C_{\text{state}} \in [0, 1]$.
 
 ---
 

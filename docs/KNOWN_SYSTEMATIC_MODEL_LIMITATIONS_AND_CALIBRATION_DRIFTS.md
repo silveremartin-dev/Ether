@@ -27,7 +27,7 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
 
 ---
 
-## 🌐 2. Accepted Residual Limitations (`LIM-01` .. `LIM-03`)
+## 🌐 2. Accepted Residual Limitations & Open Structural Gaps (`LIM-01` .. `LIM-04`)
 
 ### LIM-01: Exogenous Historical Contingencies Outside Universal Laws (`black_death_1347`, `late_antique_536`, `world_wars_1914`)
 * **Observed Across**:
@@ -56,15 +56,25 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
 
 ---
 
+### LIM-04: Missing Engel's Law / Stone-Geary Subsistence Food-Price Feedback in Law 2 (`ActivityAllocationKernel`)
+* **Observed Across**:
+  * `earth_+1950_great_acceleration` (1950–2024 CE, Res 3 & Res 4): `thetaAgri` collapses from `0.43` (1950) $\to$ `0.16` (1954) $\to$ `0.00` (1999–2019), collapsing standing crop biomass `biomassAgriculture` by `-99%` (`369,458 Mt` $\to$ `4,038 Mt`) and `SOC` by `-74%` (`52.9` $\to$ `13.9`), capping `worldPopulation` at `3.09B` despite `e0 = 82.4 yr` and `TFR = 3.67`.
+  * `earth_-3000_ancient_egypt` (Res 7): `thetaAgri` drops prematurely from `0.79` $\to$ `0.34` within 25 years.
+* **Root Cause**: In `ActivityAllocationKernel`, `rCraft` scales linearly with `0.55 * usefulWorkPerWorker`, whereas `rAgri` lacks an inelastic scarcity-price multiplier (Engel 1857; Stone 1954; Matsuyama 1992; Gollin, Parente & Rogerson 2002) and `bairochSurplusGate` remains near `1.0` via `tradeSupport` even when caloric reserves fall toward basal subsistence.
+* **Status**: 🔴 **Open missing canonical law** (candidate Level 1 basal-metabolism priority / Level 2 Stone-Geary equation; pending user approval before modifying Law 2).
+
+---
+
 ## 📈 3. Empirical Scenario Verification Scorecard
 
 | Scenario Preset | Resolution | Audited Window | Global MAPE | Mean Pearson $r$ | Tier 1 Key Checks (Pop / CO₂ / $e_0$ / 2D $r$) | Primary Residual Limit(s) |
 |---|:---:|:---:|:---:|:---:|---|---|
 | `earth_-20000_lgm_solutrean` | Res 3 | -20000–-18000 BP | *LGM verified* | *Zero runaway* | Pop `5.75M` (no singularity), CO₂ `190 ppm` med, fossil `0.00%` med, speed `8.4 km/d`, $e_0$ `25.7 yr` | `LIM-02`, `LIM-03` |
-| `earth_-334_alexander_hellenistic_334bc` | Res 3 | -334–-303 BCE | **31.82%** | **+0.657** | Energy `1.77 vs 1.41 EJ`, fossil `0.01%`, lit `1.65% vs 2.56%`, speed `60.3 vs 78.1 km/d`, $e_0$ `30.8 yr` | `LIM-02`, `LIM-03` |
+| `earth_-334_alexander_hellenistic_334bc` | Res 3 | -334–-150 BCE | **34.53%** | **+0.556** | Pop `140.5M vs 143.1M`, fossil `0.00%`, 2D $r=+0.921$ | `LIM-02`, `LIM-03` |
 | `earth_+0_pax_romana_augustus_0` | Res 3 | 0–28 CE | **30.35%** | **+0.293** | Pop `18.1%` ($r=+0.99$), CO₂ `1.1%` ($r=+1.00$), $e_0$ `1.5%`, lit `3.2%`, 2D $r=+0.993$ | `LIM-02`, `LIM-03` |
 | `earth_+536_late_antique_ice_age` | Res 3 | 536–564 CE | **26.28%** | **+0.423** | Pop `8.45%` ($r=+0.86$), CO₂ `0.27%` ($r=+1.00$), $e_0$ `2.7%`, 2D $r=+0.994$ | `LIM-01`, `LIM-02`, `LIM-03` |
 | `earth_+800_carolingian_800` | Res 3 | 800–886 CE | **25.73%** | **+0.687** | CO₂ `0.02%`, Temp `0.02%`, lit `4.5% vs 3.8%`, forest `3.6%`, fossil `0.04%`, speed `9.3%`, 2D $r=+0.969$ | `LIM-02`, `LIM-03` |
+| `earth_+1000_song_dynasty` | Res 3 | 1000–1279 CE | **31.67%** | **+0.502** | Pop `301M vs 328M`, urb `ns`, forest `ns`, fossil `0.14%`, 2D $r=+0.858$ | `LIM-02`, `LIM-03` |
 | `earth_+1324_mali_empire` | Res 6 | 1324–1590 CE | **49.39%** | **+0.356** | Wage `ns` (`115 vs 112`), $e_0$ `5.4%`, erosion `14.9%`, speed `16.2%`, 2D $r=+0.997$ | `LIM-03` |
 | `earth_+1347_black_death_1347` | Res 3 | 1347–1491 CE | **26.68%** | **+0.322** | Energy `6.5 vs 6.3 EJ`, CO₂ `0.53%`, $e_0$ `2.6%`, fossil `0.06%`, speed `7.7%`, 2D $r=+0.951$ | `LIM-01`, `LIM-03` |
 | `earth_+1800_industrial_1800` | Res 3 | 1800–1900 CE | *Wrigley-Allen verified* | **+0.707** | Pop `964M vs 955M`, fossil `12.0% vs 13.9%`, ship `258 vs 231`, wage `120.5 vs 119.7`, lit `13.3% vs 15.6%`, 2D $r=+0.925$ | `LIM-03` |

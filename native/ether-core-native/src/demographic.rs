@@ -218,6 +218,7 @@ pub unsafe fn process_demographics_full(
     };
 
     human_pop.fill(0.0);
+    food_consumed.fill(0.0);
 
     DEMO_SCRATCH.with(|cell| {
         let mut scratch = cell.borrow_mut();
@@ -343,7 +344,7 @@ pub unsafe fn process_demographics_full(
                 let storage_years = 0.083 + 1.417 * storage_logistic;
                 let max_granary_cap = demand * (storage_years / dt_in_years);
                 *food_h_ptr = surplus.min(max_granary_cap);
-                *(food_cons_ptr as *mut f32).add(h) += consumed;
+                *(food_cons_ptr as *mut f32).add(h) = consumed / dt_in_years;
             }
         });
 
@@ -552,7 +553,7 @@ pub unsafe fn process_demographics_full(
             let neolithic_weight = sigmoid(agri_caloric_share + 0.35 * (pi_k / 0.461538).tanh(), 0.25, 0.10);
             let perceived_adult_surv = ((1.0 - perceived_imr) * (alpha0 / (alpha0 + mu_child)) * (alpha1 / (alpha1 + mu1))).max(0.20);
             let desired_surv_children = 2.02 + 0.10 * (perceived_imr / 0.25).min(1.0);
-            let agrarian_tfr = (desired_surv_children / perceived_adult_surv).clamp(1.5, 8.0);
+            let agrarian_tfr = (desired_surv_children / perceived_adult_surv).clamp(1.15, 8.0);
             let forager_tfr = (2.35 / perceived_adult_surv).clamp(3.8, 6.2);
             let effective_tfr = ((1.0 - neolithic_weight) * forager_tfr + neolithic_weight * agrarian_tfr)
                 * (nutritional_factor.min(1.0) as f64)
@@ -566,7 +567,7 @@ pub unsafe fn process_demographics_full(
             let repro_load = new_births * (gestation_energy_gj as f32);
             let repro_food_taken = (*food_h).min(repro_load);
             *food_h -= repro_food_taken;
-            *food_cons_h += repro_food_taken;
+            *food_cons_h += repro_food_taken / dt_in_years;
 
             let surviving_newborns = (new_births as f64) * (1.0 - q0);
             let non_surviving_infants = (new_births as f64) - surviving_newborns;

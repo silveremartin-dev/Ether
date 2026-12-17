@@ -340,7 +340,7 @@ public final class CompiledTelemetryPlan {
 
         float lifeExp = 30.0f;
         if ((inputMask & MASK_STAT_LIFE_EXP) != 0) {
-            if (popSum > 0 && weightedLifespan > 0.0 && lifeArr != null && (capArr == null)) {
+            if (popSum > 0 && weightedLifespan > 0.0 && lifeArr != null) {
                 lifeExp = (float) Math.clamp(weightedLifespan / popSum, 15.0, 86.0);
             } else {
                 lifeExp = sk.calculateLifeExpectancy(world, (float) foodSat);

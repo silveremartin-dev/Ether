@@ -155,6 +155,10 @@ public class DemographicKernel {
 
         float[] humanPopulation = world.getHumanPopulation();
         java.util.Arrays.fill(humanPopulation, 0.0f);
+        float[] foodConsumedInit = world.getEnergyFoodConsumed();
+        if (foodConsumedInit != null) {
+            java.util.Arrays.fill(foodConsumedInit, 0.0f);
+        }
 
         float dtInYears = Math.max(0.0001f, dtYears);
         float minMassThreshold = Math.max(0.0001f, Math.min(0.05f, targetCohortSize * 0.001f));
@@ -226,7 +230,7 @@ public class DemographicKernel {
                 float storageYears = 0.083f + 1.417f * storageLogistic;
                 float maxGranaryCapacity = cellDemand * (storageYears / dtInYears);
                 food[h] = Math.min(maxGranaryCapacity, surplus);
-                foodConsumedArr[h] += consumed;
+                foodConsumedArr[h] = consumed / dtInYears;
             } else {
                 cachedCellSatisfaction[h] = 1.0f;
             }
@@ -435,7 +439,7 @@ public class DemographicKernel {
             float reproductionMetabolicLoad = (float) (newBirths * gestationEnergyGJ);
             float reproductionFoodTaken = Math.min(food[hIdx], reproductionMetabolicLoad);
             food[hIdx] -= reproductionFoodTaken;
-            foodConsumedArr[hIdx] += reproductionFoodTaken;
+            foodConsumedArr[hIdx] += reproductionFoodTaken / dtInYears;
 
             float survivingNewborns = (float) (newBirths * (1.0 - q0));
             float nonSurvivingInfants = newBirths - survivingNewborns;

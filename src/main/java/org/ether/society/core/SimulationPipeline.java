@@ -260,13 +260,9 @@ public class SimulationPipeline implements AutoCloseable {
                     if (p != null) p.syncBufferIndices(cachedH3ToSlot);
                 }
                 java.util.Map<String, Boolean> states = activeScenario != null ? activeScenario.getTypeBEngineStates() : null;
-                // Always update macro Polity state (asabiyyah, eliteOverproduction, politicalInstability) when
-                // CliodynamicsEngine or cellular-only TurchinGoldstoneSDTEngine is active.
-                if (states == null
-                        || Boolean.TRUE.equals(states.get("CliodynamicsEngine"))
-                        || Boolean.TRUE.equals(states.get("TurchinGoldstoneSDTEngine"))) {
-                    org.ether.society.engines.tier2.theories.CliodynamicsEngine.updateCliodynamics(engine.getNations(), wb, dtYears);
-                }
+                // Contract 4 Single Responsibility: Law 6 (PolityEvolutionEngine.tick above) is the sole owner of
+                // polity asabiyyah, eliteOverproduction, stateCapacity, and politicalInstability. Do NOT overwrite
+                // those fields via legacy CliodynamicsEngine.updateCliodynamics / Polity.applyCliodynamicsEquations.
                 if (states == null || Boolean.TRUE.equals(states.get("WarDiplomacyEngine"))) {
                     if (wb.getCapacity() > 0) {
                         org.ether.society.engines.tier2.theories.WarDiplomacyEngine.processGeopoliticalConflicts(
