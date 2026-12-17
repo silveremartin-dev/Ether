@@ -69,15 +69,10 @@ The core simulation loop couples **Six Pure-Flux Laws** operating strictly by fl
 
 The **Ether Engine** partitions its computational mathematical models into three strictly delineated ontological strata (`EngineTier`):
 
-1. **Stratum 1 — Kernels (`TIER_1_BIOPHYSICAL`)**: Universal physical, geophysical, chemical, ecological, and bioenergetic conservation laws (`EnvironmentalKernel`, `DemographicKernel`, `UrbanKernel`, `FluxKernel`, `CultureKernel`, `ThermodynamicPrimeMoversEngine`, DEB, MTE, Stoichiometry) expressed in dimensionless Buckingham-$\Pi$ ratios via `OrganismBiophysicalProfile` ($\Pi_P = P / B_{\text{basal}}(M_b)$, $\Pi_K = K / (N \cdot M_b)$, $\Pi_I = I / I_{\text{basal}}(M_b)$).
-2. **Stratum 2 — Collective Law Operators (`TIER_2_COLLECTIVE_LAWS`, `org.ether.society.engines.operators`)**: Five consolidated, universal cross-taxa collective-system operators enabled by default across all epochs and species profiles (toggleable for ablation studies), eliminating double-counting among overlapping literature engines:
-   - **`NonRivalInformationOperator`**: Non-rival cultural/technical information density $I$ [$\text{bits/individual}$] combining Henrich (2004) $N_{\text{eff}}$ retention, Arthur (2009) combinatorial recombination, Cavalli-Sforza & Feldman (1981) spatial diffusion, and Landauer/Shannon energy channel ceilings.
-   - **`CollectiveExergyCapitalOperator`**: Useful work efficiency $\varepsilon(\Pi_K, \Pi_I)$ (Ayres & Warr 2009), autocatalytic capital deepening bounded by Carnot-Krausmann conservation, Hotelling scarcity attenuation, and physical `metalExtractionFlux` [$\text{t/yr}$] tracking.
-   - **`CollectiveCooperationHierarchyOperator`**: Multilevel cooperation vs. internal extraction combining Hamilton (1964) kin relatedness $r$, Price (1970) covariance, Hare (2017) / Wrangham (2019) density-driven self-domestication, Trivers (1972) / Buss (1989) mating skew, Granovetter (1978) / Schelling (1971) collective threshold cascades, Milanovic (2011) / Lenski (1966) inequality frontier, and Tainter (1988) complexity overhead.
-   - **`SpatialConstructalNetworkOperator`**: Constructal flow conductance (Bejan 1996, $v_0 \propto M_b^{1/6}$), Archimedes buoyancy / ice-free coastal waterway conductance (`DynamicMaritimeRoutingGraph`, `MaritimeHighwayEngine`), West-Bettencourt (2007) superlinear interaction scaling ($N^{1.15}$), and Tinbergen gravity `commercialFluxVolume`.
-   - **`CollectiveEcologyAndSanitationOperator`**: Barnosky et al. (2011) anthropized land-use fragmentation pressure, Wiener (1948) cybernetic pollution abatement, Snow (1855) / Cutler & Miller (2005) crowding-vs-sanitation waterborne mortality, Balcan et al. (2009) spatial metapopulation SEIR corridor transmission, Jacobsen & Adams (1958) arid soil salinization, Oke (1982) built-surface heat island load, and Colborn (1996) / Swan (2021) ecotoxicological drag.
-3. **Stratum 3 — Cultural & Institutional Modulator Engines (`TIER_2_CLIODYNAMIC`)**: Context-specific cultural, institutional, and socio-economic regimes (`PhysicalMediaPrintingEngine`, `WarDiplomacyEngine`, `SovereignTreasuryBondEngine`, `AcemogluRobinsonInstitutionsEngine`, etc.) acting cleanly as modulators on Stratum 1/2 channels.
-   - **Guiding Architectural Objective**: The goal is not an arbitrary target engine count, but to systematically migrate every universal thermodynamic, physical, biological, and collective-ecology mechanism into Stratum 1 & Stratum 2 (consolidating disparate literature formulas into higher-quality, cross-taxa general laws), retaining in Stratum 3 **only genuinely cultural and institutional mechanisms** (47 overlapping universal/redundant engines consolidated into Stratum 2 or canonical Stratum 3 owners, leaving **39 strictly orthogonal** cultural/institutional/benchmark Type B engines).
+1. **Stratum 1 — Core Physical & Biophysical Kernels (`TIER_1_BIOPHYSICAL` + 6 Coupled Core Laws)**: Universal physical, geophysical, chemical, ecological, and bioenergetic conservation laws (`EnvironmentalKernel`, `ActivityAllocationKernel`, `ThermodynamicCapitalKernel`, `DemographicKernel`, `NetworkFlowKernel`, `PolityEvolutionEngine`, `AlbedoClimateEngine`, `ThermodynamicPrimeMoversEngine`, DEB, MTE, Stoichiometry) expressed in dimensionless Buckingham-$\Pi$ ratios via `OrganismBiophysicalProfile` ($\Pi_P = P / B_{\text{basal}}(M_b)$, $\Pi_K = K / (N \cdot M_b)$, $\Pi_I = I / I_{\text{basal}}(M_b)$). Exogenous shocks (volcanic winter, nuclear winter, stratospheric $\text{SO}_2$ geoengineering) are injected by `EventSystem` / `HistoricalIntervention` into `WorldBuffer.stratosphericSootOpticalDepth` and `WorldBuffer.stratosphericAerosolLoadingTg` and dissipated by `AlbedoClimateEngine`.
+2. **Stratum 2 — Cross-Taxa Collective Ecology Operator (`TIER_2_COLLECTIVE_LAWS`, `CollectiveEcologyAndSanitationOperator`)**: Universal cross-taxa collective-ecology and sanitation operator (Java + native Rust `operators.rs`) enabled by default across all epochs and species profiles, encoding Barnosky et al. (2011) anthropized land-use fragmentation pressure, Wiener (1948) cybernetic pollution abatement, Snow (1855) / Cutler & Miller (2005) crowding-vs-sanitation waterborne mortality, Balcan et al. (2009) spatial metapopulation SEIR corridor transmission, Jacobsen & Adams (1958) arid soil salinization, Oke (1982) built-surface heat island load, and Colborn (1996) / Swan (2021) ecotoxicological drag.
+3. **Stratum 3 — Optional Cultural, Institutional & $H_0/H_1$ Debate Engines (`TIER_2_CLIODYNAMIC`)**: Strictly orthogonal cultural, institutional, off-Earth ISRU, and opt-in $H_0/H_1$ debate modules (**36 optional engines** in 1-to-1 bijection across `ScenarioOptionalEnginesRegistry`, `AutoEpochScenarioHelper`, and Java classes; zero hidden supersession masks). Rare region- or epoch-bounded custom plugins declare `appliesAtYear(double)` and `appliesToCell(WorldBuffer, int)`.
+   - **Guiding Architectural Objective**: Systematically reduce cultural laws into underlying universal biophysical and physical laws (the 6 Core Laws + Tier 1 + `CollectiveEcologyAndSanitationOperator`), keeping in Stratum 3 only genuinely cultural/institutional mechanisms, off-Earth ISRU, and opt-in $H_0/H_1$ falsification debates.
    - **Declarative Taxon Compatibility (`SimulationEngineModule.getSupportedTaxa()`)**: Every engine explicitly declares its valid taxa (`Set.of("*")` for universal Stratum 1/2 engines; `Set.of("HOMO_SAPIENS")` for built-in human cultural Stratum 3 engines; or any custom taxon ID for user-authored plugin engines). `AbstractSimulationEngine.isEnabled(Scenario)` and `AutoEpochScenarioHelper.calibrateTypeBEngines(...)` read this declarative list directly with zero hardcoded species branching.
    - **Unified Drop-In Directory Extensibility**: Following the same convention as planetary (`data/presets/planets/*.json`) and scenario (`data/presets/scenarios/*.json`) presets, biophysical taxa are stored as **one JSON file per taxon** in `data/presets/taxa/*.json` plus the user drop-in directory `~/.ether_society/user_presets/taxa/*.json` (auto-scanned by `OrganismProfilePresetRepository`), while custom user Java `SimulationEngineModule` plugins are auto-discovered from `plugins/*.jar` and `~/.ether_society/plugins/*.jar` via `ServiceLoader`. Non-*Homo sapiens* species run **100% autonomously on Stratum 1 + Stratum 2 alone** unless a user supplies an engine explicitly listing that taxon.
 
@@ -613,7 +608,7 @@ The numerical solver architecture partitions differential systems based on their
   * Physiological boundary ($T_{\text{wb}} \ge 35^\circ\text{C}$): Human skin cannot dissipate metabolic heat via perspiration; fatal hyperthermia occurs within 6 hours without active refrigeration.
 * **Computational Complexity**: $O(1)$ per cell; evaluated on Daily Step ($\Delta t = 1\text{ day}$).
 
-#### 25. Kleiber Allometry, Euler-Lotka Renewal & Gompertz-Makeham Senescence (`DemographicKernel`, `BiologicalDemographicsEngine`)
+#### 25. Kleiber Allometry, Euler-Lotka Renewal & Gompertz-Makeham Senescence (`DemographicKernel`)
 * **Model Classification**: Tier 1 (Fundamental Invariant Physics)
 * **Academic Literature Reference**: Kleiber, M. (1932). *Body size and metabolism*. Hilgardia, 6(11), 315–353; Gompertz, B. (1825). *On the nature of the function expressive of the law of human mortality*. Philosophical Transactions of the Royal Society, 115, 513–583; Makeham, W. M. (1860). *On the law of mortality*. Journal of the Institute of Actuaries, 8(6), 301–310; Sharpe, F. R., & Lotka, A. J. (1911). *A problem in age-distribution*. Philosophical Magazine, 21(124), 435–438.
 * **Governing Equations**:
@@ -662,7 +657,7 @@ The numerical solver architecture partitions differential systems based on their
 * **Epistemic Invariant**: Derives dynamic maturity age and fertility acceleration under crisis mortality hazards directly from evolutionary optimization rather than ad-hoc demographic tables.
 * **Computational Complexity**: $O(1)$ per cell.
 
-#### 26. Kimura Neutral Genetic Drift & Wright-Fisher Diffusion (`BioMolecularEpidemiologyEngine`, `SelectiveBreedingEngine`)
+#### 26. Kimura Neutral Genetic Drift & Wright-Fisher Diffusion (`SelectiveBreedingEngine`)
 * **Model Classification**: Tier 1 (Fundamental Invariant Physics)
 * **Academic Literature Reference**: Kimura, M. (1968). *Evolutionary rate at the molecular level*. Nature, 217(5129), 624-626; Wright, S. (1931). *Evolution in Mendelian populations*. Genetics, 16(2), 97-159.
 * **Governing Equations**:
@@ -701,19 +696,6 @@ The numerical solver architecture partitions differential systems based on their
   * $\mu_{\text{lethal}}$: Case fatality rate [$\text{day}^{-1}$].
   * $M_{ij}$: Inter-cell human mobility transport matrix [$\text{persons/day}$].
 * **Computational Complexity**: $O(K_{\text{active}})$ sparse active set evaluation.
-
-#### 29. Trophic Ecosystem Biomass Thermodynamics (`TrophicEcosystemEngine`)
-* **Model Classification**: Tier 1 (Fundamental Invariant Physics)
-* **Academic Literature Reference**: Lindeman, R. L. (1942). *The trophic-dynamic aspect of ecology*. Ecology, 23(4), 399-417; Odum, E. P. (1968). *Energy flow in ecosystems: a historical review*. American Zoologist, 8(1), 11-18.
-* **Governing Equations**:
-  $$\frac{d B_{\text{herb}}}{dt} = \eta_{\text{trophic}} \cdot G_{\text{veg}}(B_{\text{veg}}) - m_{\text{herb}} B_{\text{herb}} - C_{\text{pred}}(B_{\text{herb}}, B_{\text{carn}}) - H_{\text{human}}(B_{\text{herb}})$$
-  $$\frac{d B_{\text{carn}}}{dt} = \eta_{\text{trophic}} \cdot C_{\text{pred}}(B_{\text{herb}}, B_{\text{carn}}) - m_{\text{carn}} B_{\text{carn}}$$
-* **Parameters & Physical Units**:
-  * $B_{\text{veg}}, B_{\text{herb}}, B_{\text{carn}}$: Biomass densities of primary producers, primary consumers, and secondary carnivores [$\text{kg/m}^2$].
-  * $\eta_{\text{trophic}} \approx 0.10$: Lindeman trophic transfer efficiency ($10\%$ ecological law).
-  * $m$: Metabolic respiration and senescence mortality rate [$\text{year}^{-1}$].
-  * $H_{\text{human}}$: Human hunting and foraging extraction rate [$\text{kg/(m}^2\cdot\text{year)}$].
-* **Computational Complexity**: $O(1)$ per cell.
 
 #### 30. Quaternary Megafauna Predation Dynamics (`MegafaunaEcosystemEngine`)
 * **Model Classification**: Tier 1 (Fundamental Invariant Physics)
@@ -885,18 +867,6 @@ The numerical solver architecture partitions differential systems based on their
   * $C_{\text{cumul}}$: Cumulative historical tonnage extracted from the geological deposit [$\text{metric tons}$].
 * **Computational Complexity**: $O(1)$ per extraction site.
 
-#### 34. Net Energy EROEI & Physical Surpluses (`NetEnergyEROEIEngine`)
-* **Model Classification**: Tier 1 (Fundamental Invariant Physics)
-* **Academic Literature Reference**: Hall, C. A. S., Cleveland, C. J., & Kaufmann, R. (1986). *Energy and Resource Quality: The Ecology of the Economic Process*. Wiley; Murphy, D. J., & Hall, C. A. S. (2010). *Year in review - EROI or energy return on (energy) invested*. Annals of the New York Academy of Sciences, 1185(1), 102-118.
-* **Governing Equations**:
-  $$\text{EROEI} = \frac{E_{\text{gross}}}{E_{\text{invested}}}, \quad E_{\text{net}} = E_{\text{gross}} \cdot \left(1 - \frac{1}{\text{EROEI}}\right)$$
-* **Parameters & Physical Units**:
-  * $E_{\text{gross}}$: Total physical exergy harvested from primary energy source [$\text{Joules}$].
-  * $E_{\text{invested}}$: Auxiliary energy consumed in exploration, extraction, refining, and delivery [$\text{Joules}$].
-  * $E_{\text{net}}$: Net exergy available to society for non-extractive services (food, housing, education) [$\text{Joules}$].
-  * EROEI cliff: As $\text{EROEI} \to 1.0$, net energy drops to zero, triggering immediate systemic collapse regardless of financial prices.
-* **Computational Complexity**: $O(1)$ per energy source.
-
 #### 35. Physical Transport Work & Friction Drag (`PhysicsTransportEngine`)
 * **Model Classification**: Tier 1 (Fundamental Invariant Physics)
 * **Academic Literature Reference**: Minetti, A. E., et al. (2002). *Energy cost of walking and running on extreme slopes*. Journal of Applied Physiology, 93(3), 1039-1046; Allen, T., & Arkolakis, C. (2014). *Trade and the Topography of the Spatial Economy*. Quarterly Journal of Economics, 129(3), 1085-1140.
@@ -1000,7 +970,7 @@ The numerical solver architecture partitions differential systems based on their
   * $X_{k, \text{safe}}, X_{k, \text{danger}}$: Quantified scientific Holocene boundary and high-risk threshold.
 * **Computational Complexity**: $O(1)$ globally.
 
-#### 42. Radiotoxicity & Nuclear Fallout Dispersion (`NuclearSafetyRadiotoxicityEngine`, `NuclearWarfareClimateEngine`)
+#### 42. Radiotoxicity & Nuclear Fallout Dispersion (`NuclearSafetyRadiotoxicityEngine` & `AlbedoClimateEngine` event-injected `stratosphericSootOpticalDepth`)
 * **Model Classification**: Tier 1 (Fundamental Invariant Physics)
 * **Academic Literature Reference**: Robock, A., et al. (2007). *Climatic consequences of regional nuclear conflicts*. Atmospheric Chemistry and Physics, 7(8), 2003-2012; Glasstone, S., & Dolan, P. J. (1977). *The Effects of Nuclear Weapons*. US Department of Defense.
 * **Governing Equations**:
@@ -1121,17 +1091,6 @@ The numerical solver architecture partitions differential systems based on their
   * $C(R, Q)$: Marginal extraction cost function increasing as remaining stock $R$ depletes.
 * **Computational Complexity**: $O(1)$ per mineral extraction node.
 
-#### 49. Tainter Diminishing Marginal Returns on Sociopolitical Complexity (`TainterComplexityCollapseEngine`)
-* **Model Classification**: Tier 2 - Type A (Pluggable Cliodynamic Academic Debate)
-* **Academic Literature Reference**: Tainter, J. A. (1988). *The Collapse of Complex Societies*. Cambridge University Press.
-* **Governing Equations**:
-  $$B(C) = B_0 + b \ln(1 + C), \qquad M(C) = m_0 \, C^\gamma \quad (\gamma > 1), \qquad \frac{d(B - M)}{dC} = \frac{b}{1 + C} - \gamma m_0 C^{\gamma - 1}$$
-* **Parameters & Physical Units**:
-  * $C$: Sociopolitical and bureaucratic differentiation complexity [dimensionless].
-  * $B(C)$: Concave problem-solving benefit function ($\frac{dB}{dC} > 0, \frac{d^2B}{dC^2} < 0$, Tainter 1988).
-  * $M(C)$: Convex per-capita energetic/fiscal maintenance cost ($\gamma > 1$); systemic simplification ensues when $\frac{dB}{dC} < \frac{dM}{dC}$.
-* **Computational Complexity**: $O(1)$ per cell.
-
 #### 50. NASA HANDY Socio-Ecological Predator-Prey Collapse (`HandyNasaHybridEngine`, `HandyNasaPureEngine`)
 * **Model Classification**: Tier 2 - Type A (Pluggable Cliodynamic Academic Debate)
 * **Academic Literature Reference**: Motesharrei, S., Rivas, J., & Kalnay, E. (2014). *Human and nature dynamics (HANDY): Modeling inequality and use of resources in the collapse or sustainability of societies*. Ecological Economics, 101, 90-102.
@@ -1239,33 +1198,6 @@ The numerical solver architecture partitions differential systems based on their
   * $A \in [0, 1]$: Social cohesion index.
 * **Computational Complexity**: $O(1)$ per frontier cell.
 
-#### 59. Amerindian Anthropogenic Agro-Pyrogenic Fire Ecology (`AmerindianEcosystemEngine`)
-* **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
-* **Academic Literature Reference**: Pyne, S. J. (1997). *World Fire: The Culture of Fire on Earth*. University of Washington Press; Denevan, W. M. (1992). *The pristine myth: The landscape of the Americas in 1492*. Annals of the Association of American Geographers, 82(3), 369-385.
-* **Governing Equations**:
-  $$\frac{d B_{\text{pyro}}}{dt} = P_{\text{ignition}} \cdot (1.0 - \text{Moisture}) - K_{\text{regrowth}} B_{\text{pyro}}$$
-* **Parameters & Physical Units**:
-  * $B_{\text{pyro}}$: Pyrogenically maintained grassland/savanna biomass density [$\text{kg/ha}$].
-* **Computational Complexity**: $O(1)$ per cell.
-
-#### 60. Roman Imperial Fiscal-Tributary Flow & Coinage Debasement (`RomanImperialCliodynamicEngine`)
-* **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
-* **Academic Literature Reference**: Hopkins, K. (1980). *Taxes and trade in the Roman Empire (200 B.C.–A.D. 400)*. Journal of Roman Studies, 70, 101–125; Butcher, K., & Ponting, M. (2014). *The Metallurgy of Roman Silver Coinage*. Cambridge University Press; Fisher, I. (1911). *The Purchasing Power of Money*. Macmillan.
-* **Governing Equations**:
-  $$\phi_{\text{Ag}}(t) = \frac{M_{\text{Ag}}(t)}{M_{\text{coin}}(t)}, \qquad M_{\text{coin}} V = P Y$$
-* **Parameters & Physical Units**:
-  * $\phi_{\text{Ag}} \in (0, 1]$: Silver fineness fraction of minted imperial coinage ($M_{\text{Ag}}$: bullion silver mass; $M_{\text{coin}}$: total circulating coin mass) coupled to price level $P$ via Fisher's equation of exchange.
-* **Computational Complexity**: $O(1)$ per imperial province.
-
-#### 62. Tokugawa Japan Sakoku Autarkic Forestry (`EdoJapanIsolationEngine`)
-* **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
-* **Academic Literature Reference**: Totman, C. (1989). *The Green Archipelago: Forestry in Pre-Industrial Japan*. University of California Press.
-* **Governing Equations**:
-  $$\frac{d M_{\text{timber}}}{dt} = \text{SilvicultureYield}(k_{\text{pc}}) - C_{\text{domestic}}, \quad \text{TradeLeakage} \equiv 0$$
-* **Parameters & Physical Units**:
-  * $M_{\text{timber}}$: Insular timber stock [$\text{metric tons}$].
-* **Computational Complexity**: $O(1)$ per insular cell.
-
 #### 63. Asymmetric Mercantilist Colonial Extraction (`AsymmetricColonialTradeEngine`)
 * **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
 * **Academic Literature Reference**: Wallerstein, I. (1974). *The Modern World-System*. Academic Press.
@@ -1275,15 +1207,6 @@ The numerical solver architecture partitions differential systems based on their
   * $\Phi_{\text{surplus}}$: Extracted colonial bullion/commodity surplus [$\text{\$/year}$].
 * **Computational Complexity**: $O(1)$ per trade link.
 
-#### 64. Wittfogel Hydraulic Despotism (`HydrologicalEngineeringEngine`)
-* **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
-* **Academic Literature Reference**: Wittfogel, K. A. (1957). *Oriental Despotism: A Comparative Study of Total Power*. Yale University Press.
-* **Governing Equations**:
-  $$\text{BureaucraticCentralization} = \alpha_{\text{canal}} \cdot \frac{K_{\text{canal}}}{A_{\text{irrigated}}}$$
-* **Parameters & Physical Units**:
-  * $K_{\text{canal}}$: Earthwork dike and irrigation canal structural capital [$\text{kg}$].
-* **Computational Complexity**: $O(1)$ per alluvial cell.
-
 #### 65. Eustatic Marine Submersion & Climate Displacement (`MarineSubmersionEngine`)
 * **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
 * **Academic Literature Reference**: Nicholls, R. J., & Cazenave, A. (2010). *Sea-level rise and its impact on coastal zones*. Science, 328(5985), 1517-1520.
@@ -1292,15 +1215,6 @@ The numerical solver architecture partitions differential systems based on their
 * **Parameters & Physical Units**:
   * $N_{\text{displaced}}$: Inundated coastal population requiring relocation.
 * **Computational Complexity**: $O(1)$ per coastal cell.
-
-#### 66. Maritime Highway Cabotage (`MaritimeHighwayEngine`)
-* **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
-* **Academic Literature Reference**: Braudel, F. (1949). *La Méditerranée et le Monde Méditerranéen à l'époque de Philippe II*. Armand Colin.
-* **Governing Equations**:
-  $$\mathbf{v}_{\text{effective}} = \mathbf{v}_{\text{hull}} + \mathbf{u}_{\text{ocean\_current}} + \mathbf{w}_{\text{wind}} \cdot \hat{\mathbf{d}}$$
-* **Parameters & Physical Units**:
-  * $\mathbf{v}_{\text{effective}}$: Net maritime cargo transit vector [$\text{km/day}$].
-* **Computational Complexity**: $O(1)$ per sea lane.
 
 #### 67. Dutch Polder Drainage & Land Reclamation (`LandReclamationEngine`)
 * **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
@@ -1518,26 +1432,12 @@ The numerical solver architecture partitions differential systems based on their
   $$e(t) = r_{\text{set}} - y(t), \qquad u(t) = K_p \, e(t)$$
 * **Computational Complexity**: $O(1)$ per cell.
 
-#### 85.6. Alfred Crosby Columbian Exchange & Virgin-Soil Epidemics (`CrosbyColumbianExchangeEngine`)
-* **Model Classification**: Tier 2 - Type B (Historical Ecological Transitions & Epidemiology)
-* **Academic Literature Reference**: Crosby, A. W. (1972). *The Columbian Exchange: Biological and Cultural Consequences of 1492*. Greenwood Press; Anderson, R. M., & May, R. M. (1991). *Infectious Diseases of Humans*. Oxford University Press.
-* **Governing Equations**:
-  $$1 - s_\infty = \exp\!\left(-\mathcal{R}_0 (1 - s_\infty)\right) \quad (S_0 \approx N_0 \text{ virgin-soil final-size relation})$$
-* **Computational Complexity**: $O(1)$ per cell.
-
 #### 86. Law of Accelerating Returns (`KurzweilAcceleratingReturnsEngine`)
 * **Model Classification**: Tier 2 - Type B (Prospective Exploratory Heuristic)
 * **Academic Literature Reference**: Moore, G. E. (1965). *Cramming more components onto integrated circuits*. Electronics, 38(8), 114–117; Kurzweil, R. (2005). *The Singularity Is Near*. Viking; Landauer, R. (1961). *Irreversibility and heat generation in the computing process*. IBM J. Res. Dev., 5(3), 183–191.
 * **Governing Equations**:
   $$\frac{dC}{dt} = r(C) \, C, \qquad E_{\text{bit}} \ge k_B T \ln 2 \quad (\text{Landauer thermodynamic bound})$$
 * **Computational Complexity**: $O(1)$ per cycle.
-
-#### 87. Geoengineering Stratospheric Aerosol Albedo Feedback (`GeoengineeringAlbedoFeedbackEngine`)
-* **Model Classification**: Tier 2 - Type B (Prospective Exploratory Heuristic)
-* **Academic Literature Reference**: Crutzen, P. J. (2006). *Albedo enhancement by stratospheric sulfur injections*. Climatic Change, 77(3), 211–220.
-* **Governing Equations**:
-  $$\Delta F_{\text{SRM}} = -\frac{S_0}{4} \, T_{\text{atm}}^2 (1 - A_c) \, \Delta \alpha_{\text{strat}}(M_{\text{SO}_2})$$
-* **Computational Complexity**: $O(1)$ per body.
 
 #### 88. Closed-Loop Bioregenerative Life-Support Habitat (`PressurizedHabitatEngine`)
 * **Model Classification**: Tier 2 - Type B (Off-Earth Exploratory Heuristic)
@@ -1633,15 +1533,6 @@ The numerical solver architecture partitions differential systems based on their
   $$\frac{dB_{\text{books}}}{dt} = Q_{\text{print}} - \delta_b B_{\text{books}}, \qquad \ln Q_{\text{books},i} = \alpha_0 + \alpha_1 \ln N_i + \alpha_2 \ln\left(\frac{1}{P_{\text{book}}}\right)$$
 * **Computational Complexity**: $O(1)$ per cell.
 
-#### 101. Domar-Bohn Sovereign Debt Sustainability Dynamics (`SovereignTreasuryBondEngine`)
-* **Model Classification**: Tier 2 - Type B (Fiscal Macroeconomics)
-* **Academic Literature Reference**: Domar, E. D. (1944). *The "burden of the debt" and the national income*. American Economic Review, 34(4), 798–827; Bohn, H. (1998). *The behavior of U.S. public debt and deficits*. Quarterly Journal of Economics, 113(3), 949–963; Reinhart, C. M., & Rogoff, K. S. (2009). *This Time Is Different*. Princeton University Press.
-* **Governing Equations**:
-  $$\frac{dd}{dt} = (r - g) \, d + p_{\text{def}}, \qquad d = \frac{D_{\text{sovereign}}}{Y}$$
-* **Parameters & Physical Units**:
-  * $d$: Sovereign debt-to-output ratio [dimensionless]; $r$: effective interest rate on public debt [$\text{yr}^{-1}$]; $g$: real output growth rate [$\text{yr}^{-1}$]; $p_{\text{def}} = (G - T)/Y$: primary fiscal deficit ratio.
-* **Computational Complexity**: $O(1)$ per polity.
-
 #### 102. Froude Ship Resistance & Maritime Freight Economics (`NavalHydrodynamicsFreightEngine`)
 * **Model Classification**: Tier 2 - Type B (Transport Physics & Economic History)
 * **Academic Literature Reference**: Froude, W. (1874). *On Experiments with H.M.S. Greyhound*. Trans. Inst. Naval Architects, 15, 36–73; Harley, C. K. (1988). *Ocean freight rates and new world expansion, 1750–1913*. Journal of Economic History, 48(4), 851–876.
@@ -1725,7 +1616,7 @@ The numerical solver architecture partitions differential systems based on their
 | **2D Darcy Aquifer (`AquiferDepletionEngine`)** | Tier 2 | Monthly ($\Delta t = 30\text{d}$) | 2D stencil diffusion $O(6)$ | $2.1\text{ ms}$ |
 | **Glacial Thermodynamic Melt (`GlacialThermodynamicMeltEngine`)** | Tier 2 | Monthly ($\Delta t = 30\text{d}$) | PDD enthalpy balance $O(1)$ | $0.3\text{ ms}$ |
 | **Soil N-P-K & van Genuchten** | Tier 2 | Monthly ($\Delta t = 30\text{d}$) | Soil retention closed form $O(1)$ | $1.2\text{ ms}$ |
-| **Demographics & Senescence (`BiologicalDemographicsEngine`)** | Tier 2 | Monthly ($\Delta t = 30\text{d}$) | Gompertz-Makeham cohorts $O(1)$ | $1.8\text{ ms}$ |
+| **Demographics & Senescence (`DemographicKernel`)** | Tier 2 | Monthly ($\Delta t = 30\text{d}$) | Gompertz-Makeham cohorts $O(1)$ | $1.8\text{ ms}$ |
 | **Smil Infrastructure Turnover (`SmilMaterialTransitionsPureEngine`)** | Tier 3 | Annual ($\Delta t = 365\text{d}$) | Exponential turnover $O(1)$ | $0.1\text{ ms}$ |
 | **Ore Grade Exergy Depletion (`OreGradeThermodynamicsEngine`)** | Tier 3 | Annual ($\Delta t = 365\text{d}$) | Hyperbolic exergy work $O(1)$ | $0.1\text{ ms}$ |
 | **Viscoelastic GIA (`GlacialIsostaticAdjustmentEngine`)** | Tier 3 | Annual ($\Delta t = 365\text{d}$) | Relaxation PDE $O(1)$ | $0.4\text{ ms}$ |
@@ -1905,13 +1796,13 @@ Runtime simulation kernels integrate only conserved physical, chemical, thermody
 #### 14. $L$-Stable Exponential Integration & Baseline-Anchored Thermal Relaxation Invariants (Tier 1 & Tier 2 Closure)
 * **Model Classification**: Numerical & Thermodynamic Invariant (Contracts 1, 3, 4)
 * **Governing Equations**:
-  * **Baseline-Anchored Thermal Relaxation** (`ThermohalineStommelAMOCEngine`, `UrbanThermodynamicsEngine`, `AlbedoClimateEngine`):
+  * **Baseline-Anchored Thermal Relaxation** (`ThermohalineStommelAMOCEngine`, `CollectiveEcologyAndSanitationOperator`, `AlbedoClimateEngine`):
     $$T_{k+1} = T_k + \left((T_{\text{base}} + \Delta T_{\text{eq}}) - T_k\right)\left(1 - e^{-\Delta t / \tau_T}\right)$$
     eliminating cumulative multi-tick temperature divergence.
-  * **$L$-Stable Survival & Decay Integration** (`UrbanKernel` / `urban.rs`, `WetBulbTemperatureEngine`, `NetEnergyEROEIEngine`, `SoilWaterRetentionEngine`, `DeforestationErosionEngine`, `BioMolecularEpidemiologyEngine`, `PermafrostThawEngine`, `EcologicalDegradationEngine`, `OzoneLayerDepletionEngine`, `OceanAcidificationEngine`, `PhysicalSupplyChainEngine`, `World3HybridEngine`, `CulturalMaterialismPureEngine`, `BifurcationChaosEngine`, `RicardoDifferentialLandRentEngine`):
+  * **$L$-Stable Survival & Decay Integration** (`ThermodynamicCapitalKernel`, `WetBulbTemperatureEngine`, `SoilWaterRetentionEngine`, `DeforestationErosionEngine`, `PermafrostThawEngine`, `EcologicalDegradationEngine`, `OzoneLayerDepletionEngine`, `OceanAcidificationEngine`, `RicardoDifferentialLandRentEngine`):
     $$X_{k+1} = X_{\min} + (X_k - X_{\min}) \, e^{-\lambda \Delta t_{\text{yr}}}$$
     guaranteeing strict $\Delta t$-invariance across daily, monthly, quarterly, and annual time steps.
-  * **Single-Responsibility Demographic & Fuel Closure**: When `WorldBuffer.isDemographicKernelManaged()` is active, `DemographicKernel` is the sole owner of baseline human cohort births, mortality, abridged life-table $e_0$ (`world.lifespan`), and cultivated crop harvesting into `foodResource`; `LifeHistoryInvariantsEngine`, `BiologicalDemographicsEngine`, `EcotoxicologyFertilityEngine`, `NetEnergyEROEIEngine`, `BioMolecularEpidemiologyEngine`, `EcologicalDegradationEngine`, `ScottAgainstTheGrainPureEngine`, `World3HybridEngine`, `BifurcationChaosEngine`, `StructuralDemographicBifurcationEngine`, and `WienerCyberneticHomeostasisEngine` never double-count or overwrite these fields. Likewise, `ThermodynamicPrimeMoversEngine` is the sole owner of thermal carrier stock debits (`coal`, `oil`, `gas`, `uranium`) credited to `energyFire`, with `PhysicalEnergyGridEngine` delegating directly to `WorldBufferComponentAdapter.computeCellPowerWattsPerCapita`.
+  * **Single-Responsibility Demographic & Fuel Closure**: `DemographicKernel` is the sole owner of baseline human cohort births, mortality, abridged life-table $e_0$ (`world.lifespan`), and cultivated crop harvesting into `foodResource`. Likewise, `ThermodynamicPrimeMoversEngine` and `ThermodynamicCapitalKernel` own thermal carrier stock debits (`coal`, `oil`, `gas`, `uranium`) credited to `energyFire`, with `PhysicalEnergyGridEngine` delegating directly to `WorldBufferComponentAdapter.computeCellPowerWattsPerCapita`.
 
 #### 15. Complete Registry of $C^\infty$ Smooth Threshold & Regime Transition Functions (Replacing Former Piecewise `if/else` & `switch(biome)`)
 Per `AGENTS.md` §2 and §5, all piecewise `if/else` cliffs, discrete `switch(biome)` lookup tables, and artificial ceilings across Tier 1 and Tier 2 engines are replaced by $C^\infty$-differentiable sigmoid ($\sigma(x; x_0, s) = [1 + \exp(-(x - x_0)/s)]^{-1}$) and softplus ($\text{softplus}_k(x) = \frac{1}{k}\ln(1 + e^{kx})$) operators anchored to published physical scales:
@@ -1931,7 +1822,6 @@ Per `AGENTS.md` §2 and §5, all piecewise `if/else` cliffs, discrete `switch(bi
 | `UrbanThermodynamicsEngine` | `popEq < 5000 / > 50000` cliffs & cumulative $\Delta T$ drift | $w_{\text{UHI}} = \sigma(p_{\text{eq}}; 5000, 1500)$; $w_{\text{aq}} = \sigma(p_{\text{eq}}; 50000, 10000)$; $T$ anchored to $T_{\text{base}}$ | Oke (1973) |
 | `EcologicalDegradationEngine` & `World3CouplingEngine` | `pollution > 1000` Cs-137 split, static underground-stock emissions, `areaKm2 = 100` & kg-vs-tonne PPG | Continuous Michaelis-Menten assimilation $\lambda(P) = 0.0231 + (0.80 - 0.0231)\frac{600}{600+P}$; active `energyFire` combustion emissions; exact `cellAreaKm2` & metric tonnes | Meadows et al. (1972); Rockström et al. (2009); Steinhauser et al. (2014) |
 | `OzoneLayerDepletionEngine` & `OceanAcidificationEngine` | `pollution > 5000` cliff & `-63%/yr` crop wipeout; `co2Ppm <= 350` cliff | Smooth Hill-2 UV-B response $f_{\text{UV-B}}(P) = \frac{(P/4000)^2}{1+(P/4000)^2}$ with $\lambda_{\max} = 0.12\,\text{yr}^{-1}$; $\text{softplus}_{20}(C_{\text{CO}_2} - 350\,\text{ppm})$ + $e^{-\lambda\Delta t}$ | Molina & Rowland (1974); Teramura & Sullivan (1994); Caldwell et al. (2007); Orr et al. (2005) |
-| `LifeHistoryInvariantsEngine`, `BiologicalDemographicsEngine`, `NetEnergyEROEIEngine`, `EcotoxicologyFertilityEngine` | `tempC < -10 / > 38`, `eroei < 1.0`, `pollution > 100` cliffs + double-counting | `SmoothMath.softplus` / `sigmoid` + $e^{-\lambda\Delta t}$ + `!buffer.isDemographicKernelManaged()` guard | Charnov (1993); Gompertz (1825); Hall et al. (2014); Swan et al. (2000) |
 | Tier 2 (`DraftAnimal`, `Kondratiev`, `Lewis`, `World3Hybrid`, `CulturalMaterialism`) | `powerW >= 1400`, `kpc < floor`, `pollution > 20`, `food/pop < 0.05` cliffs | `SmoothMath.sigmoid` / `softplus` + $e^{-\lambda\Delta t}$ | Wrigley (1988); Kondratiev (1925); Lewis (1954); Meadows (1972); Harris (1979) |
 | `GeoengineeringAlbedo`, `HydrologicalEngineering`, `SoilSalinization`, `PhysicalLeontief` | `capPerCap >= 2500`, `rainfall < 450 && temp > 18`, binary material channel cliffs | Logarithmic Crutzen SAI forcing; Budyko $\Phi = \text{PET}/P$ + Weisbach head; Maas-Hoffman FAO-29 leaching; CES Michaelis-Menten material channels | Crutzen (2006); Robock et al. (2009); Budyko (1974); Weisbach (1845); Maas & Hoffman (1977); Arrow et al. (1961) |
 | `Lenski`, `TurchinGoldstoneSDT`, `Cliodynamics`, `Amerindian`, `Crosby`, `DEB` | `targetGini > 0.45`, `gini > 0.25`, `psi > 0.05`, `livestock < 1.0`, `tempC < 18` cliffs | `SmoothMath.softplus` / `sigmoid` + $L$-stable $e^{-\mu\Delta t}$ survival; Scholander-Irving smooth thermoregulation | Lenski (1966); Milanovic (2011); Turchin (2016); Crosby (1972); Diamond (1997); Scholander et al. (1950) |

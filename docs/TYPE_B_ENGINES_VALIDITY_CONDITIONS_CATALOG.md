@@ -15,7 +15,7 @@ Unlike **Level 0** planetary physics and **Level 1** cross-taxa biophysical laws
 
 Per **`AGENTS.md §2, §7`**:
 1. **Strict 1-to-1 Bijection Between Catalog, UI Checkboxes, and Java Classes**:
-   Every single optional engine exposed in `ScenarioOptionalEnginesRegistry.getOptionalEngines()` and calibrated in `AutoEpochScenarioHelper.calibrateTypeBEngines(planetKey, year, taxonId)` corresponds **strictly 1-to-1** to an executable Java class in `src/main/java/org/ether/society/engines/`: **37 optional Type B engines** (**29 orthogonal cultural/institutional/off-Earth/sandbox engines** + **8 opt-in $H_0/H_1$ falsification debate engines**, each declaring `getSupportedTaxa() = HOMO_SAPIENS_ONLY`).
+   Every single optional engine exposed in `ScenarioOptionalEnginesRegistry.getOptionalEngines()` and calibrated in `AutoEpochScenarioHelper.calibrateTypeBEngines(planetKey, year, taxonId)` corresponds **strictly 1-to-1** to an executable Java class in `src/main/java/org/ether/society/engines/`: **36 optional Type B engines** (**28 orthogonal cultural/institutional/off-Earth/sandbox engines** + **8 opt-in $H_0/H_1$ falsification debate engines**, each declaring `getSupportedTaxa() = HOMO_SAPIENS_ONLY`).
    - Legacy utility/helper classes still invoked by calibration or event subsystems are explicitly guarded against double-counting by `TypeBEnginePassRunner.CONSOLIDATED_BY_STRATUM_2` (16 internal helpers) and excluded from the UI optional catalog.
    - All **7 $H_0/H_1$ debate engines** (`BoserupAgriculturalIntensificationEngine`, `CliodynamicsEngine`, `GranovetterThresholdCascadeEngine`, `KummelAyresExergyEngine`, `SmilMaterialTransitionsPureEngine`, `StructuralDemographicBifurcationEngine`, `TasmanianCulturalRegressionEngine`) plus `PomeranzGreatDivergenceEngine` are **exposed in the UI catalog**, **NOT masked** by `CONSOLIDATED_BY_STRATUM_2`, and **default to `false`** in `AutoEpochScenarioHelper` so users and `ScientificModelFalsificationAndValidationSuite` can toggle them directly without polluting baseline runs.
 2. **Full Deep-Time to Multi-Century Prospective Horizon Coverage ($-3\,000\,000\text{ BP}$ to $2200\text{ CE}$)**:
@@ -46,7 +46,7 @@ Per **`AGENTS.md §2, §7`**:
 
 ---
 
-## 4. Category III: Iron Age, Axial Age, Medieval & Early Modern Mercantile Engines ($-1\,000\text{ BCE}$ to $2200\text{ CE}$ — 9 Active Engines)
+## 4. Category III: Iron Age, Axial Age, Medieval & Early Modern Mercantile Engines ($-1\,000\text{ BCE}$ to $2200\text{ CE}$ — 8 Active Engines)
 
 | # | Engine Key (`Class`) | Package | Literature Provenance | Temporal Window ($[t_{\min}, t_{\max}]$) | Spatial / Planetary Scope | Prerequisites | Default State in `AutoEpochScenarioHelper` |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -56,13 +56,12 @@ Per **`AGENTS.md §2, §7`**:
 | 10 | `MilitaryTechShockEngine` | `tier2.historical` | Parker (1988); McNeill (1982) | $[1200\text{ CE}, 2200\text{ CE}]$ | Earth | Saltpeter chemistry, artillery metallurgy, mechanized defense | `true` if `isEarth && year >= 1200 && year <= 2200` |
 | 11 | `PhysicalMediaPrintingEngine` | `tier2.theories` | Eisenstein (1979); Buringh & van Zanden (2009) | $[1450\text{ CE}, 2010\text{ CE}]$ | Earth | Movable metal type, paper mills, printing presses | `true` if `isEarth && year >= 1450 && year <= 2010` |
 | 12 | `AsymmetricColonialTradeEngine` | `tier2.historical` | Wallerstein (1974); Frank (1967) | $[1492\text{ CE}, 1960\text{ CE}]$ | Trans-oceanic colonial empires | Ocean-going navigation & core-periphery unequal exchange | `true` if `isEarth && year >= 1492 && year <= 1960` |
-| 13 | `CrosbyColumbianExchangeEngine` | `tier2.historical` | Crosby (1972); Dobyns (1983) | $[1492\text{ CE}, 1750\text{ CE}]$ | Inter-hemispheric Old/New World contact | Trans-Atlantic navigation connecting isolated disease pools | `true` if `isEarth && year >= 1492 && year <= 1750` |
 | 14 | `ProtestantWorkEthicEngine` | `tier2.historical` | Weber (1905); Becker & Woessmann (2009) | $[1550\text{ CE}, 1950\text{ CE}]$ | Early Modern & industrializing economies | Print literacy & commercial capital reinvestment norms | `true` if `isEarth && year >= 1550 && year <= 1950` |
 | 15 | `InnisStaplesThesisEngine` | `tier2.theories` | Innis (1930, 1940); Watkins (1963) | $[1700\text{ CE}, 1960\text{ CE}]$ | Resource-rich continental frontiers | High raw staple-to-population export ratio | `true` if `isEarth && year >= 1700 && year <= 1960` |
 
 ---
 
-## 5. Category IV: Industrial, Modern & Off-Earth Engines ($1750\text{ CE}$ to $2200\text{ CE}$ — 9 Active Engines)
+## 5. Category IV: Industrial, Modern & Off-Earth Engines ($1750\text{ CE}$ to $2200\text{ CE}$ — 8 Active Engines)
 
 | # | Engine Key (`Class`) | Package | Literature Provenance | Temporal Window ($[t_{\min}, t_{\max}]$) | Spatial / Planetary Scope | Prerequisites | Default State in `AutoEpochScenarioHelper` |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

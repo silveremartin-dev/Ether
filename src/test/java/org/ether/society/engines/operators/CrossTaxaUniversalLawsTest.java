@@ -446,10 +446,10 @@ public class CrossTaxaUniversalLawsTest {
         assertFalse(customNeanderthalEngine.isEnabled(sapiensScen),
                 "Custom user engine declaring HOMO_NEANDERTHALENSIS must stay disabled for Homo sapiens scenarios");
 
-        // 4. Verify optional Type B catalog contains 37 orthogonal + H0/H1 debate engines (29 orthogonal + 8 H0/H1)
+        // 4. Verify optional Type B catalog contains 36 orthogonal + H0/H1 debate engines
         int optionalCount = org.ether.society.ui.scenario.ScenarioOptionalEnginesRegistry.getOptionalEngines().size();
-        assertEquals(37, optionalCount,
-                "Expected 37 cultural/institutional & H0/H1 debate Type B engines after God-Mode/Regional purge, got " + optionalCount);
+        assertEquals(36, optionalCount,
+                "Expected 36 cultural/institutional & H0/H1 debate Type B engines, got " + optionalCount);
     }
 
     @Test

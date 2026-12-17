@@ -139,7 +139,6 @@ public final class AutoEpochScenarioHelper {
         // Gutenberg physical paper press (1450 CE) superseded after 2010 CE
         states.put("PhysicalMediaPrintingEngine", isEarth && year >= 1450L && year <= 2010L);
         states.put("AsymmetricColonialTradeEngine", isEarth && year >= 1492L && year <= 1960L);
-        states.put("CrosbyColumbianExchangeEngine", isEarth && year >= 1492L && year <= 1750L);
         states.put("ProtestantWorkEthicEngine", isEarth && year >= 1550L && year <= 1950L);
         // Raw colonial frontier staple extraction (fur, cod, timber) from 1700 CE to 1960 CE
         states.put("InnisStaplesThesisEngine", isEarth && year >= 1700L && year <= 1960L);

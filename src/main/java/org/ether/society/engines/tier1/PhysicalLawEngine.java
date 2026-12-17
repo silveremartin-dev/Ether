@@ -33,7 +33,6 @@ public class PhysicalLawEngine extends AbstractSimulationEngine {
 
 
     private static double photosyntheticEfficiencyMultiplier = 1.0; // 1.0 = standard, 2.0 = double biomass yield
-    private static boolean roomTemperatureSuperconductivity = false; // Zero Joule heat loss (I^2 * R = 0)
     private static double entropyGenerationScale = 1.0; // Scale factor for waste heat generation
 
     @Override
@@ -44,18 +43,13 @@ public class PhysicalLawEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || acc == null) return;
-        if (photosyntheticEfficiencyMultiplier == 1.0 && !roomTemperatureSuperconductivity && entropyGenerationScale == 1.0) {
+        if (photosyntheticEfficiencyMultiplier == 1.0 && entropyGenerationScale == 1.0) {
             return;
         }
         double dtSafe = Math.max(0.0001, dtYears);
         if (photosyntheticEfficiencyMultiplier != 1.0) {
             double naturalBiomass = buffer.getBiomassNatural()[i];
             acc.dBiomassNatural += (float) (naturalBiomass * (photosyntheticEfficiencyMultiplier - 1.0) * 0.02 * dtSafe);
-        }
-        if (roomTemperatureSuperconductivity) {
-            // Zero Joule transmission loss reduces thermal waste/pollution without ex-nihilo energy creation
-            double pol = buffer.getPollutionLevel() != null ? buffer.getPollutionLevel()[i] : 0.0;
-            acc.dPollutionLevel -= (float) (pol * 0.02 * dtSafe);
         }
         if (entropyGenerationScale != 1.0 && buffer.getPollutionLevel() != null) {
             double fireEnergy = buffer.getEnergyFire()[i];
@@ -71,7 +65,7 @@ public class PhysicalLawEngine extends AbstractSimulationEngine {
      */
     public static void applyPhysicalLaws(WorldBuffer buffer, double deltaYears) {
         if (buffer == null || buffer.getCapacity() == 0) return;
-        if (photosyntheticEfficiencyMultiplier == 1.0 && !roomTemperatureSuperconductivity && entropyGenerationScale == 1.0) {
+        if (photosyntheticEfficiencyMultiplier == 1.0 && entropyGenerationScale == 1.0) {
             return;
         }
 
@@ -85,9 +79,6 @@ public class PhysicalLawEngine extends AbstractSimulationEngine {
             if (photosyntheticEfficiencyMultiplier != 1.0) {
                 bioNat[i] = (float) (bioNat[i] * (1.0 + (photosyntheticEfficiencyMultiplier - 1.0) * 0.02 * dtSafe));
             }
-            if (roomTemperatureSuperconductivity && pollution != null) {
-                pollution[i] = (float) Math.max(0.0, pollution[i] * (1.0 - 0.02 * dtSafe));
-            }
             if (entropyGenerationScale != 1.0 && pollution != null) {
                 pollution[i] = (float) Math.max(0.0, pollution[i] + energyFire[i] * (entropyGenerationScale - 1.0) * 1e-4 * dtSafe);
             }
@@ -98,15 +89,11 @@ public class PhysicalLawEngine extends AbstractSimulationEngine {
     public static double getPhotosyntheticEfficiencyMultiplier() { return photosyntheticEfficiencyMultiplier; }
     public static void setPhotosyntheticEfficiencyMultiplier(double mult) { photosyntheticEfficiencyMultiplier = Math.max(0.1, mult); }
 
-    public static boolean isRoomTemperatureSuperconductivity() { return roomTemperatureSuperconductivity; }
-    public static void setRoomTemperatureSuperconductivity(boolean active) { roomTemperatureSuperconductivity = active; }
-
     public static double getEntropyGenerationScale() { return entropyGenerationScale; }
     public static void setEntropyGenerationScale(double scale) { entropyGenerationScale = Math.max(0.01, scale); }
 
     public static void resetState() {
         photosyntheticEfficiencyMultiplier = 1.0;
-        roomTemperatureSuperconductivity = false;
         entropyGenerationScale = 1.0;
     }
 }

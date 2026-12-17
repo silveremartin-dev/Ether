@@ -78,30 +78,6 @@ public class HistoricalBehaviorsTestSuite {
 
     @Test
     /*
-     * Test crosby columbian exchange operation.
-     */
-    public void testCrosbyEpidemicsAndDraftConstraint() {
-        H3Cell cell = testCells.get(0);
-        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
-        double initialBiomass = cell.getPopulation();
-        double initialCapital = Math.max(100.0, cell.getResourceCapitalOr(100.0));
-        buf.getHumanPopulation()[0] = (float) initialBiomass;
-        buf.getBiomassLivestock()[0] = 0.0f;
-        buf.getResourceCapital()[0] = (float) initialCapital;
-
-        CrosbyColumbianExchangeEngine.setOldWorldContactTriggered(true);
-        new CrosbyColumbianExchangeEngine().tick(buf, 1.0, 1.0);
-
-        assertTrue(buf.getHumanPopulation()[0] < initialBiomass * 0.95,
-            "Crosby engine: Virgin-soil epidemic shock should cause severe demographic crash upon contact.");
-        assertTrue(buf.getResourceCapital()[0] < initialCapital,
-            "Crosby engine: Lack of draft animals should constrain capital accumulation.");
-
-        CrosbyColumbianExchangeEngine.resetState();
-    }
-
-    @Test
-    /*
      * Test fertile crescent salinization operation.
      * <p>
      * Executes operational logic for {@code HistoricalBehaviorsTestSuite} within the interactive JavaFX visualization and presentation layer.

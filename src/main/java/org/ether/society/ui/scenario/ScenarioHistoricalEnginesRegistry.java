@@ -106,10 +106,6 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Flux de ressources et fuite de valeur des colonies vers les métropoles. Simule la capture de rente et le blocage de l'industrialisation périphérique.",
                 "Ref: Wallerstein, I. (1974). The Modern World-System; Frank, A. G. (1967). Dependency Theory.",
                 "• Capture de Rente : Transfert_Richesse = Termes_Échange_Asym · Export_Matières_Premières"),
-            new EngineMeta("CrosbyColumbianExchangeEngine", "🌎 Échange Colombien & Choc Épidémique Vierge (Alfred Crosby 1972)",
-                "Déficit en grands animaux de trait dans les écosystèmes précolombiens plafonnant l'EROEI musculaire, suivi du choc démographique lors du contact avec les pathogènes de l'Ancien Monde.",
-                "Ref: Crosby, A. W. (1972). The Columbian Exchange. Greenwood Press; Dobyns, H. F. (1983).",
-                "• Plafond Musculaire si Bétail < 1.0 : Travail <= 40.0\n• Choc de Contact Vierge : Mortalité Épidémique N(t+1) = N(t) · (1 - 0.90 · dt)"),
             new EngineMeta("ProtestantWorkEthicEngine", "✝️ Éthique du Travail & Accumulation de Capital (Max Weber 1905)",
                 "Impact des normes d'épargne ascétique sur la formation du capital marchand et industriel. Stimule le réinvestissement des bénéfices dans le capital productif.",
                 "Ref: Weber, M. (1905). Die protestantische Ethik und der Geist des Kapitalismus.",
@@ -231,7 +227,7 @@ final class ScenarioHistoricalEnginesRegistry {
             case "CoGovernanceTradeEngine" -> 1000L;
             case "MilitaryTechShockEngine" -> 1200L;
             case "PhysicalMediaPrintingEngine" -> 1450L;
-            case "AsymmetricColonialTradeEngine", "CrosbyColumbianExchangeEngine" -> 1492L;
+            case "AsymmetricColonialTradeEngine" -> 1492L;
             case "ProtestantWorkEthicEngine" -> 1550L;
             case "EdoJapanIsolationEngine" -> 1635L;
             case "InnisStaplesThesisEngine" -> 1700L;

@@ -7,7 +7,6 @@ org.ether.society.engines.tier2.theories.KummelAyresExergyEngine
 org.ether.society.engines.tier2.theories.StructuralDemographicBifurcationEngine
 org.ether.society.engines.tier2.theories.AxialAgeMoralizingGodsEngine
 org.ether.society.engines.tier2.theories.BarfieldNomadicSteppeEmpireEngine
-org.ether.society.engines.tier2.historical.CrosbyColumbianExchangeEngine
 org.ether.society.engines.tier2.theories.PolanyiFictitiousCommoditiesEngine
 org.ether.society.engines.tier2.theories.BagehotFractionalReserveEngine
 org.ether.society.engines.tier2.theories.CordenNearyDutchDiseaseEngine

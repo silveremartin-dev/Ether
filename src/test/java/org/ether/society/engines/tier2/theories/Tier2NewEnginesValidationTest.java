@@ -7,7 +7,6 @@
 package org.ether.society.engines.tier2.theories;
 
 import org.ether.society.database.H3Cell;
-import org.ether.society.engines.tier2.historical.CrosbyColumbianExchangeEngine;
 import org.ether.society.engines.tier2.historical.LenskiPureEngine;
 import org.ether.society.engines.tier2.historical.LeslieWhitePureEngine;
 import org.junit.jupiter.api.DisplayName;
@@ -211,19 +210,6 @@ public class Tier2NewEnginesValidationTest {
         // Leslie White complexity
         double whiteComplexity = LeslieWhitePureEngine.calculateCulturalComplexity(15.0, 2.5);
         assertEquals(37.5, whiteComplexity, 1e-4);
-
-        // Crosby Columbian Exchange draft deficit
-        H3Cell amerindianCell = new H3Cell(0x852834710000007L, -12.0, -77.0);
-        amerindianCell.setPopulation(5000);
-        amerindianCell.setResourceCapital(100000.0); // 20 kg/cap
-        amerindianCell.setBiomassLivestock(0.0); // No draft megafauna
-        amerindianCell.setResourceWork(80.0);
-
-        CrosbyColumbianExchangeEngine engine = new CrosbyColumbianExchangeEngine();
-        runDoD(engine, List.of(amerindianCell), 1.0);
-
-        assertTrue(amerindianCell.getResourceWork() <= 40.0,
-                "Absence of domesticated draft animals caps muscle work EROEI.");
     }
 
     @Test

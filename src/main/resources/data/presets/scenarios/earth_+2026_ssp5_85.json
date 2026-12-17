@@ -32,7 +32,6 @@
     "CliodynamicAdvisorEngine" : true,
     "CliodynamicsEngine" : true,
     "CordenNearyDutchDiseaseEngine" : true,
-    "CrosbyColumbianExchangeEngine" : false,
     "DraftAnimalFodderAllocationEngine" : false,
     "GranovetterThresholdCascadeEngine" : true,
     "HandyNasaPureEngine" : false,

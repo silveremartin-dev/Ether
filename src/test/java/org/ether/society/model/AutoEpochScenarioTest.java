@@ -130,10 +130,8 @@ class AutoEpochScenarioTest {
         assertFalse(paleo.get("PhysicalMediaPrintingEngine"));
         assertFalse(medieval.get("PhysicalMediaPrintingEngine"));
         assertTrue(earlyModern.get("PhysicalMediaPrintingEngine"));
-        assertTrue(earlyModern.get("CrosbyColumbianExchangeEngine"));
         assertTrue(post1950.get("PhysicalMediaPrintingEngine"));
-        assertFalse(future2050.get("PhysicalMediaPrintingEngine")); // Superseded by digital InformationEntropyEngine after 2010 CE
-        assertFalse(mars.get("CrosbyColumbianExchangeEngine"));
+        assertFalse(future2050.get("PhysicalMediaPrintingEngine")); // Superseded by digital information network after 2010 CE
 
         // Category IV & V: Industrial, Modern & Prospective engines with realistic upper & lower bounds up to 2200 CE
         assertFalse(medieval.get("PomeranzGreatDivergenceEngine"));
@@ -173,11 +171,11 @@ class AutoEpochScenarioTest {
         List<EngineMeta> uiCatalog = ScenarioEngineRegistry.getOptionalEngines();
         Map<String, Boolean> calibrated = AutoEpochScenarioHelper.calibrateTypeBEngines("earth", 1800L);
 
-        assertEquals(37, uiCatalog.size(), "UI Optional Engines Catalog must contain the 37 cultural/institutional & H0/H1 debate engines");
-        assertEquals(37, calibrated.size(), "AutoEpochScenarioHelper must calibrate the 37 cultural/institutional & H0/H1 debate engines");
+        assertEquals(36, uiCatalog.size(), "UI Optional Engines Catalog must contain the 36 cultural/institutional & H0/H1 debate engines");
+        assertEquals(36, calibrated.size(), "AutoEpochScenarioHelper must calibrate the 36 cultural/institutional & H0/H1 debate engines");
 
         Set<String> uiIds = uiCatalog.stream().map(EngineMeta::id).collect(Collectors.toSet());
-        assertEquals(37, uiIds.size(), "UI Optional Engines Catalog must not contain duplicate engine IDs");
+        assertEquals(36, uiIds.size(), "UI Optional Engines Catalog must not contain duplicate engine IDs");
         assertEquals(uiIds, calibrated.keySet(), "UI Optional Engines Catalog IDs and AutoEpochScenarioHelper keys must match 1-to-1");
 
         // Verify deleted/phantom engines are completely absent
