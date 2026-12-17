@@ -290,7 +290,7 @@ public class HistoricalEmergenceAndLongTermStabilityTestSuite {
      */
     public void testLongTermModelStabilityAndZeroCrashInvariant() {
         // Register empirical Type B engines
-        SimulationEngineRegistry.getInstance().register(new NordhausDiceHybridEngine());
+        SimulationEngineRegistry.getInstance().register(new NordhausDicePureEngine());
         SimulationEngineRegistry.getInstance().register(new SmilMaterialTransitionsPureEngine());
 
         Scenario scenario = new Scenario();

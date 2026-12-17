@@ -129,10 +129,6 @@ public class StructuralDemographicBifurcationEngine extends AbstractSimulationEn
                     double targetGini = Math.max(0.20, gini * 0.70);
                     acc.dGiniIndex += (float) (targetGini - gini);
                 }
-                if (!buffer.isDemographicKernelManaged()) {
-                    double targetPop = Math.min(pop, Math.max(20.0 * areaScale, pop * 0.85));
-                    acc.dHumanPopulation += (float) (targetPop - pop);
-                }
             }
         }
     }

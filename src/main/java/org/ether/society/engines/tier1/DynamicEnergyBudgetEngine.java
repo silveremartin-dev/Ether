@@ -164,42 +164,8 @@ public class DynamicEnergyBudgetEngine extends AbstractSimulationEngine {
         double dtSafe = Math.max(1e-4, dtYears);
         double tempC = buffer.getTemperature()[i];
 
-        // 1. Human DEB (executed only when DemographicKernel does not already manage human cohort consumption & turnover)
-        double humanPopulation = buffer.getHumanPopulation()[i];
-        double pop = humanPopulation;
-        if (!buffer.isDemographicKernelManaged() && pop > 0.0) {
-            double foodStockGJ = buffer.getFoodResource()[i];
-            double foodPerCapita = foodStockGJ / Math.max(1.0, pop);
-            double f = calculateFunctionalResponse(foodPerCapita, HUMAN_FOOD_HALF_SATURATION_GJ);
-            double maxCellDemandGJ = HUMAN_MAX_INGESTION_GJ_PER_YEAR * f * pop * dtSafe;
-            double actualConsumedGJ = Math.min(foodStockGJ, maxCellDemandGJ);
-            double pC = actualConsumedGJ / (Math.max(1.0, pop) * dtSafe);
-
-            acc.dFoodResource -= (float) actualConsumedGJ;
-            acc.dEnergyFoodConsumed += (float) actualConsumedGJ;
-
-            double somaticAllocation = KAPPA_SOMA * pC;
-            double reproductiveAllocation = (1.0 - KAPPA_SOMA) * pC;
-            // Scholander-Irving (1950) / Kooijman (2010): smooth C^infty endotherm thermoregulation below lower critical temp (18°C)
-            double coldThermoregulation = 1.0 + 0.015 * org.ether.society.core.math.SmoothMath.softplus(18.0 - tempC, 2.0);
-            double somaticDemand = HUMAN_SOMATIC_MAINTENANCE_GJ_PER_YEAR * coldThermoregulation;
-
-            if (somaticAllocation >= somaticDemand) {
-                double netReproductiveSurplus = Math.max(0.0, reproductiveAllocation - HUMAN_MATURITY_MAINTENANCE_GJ_PER_YEAR);
-                double annualBirthRate = Math.min(0.055, netReproductiveSurplus / HUMAN_GESTATION_COST_GJ);
-                acc.dHumanPopulation += (float) (humanPopulation * annualBirthRate * dtSafe);
-            } else {
-                double deficitPerCapitaGJ = (somaticDemand - somaticAllocation) * dtSafe;
-                double structuralLossTons = deficitPerCapitaGJ / SPECIFIC_COST_STRUCTURE_GJ_PER_TON;
-                double relativeEmaciation = Math.clamp(structuralLossTons / HUMAN_LEAN_STRUCTURAL_MASS_TONS, 0.0, 1.0);
-                double normalizedEmaciation = Math.min(2.0, relativeEmaciation / CRITICAL_STRUCTURAL_LOSS_FRACTION);
-                double starvationHazardRate = 0.35 * (normalizedEmaciation * normalizedEmaciation);
-                double survivalFraction = Math.exp(-starvationHazardRate * dtSafe);
-                acc.dHumanPopulation += (float) (humanPopulation * (survivalFraction - 1.0));
-            }
-        }
-
-        // 2. Ecological DEB (trophic scaling via Hatton et al. 2015 Science: rho_herb = c * rho_prod^(3/4))
+        // Ecological DEB (trophic scaling via Hatton et al. 2015 Science: rho_herb = c * rho_prod^(3/4))
+        // (Human cohort DEB consumption & starvation are owned solely by DemographicKernel.)
         double naturalBiomass = buffer.getBiomassNatural()[i];
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         if (naturalBiomass > 1.0 * areaScale) {

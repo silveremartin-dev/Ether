@@ -163,7 +163,6 @@ public class WorldBuffer {
     private double currentYear = 2000.0;
     private double lastTickDtYears = 1.0 / 12.0;
     private long simulationTick = 0L;
-    private boolean demographicKernelManaged = false;
     private boolean hostileEnvironment = false;
     private double stratosphericSootOpticalDepth = 0.0;
     private double stratosphericAerosolLoadingTg = 0.0;
@@ -599,8 +598,6 @@ public class WorldBuffer {
     public void setLastTickDtYears(double dtYears) { if (dtYears > 0.0) this.lastTickDtYears = dtYears; }
     public long getSimulationTick() { return simulationTick; }
     public void setSimulationTick(long simulationTick) { this.simulationTick = simulationTick; }
-    public boolean isDemographicKernelManaged() { return demographicKernelManaged; }
-    public void setDemographicKernelManaged(boolean managed) { this.demographicKernelManaged = managed; }
     public boolean isHostileEnvironment() { return hostileEnvironment; }
     public void setHostileEnvironment(boolean hostileEnvironment) { this.hostileEnvironment = hostileEnvironment; }
 

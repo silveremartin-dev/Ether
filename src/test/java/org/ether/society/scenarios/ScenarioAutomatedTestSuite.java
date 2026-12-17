@@ -234,7 +234,7 @@ public class ScenarioAutomatedTestSuite {
         SimulationEngineRegistry.getInstance().register(new FrontierAsabiyyahEngine());
         
         SimulationEngineRegistry.getInstance().register(new LenskiPureEngine());
-        SimulationEngineRegistry.getInstance().register(new NordhausDiceHybridEngine());
+        SimulationEngineRegistry.getInstance().register(new NordhausDicePureEngine());
 
         Scenario scenario = new Scenario();
         scenario.setInitialHumanCount(100_000L);

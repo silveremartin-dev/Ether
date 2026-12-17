@@ -37,7 +37,7 @@ public class CollectiveEcologyAndSanitationOperator extends AbstractSimulationEn
      * Constructs the universal collective ecology &amp; homeostasis operator.
      */
     public CollectiveEcologyAndSanitationOperator() {
-        super("CollectiveEcologyAndSanitationOperator", "Collective Ecology & Land-Use Pressure Law", EngineTier.TIER_2_COLLECTIVE_LAWS);
+        super("CollectiveEcologyAndSanitationOperator", "Collective Ecology & Land-Use Pressure Law", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
     @Override

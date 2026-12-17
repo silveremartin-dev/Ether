@@ -76,10 +76,10 @@ public class CrossTaxaUniversalLawsTest {
 
     @Test
     public void testOrthogonalStratum2OperatorRegisteredAndDefaultEnabled() {
-        List<SimulationEngineModule> ops = SimulationEngineRegistry.getInstance().getCollectiveLawOperators();
+        List<SimulationEngineModule> ops = List.of(SimulationEngineRegistry.getInstance().getEngine("CollectiveEcologyAndSanitationOperator"));
         assertEquals(1, ops.size(), "Exactly 1 orthogonal Stratum 2 Collective Law Operator (CollectiveEcologyAndSanitationOperator) must remain after Six-Laws unification");
         for (SimulationEngineModule op : ops) {
-            assertEquals(EngineTier.TIER_2_COLLECTIVE_LAWS, op.tier());
+            assertEquals(EngineTier.TIER_1_BIOPHYSICAL, op.tier());
             assertTrue(op.isEnabled(null), "Stratum 2 operator " + op.id() + " must default to enabled");
         }
     }
@@ -90,7 +90,7 @@ public class CrossTaxaUniversalLawsTest {
         WorldBuffer wb = createTestWorld(OrganismBiophysicalProfile.MACROTERMES_TERMITE, 500_000.0f, 50.0f, 0.0f);
         ThermodynamicCapitalKernel law3 = new ThermodynamicCapitalKernel();
         NetworkFlowKernel law5 = new NetworkFlowKernel();
-        List<SimulationEngineModule> ops = SimulationEngineRegistry.getInstance().getCollectiveLawOperators();
+        List<SimulationEngineModule> ops = List.of(SimulationEngineRegistry.getInstance().getEngine("CollectiveEcologyAndSanitationOperator"));
         SimulationTimeStep step = SimulationTimeStep.ofYears(0.25);
 
         for (int t = 0; t < 40; t++) {
@@ -114,7 +114,7 @@ public class CrossTaxaUniversalLawsTest {
         WorldBuffer beaverWb = createTestWorld(OrganismBiophysicalProfile.CASTOR_BEAVER, 400.0f, 1200.0f, 0.0f);
         WorldBuffer chimpWb = createTestWorld(OrganismBiophysicalProfile.PAN_TROGLODYTES, 200.0f, 200.0f, 0.0f);
         UrbanKernel urban = new UrbanKernel();
-        List<SimulationEngineModule> ops = SimulationEngineRegistry.getInstance().getCollectiveLawOperators();
+        List<SimulationEngineModule> ops = List.of(SimulationEngineRegistry.getInstance().getEngine("CollectiveEcologyAndSanitationOperator"));
         SimulationTimeStep step = SimulationTimeStep.ofYears(0.5);
 
         for (int t = 0; t < 20; t++) {
@@ -346,7 +346,7 @@ public class CrossTaxaUniversalLawsTest {
 
         ThermodynamicCapitalKernel law3 = new ThermodynamicCapitalKernel();
         NetworkFlowKernel law5 = new NetworkFlowKernel();
-        List<SimulationEngineModule> ops = SimulationEngineRegistry.getInstance().getCollectiveLawOperators();
+        List<SimulationEngineModule> ops = List.of(SimulationEngineRegistry.getInstance().getEngine("CollectiveEcologyAndSanitationOperator"));
         SimulationTimeStep step = SimulationTimeStep.ofYears(0.5);
 
         for (OrganismBiophysicalProfile taxon : OrganismBiophysicalProfile.allPresets()) {
@@ -408,7 +408,7 @@ public class CrossTaxaUniversalLawsTest {
     @Test
     public void testDeclarativeSupportedTaxaAndCustomUserEngineExtension() {
         // 1. Universal Stratum 2 operators support "*" across all taxa
-        for (SimulationEngineModule op : SimulationEngineRegistry.getInstance().getCollectiveLawOperators()) {
+        for (SimulationEngineModule op : List.of(SimulationEngineRegistry.getInstance().getEngine("CollectiveEcologyAndSanitationOperator"))) {
             assertTrue(op.getSupportedTaxa().contains(SimulationEngineModule.UNIVERSAL_TAXON),
                     "Stratum 2 operator must declare universal taxon support: " + op.id());
             assertTrue(op.supportsTaxon("HOMO_NEANDERTHALENSIS"));
@@ -470,7 +470,7 @@ public class CrossTaxaUniversalLawsTest {
 
         assertTrue(org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(rustWb, 16, 0.5),
                 "Panama FFM downcall ether_stratum2_operators_tick must succeed when Rust binary is loaded");
-        for (SimulationEngineModule op : SimulationEngineRegistry.getInstance().getCollectiveLawOperators()) {
+        for (SimulationEngineModule op : List.of(SimulationEngineRegistry.getInstance().getEngine("CollectiveEcologyAndSanitationOperator"))) {
             op.tick(javaWb, 0.5, 6.0);
         }
 

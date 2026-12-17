@@ -131,7 +131,6 @@ public class SimulationPipeline implements AutoCloseable {
             worldBuffer.setCurrentYear(activeScenario.getStartDateYear());
         }
         worldBuffer.setSimulationTick(engine != null ? engine.getTickCounter() : 0L);
-        worldBuffer.setDemographicKernelManaged(agentBuffer != null);
         worldBuffer.setHostileEnvironment(activeScenario != null
                 && org.ether.society.engines.tier1.PressurizedHabitatEngine.isHostileEnvironment(activeScenario.getPlanetPreset()));
 
@@ -217,17 +216,12 @@ public class SimulationPipeline implements AutoCloseable {
 
         worldBuffer.captureInitialBiomassNaturalIfUnset();
 
-        // --- Phase 1b: Stratum 1 Biophysical Engines (Thermodynamics, Degradation, Pollution, Metallurgy) ---
+        // --- Phase 1b: Tier 1 Physical & Cross-Taxa Biophysical Engines (incl. CollectiveEcologyAndSanitationOperator) ---
         boolean useRustNative = perfConfig != null
                 && perfConfig.getExecutionEngineMode() == org.ether.society.config.SimulationPerformanceConfig.ExecutionEngineMode.RUST_NATIVE;
         profiler.beginPhase("3b_Tier1Biophysical");
-        typeBPassRunner.executeActiveTier1Engines(worldBuffer, dtYears, dtMonthly, activeScenario, useRustNative);
+        typeBPassRunner.executeActiveTier1Engines(worldBuffer, dtYears, dtMonthly, activeScenario, useRustNative, cachedNativeArena);
         profiler.endPhase("3b_Tier1Biophysical");
-
-        // --- Phase 1c: Stratum 2 Universal Cross-Taxa Collective Law Operators ---
-        profiler.beginPhase("3c_CollectiveLawOperators");
-        typeBPassRunner.executeActiveCollectiveLawOperators(worldBuffer, dtYears, dtMonthly, activeScenario, useRustNative, cachedNativeArena);
-        profiler.endPhase("3c_CollectiveLawOperators");
 
         // --- Phase 2: Active Cliodynamic Sub-Systems (Data-Oriented DoD) ---
         profiler.beginPhase("4_ProceduralEngines");

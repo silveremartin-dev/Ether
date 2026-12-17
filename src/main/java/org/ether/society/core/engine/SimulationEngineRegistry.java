@@ -37,7 +37,6 @@ public final class SimulationEngineRegistry {
     private final Map<String, SimulationEngineModule> enginesById = new LinkedHashMap<>();
     private final List<SimulationEngineModule> allEngines = new ArrayList<>();
     private final List<SimulationEngineModule> tier1Engines = new ArrayList<>();
-    private final List<SimulationEngineModule> collectiveLawOperators = new ArrayList<>();
     private final List<SimulationEngineModule> tier2Engines = new ArrayList<>();
     private final Set<String> externalPluginIds = new LinkedHashSet<>();
 
@@ -63,9 +62,6 @@ public final class SimulationEngineRegistry {
         if (module.tier() == EngineTier.TIER_1_BIOPHYSICAL) {
             tier1Engines.removeIf(e -> e.id().equals(module.id()));
             tier1Engines.add(module);
-        } else if (module.tier() == EngineTier.TIER_2_COLLECTIVE_LAWS) {
-            collectiveLawOperators.removeIf(e -> e.id().equals(module.id()));
-            collectiveLawOperators.add(module);
         } else {
             tier2Engines.removeIf(e -> e.id().equals(module.id()));
             tier2Engines.add(module);
@@ -113,16 +109,7 @@ public final class SimulationEngineRegistry {
     }
 
     /**
-     * Returns an unmodifiable list of registered Stratum 2 universal collective law operators.
-     *
-     * @return list of Stratum 2 collective law operators
-     */
-    public synchronized List<SimulationEngineModule> getCollectiveLawOperators() {
-        return Collections.unmodifiableList(new ArrayList<>(collectiveLawOperators));
-    }
-
-    /**
-     * Returns an unmodifiable list of registered Stratum 3 sociological/cliodynamic engines.
+     * Returns an unmodifiable list of registered Tier 2 sociological/cliodynamic engines.
      *
      * @return list of Stratum 3 engines
      */
@@ -168,11 +155,7 @@ public final class SimulationEngineRegistry {
                 }
             }
         }
-        List<SimulationEngineModule> tierList = switch (tier) {
-            case TIER_1_BIOPHYSICAL -> tier1Engines;
-            case TIER_2_COLLECTIVE_LAWS -> collectiveLawOperators;
-            case TIER_2_CLIODYNAMIC -> tier2Engines;
-        };
+        List<SimulationEngineModule> tierList = (tier == EngineTier.TIER_1_BIOPHYSICAL) ? tier1Engines : tier2Engines;
         List<SimulationEngineModule> active = new ArrayList<>(tierList.size());
         for (SimulationEngineModule e : tierList) {
             if (e.isEnabled(scenario)) {

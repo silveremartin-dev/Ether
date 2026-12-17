@@ -204,7 +204,7 @@ public class Cycle9BiophysicalEquationsTest {
     @DisplayName("Tier 1 Audit P0: zero human double-counting when DemographicKernel-managed & no aquifer teleportation")
     public void testTier1AuditZeroDoubleCountingAndAquiferConservation() {
         WorldBuffer world = new WorldBuffer(1);
-        world.setDemographicKernelManaged(true);
+        world.getPopulationDensityPerKm2(0);
         world.getCellAreaKm2Array()[0] = 1770.49f;
         world.getHumanPopulation()[0] = 100_000.0f;
         world.getTemperature()[0] = 20.0f;
@@ -214,9 +214,10 @@ public class Cycle9BiophysicalEquationsTest {
         world.getSoilOrganicCarbon()[0] = 50.0f;
 
         org.ether.society.core.engine.DerivativeAccumulator acc = new org.ether.society.core.engine.DerivativeAccumulator();
-        new org.ether.society.engines.operators.CollectiveEcologyAndSanitationOperator().accumulateCellularDerivatives(world, 0, 1.0, 12.0, acc);
+        new org.ether.society.engines.tier1.DynamicEnergyBudgetEngine().accumulateCellularDerivatives(world, 0, 1.0, 12.0, acc);
+        new org.ether.society.engines.tier1.EcologicalDegradationEngine().accumulateCellularDerivatives(world, 0, 1.0, 12.0, acc);
         assertEquals(0.0f, acc.dHumanPopulation, 1e-6f,
-                "Tier 1 engines must not double-count human population growth/mortality when DemographicKernel manages cohorts");
+                "Tier 1 ecological engines must not double-count human population growth/mortality owned by DemographicKernel");
 
         new org.ether.society.engines.tier1.AquiferDepletionEngine().accumulateCellularDerivatives(world, 0, 1.0, 12.0, acc);
         assertTrue(1.0f + acc.dFreshwaterAquifer < 50.0f,

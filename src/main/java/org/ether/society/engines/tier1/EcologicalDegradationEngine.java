@@ -119,11 +119,6 @@ public class EcologicalDegradationEngine extends AbstractSimulationEngine {
 
         if (newPollution > 0.0) {
             double pollutionToxicity = newPollution / (300.0 + newPollution);
-            if (!buffer.isDemographicKernelManaged()) {
-                double demoDecay = 1.0 - Math.exp(-safeDt);
-                acc.dLifespan -= (float) (14.4 * pollutionToxicity * demoDecay);
-                acc.dFertility -= (float) (0.5 * pollutionToxicity * demoDecay);
-            }
             double natBio = buffer.getBiomassNatural()[i];
             if (natBio > 0.0) {
                 double lossFrac = 1.0 - Math.exp(-0.02 * pollutionToxicity * safeDt);

@@ -74,7 +74,13 @@ public class NordhausDicePureEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
-        NordhausDiceHybridEngine.applyCellularClimateDamage(buffer, i, dtYears, acc);
+        double temp = buffer.getTemperature()[i];
+        double tempAnomaly = org.ether.society.core.math.SmoothMath.softplus(temp - 15.0, 2.0);
+        double damageFraction = Math.min(0.50, 0.00236 * tempAnomaly * tempAnomaly);
+        float capital = buffer.getResourceCapital()[i];
+        if (capital > 0.0f && damageFraction > 0.0) {
+            acc.dResourceCapital += (float) (Math.max(0.0, capital * Math.exp(-damageFraction * dtYears)) - capital);
+        }
     }
 
     @Override

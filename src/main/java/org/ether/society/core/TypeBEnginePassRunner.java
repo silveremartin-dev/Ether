@@ -51,8 +51,8 @@ public final class TypeBEnginePassRunner {
             new java.util.EnumMap<>(org.ether.society.core.engine.EngineTier.class);
     private final java.util.EnumMap<org.ether.society.core.engine.EngineTier, SimulationEngineModule[]> cachedBufferByTier =
             new java.util.EnumMap<>(org.ether.society.core.engine.EngineTier.class);
-    private SimulationEngineModule[] cachedStratum2CustomCellular = new SimulationEngineModule[0];
-    private int cachedStratum2Mask = 0;
+    private SimulationEngineModule[] cachedTier1NonNativeCellular = new SimulationEngineModule[0];
+    private boolean cachedEcologyOpNativeActive = false;
     private SimulationEngineModule[] cachedTier1NonNativeBuffer = new SimulationEngineModule[0];
     private int cachedTier1NativeMask = 0;
 
@@ -66,8 +66,8 @@ public final class TypeBEnginePassRunner {
         cachedPartitionScenario = null;
         cachedCellularByTier.clear();
         cachedBufferByTier.clear();
-        cachedStratum2CustomCellular = new SimulationEngineModule[0];
-        cachedStratum2Mask = 0;
+        cachedTier1NonNativeCellular = new SimulationEngineModule[0];
+        cachedEcologyOpNativeActive = false;
         cachedTier1NonNativeBuffer = new SimulationEngineModule[0];
         cachedTier1NativeMask = 0;
         for (SimulationEngineModule module : SimulationEngineRegistry.getInstance().getAllEngines()) {
@@ -92,28 +92,28 @@ public final class TypeBEnginePassRunner {
         }
         cachedCellularByTier.clear();
         cachedBufferByTier.clear();
-        cachedStratum2CustomCellular = new SimulationEngineModule[0];
-        cachedStratum2Mask = 0;
+        cachedTier1NonNativeCellular = new SimulationEngineModule[0];
+        cachedEcologyOpNativeActive = false;
         cachedTier1NonNativeBuffer = new SimulationEngineModule[0];
         cachedTier1NativeMask = 0;
         SimulationEngineRegistry registry = SimulationEngineRegistry.getInstance();
         for (org.ether.society.core.engine.EngineTier t : org.ether.society.core.engine.EngineTier.values()) {
             List<SimulationEngineModule> active = registry.getActiveEngines(t, scenario);
             List<SimulationEngineModule> cel = new java.util.ArrayList<>(active.size());
-            List<SimulationEngineModule> customS2 = new java.util.ArrayList<>();
+            List<SimulationEngineModule> nonNativeT1Cel = new java.util.ArrayList<>(active.size());
             List<SimulationEngineModule> buf = new java.util.ArrayList<>(active.size());
             List<SimulationEngineModule> nonNativeT1Buf = new java.util.ArrayList<>();
             for (SimulationEngineModule engine : active) {
-                boolean isNativeS2 = false;
-                if (t == org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS) {
-                    if ("CollectiveEcologyAndSanitationOperator".equals(engine.id())) {
-                        cachedStratum2Mask |= 16;
-                        isNativeS2 = true;
-                    }
+                boolean isNativeEcoOp = (t == org.ether.society.core.engine.EngineTier.TIER_1_BIOPHYSICAL
+                        && "CollectiveEcologyAndSanitationOperator".equals(engine.id()));
+                if (isNativeEcoOp) {
+                    cachedEcologyOpNativeActive = true;
                 }
                 if (engine.supportsCellularDerivatives()) {
                     cel.add(engine);
-                    if (t == org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS && !isNativeS2) customS2.add(engine);
+                    if (t == org.ether.society.core.engine.EngineTier.TIER_1_BIOPHYSICAL && !isNativeEcoOp) {
+                        nonNativeT1Cel.add(engine);
+                    }
                 } else {
                     buf.add(engine);
                     if (t == org.ether.society.core.engine.EngineTier.TIER_1_BIOPHYSICAL) {
@@ -124,8 +124,10 @@ public final class TypeBEnginePassRunner {
             }
             cachedCellularByTier.put(t, cel.toArray(new SimulationEngineModule[0]));
             cachedBufferByTier.put(t, buf.toArray(new SimulationEngineModule[0]));
-            if (t == org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS) cachedStratum2CustomCellular = customS2.toArray(new SimulationEngineModule[0]);
-            else if (t == org.ether.society.core.engine.EngineTier.TIER_1_BIOPHYSICAL) cachedTier1NonNativeBuffer = nonNativeT1Buf.toArray(new SimulationEngineModule[0]);
+            if (t == org.ether.society.core.engine.EngineTier.TIER_1_BIOPHYSICAL) {
+                cachedTier1NonNativeCellular = nonNativeT1Cel.toArray(new SimulationEngineModule[0]);
+                cachedTier1NonNativeBuffer = nonNativeT1Buf.toArray(new SimulationEngineModule[0]);
+            }
         }
         cachedPartitionScenario = scenario;
         cachedEngineStatesHash = statesHash;
@@ -144,57 +146,33 @@ public final class TypeBEnginePassRunner {
         executeActiveEngines(org.ether.society.core.engine.EngineTier.TIER_2_CLIODYNAMIC, worldBuffer, dtYears, dtMonthly, scenario);
     }
 
-    /**
-     * Executes active Stratum 2 universal cross-taxa collective law operators over the
-     * Data-Oriented {@link WorldBuffer} using Single-Pass Cellular Kernel Fusion.
-     */
-    public void executeActiveCollectiveLawOperators(WorldBuffer worldBuffer, double dtYears, double dtMonthly, Scenario scenario) {
-        executeActiveCollectiveLawOperators(worldBuffer, dtYears, dtMonthly, scenario, false, null);
-    }
-
-    public void executeActiveCollectiveLawOperators(WorldBuffer worldBuffer, double dtYears, double dtMonthly, Scenario scenario, boolean useRustNative) {
-        executeActiveCollectiveLawOperators(worldBuffer, dtYears, dtMonthly, scenario, useRustNative, null);
-    }
-
-    public void executeActiveCollectiveLawOperators(WorldBuffer worldBuffer, double dtYears, double dtMonthly, Scenario scenario,
-                                                    boolean useRustNative, org.ether.society.core.dod.NativeWorldArena sharedArena) {
-        if (useRustNative && worldBuffer != null && worldBuffer.getCapacity() >= 256
-                && org.ether.society.core.dod.NativeRustBridge.isStratum2NativeAvailable()) {
-            ensureTierPartitionsCached(scenario);
-            if (cachedStratum2Mask != 0
-                    && org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(worldBuffer, cachedStratum2Mask, dtYears, sharedArena)) {
-                SimulationEngineModule[] customBuf = cachedBufferByTier.get(org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS);
-                if (cachedStratum2CustomCellular.length == 0 && (customBuf == null || customBuf.length == 0)) return;
-                executeActiveEngines(org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS,
-                        worldBuffer, dtYears, dtMonthly, cachedStratum2CustomCellular, customBuf);
-                return;
-            }
-        }
-        executeActiveEngines(org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS, worldBuffer, dtYears, dtMonthly, scenario);
-    }
-
-    /**
-     * Executes active Tier 1 biophysical engines over the Data-Oriented {@link WorldBuffer}
-     * using the unified Single-Pass Cellular Kernel Fusion + whole-buffer pipeline.
-     *
-     * @param worldBuffer contiguous world memory buffer
-     * @param dtYears     time step in Julian years
-     * @param dtMonthly   monthly-scaled year fraction
-     * @param scenario    active scenario configuration (may be {@code null})
-     */
     public void executeActiveTier1Engines(WorldBuffer worldBuffer, double dtYears, double dtMonthly, Scenario scenario) {
-        executeActiveTier1Engines(worldBuffer, dtYears, dtMonthly, scenario, false);
+        executeActiveTier1Engines(worldBuffer, dtYears, dtMonthly, scenario, false, null);
     }
 
     public void executeActiveTier1Engines(WorldBuffer worldBuffer, double dtYears, double dtMonthly, Scenario scenario, boolean useRustNative) {
-        if (useRustNative && worldBuffer != null && worldBuffer.getCapacity() >= 256
-                && org.ether.society.core.dod.NativeRustBridge.isTier1BatchNativeAvailable()) {
+        executeActiveTier1Engines(worldBuffer, dtYears, dtMonthly, scenario, useRustNative, null);
+    }
+
+    public void executeActiveTier1Engines(WorldBuffer worldBuffer, double dtYears, double dtMonthly, Scenario scenario,
+                                          boolean useRustNative, org.ether.society.core.dod.NativeWorldArena sharedArena) {
+        if (useRustNative && worldBuffer != null && worldBuffer.getCapacity() >= 256) {
             ensureTierPartitionsCached(scenario);
-            if (cachedTier1NativeMask != 0
-                    && org.ether.society.core.dod.NativeTier1BatchDispatcher.executeTier1Batch(worldBuffer, cachedTier1NativeMask, dtYears)) {
-                SimulationEngineModule[] cel = cachedCellularByTier.get(org.ether.society.core.engine.EngineTier.TIER_1_BIOPHYSICAL);
+            boolean ranNativeBuf = cachedTier1NativeMask != 0
+                    && org.ether.society.core.dod.NativeRustBridge.isTier1BatchNativeAvailable()
+                    && org.ether.society.core.dod.NativeTier1BatchDispatcher.executeTier1Batch(worldBuffer, cachedTier1NativeMask, dtYears);
+            boolean ranNativeEco = cachedEcologyOpNativeActive
+                    && org.ether.society.core.dod.NativeRustBridge.isStratum2NativeAvailable()
+                    && org.ether.society.core.dod.NativeRustBridge.executeStratum2Native(worldBuffer, 16, dtYears, sharedArena);
+            if (ranNativeBuf || ranNativeEco) {
+                SimulationEngineModule[] cel = ranNativeEco
+                        ? cachedTier1NonNativeCellular
+                        : cachedCellularByTier.get(org.ether.society.core.engine.EngineTier.TIER_1_BIOPHYSICAL);
+                SimulationEngineModule[] buf = ranNativeBuf
+                        ? cachedTier1NonNativeBuffer
+                        : cachedBufferByTier.get(org.ether.society.core.engine.EngineTier.TIER_1_BIOPHYSICAL);
                 executeActiveEngines(org.ether.society.core.engine.EngineTier.TIER_1_BIOPHYSICAL,
-                        worldBuffer, dtYears, dtMonthly, cel, cachedTier1NonNativeBuffer);
+                        worldBuffer, dtYears, dtMonthly, cel, buf);
                 return;
             }
         }
@@ -268,8 +246,7 @@ public final class TypeBEnginePassRunner {
             DerivativeAccumulator acc = reusableAcc;
             final double embodiedEnergyGjPerKg = org.ether.society.model.PhysicalUnitsHelper.megajoulesToGigajoules(15.0);
             final double maxMarginalExergyInvestmentShare = 0.12;
-            final boolean isEnvelopeTier = (tier == org.ether.society.core.engine.EngineTier.TIER_2_CLIODYNAMIC
-                    || tier == org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS);
+            final boolean isEnvelopeTier = (tier == org.ether.society.core.engine.EngineTier.TIER_2_CLIODYNAMIC);
             final org.ether.society.model.OrganismBiophysicalProfile organism = worldBuffer.getOrganismProfile();
             final double somaticAndHearthWattsPerInd = organism.powerWattsForRatio(3.5876288659793816);
 

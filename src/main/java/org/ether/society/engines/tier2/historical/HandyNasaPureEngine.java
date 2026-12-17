@@ -78,6 +78,37 @@ public class HandyNasaPureEngine extends AbstractSimulationEngine {
         elitesY = Math.max(0.0, elitesY + (gammaY * elitesY - alphaY * elitesY) * deltaYears);
     }
 
+    @Override
+    public boolean supportsCellularDerivatives() {
+        return true;
+    }
+
+    @Override
+    public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly,
+                                              org.ether.society.core.engine.DerivativeAccumulator acc) {
+        if (buffer == null || dtYears <= 0.0) return;
+        float pop = buffer.getHumanPopulation()[i];
+        if (pop <= 0.0f) return;
+
+        double dtSafe = Math.max(0.0001, dtYears);
+        // Spatialized HANDY (Motesharrei, Rivas & Kalnay 2014): inequality-amplified nature depletion & elite overshoot
+        double gini = buffer.getGiniIndex() != null ? Math.clamp(buffer.getGiniIndex()[i], 0.0, 0.95) : 0.35;
+        double areaKm2 = Math.max(0.1, buffer.getCellAreaKm2(i));
+        double density = pop / areaKm2;
+        double eliteAmplifier = 1.0 + 3.0 * gini * gini;
+        double bioNat = buffer.getBiomassNatural()[i];
+        if (bioNat > 0.0 && density > 1.0) {
+            double depleteRate = 0.0004 * eliteAmplifier * Math.log1p(density);
+            double nextBio = bioNat * Math.exp(-depleteRate * dtSafe);
+            acc.dBiomassNatural += (float) (nextBio - bioNat);
+        }
+        double cap = buffer.getResourceCapital()[i];
+        if (cap > 0.0 && gini > 0.55) {
+            double overshootDrag = 0.03 * (gini - 0.55) * dtSafe;
+            acc.dResourceCapital -= (float) (cap * (1.0 - Math.exp(-overshootDrag)));
+        }
+    }
+
     /**
      * Get commoners x.
      *
