@@ -26,13 +26,13 @@ public class HistoricalAndHybridEnginesDirectTest {
     }
 
     @Test
-    public void testNordhausDicePureEngineCellular() {
+    public void testNordhausDiceEngineCellular() {
         WorldBuffer buf = new WorldBuffer(1);
         buf.getTemperature()[0] = 20.0f; // +5C above 15C baseline
         buf.getResourceCapital()[0] = 10000.0f;
 
         DerivativeAccumulator acc = new DerivativeAccumulator();
-        new NordhausDicePureEngine().accumulateCellularDerivatives(buf, 0, 1.0, 1.0, acc);
+        new NordhausDiceEngine().accumulateCellularDerivatives(buf, 0, 1.0, 1.0, acc);
 
         assertTrue(acc.dResourceCapital < 0.0f, "Warming anomaly should inflict DICE capital damage");
     }
@@ -49,12 +49,12 @@ public class HistoricalAndHybridEnginesDirectTest {
         buf.getBiomassNatural()[0] = 500.0f;
 
         DerivativeAccumulator w3Acc = new DerivativeAccumulator();
-        new World3PureEngine().accumulateCellularDerivatives(buf, 0, 1.0, 1.0, w3Acc);
+        new World3Engine().accumulateCellularDerivatives(buf, 0, 1.0, 1.0, w3Acc);
         assertTrue(w3Acc.dResourceCapital < 0.0f, "World3 FCAOR depletion must drag capital");
         assertTrue(w3Acc.dLifespan < 0.0f, "World3 persistent pollution must reduce lifespan");
 
         DerivativeAccumulator hAcc = new DerivativeAccumulator();
-        new HandyNasaPureEngine().accumulateCellularDerivatives(buf, 0, 1.0, 1.0, hAcc);
+        new HandyNasaEngine().accumulateCellularDerivatives(buf, 0, 1.0, 1.0, hAcc);
         assertTrue(hAcc.dBiomassNatural < 0.0f, "HANDY elite-amplified depletion must reduce natural biomass");
         assertTrue(hAcc.dResourceCapital < 0.0f, "HANDY high-Gini overshoot must drag capital");
     }

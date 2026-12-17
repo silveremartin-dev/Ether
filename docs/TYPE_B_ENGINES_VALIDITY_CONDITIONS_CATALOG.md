@@ -17,7 +17,7 @@ Per **`AGENTS.md §2, §7`**:
 1. **Strict 1-to-1 Bijection Between Catalog, UI Checkboxes, and Java Classes**:
    Every single optional engine exposed in `ScenarioOptionalEnginesRegistry.getOptionalEngines()` and calibrated in `AutoEpochScenarioHelper.calibrateTypeBEngines(planetKey, year, taxonId)` corresponds **strictly 1-to-1** to an executable Java class in `src/main/java/org/ether/society/engines/`: **36 optional Type B engines** (**28 orthogonal cultural/institutional/off-Earth/sandbox engines** + **8 opt-in $H_0/H_1$ falsification debate engines**, each declaring `getSupportedTaxa() = HOMO_SAPIENS_ONLY`).
    - Legacy utility/helper classes still invoked by calibration or event subsystems are explicitly guarded against double-counting by `TypeBEnginePassRunner.CONSOLIDATED_BY_STRATUM_2` (16 internal helpers) and excluded from the UI optional catalog.
-   - All **7 $H_0/H_1$ debate engines** (`BoserupAgriculturalIntensificationEngine`, `CliodynamicsEngine`, `GranovetterThresholdCascadeEngine`, `KummelAyresExergyEngine`, `SmilMaterialTransitionsPureEngine`, `StructuralDemographicBifurcationEngine`, `TasmanianCulturalRegressionEngine`) plus `PomeranzGreatDivergenceEngine` are **exposed in the UI catalog**, **NOT masked** by `CONSOLIDATED_BY_STRATUM_2`, and **default to `false`** in `AutoEpochScenarioHelper` so users and `ScientificModelFalsificationAndValidationSuite` can toggle them directly without polluting baseline runs.
+   - All **7 $H_0/H_1$ debate engines** (`BoserupAgriculturalIntensificationEngine`, `CliodynamicsEngine`, `GranovetterThresholdCascadeEngine`, `KummelAyresExergyEngine`, `SmilMaterialTransitionsEngine`, `StructuralDemographicBifurcationEngine`, `TasmanianCulturalRegressionEngine`) plus `PomeranzGreatDivergenceEngine` are **exposed in the UI catalog**, **NOT masked** by `CONSOLIDATED_BY_STRATUM_2`, and **default to `false`** in `AutoEpochScenarioHelper` so users and `ScientificModelFalsificationAndValidationSuite` can toggle them directly without polluting baseline runs.
 2. **Full Deep-Time to Multi-Century Prospective Horizon Coverage ($-3\,000\,000\text{ BP}$ to $2200\text{ CE}$)**:
    Ether spans the complete chronological continuum from **$-3\,000\,000\text{ BP}$** through the empirical historical baseline ($2025\text{ CE}$) and into the **multi-century prospective horizon up to $2200\text{ CE}$** (`SSP1`–`SSP5`, `ETHER_CALIBRATED`, and off-Earth ISRU/terraforming trajectories).
 3. **Prohibition of Artificial Cross-Epoch Overfitting**:
@@ -39,7 +39,7 @@ Per **`AGENTS.md §2, §7`**:
 
 | # | Engine Key (`Class`) | Package | Literature Provenance | Temporal Window ($[t_{\min}, t_{\max}]$) | Spatial / Planetary Scope | Prerequisites | Default State in `AutoEpochScenarioHelper` |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2 | `ScottAgainstTheGrainPureEngine` | `tier2.historical` | Scott (2017) *Against the Grain* | $[-4\,000\text{ BCE}, 1500\text{ CE}]$ | Alluvial cereal plains | Storable, taxable cereal grains | `true` if `isEarth && year >= -4000 && year <= 1500` |
+| 2 | `ScottAgainstTheGrainEngine` | `tier2.historical` | Scott (2017) *Against the Grain* | $[-4\,000\text{ BCE}, 1500\text{ CE}]$ | Alluvial cereal plains | Storable, taxable cereal grains | `true` if `isEarth && year >= -4000 && year <= 1500` |
 | 3 | `DraftAnimalFodderAllocationEngine` | `tier2.theories` | Sherratt (1981); Smil (2008) | $[-3\,000\text{ BCE}, 1950\text{ CE}]$ | Earth | Domesticated draft megafauna ($B_{\text{livestock}} > 0$) | `true` if `isEarth && year >= -3000 && year <= 1950` |
 | 4 | `WarDiplomacyEngine` | `tier2.theories` | Clausewitz (1832); Lanchester (1916) | $[-3\,000\text{ BCE}, 2200\text{ CE}]$ | Earth | Territorial states (`Nation` polities) | `true` if `isEarth && year >= -3000 && year <= 2200` |
 | 5 | `TurchinGoldstoneSDTEngine` | `tier2.theories` | Goldstone (1991); Turchin (2003, 2016) | $[-3\,000\text{ BCE}, 2200\text{ CE}]$ | Stratified state societies | Agrarian or industrial surplus supporting administrative elites | `true` if `isEarth && year >= -3000 && year <= 2200` |
@@ -91,7 +91,7 @@ These 8 engines are explicitly exposed in the UI catalog and **not masked** by `
 | 30 | `GranovetterThresholdCascadeEngine` | `tier2.theories` | Granovetter (1978) *Am. J. Sociol.* | Heterogeneous threshold rebellion cascades vs. continuous instability |
 | 31 | `PomeranzGreatDivergenceEngine` | `tier2.theories` | Pomeranz (2000); Allen (2009) | Coal + transoceanic ghost acreage ($H_1$) vs. institutions-only ($H_0$); Law 3 owns baseline coal/wood relative prices |
 | 32 | `KummelAyresExergyEngine` | `tier2.theories` | Kümmel (1982); Ayres & Warr (2005) | LINEX useful-work production ($H_1$) vs. neoclassical Solow/DICE ($H_0$) |
-| 33 | `SmilMaterialTransitionsPureEngine` | `tier2.historical` | Smil (2014, 2019) | Heavy material-pillar inertia (cement, steel, ammonia, plastics) vs. rapid substitution |
+| 33 | `SmilMaterialTransitionsEngine` | `tier2.historical` | Smil (2014, 2019) | Heavy material-pillar inertia (cement, steel, ammonia, plastics) vs. rapid substitution |
 
 ---
 
@@ -99,11 +99,11 @@ These 8 engines are explicitly exposed in the UI catalog and **not masked** by `
 
 | # | Engine Key (`Class`) | Package | Literature Provenance | Valid Domain / Purpose | Why Unchecked (`false`) by Default |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 38 | `OstromCommonsPureEngine` | `tier2.historical` | Ostrom (1990) | Polycentric commons governance ($[-3\,000\text{ BCE}, 2200\text{ CE}]$) | Pure-theory benchmark contrasting Ostrom vs. Hardin tragedy of the commons |
-| 39 | `PinkerViolenceDeclinePureEngine` | `tier2.historical` | Pinker (2011) | Leviathan pacification hypothesis ($[-3\,000\text{ BCE}, 2200\text{ CE}]$) | Pure-theory benchmark contrasting secular violence decline vs. Turchin SDT |
-| 40 | `World3PureEngine` | `tier2.historical` | Meadows et al. (1972) | Uncoupled homogeneous World3 ODEs ($[1950\text{ CE}, 2100\text{ CE}]$) | Pure-theory benchmark disabling spatial H3 heterogeneity |
-| 41 | `HandyNasaPureEngine` | `tier2.historical` | Motesharrei et al. (2014) | Uncoupled 4-ODE HANDY system ($[-3\,000\text{ BCE}, 2200\text{ CE}]$) | Pure-theory benchmark for isolated mathematical falsification |
-| 42 | `NordhausDicePureEngine` | `tier2.historical` | Nordhaus (1992) *Science* | Uncoupled homogeneous DICE quadratic damages ($[1950\text{ CE}, 2200\text{ CE}]$) | Pure-theory benchmark contrasting DICE vs. biophysical wet-bulb & exergy limits |
+| 38 | `OstromCommonsEngine` | `tier2.historical` | Ostrom (1990) | Polycentric commons governance ($[-3\,000\text{ BCE}, 2200\text{ CE}]$) | Pure-theory benchmark contrasting Ostrom vs. Hardin tragedy of the commons |
+| 39 | `PinkerViolenceDeclineEngine` | `tier2.historical` | Pinker (2011) | Leviathan pacification hypothesis ($[-3\,000\text{ BCE}, 2200\text{ CE}]$) | Pure-theory benchmark contrasting secular violence decline vs. Turchin SDT |
+| 40 | `World3Engine` | `tier2.historical` | Meadows et al. (1972) | Uncoupled homogeneous World3 ODEs ($[1950\text{ CE}, 2100\text{ CE}]$) | Pure-theory benchmark disabling spatial H3 heterogeneity |
+| 41 | `HandyNasaEngine` | `tier2.historical` | Motesharrei et al. (2014) | Uncoupled 4-ODE HANDY system ($[-3\,000\text{ BCE}, 2200\text{ CE}]$) | Pure-theory benchmark for isolated mathematical falsification |
+| 42 | `NordhausDiceEngine` | `tier2.historical` | Nordhaus (1992) *Science* | Uncoupled homogeneous DICE quadratic damages ($[1950\text{ CE}, 2200\text{ CE}]$) | Pure-theory benchmark contrasting DICE vs. biophysical wet-bulb & exergy limits |
 
 ---
 

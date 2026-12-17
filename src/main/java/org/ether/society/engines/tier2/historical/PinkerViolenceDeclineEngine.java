@@ -22,9 +22,9 @@ import java.util.List;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
-public class PinkerViolenceDeclinePureEngine extends AbstractSimulationEngine {
-    public PinkerViolenceDeclinePureEngine() {
-        super("PinkerViolenceDeclinePureEngine", "PinkerViolenceDeclinePureEngine", EngineTier.TIER_2_CLIODYNAMIC);
+public class PinkerViolenceDeclineEngine extends AbstractSimulationEngine {
+    public PinkerViolenceDeclineEngine() {
+        super("PinkerViolenceDeclineEngine", "PinkerViolenceDeclineEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
 

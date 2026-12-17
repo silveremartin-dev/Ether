@@ -22,9 +22,9 @@ import java.util.List;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
-public class OstromCommonsPureEngine extends AbstractSimulationEngine {
-    public OstromCommonsPureEngine() {
-        super("OstromCommonsPureEngine", "OstromCommonsPureEngine", EngineTier.TIER_2_CLIODYNAMIC);
+public class OstromCommonsEngine extends AbstractSimulationEngine {
+    public OstromCommonsEngine() {
+        super("OstromCommonsEngine", "OstromCommonsEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
     @Override

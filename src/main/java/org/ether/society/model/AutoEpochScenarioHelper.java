@@ -118,7 +118,7 @@ public final class AutoEpochScenarioHelper {
         // =========================================================================
         // H0/H1 debate engines default to false (explicitly toggleable in UI/falsification suites)
         states.put("BoserupAgriculturalIntensificationEngine", false);
-        states.put("ScottAgainstTheGrainPureEngine", isEarth && year >= -4000L && year <= 1500L);
+        states.put("ScottAgainstTheGrainEngine", isEarth && year >= -4000L && year <= 1500L);
 
         boolean isStateEraOrLater = isEarth && year >= -3000L && withinHorizon;
         // Draft animal fodder allocation applies from Bronze Age plow (-3000 BCE) until tractor mechanization (1950 CE)
@@ -155,7 +155,7 @@ public final class AutoEpochScenarioHelper {
         boolean isIndustrialOrLater = isEarth && year >= 1800L && withinHorizon;
         states.put("KummelAyresExergyEngine", false); // H0/H1 debate variant
         states.put("PolanyiFictitiousCommoditiesEngine", isIndustrialOrLater);
-        states.put("SmilMaterialTransitionsPureEngine", false); // H0/H1 debate variant
+        states.put("SmilMaterialTransitionsEngine", false); // H0/H1 debate variant
         // Hydrocarbon/mineral export Dutch Disease during the fossil era (1850-2060 CE)
         states.put("CordenNearyDutchDiseaseEngine", isEarth && year >= 1850L && year <= 2060L);
         // Lewis rural peasant labor surplus absorption (1850-2050 CE, completed globally by mid-21st century)
@@ -178,11 +178,11 @@ public final class AutoEpochScenarioHelper {
         // Unchecked (false) by default on general global auto-scenarios; enabled only
         // in dedicated regional/thematic presets or when explicitly checked by the user.
         // =========================================================================
-        states.put("OstromCommonsPureEngine", false);
-        states.put("PinkerViolenceDeclinePureEngine", false);
-        states.put("World3PureEngine", false);
-        states.put("HandyNasaPureEngine", false);
-        states.put("NordhausDicePureEngine", false);
+        states.put("OstromCommonsEngine", false);
+        states.put("PinkerViolenceDeclineEngine", false);
+        states.put("World3Engine", false);
+        states.put("HandyNasaEngine", false);
+        states.put("NordhausDiceEngine", false);
 
         // Remove universal engines consolidated into Stratum 2 Collective Law Operators (Core / Type A)
         // Declarative taxon compatibility: query each engine's own getSupportedTaxa() contract

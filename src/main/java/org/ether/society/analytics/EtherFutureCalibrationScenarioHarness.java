@@ -98,9 +98,9 @@ public final class EtherFutureCalibrationScenarioHarness {
         engines.put("BioMolecularEpidemiologyEngine", true);               // Pathogen mutation & host interaction
         engines.put("SpatialMetapopulationSEIREngine", true);              // Metapopulation transmission across flight/rail networks
         engines.put("GranovetterThresholdCascadeEngine", true);           // Social tipping points & collective action cascades
-        engines.put("SmilMaterialTransitionsPureEngine", true);            // Vaclav Smil thermodynamic exergy & material limits
+        engines.put("SmilMaterialTransitionsEngine", true);            // Vaclav Smil thermodynamic exergy & material limits
         engines.put("KummelAyresExergyEngine", true);                      // Biophysical exergy-driven economic production
-        engines.put("OstromCommonsPureEngine", true);                      // Polycentric governance of water/commons (Elinor Ostrom)
+        engines.put("OstromCommonsEngine", true);                      // Polycentric governance of water/commons (Elinor Ostrom)
         engines.put("KrugmanCorePeripheryEngine", true);                   // New Economic Geography agglomeration & scale economies
         engines.put("ArthurCombinatorialTechnologyEngine", true);          // Combinatorial technological evolution (Brian Arthur)
         engines.put("JevonsParadoxEngine", true);                          // Rebound effect from energy efficiency gains
@@ -113,12 +113,12 @@ public final class EtherFutureCalibrationScenarioHarness {
         // Model 1: Malthusian Static Subsistence Trap (Falsified by Boserup, Green Revolution, & Technological substitution)
         engines.put("MalthusianCapacityEngine", false);
         // Model 2: Nordhaus DICE Quadratic Climate Damage (Falsified by critical biophysical exergy collapse thresholds)
-        engines.put("NordhausDicePureEngine", false);
+        engines.put("NordhausDiceEngine", false);
         engines.put("NordhausDiceHybridEngine", false);
         // Model 3: Pinker Linear Pacification Narrative (Falsified by Turchin SDT secular instability cycles)
-        engines.put("PinkerViolenceDeclinePureEngine", false);
+        engines.put("PinkerViolenceDeclineEngine", false);
         // Model 4: James Scott Static Anti-State Cereal Determinism (Falsified by Henrich cumulative cultural evolution)
-        engines.put("ScottAgainstTheGrainPureEngine", false);
+        engines.put("ScottAgainstTheGrainEngine", false);
         // Model 5: Pure Geographic Determinism Diamond (Falsified by Acemoglu-Robinson institutional primacy)
         engines.put("DiamondGeographicDeterminismEngine", false);
         // Model 6: Unregulated Hardin Tragedy of Commons (Falsified by Ostrom polycentric institutional arrangements)

@@ -41,7 +41,7 @@ import org.slf4j.LoggerFactory;
  * @version 1.0.0-beta.3
  * @see <a href="https://www.beacon.org">Polanyi, K. (1944), The Great Transformation</a>
  * @see TurchinGoldstoneSDTEngine
- * @see OstromCommonsPureEngine
+ * @see OstromCommonsEngine
  */
 public class PolanyiFictitiousCommoditiesEngine extends AbstractSimulationEngine {
     public PolanyiFictitiousCommoditiesEngine() {

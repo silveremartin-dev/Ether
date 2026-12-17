@@ -22,9 +22,9 @@ import java.util.List;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
-public class ScottAgainstTheGrainPureEngine extends AbstractSimulationEngine {
-    public ScottAgainstTheGrainPureEngine() {
-        super("ScottAgainstTheGrainPureEngine", "ScottAgainstTheGrainPureEngine", EngineTier.TIER_2_CLIODYNAMIC);
+public class ScottAgainstTheGrainEngine extends AbstractSimulationEngine {
+    public ScottAgainstTheGrainEngine() {
+        super("ScottAgainstTheGrainEngine", "ScottAgainstTheGrainEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
     @Override

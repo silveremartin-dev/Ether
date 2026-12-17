@@ -18,9 +18,9 @@ import org.slf4j.LoggerFactory;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
-public class CulturalMaterialismPureEngine extends AbstractSimulationEngine {
-    public CulturalMaterialismPureEngine() {
-        super("CulturalMaterialismPureEngine", "CulturalMaterialismPureEngine", EngineTier.TIER_2_CLIODYNAMIC);
+public class CulturalMaterialismEngine extends AbstractSimulationEngine {
+    public CulturalMaterialismEngine() {
+        super("CulturalMaterialismEngine", "CulturalMaterialismEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
 

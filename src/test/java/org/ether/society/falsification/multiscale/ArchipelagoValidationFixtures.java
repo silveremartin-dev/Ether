@@ -337,7 +337,7 @@ public final class ArchipelagoValidationFixtures {
         scenario.setInitialEnergyPerCapita(22.0);
         scenario.getTypeBEngineStates().put("TradeNetworkEngine", true);
         scenario.getTypeBEngineStates().put("BoserupAgriculturalIntensificationEngine", true);
-        scenario.getTypeBEngineStates().put("OstromCommonsPureEngine", true);
+        scenario.getTypeBEngineStates().put("OstromCommonsEngine", true);
 
         engine.initializeFromScenario(scenario, triadWorld);
 

@@ -53,7 +53,7 @@ public final class Tier2EngineContributionAnalyzer {
     );
 
     private static final Set<String> JIT_SYMBOLIC_ENGINES = Set.of(
-            "SmilMaterialTransitionsPureEngine",
+            "SmilMaterialTransitionsEngine",
             "JevonsParadoxEngine",
             "TasmanianCulturalRegressionEngine",
             "CoGovernanceTradeEngine",

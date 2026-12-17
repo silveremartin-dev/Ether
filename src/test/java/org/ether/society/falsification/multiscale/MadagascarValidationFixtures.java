@@ -181,7 +181,7 @@ final class MadagascarValidationFixtures {
         scenario.getTypeBEngineStates().put("BoserupAgriculturalIntensificationEngine", true);
         scenario.getTypeBEngineStates().put("TurchinGoldstoneSDTEngine", true);
         scenario.getTypeBEngineStates().put("TradeNetworkEngine", true);
-        scenario.getTypeBEngineStates().put("OstromCommonsPureEngine", true);
+        scenario.getTypeBEngineStates().put("OstromCommonsEngine", true);
 
         engine.initializeFromScenario(scenario, highlands);
         WorldBuffer buffer = engine.getWorldBuffer();
@@ -310,7 +310,7 @@ final class MadagascarValidationFixtures {
         scenarioAB.setInitialCapitalPerCapita(15.0);
         scenarioAB.setInitialEnergyPerCapita(22.0);
         scenarioAB.getTypeBEngineStates().put("BoserupAgriculturalIntensificationEngine", true);
-        scenarioAB.getTypeBEngineStates().put("OstromCommonsPureEngine", true);
+        scenarioAB.getTypeBEngineStates().put("OstromCommonsEngine", true);
         scenarioAB.getTypeBEngineStates().put("TurchinGoldstoneSDTEngine", true);
         scenarioAB.getTypeBEngineStates().put("TradeNetworkEngine", true);
         engineAB.initializeFromScenario(scenarioAB, cellsAB);

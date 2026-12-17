@@ -27,13 +27,13 @@ import java.util.List;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
-public class SmilMaterialTransitionsPureEngine extends AbstractSimulationEngine {
+public class SmilMaterialTransitionsEngine extends AbstractSimulationEngine {
 
 
     private static double transitionInertiaYears = 60.0; // 60-year average physical capital replacement time
 
-    public SmilMaterialTransitionsPureEngine() {
-        super("SmilMaterialTransitionsPureEngine", "Vaclav Smil Material Turnover Inertia", EngineTier.TIER_2_CLIODYNAMIC);
+    public SmilMaterialTransitionsEngine() {
+        super("SmilMaterialTransitionsEngine", "Vaclav Smil Material Turnover Inertia", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
     @Override

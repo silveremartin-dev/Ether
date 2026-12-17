@@ -224,7 +224,7 @@ public class ScientificModelFalsificationAndValidationSuite {
     class NordhausVsSmilDebate {
 
         @Test
-        @DisplayName("3.1 Baseline: Infrastructure Turnover Time Constant via SmilMaterialTransitionsPureEngine")
+        @DisplayName("3.1 Baseline: Infrastructure Turnover Time Constant via SmilMaterialTransitionsEngine")
         public void testSmilExergyInertiaVsNeoclassicalPriceSubstitution() {
             logger.info("🧪 [Scenario 3.1] Testing 60-year Smil Infrastructure Inertia via Production Engine...");
             SmilInertiaResult res = runSmilInertiaSimulation();
@@ -267,7 +267,7 @@ public class ScientificModelFalsificationAndValidationSuite {
         @Test
         @DisplayName("4.1 Baseline: Ostrom Polycentric Governance Protects Stressed Common Pool Aquifers")
         public void testOstromSustainabilityVsHardinCollapse() {
-            logger.info("🧪 [Scenario 4.1] Testing Ostrom Commons Protection via OstromCommonsPureEngine...");
+            logger.info("🧪 [Scenario 4.1] Testing Ostrom Commons Protection via OstromCommonsEngine...");
             List<H3Cell> commonCells = createAquiferGrid(20, 30.0);
             double avgProtectedAquifer = runOstromWatershedSimulation(commonCells, 20);
 
@@ -345,7 +345,7 @@ public class ScientificModelFalsificationAndValidationSuite {
     class ScottAgainstTheGrainDebate {
 
         @Test
-        @DisplayName("6.1 Early Grain State Transition Induces Health Penalty via ScottAgainstTheGrainPureEngine")
+        @DisplayName("6.1 Early Grain State Transition Induces Health Penalty via ScottAgainstTheGrainEngine")
         public void testZoonoticEpidemicShockOnEarlyGrainState() {
             logger.info("🧪 [Scenario 6.1] Testing Scott Cereal State Health Penalty via Production Engine...");
             ScottZoonoticResult res = runEarlyGrainStateSimulation();

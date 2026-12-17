@@ -141,7 +141,7 @@ class AutoEpochScenarioTest {
         assertFalse(post1950.get("PomeranzGreatDivergenceEngine")); // Deactivates after 1914 CE
         assertFalse(post1950.get("RicardoDifferentialLandRentEngine")); // Deactivates after 1950 CE
         assertTrue(post1950.get("LewisDualSectorTurningPointEngine")); // Active [1850, 2050 CE]
-        assertFalse(post1950.get("NordhausDicePureEngine"));
+        assertFalse(post1950.get("NordhausDiceEngine"));
 
         // Future 2050 CE: Lewis & Kurzweil still active; Earth ISRU stays unchecked (false)
         assertTrue(future2050.get("LewisDualSectorTurningPointEngine"));
@@ -158,10 +158,10 @@ class AutoEpochScenarioTest {
 
         // Category VI: Pure-theory sandbox engines ALWAYS unchecked by default
         for (Map<String, Boolean> cfg : List.of(plio, paleo, medieval, earlyModern, industrial1800, post1950, future2050, prospective2200, mars)) {
-            assertFalse(cfg.get("World3PureEngine"));
-            assertFalse(cfg.get("HandyNasaPureEngine"));
-            assertFalse(cfg.get("NordhausDicePureEngine"));
-            assertFalse(cfg.get("PinkerViolenceDeclinePureEngine"));
+            assertFalse(cfg.get("World3Engine"));
+            assertFalse(cfg.get("HandyNasaEngine"));
+            assertFalse(cfg.get("NordhausDiceEngine"));
+            assertFalse(cfg.get("PinkerViolenceDeclineEngine"));
         }
     }
 

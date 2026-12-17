@@ -138,7 +138,7 @@ Execution is orchestrated via Maven profiles (`-Pfast`, `-Pbenchmarks`, `-Pdata-
   - Debate 2: [`TurchinGoldstoneSDTEngine.java`](../src/main/java/org/ether/society/engines/tier2/theories/TurchinGoldstoneSDTEngine.java) & [`GranovetterThresholdCascadeEngine.java`](../src/main/java/org/ether/society/engines/tier2/theories/GranovetterThresholdCascadeEngine.java)
   - Debate 3: [`KummelAyresExergyEngine.java`](../src/main/java/org/ether/society/engines/tier2/theories/KummelAyresExergyEngine.java)
   - Debate 5: [`AcemogluRobinsonInstitutionsEngine.java`](../src/main/java/org/ether/society/engines/tier2/theories/AcemogluRobinsonInstitutionsEngine.java)
-  - Debate 6: [`ScottAgainstTheGrainPureEngine.java`](../src/main/java/org/ether/society/engines/tier2/historical/ScottAgainstTheGrainPureEngine.java)
+  - Debate 6: [`ScottAgainstTheGrainEngine.java`](../src/main/java/org/ether/society/engines/tier2/historical/ScottAgainstTheGrainEngine.java)
   - Debate 7: [`TasmanianCulturalRegressionEngine.java`](../src/main/java/org/ether/society/engines/tier2/historical/TasmanianCulturalRegressionEngine.java)
 
 ---

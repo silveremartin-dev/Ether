@@ -233,8 +233,8 @@ public class ScenarioAutomatedTestSuite {
         // Register representative Type B plugins
         SimulationEngineRegistry.getInstance().register(new FrontierAsabiyyahEngine());
         
-        SimulationEngineRegistry.getInstance().register(new LenskiPureEngine());
-        SimulationEngineRegistry.getInstance().register(new NordhausDicePureEngine());
+        SimulationEngineRegistry.getInstance().register(new LenskiEngine());
+        SimulationEngineRegistry.getInstance().register(new NordhausDiceEngine());
 
         Scenario scenario = new Scenario();
         scenario.setInitialHumanCount(100_000L);

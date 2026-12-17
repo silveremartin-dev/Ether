@@ -1090,7 +1090,7 @@ The numerical solver architecture partitions differential systems based on their
   * $C(R, Q)$: Marginal extraction cost function increasing as remaining stock $R$ depletes.
 * **Computational Complexity**: $O(1)$ per mineral extraction node.
 
-#### 50. NASA HANDY Socio-Ecological Predator-Prey Collapse (`HandyNasaHybridEngine`, `HandyNasaPureEngine`)
+#### 50. NASA HANDY Socio-Ecological Predator-Prey Collapse (`HandyNasaHybridEngine`, `HandyNasaEngine`)
 * **Model Classification**: Tier 2 - Type A (Pluggable Cliodynamic Academic Debate)
 * **Academic Literature Reference**: Motesharrei, S., Rivas, J., & Kalnay, E. (2014). *Human and nature dynamics (HANDY): Modeling inequality and use of resources in the collapse or sustainability of societies*. Ecological Economics, 101, 90-102.
 * **Governing Equations**:
@@ -1101,7 +1101,7 @@ The numerical solver architecture partitions differential systems based on their
   * $\alpha, \beta$: Birth and famine-induced mortality rates.
 * **Computational Complexity**: $O(1)$ per regional macro-cell.
 
-#### 51. Meadows et al. World3 Limits to Growth System Dynamics (`World3CouplingEngine`, `World3PureEngine`)
+#### 51. Meadows et al. World3 Limits to Growth System Dynamics (`World3CouplingEngine`, `World3Engine`)
 * **Model Classification**: Tier 2 - Type A (Pluggable Cliodynamic Academic Debate)
 * **Academic Literature Reference**: Meadows, D. H., et al. (1972). *The Limits to Growth*. Universe Books; Meadows, D. L., et al. (1974). *Dynamics of Growth in a Finite World*. Wright-Allen Press.
 * **Governing Equations**:
@@ -1251,7 +1251,7 @@ The numerical solver architecture partitions differential systems based on their
   * $s_{\text{reinvestment}}$: Propensity to save and accumulate physical machinery [$0.05 - 0.25$].
 * **Computational Complexity**: $O(1)$ per polity.
 
-#### 71. Pinker Secular Pacification Function (`PinkerViolenceDeclinePureEngine`)
+#### 71. Pinker Secular Pacification Function (`PinkerViolenceDeclineEngine`)
 * **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
 * **Academic Literature Reference**: Pinker, S. (2011). *The Better Angels of Our Nature: Why Violence Has Declined*. Viking.
 * **Governing Equations**:
@@ -1260,7 +1260,7 @@ The numerical solver architecture partitions differential systems based on their
   * $\mu_{\text{homicide}}$: Interpersonal homicide rate per 100,000 per year.
 * **Computational Complexity**: $O(1)$ per polity.
 
-#### 72. Elinor Ostrom Polycentric Commons Governance (`OstromCommonsPureEngine`)
+#### 72. Elinor Ostrom Polycentric Commons Governance (`OstromCommonsEngine`)
 * **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
 * **Academic Literature Reference**: Ostrom, E. (1990). *Governing the Commons: The Evolution of Institutions for Collective Action*. Cambridge University Press.
 * **Governing Equations**:
@@ -1269,7 +1269,7 @@ The numerical solver architecture partitions differential systems based on their
   * $\Delta_{\text{tragedy}}$: Over-exploitation depletion penalty under unmonitored open access.
 * **Computational Complexity**: $O(1)$ per common pool resource.
 
-#### 73. James C. Scott Anti-State Agro-Evasion (`ScottAgainstTheGrainPureEngine`)
+#### 73. James C. Scott Anti-State Agro-Evasion (`ScottAgainstTheGrainEngine`)
 * **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
 * **Academic Literature Reference**: Scott, J. C. (2009). *The Art of Not Being Governed: An Anarchist History of Upland Southeast Asia*. Yale University Press; Scott, J. C. (2017). *Against the Grain*. Yale University Press.
 * **Governing Equations**:
@@ -1296,7 +1296,7 @@ The numerical solver architecture partitions differential systems based on their
   * $\text{OSR}$: Operational sex ratio (Emlen & Oring 1977); $u_m \in [0, 1)$: fraction of unmated adult males generated when mean wives per mated male $\bar{w}_{\text{mated}} > 1$ (Henrich et al. 2012).
 * **Computational Complexity**: $O(1)$ per polity.
 
-#### 76. Vaclav Smil Primary Energy Transition Turnover (`SmilMaterialTransitionsPureEngine`)
+#### 76. Vaclav Smil Primary Energy Transition Turnover (`SmilMaterialTransitionsEngine`)
 * **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
 * **Academic Literature Reference**: Smil, V. (2010). *Energy Transitions: History, Requirements, Prospects*. Praeger.
 * **Governing Equations**:
@@ -1324,7 +1324,7 @@ The numerical solver architecture partitions differential systems based on their
   * $\alpha > 0$: Systematic transmission bias/imperfection; $\beta > 0$: dispersion of learner skill innovations; $\gamma_E \approx 0.5772$: Euler-Mascheroni constant; $N^*$: critical effective learner pool below which $\Delta \bar{z} < 0$.
 * **Computational Complexity**: $O(1)$ per isolated landmass.
 
-#### 79. Nordhaus DICE Climate-Economy Damage (`NordhausDicePureEngine`)
+#### 79. Nordhaus DICE Climate-Economy Damage (`NordhausDiceEngine`)
 * **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
 * **Academic Literature Reference**: Nordhaus, W. D. (1992). *An optimal transition path for controlling greenhouse gases*. Science, 258(5086), 1315-1319.
 * **Governing Equations**:
@@ -1333,7 +1333,7 @@ The numerical solver architecture partitions differential systems based on their
   * $\psi_1 = 0.0, \psi_2 = 0.00284$: Quadratic GDP damage coefficient per $^\circ\text{C}^2$.
 * **Computational Complexity**: $O(1)$ per climate region.
 
-#### 80. Leslie White Energetic Evolution (`LeslieWhitePureEngine`, `WhiteEnergyEvolutionEngine`)
+#### 80. Leslie White Energetic Evolution (`LeslieWhiteEngine`, `WhiteEnergyEvolutionEngine`)
 * **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
 * **Academic Literature Reference**: White, L. A. (1943). *Energy and the evolution of culture*. American Anthropologist, 45(3), 335–356.
 * **Governing Equations**:
@@ -1342,7 +1342,7 @@ The numerical solver architecture partitions differential systems based on their
   * $C$: Degree of cultural development; $E$: annual energy harnessed per capita [$\text{J/(person}\cdot\text{yr)}$]; $T_{\text{eff}}$: thermodynamic efficiency of technological tools putting energy to work.
 * **Computational Complexity**: $O(1)$ per polity.
 
-#### 81. Gerhard Lenski Social Stratification & Milanovic-Piketty Dynamic Inequality (`LenskiPureEngine`, `LenskiEcologicalEvolutionaryEngine`)
+#### 81. Gerhard Lenski Social Stratification & Milanovic-Piketty Dynamic Inequality (`LenskiEngine`, `LenskiEcologicalEvolutionaryEngine`)
 * **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
 * **Academic Literature Reference**: Lenski, G. (1966). *Power and Privilege: A Theory of Social Stratification*. McGraw-Hill; Milanovic, B., Lindert, P. H., & Williamson, J. G. (2011). *Pre-Industrial Inequality*. Economic Journal, 121(551), 255–272; Piketty, T. (2014). *Capital in the Twenty-First Century*. Harvard University Press.
 * **Governing Equations**:
@@ -1352,7 +1352,7 @@ The numerical solver architecture partitions differential systems based on their
   * $r - g$: Rate of return on capital $r$ minus macroeconomic growth rate $g$ driving wealth-to-income concentration $\beta = K / Y$ (Piketty 2014).
 * **Computational Complexity**: $O(1)$ per cell / polity.
 
-#### 82. Marvin Harris Cultural Materialism (`CulturalMaterialismPureEngine`, `HarrisCulturalMaterialismEngine`)
+#### 82. Marvin Harris Cultural Materialism (`CulturalMaterialismEngine`, `HarrisCulturalMaterialismEngine`)
 * **Model Classification**: Tier 2 - Type B (Scenario Heuristic Engine)
 * **Academic Literature Reference**: Harris, M. (1979). *Cultural Materialism: The Struggle for a Science of Culture*. Random House.
 * **Governing Equations**:
@@ -1616,7 +1616,7 @@ The numerical solver architecture partitions differential systems based on their
 | **Glacial Thermodynamic Melt (`GlacialThermodynamicMeltEngine`)** | Tier 2 | Monthly ($\Delta t = 30\text{d}$) | PDD enthalpy balance $O(1)$ | $0.3\text{ ms}$ |
 | **Soil N-P-K & van Genuchten** | Tier 2 | Monthly ($\Delta t = 30\text{d}$) | Soil retention closed form $O(1)$ | $1.2\text{ ms}$ |
 | **Demographics & Senescence (`DemographicKernel`)** | Tier 2 | Monthly ($\Delta t = 30\text{d}$) | Gompertz-Makeham cohorts $O(1)$ | $1.8\text{ ms}$ |
-| **Smil Infrastructure Turnover (`SmilMaterialTransitionsPureEngine`)** | Tier 3 | Annual ($\Delta t = 365\text{d}$) | Exponential turnover $O(1)$ | $0.1\text{ ms}$ |
+| **Smil Infrastructure Turnover (`SmilMaterialTransitionsEngine`)** | Tier 3 | Annual ($\Delta t = 365\text{d}$) | Exponential turnover $O(1)$ | $0.1\text{ ms}$ |
 | **Ore Grade Exergy Depletion (`OreGradeThermodynamicsEngine`)** | Tier 3 | Annual ($\Delta t = 365\text{d}$) | Hyperbolic exergy work $O(1)$ | $0.1\text{ ms}$ |
 | **Viscoelastic GIA (`GlacialIsostaticAdjustmentEngine`)** | Tier 3 | Annual ($\Delta t = 365\text{d}$) | Relaxation PDE $O(1)$ | $0.4\text{ ms}$ |
 

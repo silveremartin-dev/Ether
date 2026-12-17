@@ -40,8 +40,8 @@ public class TelemetryAndDimensionalInvarianceBugFixTest {
         Map<String, Boolean> medievalEngines = AutoEpochScenarioHelper.calibrateTypeBEngines("earth", 1000L);
         assertFalse(Boolean.TRUE.equals(medievalEngines.get("World3CouplingEngine")),
                 "World3CouplingEngine must be unchecked on Medieval scenarios because it assumes 20th-century industrial capital.");
-        assertFalse(Boolean.TRUE.equals(medievalEngines.get("World3PureEngine")),
-                "World3PureEngine must be unchecked on Medieval scenarios.");
+        assertFalse(Boolean.TRUE.equals(medievalEngines.get("World3Engine")),
+                "World3Engine must be unchecked on Medieval scenarios.");
 
         // 2. Confirm that if World3CouplingEngine is executed unfiltered on a Medieval cell (N=20,000, k_pc=150 kg/cap),
         // it treats wooden plows and granaries (K = 3,000,000) as polluting industrial factories (IO) and depletes mineral stocks

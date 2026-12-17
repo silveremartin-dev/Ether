@@ -8,8 +8,8 @@ package org.ether.society.falsification.debates;
 
 import org.ether.society.database.H3Cell;
 import org.ether.society.database.H3CellPhysicsAndStateHelper;
-import org.ether.society.engines.tier2.historical.OstromCommonsPureEngine;
-import org.ether.society.engines.tier2.historical.ScottAgainstTheGrainPureEngine;
+import org.ether.society.engines.tier2.historical.OstromCommonsEngine;
+import org.ether.society.engines.tier2.historical.ScottAgainstTheGrainEngine;
 import org.ether.society.engines.tier2.historical.TasmanianCulturalRegressionEngine;
 import org.ether.society.engines.tier2.theories.AcemogluRobinsonInstitutionsEngine;
 
@@ -71,7 +71,7 @@ final class InstitutionalDebatesHelper {
             buf.getRainfall()[i] = (float) c.getRainfallOr(800.0);
             buf.getResourceCapital()[i] = (float) c.getResourceCapitalOr(0.0);
         }
-        OstromCommonsPureEngine engine = new OstromCommonsPureEngine();
+        OstromCommonsEngine engine = new OstromCommonsEngine();
         for (int yr = 0; yr < years; yr++) {
             engine.tick(buf, 1.0, 1.0);
         }
@@ -170,7 +170,7 @@ final class InstitutionalDebatesHelper {
         buf.getLifespan()[1] = 40.0f;
         buf.getPollutionLevel()[1] = 0.0f;
 
-        ScottAgainstTheGrainPureEngine engine = new ScottAgainstTheGrainPureEngine();
+        ScottAgainstTheGrainEngine engine = new ScottAgainstTheGrainEngine();
         for (int yr = 0; yr < 10; yr++) {
             engine.tick(buf, 1.0, 1.0);
         }
@@ -186,7 +186,7 @@ final class InstitutionalDebatesHelper {
         buf.getResourceCapital()[1] = 2000.0f * 20.0f;
         buf.getLifespan()[1] = 40.0f;
 
-        ScottAgainstTheGrainPureEngine engine = new ScottAgainstTheGrainPureEngine();
+        ScottAgainstTheGrainEngine engine = new ScottAgainstTheGrainEngine();
         for (int yr = 0; yr < 20; yr++) {
             engine.tick(buf, 1.0, 1.0);
             if (buf.getLifespan()[0] < 35.0f) {

@@ -7,8 +7,8 @@
 package org.ether.society.engines.tier2.theories;
 
 import org.ether.society.database.H3Cell;
-import org.ether.society.engines.tier2.historical.LenskiPureEngine;
-import org.ether.society.engines.tier2.historical.LeslieWhitePureEngine;
+import org.ether.society.engines.tier2.historical.LenskiEngine;
+import org.ether.society.engines.tier2.historical.LeslieWhiteEngine;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -203,12 +203,12 @@ public class Tier2NewEnginesValidationTest {
     @DisplayName("Renamed Theories: Lenski, White, and Crosby engines execute consistently")
     public void testRenamedTheoriesConsistencies() {
         // Lenski inequality curve
-        double giniAgr = LenskiPureEngine.calculateLenskiGini(280.0);
-        double giniForager = LenskiPureEngine.calculateLenskiGini(10.0);
+        double giniAgr = LenskiEngine.calculateLenskiGini(280.0);
+        double giniForager = LenskiEngine.calculateLenskiGini(10.0);
         assertTrue(giniAgr > giniForager, "Lenski curve predicts agrarian inequality exceeds forager inequality.");
 
         // Leslie White complexity
-        double whiteComplexity = LeslieWhitePureEngine.calculateCulturalComplexity(15.0, 2.5);
+        double whiteComplexity = LeslieWhiteEngine.calculateCulturalComplexity(15.0, 2.5);
         assertEquals(37.5, whiteComplexity, 1e-4);
     }
 

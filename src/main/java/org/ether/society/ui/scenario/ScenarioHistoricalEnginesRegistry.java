@@ -50,7 +50,7 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Réfutation de la fatalité malthusienne : la pression démographique force l'adoption de techniques agricoles plus intensives (jachère longue -> jachère courte -> cultures annuelles -> multi-croissance irriguée).",
                 "Ref: Boserup, E. (1965). The Conditions of Agricultural Growth. Allen & Unwin.",
                 "• Fréquence des Récoltes : F = F₀ · (Pop / Arable)^(-γ)\n• Rendement Involution : Y = Y₀ · (L_travail / Arable)^0.65"),
-            new EngineMeta("ScottAgainstTheGrainPureEngine", "🌾 Modèle de l'État Céréalier (James C. Scott -3 500 BP / 2017)",
+            new EngineMeta("ScottAgainstTheGrainEngine", "🌾 Modèle de l'État Céréalier (James C. Scott -3 500 BP / 2017)",
                 "Attractivité des céréales taxables et émergence de l'État archaïque. Privilégie le blé/riz stockables pour l'impôt au détriment des tubercules.",
                 "Ref: Scott, J. C. (2017). Against the Grain: A Deep History of the Earliest States.",
                 "• Capacité Taxable : Assiette_Fiscale = Production_Céréales_Stockables - Subsistance_Minimale"),
@@ -138,7 +138,7 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Cycles séculaires de 52 ans de renouvellement des grandes infrastructures matérielles (canaux, rail, électricité) ponctués de phases de destruction créatrice.",
                 "Ref: Kondratiev, N. D. (1925). The Major Economic Cycles; Schumpeter, J. A. (1939). Business Cycles.",
                 "• Phase Cyclique θ(t) = ((Year - 1750) mod 52) / 52.0\n• Modulation d'Investissement W_k = sin(2π · θ(t)) · σ(k_pc - 120, 30)"),
-            new EngineMeta("SmilMaterialTransitionsPureEngine", "🏗️ Transitions Matérielles & Énergétiques (Vaclav Smil 2019)",
+            new EngineMeta("SmilMaterialTransitionsEngine", "🏗️ Transitions Matérielles & Énergétiques (Vaclav Smil 2019)",
                 "Inertie physique des transitions vers l'acier, le béton, l'ammoniac et le plastique. Impose des délais de plusieurs décennies pour remplacer un matériau de base.",
                 "Ref: Smil, V. (2019). Material World & Energy Transitions: History, Requirements.",
                 "• Temps de Transition Matérielle T_transition = 40 à 60 ans par inertie du capital fixe"),
@@ -178,23 +178,23 @@ final class ScenarioHistoricalEnginesRegistry {
             // =========================================================================
             // 6. SPECIALIZED REGIONAL, COUNTERFACTUAL & PURE-THEORY SANDBOX ENGINES (14)
             // =========================================================================
-            new EngineMeta("OstromCommonsPureEngine", "🏞️ Auto-Gouvernance Polycentrique des Communs (Elinor Ostrom 1990)",
+            new EngineMeta("OstromCommonsEngine", "🏞️ Auto-Gouvernance Polycentrique des Communs (Elinor Ostrom 1990)",
                 "Règles institutionnelles locales et surveillance mutuelle pour éviter la tragédie des communs sans privatisation ni coercition centrale.",
                 "Ref: Ostrom, E. (1990). Governing the Commons: The Evolution of Institutions for Collective Action.",
                 "• Maintien des Communs : Taux_Survie_Communs = f(Institution_Locale, Sanctions_Graduées)"),
-            new EngineMeta("PinkerViolenceDeclinePureEngine", "🕊️ Déclin Historique de la Violence & Pacification (Steven Pinker 2011)",
+            new EngineMeta("PinkerViolenceDeclineEngine", "🕊️ Déclin Historique de la Violence & Pacification (Steven Pinker 2011)",
                 "Baisse séculaire de la mortalité violente par le monopole étatique de la force légitime (Léviathan), le doux commerce et l'alphabétisation.",
                 "Ref: Pinker, S. (2011). The Better Angels of Our Nature: Why Violence Has Declined.",
                 "• Taux de Mortalité Violente = V₀ · exp(-k_état · Monopole_Violence - k_commerce · Commerce)"),
-            new EngineMeta("World3PureEngine", "📉 Modèle World3 Pur Non-Couplé (Équations du Club de Rome 1972)",
+            new EngineMeta("World3Engine", "📉 Modèle World3 Pur Non-Couplé (Équations du Club de Rome 1972)",
                 "Reproduction autonome des 5 sous-systèmes du rapport Meadows 1972 (Population, Capital, Agriculture, Pollution, Ressources) pour comparaison théorique pure.",
                 "Ref: Meadows, D. H. et al. (1972). Dynamics of Growth in a Finite World.",
                 "• Système d'Équations Différentielles Ordinaires World3 (DYNAMO / Stella)"),
-            new EngineMeta("HandyNasaPureEngine", "📉 Modèle HANDY NASA Pur (4 Équations Différentielles 2014)",
+            new EngineMeta("HandyNasaEngine", "📉 Modèle HANDY NASA Pur (4 Équations Différentielles 2014)",
                 "Système dynamique pur à 4 équations différentielles couplées (Élites, Roturiers, Nature, Richesse) pour falsification théorique.",
                 "Ref: Motesharrei, S. et al. (2014). HANDY Model Equations. Ecological Economics 101:90-102.",
                 "• dN/dt = γ·N·(λ - N) - δ·x_C·N ; dW/dt = δ·x_C·N - C_C - C_E"),
-            new EngineMeta("NordhausDicePureEngine", "🌡️ Modèle DICE Pur (Coût Social du Carbone & PIB 1992)",
+            new EngineMeta("NordhausDiceEngine", "🌡️ Modèle DICE Pur (Coût Social du Carbone & PIB 1992)",
                 "Modélisation analytique pure du modèle DICE de Nordhaus pour la comparaison directe avec la thermodynamique biophysique.",
                 "Ref: Nordhaus, W. D. (1992). An Optimal Transition Path for Controlling Greenhouse Gases. Science 258:1315-1319.",
                 "• Dommage Quadratique Pur : Y_net = Y / (1 + 0.00236 · ΔT²)")
@@ -213,13 +213,13 @@ final class ScenarioHistoricalEnginesRegistry {
             case "LanguageLinguisticEngine", "CulturalSociologyEngine" -> -300000L;
             case "DynamicMaritimeRoutingGraph" -> -60000L;
             case "BoserupAgriculturalIntensificationEngine" -> -8000L;
-            case "AmerindianEcosystemEngine", "ScottAgainstTheGrainPureEngine" -> -4000L;
+            case "AmerindianEcosystemEngine", "ScottAgainstTheGrainEngine" -> -4000L;
             case "DraftAnimalFodderAllocationEngine", "TradeNetworkRouter", "WarDiplomacyEngine",
                  "WestBettencourtAllometryEngine", "TurchinGoldstoneSDTEngine",
                  "StructuralDemographicBifurcationEngine", "CliodynamicsEngine",
                  "ArthurCombinatorialTechnologyEngine", "GranovetterThresholdCascadeEngine",
                  "SchellingAxelrodSegregationEngine", "SpatialMetapopulationSEIREngine",
-                 "FrontierAsabiyyahEngine", "OstromCommonsPureEngine", "PinkerViolenceDeclinePureEngine" -> -3000L;
+                 "FrontierAsabiyyahEngine", "OstromCommonsEngine", "PinkerViolenceDeclineEngine" -> -3000L;
             case "AxialAgeMoralizingGodsEngine", "BarfieldNomadicSteppeEmpireEngine" -> -1000L;
             case "AcemogluRobinsonInstitutionsEngine", "KrugmanCorePeripheryEngine" -> -500L;
             case "RomanImperialCliodynamicEngine" -> -27L;
@@ -234,15 +234,15 @@ final class ScenarioHistoricalEnginesRegistry {
             case "PomeranzGreatDivergenceEngine", "RicardoDifferentialLandRentEngine" -> 1750L;
             case "KummelAyresExergyEngine", "PolanyiFictitiousCommoditiesEngine",
                  "HotellingResourceDepletionEngine", "KondratievSchumpeterLongWaveEngine" -> 1800L;
-            case "SmilMaterialTransitionsPureEngine", "CordenNearyDutchDiseaseEngine",
+            case "SmilMaterialTransitionsEngine", "CordenNearyDutchDiseaseEngine",
                  "LewisDualSectorTurningPointEngine" -> 1850L;
             case "JevonsParadoxEngine" -> 1865L;
             case "BagehotFractionalReserveEngine" -> 1873L;
             case "PhysicalLeontiefInputOutputEngine" -> 1900L;
             case "NuclearWarfareClimateEngine" -> 1945L;
             case "NuclearSafetyRadiotoxicityEngine", "World3CouplingEngine",
-                 "World3PureEngine", "NordhausDiceHybridEngine", "NordhausDicePureEngine",
-                 "HandyNasaPureEngine" -> 1950L;
+                 "World3Engine", "NordhausDiceHybridEngine", "NordhausDiceEngine",
+                 "HandyNasaEngine" -> 1950L;
             case "KurzweilAcceleratingReturnsEngine" -> 1990L;
             case "CliodynamicAdvisor" -> 2020L;
             case "GeoengineeringAlbedoFeedbackEngine" -> 2030L;

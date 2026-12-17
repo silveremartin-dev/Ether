@@ -19,9 +19,9 @@ import org.ether.society.core.engine.EngineTier;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
  */
-public class LeslieWhitePureEngine extends AbstractSimulationEngine {
-    public LeslieWhitePureEngine() {
-        super("LeslieWhitePureEngine", "LeslieWhitePureEngine", EngineTier.TIER_2_CLIODYNAMIC);
+public class LeslieWhiteEngine extends AbstractSimulationEngine {
+    public LeslieWhiteEngine() {
+        super("LeslieWhiteEngine", "LeslieWhiteEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
     /**

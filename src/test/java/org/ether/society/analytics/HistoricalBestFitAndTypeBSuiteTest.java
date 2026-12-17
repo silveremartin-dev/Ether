@@ -68,16 +68,16 @@ public class HistoricalBestFitAndTypeBSuiteTest {
      */
     @Test
     public void testIsolatedMacroEngines() {
-        double foragerGini = LenskiPureEngine.calculateLenskiGini(3.0);
-        double agrarianGini = LenskiPureEngine.calculateLenskiGini(280.0);
-        double industrialGini = LenskiPureEngine.calculateLenskiGini(15000.0);
+        double foragerGini = LenskiEngine.calculateLenskiGini(3.0);
+        double agrarianGini = LenskiEngine.calculateLenskiGini(280.0);
+        double industrialGini = LenskiEngine.calculateLenskiGini(15000.0);
 
         assertTrue(foragerGini < 0.30, "Paleolithic foraging regime (3 kg/cap) must exhibit low Gini (< 0.30).");
         assertEquals(0.65, agrarianGini, 0.01, "Agrarian stage (280 kg/cap) must yield peak Gini (~0.65) in Lenski-Milanovic model.");
         assertTrue(industrialGini < agrarianGini && industrialGini > foragerGini,
                 "Industrial regime (15,000 kg/cap) must moderate Gini below agrarian peak (~0.38).");
 
-        assertTrue(LeslieWhitePureEngine.calculateCulturalComplexity(100.0, 2.5) > 200.0, "White's law C = E * eta must scale complexity.");
+        assertTrue(LeslieWhiteEngine.calculateCulturalComplexity(100.0, 2.5) > 200.0, "White's law C = E * eta must scale complexity.");
         assertTrue(org.ether.society.analytics.CliodynamicFormulasRegistry.computeKardashevScale(1e16 / 1e9, (long) 1e9) >= 1.0, "Type I threshold must be reached at 10^16 Watts.");
     }
 
@@ -94,16 +94,16 @@ public class HistoricalBestFitAndTypeBSuiteTest {
         buf.getEnergyFoodConsumed()[0] = 35_000.0f; // 3.5 GJ/person annual basal metabolic flux
         buf.getEnergyFire()[0] = 50_000.0f; // Exosomatic biomass thermal harnessing
 
-        new LenskiPureEngine().tick(buf, 1.0, 1.0);
+        new LenskiEngine().tick(buf, 1.0, 1.0);
         assertTrue(buf.getGiniIndex()[0] > 0.0f,
                 "Lenski engine must compute positive inequality Gini index for agrarian capital.");
 
         double beforeWhite = buf.getResourceCapital()[0];
-        new LeslieWhitePureEngine().tick(buf, 1.0, 1.0);
+        new LeslieWhiteEngine().tick(buf, 1.0, 1.0);
         assertTrue(buf.getResourceCapital()[0] > beforeWhite,
                 "Leslie White exergy harnessing must accumulate physical capital proportional to power flux.");
 
-        new CulturalMaterialismPureEngine().tick(buf, 1.0, 1.0);
+        new CulturalMaterialismEngine().tick(buf, 1.0, 1.0);
         assertTrue(buf.getFoodResource()[0] >= 0.0f && buf.getResourceCapital()[0] > 0.0f,
                 "Cultural materialism step must preserve non-negative physical stocks.");
     }

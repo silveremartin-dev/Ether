@@ -20,12 +20,12 @@ import org.ether.society.core.math.SmoothMath;
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.7
  */
-public class LenskiPureEngine extends AbstractSimulationEngine {
+public class LenskiEngine extends AbstractSimulationEngine {
     private static final double MIN_MAINTENANCE_CAPITAL_KG_PER_CAP = 15.0;
 
-    /** Constructs the LenskiPureEngine Tier 2 cliodynamic engine. */
-    public LenskiPureEngine() {
-        super("LenskiPureEngine", "LenskiPureEngine", EngineTier.TIER_2_CLIODYNAMIC);
+    /** Constructs the LenskiEngine Tier 2 cliodynamic engine. */
+    public LenskiEngine() {
+        super("LenskiEngine", "LenskiEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
     @Override

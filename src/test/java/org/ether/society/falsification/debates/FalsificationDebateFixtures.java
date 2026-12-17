@@ -11,9 +11,9 @@ import org.ether.society.database.H3CellPhysicsAndStateHelper;
 import org.ether.society.database.Polity;
 import org.ether.society.engines.tier1.EcologicalDegradationEngine;
 import org.ether.society.engines.tier1.SoilNutrientNPKEngine;
-import org.ether.society.engines.tier2.historical.NordhausDicePureEngine;
-import org.ether.society.engines.tier2.historical.PinkerViolenceDeclinePureEngine;
-import org.ether.society.engines.tier2.historical.SmilMaterialTransitionsPureEngine;
+import org.ether.society.engines.tier2.historical.NordhausDiceEngine;
+import org.ether.society.engines.tier2.historical.PinkerViolenceDeclineEngine;
+import org.ether.society.engines.tier2.historical.SmilMaterialTransitionsEngine;
 import org.ether.society.engines.tier2.theories.BoserupAgriculturalIntensificationEngine;
 import org.ether.society.engines.tier2.theories.KummelAyresExergyEngine;
 import org.ether.society.engines.tier2.theories.TurchinGoldstoneSDTEngine;
@@ -196,7 +196,7 @@ final class FalsificationDebateFixtures {
             sdtBuf.getInstitutionalComplexity()[i] = 1.0f;
             sdtBuf.getCellAreaKm2Array()[i] = 100.0f;
         }
-        PinkerViolenceDeclinePureEngine pinkerEngine = new PinkerViolenceDeclinePureEngine();
+        PinkerViolenceDeclineEngine pinkerEngine = new PinkerViolenceDeclineEngine();
         for (int year = 0; year < 150; year++) {
             double stressProgress = 1.0 / (1.0 + Math.exp(-(year - 75.0) / 15.0));
             double currentGini = 0.35 + 0.35 * stressProgress;
@@ -216,7 +216,7 @@ final class FalsificationDebateFixtures {
             }
 
             pinkerEngine.tick(pinkerBuf, 1.0, 1.0);
-            double violentDeathRate = PinkerViolenceDeclinePureEngine.calculateViolentDeathRatePerCapita(
+            double violentDeathRate = PinkerViolenceDeclineEngine.calculateViolentDeathRatePerCapita(
                     0.70, 0.85, 0.50);
             pinkerMortalityHistory.add(violentDeathRate);
 
@@ -237,7 +237,7 @@ final class FalsificationDebateFixtures {
             smilBuf.getHumanPopulation()[i] = (float) smilCells.get(i).getPopulationOr(0);
             smilBuf.getResourceCapital()[i] = 10000.0f;
         }
-        SmilMaterialTransitionsPureEngine smilEngine = new SmilMaterialTransitionsPureEngine();
+        SmilMaterialTransitionsEngine smilEngine = new SmilMaterialTransitionsEngine();
         for (int yr = 0; yr < 20; yr++) {
             smilEngine.tick(smilBuf, 1.0, 1.0);
         }
@@ -266,10 +266,13 @@ final class FalsificationDebateFixtures {
     }
 
     static NordhausDiceResult runNordhausDiceSimulation() {
-        NordhausDicePureEngine dice = new NordhausDicePureEngine();
+        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
+        buf.getTemperature()[0] = 18.5f; // +3.5 C warming anomaly
+        buf.getResourceCapital()[0] = 100.0f;
+        NordhausDiceEngine dice = new NordhausDiceEngine();
         for (int yr = 0; yr < 50; yr++) {
-            dice.processTick(1.0);
+            dice.tick(buf, 1.0, 12.0);
         }
-        return new NordhausDiceResult(dice.getGdp(), dice.getTemperatureAnomaly());
+        return new NordhausDiceResult(buf.getResourceCapital()[0], buf.getTemperature()[0] - 15.0);
     }
 }

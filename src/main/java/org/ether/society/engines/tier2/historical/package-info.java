@@ -11,7 +11,7 @@
  *   <li>{@code BlackDeathLaborEngine}: 1348 CE demographic shock and agrarian real-wage reconfiguration.</li>
  *   <li>{@code EdoJapanIsolationEngine}: Sakoku autarky, forest conservation, and demographic stabilization.</li>
  *   <li>{@code RwandanMalthusianPressureEngine}: 20th-century micro-land fragmentation and ecological stress.</li>
- *   <li>{@code World3PureEngine} &amp; {@code World3HybridEngine}: Meadows et al. Club of Rome Limit to Growth dynamics.</li>
+ *   <li>{@code World3Engine} &amp; {@code World3HybridEngine}: Meadows et al. Club of Rome Limit to Growth dynamics.</li>
  * </ul>
  * </p>
  */
