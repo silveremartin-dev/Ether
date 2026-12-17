@@ -137,6 +137,16 @@ public interface SimulationEngineModule {
     void tick(WorldBuffer buffer, double dtYears, double dtMonthly);
 
     /**
+     * Binds this engine's deterministic PRNG to the active scenario seed.
+     * Stateless deterministic engines may ignore this hook.
+     *
+     * @param seed scenario base seed
+     */
+    default void setSeed(long seed) {
+        // Default no-op for deterministic non-stochastic engines
+    }
+
+    /**
      * Resets all internal instance states, cumulative accumulators, and caches.
      * Guarantees zero cross-scenario state leakage.
      */

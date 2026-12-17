@@ -49,20 +49,6 @@ public final class ScenarioDefaultValueService {
      * @return canonical default floating-point value
      */
     public static double getTypeBParamDefault(String engineKey, String paramKey) {
-        if ("MaritimeHighwayEngine".equals(engineKey)) {
-            if ("capitalBoostRate".equals(paramKey)) return 0.05;
-            if ("frictionMultiplier".equals(paramKey)) return 0.20;
-        } else if ("HydrologicalEngineeringEngine".equals(engineKey)) {
-            if ("tenochtitlanTech".equals(paramKey)) return 3.5;
-            if ("tenochtitlanCapital".equals(paramKey)) return 150.0;
-            if ("aralRainfallThreshold".equals(paramKey)) return 300.0;
-            if ("damMinElevation".equals(paramKey)) return 300.0;
-        } else if ("SoilSalinizationHydrologyEngine".equals(engineKey)) {
-            if ("salinizationRate".equals(paramKey)) return 0.02;
-        } else if ("LandReclamationEngine".equals(engineKey)) {
-            if ("polderTechThreshold".equals(paramKey)) return 4.0;
-            if ("polderCapitalThreshold".equals(paramKey)) return 100.0;
-        }
         return 0.0;
     }
 }

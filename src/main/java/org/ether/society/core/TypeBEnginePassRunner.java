@@ -38,73 +38,6 @@ public final class TypeBEnginePassRunner {
             ThreadLocal.withInitial(org.ether.society.core.engine.DerivativeAccumulator::new);
 
     /**
-     * Explicit Six-Laws &amp; Collective-Ecology consolidation ownership table preventing double-counting
-     * for legacy utility/helper engines still referenced by calibration or event subsystems.
-     * Note: The 7 H0/H1 falsification debate engines (Boserup, Cliodynamics, Granovetter, KummelAyres,
-     * SmilMaterialTransitionsPure, StructuralDemographicBifurcation, TasmanianCulturalRegression) are NOT
-     * consolidated here — they are explicitly exposed in the UI (default {@code false}) so users and
-     * falsification suites can toggle them directly on their valid historical windows.
-     */
-    private static final Map<String, String> CONSOLIDATED_BY_STRATUM_2 = Map.ofEntries(
-            // Owned by Law 3 (ThermodynamicCapitalKernel)
-            Map.entry("JevonsParadoxEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("HotellingResourceDepletionEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("World3CouplingEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("NordhausDiceHybridEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("PhysicalLeontiefInputOutputEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("KinSelectionHamiltonEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("SchellingAxelrodSegregationEngine", "ThermodynamicCapitalKernel"),
-            Map.entry("FrontierAsabiyyahEngine", "ThermodynamicCapitalKernel"),
-            // Owned by Law 5 (NetworkFlowKernel)
-            Map.entry("CulturalSociologyEngine", "NetworkFlowKernel"),
-            Map.entry("ArthurCombinatorialTechnologyEngine", "NetworkFlowKernel"),
-            Map.entry("ConstructalFlowArchitectureEngine", "NetworkFlowKernel"),
-            Map.entry("TradeNetworkRouter", "NetworkFlowKernel"),
-            Map.entry("WestBettencourtAllometryEngine", "NetworkFlowKernel"),
-            Map.entry("KrugmanCorePeripheryEngine", "NetworkFlowKernel"),
-            Map.entry("DynamicMaritimeRoutingGraph", "NetworkFlowKernel"),
-            // Owned by CollectiveEcologyAndSanitationOperator
-            Map.entry("SpatialMetapopulationSEIREngine", "CollectiveEcologyAndSanitationOperator")
-    );
-
-    /**
-     * Returns {@code true} if the specified legacy engine ID has been consolidated into one of
-     * the 5 universal Stratum 2 Collective Law Operators.
-     *
-     * @param engineId engine identifier
-     * @return {@code true} if consolidated into Stratum 2
-     */
-    public static boolean isConsolidatedByStratum2(String engineId) {
-        return engineId != null && CONSOLIDATED_BY_STRATUM_2.containsKey(engineId);
-    }
-
-    /**
-     * Returns {@code true} if the specified Stratum 3 engine is superseded by an active Stratum 2
-     * Collective Law Operator in the given scenario, eliminating double-counting.
-     *
-     * @param engineId Stratum 3 engine identifier
-     * @param scenario active scenario (may be {@code null})
-     * @return {@code true} if consolidated and skipped in Phase 2
-     */
-    public static boolean isSupersededByActiveStratum2(String engineId, Scenario scenario) {
-        String ownerOpId = CONSOLIDATED_BY_STRATUM_2.get(engineId);
-        if (ownerOpId == null) {
-            return false;
-        }
-        // Permanent Six Coupled Laws (Law 3 ThermodynamicCapitalKernel, Law 5 NetworkFlowKernel) are always active
-        // unless explicitly disabled in scenario.getTypeBEngineStates() for ablation testing.
-        if ("ThermodynamicCapitalKernel".equals(ownerOpId) || "NetworkFlowKernel".equals(ownerOpId)) {
-            if (scenario != null && scenario.getTypeBEngineStates() != null
-                    && Boolean.FALSE.equals(scenario.getTypeBEngineStates().get(ownerOpId))) {
-                return false;
-            }
-            return true;
-        }
-        SimulationEngineModule owner = SimulationEngineRegistry.getInstance().getEngine(ownerOpId);
-        return owner != null && owner.isEnabled(scenario);
-    }
-
-    /**
      * Resets all mutable simulation states, caches, and registries across all registered engines.
      */
     public static void resetGlobalSimulationState() {
@@ -140,19 +73,8 @@ public final class TypeBEnginePassRunner {
         cachedStratum2Mask = 0;
         cachedTier1NonNativeBuffer = new SimulationEngineModule[0];
         cachedTier1NativeMask = 0;
-        SimulationEngineModule sde = SimulationEngineRegistry.getInstance().getEngine("StructuralDemographicBifurcationEngine");
-        if (sde instanceof StructuralDemographicBifurcationEngine sdb) {
-            sdb.setSeed(seed);
-        }
-        NuclearSafetyRadiotoxicityEngine.setBaseSeed(seed);
-        NuclearWarfareClimateEngine.setBaseSeed(seed);
-        LanguageLinguisticEngine.setBaseSeed(seed);
-
-        if (scenario != null && scenario.getTypeBEngineStates() != null) {
-            EdoJapanIsolationEngine.setSakokuIsolationActive(
-                    Boolean.TRUE.equals(scenario.getTypeBEngineStates().get("EdoJapanIsolationEngine")));
-        } else {
-            EdoJapanIsolationEngine.setSakokuIsolationActive(false);
+        for (SimulationEngineModule module : SimulationEngineRegistry.getInstance().getAllEngines()) {
+            module.setSeed(seed);
         }
 
         if (scenario == null || scenario.getTypeBEngineStates() == null || scenario.getTypeBEngineStates().isEmpty()) {
@@ -181,14 +103,12 @@ public final class TypeBEnginePassRunner {
         SimulationEngineRegistry registry = SimulationEngineRegistry.getInstance();
         for (org.ether.society.core.engine.EngineTier t : org.ether.society.core.engine.EngineTier.values()) {
             List<SimulationEngineModule> active = registry.getActiveEngines(t, scenario);
-            boolean checkSupersede = (t != org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS);
             List<SimulationEngineModule> cel = new java.util.ArrayList<>(active.size());
             List<SimulationEngineModule> celManaged = new java.util.ArrayList<>(active.size());
             List<SimulationEngineModule> customS2 = new java.util.ArrayList<>();
             List<SimulationEngineModule> buf = new java.util.ArrayList<>(active.size());
             List<SimulationEngineModule> nonNativeT1Buf = new java.util.ArrayList<>();
             for (SimulationEngineModule engine : active) {
-                if (checkSupersede && isSupersededByActiveStratum2(engine.id(), scenario)) continue;
                 boolean isNativeS2 = false;
                 if (t == org.ether.society.core.engine.EngineTier.TIER_2_COLLECTIVE_LAWS) {
                     if ("CollectiveEcologyAndSanitationOperator".equals(engine.id())) {

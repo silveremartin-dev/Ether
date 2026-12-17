@@ -56,6 +56,11 @@ public class NuclearSafetyRadiotoxicityEngine extends AbstractSimulationEngine {
      *
      * @param seed the scenario seed (long)
      */
+    @Override
+    public void setSeed(long seed) {
+        setBaseSeed(seed);
+    }
+
     public static void setBaseSeed(long seed) {
         baseSeed = seed;
     }

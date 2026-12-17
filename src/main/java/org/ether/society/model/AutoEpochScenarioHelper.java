@@ -110,10 +110,7 @@ public final class AutoEpochScenarioHelper {
         // Valid from Plio-Pleistocene hominin emergence (-3,000,000 BP) through 2200 CE
         // =========================================================================
         boolean withinHorizon = year <= 2200L;
-        states.put("KinSelectionHamiltonEngine", (!isEarth || year >= -3000000L) && withinHorizon);
         states.put("LanguageLinguisticEngine", (!isEarth || year >= -300000L) && withinHorizon);
-        states.put("CulturalSociologyEngine", (!isEarth || year >= -300000L) && withinHorizon);
-        states.put("DynamicMaritimeRoutingGraph", isEarth && year >= -60000L && withinHorizon);
         states.put("TasmanianCulturalRegressionEngine", false); // Specialized demographic isolation / treadmill loss test
 
         // =========================================================================
@@ -126,17 +123,11 @@ public final class AutoEpochScenarioHelper {
         boolean isStateEraOrLater = isEarth && year >= -3000L && withinHorizon;
         // Draft animal fodder allocation applies from Bronze Age plow (-3000 BCE) until tractor mechanization (1950 CE)
         states.put("DraftAnimalFodderAllocationEngine", isEarth && year >= -3000L && year <= 1950L);
-        states.put("TradeNetworkRouter", !isEarth || isStateEraOrLater);
         states.put("WarDiplomacyEngine", isStateEraOrLater);
-        states.put("WestBettencourtAllometryEngine", !isEarth || isStateEraOrLater);
         states.put("TurchinGoldstoneSDTEngine", isStateEraOrLater);
         states.put("StructuralDemographicBifurcationEngine", false); // H0/H1 debate variant
         states.put("CliodynamicsEngine", false); // H0/H1 debate variant
-        states.put("ArthurCombinatorialTechnologyEngine", (!isEarth || year >= -3000L) && withinHorizon);
         states.put("GranovetterThresholdCascadeEngine", false); // H0/H1 debate variant
-        states.put("SchellingAxelrodSegregationEngine", isStateEraOrLater);
-        states.put("SpatialMetapopulationSEIREngine", isStateEraOrLater);
-        states.put("FrontierAsabiyyahEngine", isEarth && year >= -3000L && year <= 1800L);
         states.put("AxialAgeMoralizingGodsEngine", isEarth && year >= -1000L && withinHorizon);
 
         // =========================================================================
@@ -144,7 +135,6 @@ public final class AutoEpochScenarioHelper {
         // =========================================================================
         states.put("BarfieldNomadicSteppeEmpireEngine", isEarth && year >= -1000L && year <= 1750L);
         states.put("AcemogluRobinsonInstitutionsEngine", isEarth && year >= -500L && withinHorizon);
-        states.put("KrugmanCorePeripheryEngine", isEarth && year >= -500L && withinHorizon);
         states.put("CoGovernanceTradeEngine", isEarth && year >= 1000L && withinHorizon);
         states.put("MilitaryTechShockEngine", isEarth && year >= 1200L && withinHorizon);
         // Gutenberg physical paper press (1450 CE) superseded after 2010 CE
@@ -167,22 +157,18 @@ public final class AutoEpochScenarioHelper {
         boolean isIndustrialOrLater = isEarth && year >= 1800L && withinHorizon;
         states.put("KummelAyresExergyEngine", false); // H0/H1 debate variant
         states.put("PolanyiFictitiousCommoditiesEngine", isIndustrialOrLater);
-        states.put("HotellingResourceDepletionEngine", isIndustrialOrLater);
         states.put("SmilMaterialTransitionsPureEngine", false); // H0/H1 debate variant
         // Hydrocarbon/mineral export Dutch Disease during the fossil era (1850-2060 CE)
         states.put("CordenNearyDutchDiseaseEngine", isEarth && year >= 1850L && year <= 2060L);
         // Lewis rural peasant labor surplus absorption (1850-2050 CE, completed globally by mid-21st century)
         states.put("LewisDualSectorTurningPointEngine", isEarth && year >= 1850L && year <= 2050L);
-        states.put("JevonsParadoxEngine", isEarth && year >= 1865L && withinHorizon);
         states.put("BagehotFractionalReserveEngine", isEarth && year >= 1873L && withinHorizon);
 
         // =========================================================================
         // 5. CONTEMPORARY, GREAT ACCELERATION & OFF-EARTH HABITAT ENGINES
         // =========================================================================
-        states.put("PhysicalLeontiefInputOutputEngine", (!isEarth || year >= 1900L) && withinHorizon);
         states.put("NuclearSafetyRadiotoxicityEngine", (!isEarth || year >= 1950L) && withinHorizon);
         // MIT Club of Rome World3 model calibrated for the 20th-21st century industrial horizon (1950-2100 CE)
-        states.put("World3CouplingEngine", isEarth && year >= 1950L && year <= 2100L);
         // Silicon photolithography Moore's Law up to atomic/Landauer physical limits (1990-2060 CE)
         states.put("KurzweilAcceleratingReturnsEngine", isEarth && year >= 1990L && year <= 2060L);
         states.put("CliodynamicAdvisor", isEarth && year >= 2020L && withinHorizon);
@@ -202,14 +188,12 @@ public final class AutoEpochScenarioHelper {
         states.put("PinkerViolenceDeclinePureEngine", false);
         states.put("World3PureEngine", false);
         states.put("HandyNasaPureEngine", false);
-        states.put("NordhausDiceHybridEngine", false);
         states.put("NordhausDicePureEngine", false);
         states.put("NuclearWarfareClimateEngine", false);
         states.put("GeoengineeringAlbedoFeedbackEngine", false);
         states.put("TerraformingEngine", false);
 
         // Remove universal engines consolidated into Stratum 2 Collective Law Operators (Core / Type A)
-        states.keySet().removeIf(org.ether.society.core.TypeBEnginePassRunner::isConsolidatedByStratum2);
         // Declarative taxon compatibility: query each engine's own getSupportedTaxa() contract
         var registry = org.ether.society.core.engine.SimulationEngineRegistry.getInstance();
         states.replaceAll((engineId, enabled) -> {

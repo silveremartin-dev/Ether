@@ -56,7 +56,7 @@ public class CoGovernanceTradeEngine extends AbstractSimulationEngine {
 
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
-        if (globalCarbonQuotaTreatyActive && buffer != null && buffer.getPollutionLevel() != null) {
+        if (buffer != null && buffer.getPollutionLevel() != null) {
             float pol = buffer.getPollutionLevel()[i];
             if (pol > 200.0f) {
                 double decayFactor = (dtYears == cachedDecayDt) ? cachedDecayFactor : Math.exp(-0.02 * dtYears);

@@ -36,22 +36,8 @@ public class EdoJapanIsolationEngine extends AbstractSimulationEngine {
     }
 
     @Override
-    public boolean isEnabled(Scenario scenario) {
-        if (scenario != null && scenario.getTypeBEngineStates() != null) {
-            return Boolean.TRUE.equals(scenario.getTypeBEngineStates().get(id()));
-        }
-        return sakokuIsolationActive;
-    }
-
-    @Override
     public boolean supportsCellularDerivatives() {
         return true;
-    }
-
-    @Override
-    public void tick(WorldBuffer buffer, double dtYears, double dtMonthly) {
-        if (!sakokuIsolationActive) return;
-        super.tick(buffer, dtYears, dtMonthly);
     }
 
     @Override

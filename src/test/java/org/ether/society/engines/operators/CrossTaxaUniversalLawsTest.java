@@ -215,22 +215,19 @@ public class CrossTaxaUniversalLawsTest {
     }
 
     @Test
-    public void testStratum2DeduplicationPreventsDoubleCountingAndSupportsAblation() {
-        Scenario defaultScenario = new Scenario();
-        assertTrue(TypeBEnginePassRunner.isSupersededByActiveStratum2("JevonsParadoxEngine", defaultScenario),
-                "Redundant Stratum 3 exergy rebound engine must be superseded by Law 3 ThermodynamicCapitalKernel");
-        assertTrue(TypeBEnginePassRunner.isSupersededByActiveStratum2("HotellingResourceDepletionEngine", defaultScenario),
-                "Redundant Stratum 3 resource depletion engine must be superseded by Law 3 ThermodynamicCapitalKernel");
-        assertFalse(TypeBEnginePassRunner.isSupersededByActiveStratum2("PhysicalMediaPrintingEngine", defaultScenario),
-                "Genuine Stratum 3 institutional modulator (Printing) must remain active alongside the Six Laws");
-        assertFalse(TypeBEnginePassRunner.isSupersededByActiveStratum2("KummelAyresExergyEngine", defaultScenario),
-                "Exposed H0/H1 debate engine must NOT be masked so users and falsification suites can toggle it directly");
-
-        // Ablation mode: explicitly disable owning Law key -> legacy Stratum 3 engine unlocks
-        Scenario ablationScenario = new Scenario();
-        ablationScenario.setTypeBEngineStates(Map.of("ThermodynamicCapitalKernel", false));
-        assertFalse(TypeBEnginePassRunner.isSupersededByActiveStratum2("JevonsParadoxEngine", ablationScenario),
-                "Disabling Law 3 ThermodynamicCapitalKernel for ablation must re-enable legacy Stratum 3 engine");
+    public void testUniformEngineRegistryHasNoHiddenSupersessionMasks() {
+        // Every optional Type B engine in the UI catalog is directly registered in SimulationEngineRegistry
+        // and runs strictly according to scenario.getTypeBEngineStates() without hidden skip tables.
+        org.ether.society.core.engine.SimulationEngineRegistry registry =
+                org.ether.society.core.engine.SimulationEngineRegistry.getInstance();
+        assertNotNull(registry.getEngine("PhysicalMediaPrintingEngine"),
+                "Genuine institutional modulator (Printing) must be registered");
+        assertNotNull(registry.getEngine("KummelAyresExergyEngine"),
+                "Exposed H0/H1 debate engine must be registered and directly toggleable");
+        boolean jevonsInSpi = registry.getAllEngines().stream()
+                .anyMatch(e -> "JevonsParadoxEngine".equals(e.id()));
+        assertFalse(jevonsInSpi,
+                "Legacy consolidated utility engine must not be registered in SPI");
     }
 
     @Test
