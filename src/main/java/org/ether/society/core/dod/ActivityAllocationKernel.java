@@ -194,9 +194,19 @@ public class ActivityAllocationKernel {
                     * (1.0 + 2.0 * Math.tanh(convPerWorker / 600.0)) / (1.0 + 3.0 * t3);
 
             // 5. R_craft [GJ/(worker*yr)]: urban/craft/manufacturing return gated by Bairoch caloric surplus & Bettencourt agglomeration
-            double foodSurplusRatio = Math.max(0.0, foodArr[i] / Math.max(1.0, pop * basalGJ * 0.25));
+            double annualBasalNeedGJ = Math.max(1.0, pop * basalGJ);
+            double edibleAgriGJ = PhysicalUnitsHelper.biomassKgToEnergyGJ(
+                    Math.max(0.0, world.getBiomassAgriculture()[i]) * 0.70, PhysicalConstants.BIOMASS_ENERGY_DENSITY_GRAIN_DRY_MJ_PER_KG);
+            double edibleLivestockGJ = PhysicalUnitsHelper.biomassTonnesToEnergyGJ(
+                    Math.max(0.0, bioLiveArr[i]) * 0.15, PhysicalConstants.BIOMASS_ENERGY_DENSITY_FAUNA_MJ_PER_KG);
+            double edibleFishGJ = PhysicalUnitsHelper.biomassTonnesToEnergyGJ(
+                    Math.max(0.0, bioFishArr[i]) * 0.25, PhysicalConstants.BIOMASS_ENERGY_DENSITY_MARINE_MJ_PER_KG);
+            double edibleCaloricGJ = Math.max(0.0, foodArr[i]) + edibleAgriGJ + edibleLivestockGJ + edibleFishGJ + wildTotalGJ;
+            double caloricAdequacy = edibleCaloricGJ / annualBasalNeedGJ;
             double tradeSupport = Math.tanh(commArr[i] / (20.0 * pop + 50.0));
-            double bairochSurplusGate = Math.tanh(foodSurplusRatio * 0.6 + tradeSupport * 1.2);
+            double bairochSurplusGate = Math.tanh(
+                    Math.max(0.0, caloricAdequacy - 0.65) * 0.90
+                            + tradeSupport * 0.65 * Math.tanh(caloricAdequacy / 0.85));
             double usefulWorkPerWorker = Math.max(0.0, usefulWorkArr[i]) / workers;
             double densityAgglom = Math.pow(Math.max(1.0, pop / areaKm2), 0.12);
             double congestionDrag = 1.0 / (1.0 + Math.max(0.0, (pop / areaKm2) - 500.0) / 4000.0);
@@ -209,17 +219,28 @@ public class ActivityAllocationKernel {
             double appropriableSurplus = appArr[i] * bairochSurplusGate * Math.tanh(Math.max(0.0, kStructArr[i]) / (50.0 * pop + 10.0));
             double rCoord = (1.5 * basalGJ + 0.25 * usefulWorkPerWorker) * appropriableSurplus / (1.0 + 5.0 * t5);
 
-            // Risk-adjusted utilities U_k = R_k - beta * sigma_k^2
-            double u0 = rForage;
-            double u1 = rPastoral;
-            double u2 = rAgri;
+            // Level 1 Basal Metabolic Priority / Engel's Law (1857) & Stone-Geary Subsistence Preferences
+            // (Stone 1954; Matsuyama 1992; Gollin, Parente & Rogerson 2002):
+            // Marginal rate of substitution p_food = c_m / (c_a - c_bar_a) rises hyperbolically as caloric adequacy
+            // s_cal approaches basal subsistence (~1.15), strictly exceeding r_craft below subsistence while releasing
+            // labor smoothly into craft/industry whenever mechanized farming maintains s_cal > 1.8.
+            double rFoodMax = Math.max(rForage, Math.max(rPastoral, rAgri));
+            double stoneGearyWeight = 1.0 / (0.25 + SmoothMath.softplus(caloricAdequacy - 1.15, 3.0));
+            double engelFoodShadowPrice = 1.0 + stoneGearyWeight * (0.8 + rCraft / (rFoodMax + basalGJ));
+
+            // Direct physical real wage in subsistence baskets (Allen welfare ratio) from unweighted physical outputs
+            double physicalMeanR = t0 * rForage + t1 * rPastoral + t2 * rAgri + t3 * rExtract + t4 * rCraft + t5 * rCoord;
+            realWageArr[i] = (float) Math.clamp(physicalMeanR / basalGJ, 0.25, 40.0);
+
+            // Shadow-price-weighted allocation utilities U_k
+            double u0 = rForage * engelFoodShadowPrice;
+            double u1 = rPastoral * engelFoodShadowPrice;
+            double u2 = rAgri * engelFoodShadowPrice;
             double u3 = rExtract;
             double u4 = rCraft;
             double u5 = rCoord;
 
             double meanU = t0 * u0 + t1 * u1 + t2 * u2 + t3 * u3 + t4 * u4 + t5 * u5;
-            // Direct physical real wage in subsistence baskets (Allen welfare ratio)
-            realWageArr[i] = (float) Math.clamp(meanU / basalGJ, 0.25, 40.0);
 
             // Neighbor bioclimatic + conductance diffusion of allocation practices
             double d0 = 0.0, d1 = 0.0, d2 = 0.0, d3 = 0.0, d4 = 0.0, wSum = 0.0;

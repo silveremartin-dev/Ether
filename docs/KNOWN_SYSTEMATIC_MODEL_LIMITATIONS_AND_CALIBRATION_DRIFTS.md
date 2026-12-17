@@ -27,7 +27,7 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
 
 ---
 
-## 🌐 2. Accepted Residual Limitations & Open Structural Gaps (`LIM-01` .. `LIM-04`)
+## 🌐 2. Accepted Residual Limitations (`LIM-01` .. `LIM-03`)
 
 ### LIM-01: Exogenous Historical Contingencies Outside Universal Laws (`black_death_1347`, `late_antique_536`, `world_wars_1914`)
 * **Observed Across**:
@@ -53,15 +53,6 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
   2. Discrete administrative city boundaries exhibit the Modifiable Areal Unit Problem (MAUP) when compared against hexagonal geodesic grids.
   3. Secular-cycle elite overproduction and cohesion exhibit intrinsic generational hysteresis ($\tau \sim 40\text{--}60\,\text{yr}$).
 * **Status**: ⚪ **Intrinsic epistemological boundary** (ad-hoc scalar multipliers to force-fit USD are strictly prohibited per `AGENTS.md` §5.1 & §8.3).
-
----
-
-### LIM-04: Missing Engel's Law / Stone-Geary Subsistence Food-Price Feedback in Law 2 (`ActivityAllocationKernel`)
-* **Observed Across**:
-  * `earth_+1950_great_acceleration` (1950–2024 CE, Res 3 & Res 4): `thetaAgri` collapses from `0.43` (1950) $\to$ `0.16` (1954) $\to$ `0.00` (1999–2019), collapsing standing crop biomass `biomassAgriculture` by `-99%` (`369,458 Mt` $\to$ `4,038 Mt`) and `SOC` by `-74%` (`52.9` $\to$ `13.9`), capping `worldPopulation` at `3.09B` despite `e0 = 82.4 yr` and `TFR = 3.67`.
-  * `earth_-3000_ancient_egypt` (Res 7): `thetaAgri` drops prematurely from `0.79` $\to$ `0.34` within 25 years.
-* **Root Cause**: In `ActivityAllocationKernel`, `rCraft` scales linearly with `0.55 * usefulWorkPerWorker`, whereas `rAgri` lacks an inelastic scarcity-price multiplier (Engel 1857; Stone 1954; Matsuyama 1992; Gollin, Parente & Rogerson 2002) and `bairochSurplusGate` remains near `1.0` via `tradeSupport` even when caloric reserves fall toward basal subsistence.
-* **Status**: 🔴 **Open missing canonical law** (candidate Level 1 basal-metabolism priority / Level 2 Stone-Geary equation; pending user approval before modifying Law 2).
 
 ---
 
