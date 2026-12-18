@@ -36,14 +36,25 @@ final class ScenarioArchetypeModernAndExoCatalog {
         // BLOCK 4: EARLY MODERN, INDUSTRIAL & CONTEMPORARY ERA
         // ==============================================================================
         register.accept(new ScenarioDetail(
-            "earth_+1491_americas_1491",
-            "Pre-Columbian Americas & Agro-Forestry Civilizations (1491 -> 1650 CE)",
-            1491, 1650, 7.0,
+            "earth_+1200_americas_isolation_1200",
+            "Pre-Columbian Americas in Hemispheric Isolation (1200 -> 1492 CE)",
+            1200, 1492, 7.0,
             "Early Modern & Industrial",
-            "Indigenous civilizations of the Western Hemisphere before European contact: Mississippian mound centers, Triple Alliance (Aztec), Inca Tawantinsuyu, and Amazonian terra preta.",
-            "Bifurcation at 1492 CE: Isolation from Afro-Eurasian immunological disease pool created 100% susceptibility to virgin soil epidemics (smallpox, measles, influenza).",
+            "Autonomous rise of Late Intermediate / Postclassic American civilizations from the founding of Cuzco (~1200 CE), Chimor, Postclassic Maya, and peak Cahokia through the Aztec Triple Alliance and Inca Tawantinsuyu up to 1492 CE.",
+            "Hemispheric isolation benchmark ending on the eve of 1492 CE: validates autonomous imperial scaling without Old World draft animals, iron metallurgy, or Eurasian pathogens.",
             "SSIM: 0.825 | Indigenous Population RMSE: 0.135 | Agroforestry Cover Jaccard: 0.840 | Terracing Pearson r: 0.810.",
-            "Bug: Pre-Columbian Amazonian terra preta soils were initialized as infertile oxisols. Remediation: Set anthropogenic charcoal enrichment factor in Amazon Basin soil layers."
+            "Continuity hand-off: end-state in 1492 CE bridges cleanly into earth_+1492_columbian_contact (global) and earth_+1492_whatif_americas_no_contact (counterfactual)."
+        ));
+
+        register.accept(new ScenarioDetail(
+            "earth_+1492_whatif_americas_no_contact",
+            "What If: Americas Without European Contact (1492 -> 1850 CE)",
+            1492, 1850, 7.0,
+            "Exploratory Counterfactual",
+            "Exploratory counterfactual continuation of Tawantinsuyu, Anahuac, and Amazonian/North American societies had European transoceanic contact and Old World pathogens never occurred.",
+            "Counterfactual divergence post-1492 CE: measures autonomous demographic carrying capacity, Andean metallurgy, and agrarian intensification in the absence of colonization.",
+            "Counterfactual baseline paired against earth_+1492_columbian_contact.",
+            "Explicitly categorized as an exploratory counterfactual (AGENTS.md §1.1)."
         ));
 
         register.accept(new ScenarioDetail(

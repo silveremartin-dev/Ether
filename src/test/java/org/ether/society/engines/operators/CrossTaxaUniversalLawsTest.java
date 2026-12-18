@@ -507,4 +507,70 @@ public class CrossTaxaUniversalLawsTest {
         assertTrue(debtModern > debtAntiquity * 4.0,
                 "Modern funded credit markets must support much higher sovereign debt capacity than Antiquity");
     }
+
+    @Test
+    public void testBlueWaterTransoceanicNavigationEmergenceAndConservation() {
+        // 5-cell linear ocean crossing: Land Port 0 -> Ocean 1 -> Ocean 2 -> Ocean 3 -> Land Coast 4
+        WorldBuffer wb = new WorldBuffer(5);
+        wb.setOrganismProfile(OrganismBiophysicalProfile.HOMO_SAPIENS);
+        wb.setDynamicSeaLevelM(0.0);
+        int[] nbrs = wb.getNeighborIndexes();
+        java.util.Arrays.fill(nbrs, -1);
+        for (int i = 0; i < 5; i++) {
+            wb.getElevation()[i] = (i == 0 || i == 4) ? 100.0f : -2000.0f;
+            wb.getTemperature()[i] = 18.0f;
+            wb.getRainfall()[i] = 800.0f;
+            wb.getPrevailingWindU()[i] = 8.0f; // Favorable eastward/westward trade wind
+            wb.getPrevailingWindV()[i] = 0.0f;
+            wb.getLatitudes()[i] = 20.0f;
+            wb.getLongitudes()[i] = -30.0f + i * 5.0f;
+            if (i > 0) nbrs[i * 6] = i - 1;
+            if (i < 4) nbrs[i * 6 + 1] = i + 1;
+        }
+
+        // Case A: Pre-caravel societies (low logInfo ~ 2.4) must remain strictly isolated across open ocean
+        wb.getHumanPopulation()[0] = 50_000.0f;
+        wb.getHumanPopulation()[4] = 20_000.0f;
+        wb.getInformationBits()[0] = 10_000.0f; // log1p(10) = 2.40 < 4.35
+        wb.getInformationBits()[4] = 2_000.0f;
+        wb.getConverterPowerDensity()[0] = 8.0f;
+        wb.getConverterPowerDensity()[4] = 5.0f;
+        wb.getFoodResource()[0] = 100_000.0f;
+        wb.getFoodResource()[4] = 10_000.0f;
+        wb.getMetalResource()[0] = 5_000.0f;
+        wb.getMetalResource()[4] = 100.0f;
+
+        org.ether.society.core.dod.NetworkFlowKernel kernel = new org.ether.society.core.dod.NetworkFlowKernel();
+        float preContactPop4 = wb.getHumanPopulation()[4];
+        float preContactMetal4 = wb.getMetalResource()[4];
+        for (int t = 0; t < 12; t++) {
+            kernel.tickWithDtYears(wb, 1.0 / 12.0);
+        }
+        assertEquals(preContactPop4, wb.getHumanPopulation()[4], 1.0e-3f,
+                "Pre-caravel open ocean must block transoceanic migration (hemispheric isolation)");
+        assertEquals(preContactMetal4, wb.getMetalResource()[4], 1.0e-2f,
+                "Pre-caravel open ocean must block transoceanic metal trade");
+
+        // Case B: Blue-water maritime power on Port 0 (logInfo = log1p(250) = 5.52 >= 4.35) physically bridges ocean
+        wb.getInformationBits()[0] = 250_000.0f;
+        wb.getInformationBits()[4] = 2_000.0f;
+        wb.getRealWageBasket()[4] = 3.0f; // Attractive frontier welfare gradient
+        wb.getRealWageBasket()[0] = 1.0f;
+        double initialTotalPop = wb.getHumanPopulation()[0] + wb.getHumanPopulation()[4];
+        double initialTotalMetal = wb.getMetalResource()[0] + wb.getMetalResource()[4];
+
+        for (int t = 0; t < 24; t++) {
+            kernel.tickWithDtYears(wb, 1.0 / 12.0);
+        }
+        assertTrue(wb.getInformationBits()[4] > 5_000.0f,
+                "Blue-water maritime reach must bridge open ocean and diffuse knowledge to distant coast, got " + wb.getInformationBits()[4]);
+        assertTrue(wb.getHumanPopulation()[4] > preContactPop4 + 1.0f,
+                "Blue-water contact must enable conservative overseas migration to frontier coast");
+        assertTrue(wb.getMetalResource()[4] > preContactMetal4 + 1.0f,
+                "Blue-water contact must enable conservative transoceanic commodity trade");
+        assertEquals(initialTotalPop, wb.getHumanPopulation()[0] + wb.getHumanPopulation()[4], 1.0,
+                "Transoceanic migration must strictly conserve total planetary population");
+        assertEquals(initialTotalMetal, wb.getMetalResource()[0] + wb.getMetalResource()[4], 1.0,
+                "Transoceanic trade must strictly conserve total planetary metal mass");
+    }
 }

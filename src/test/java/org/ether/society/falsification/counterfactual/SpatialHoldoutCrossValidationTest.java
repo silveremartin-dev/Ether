@@ -37,9 +37,9 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li><b>Hold-Out 1 — Formative Mesoamerica (\(-1500\text{ to }-1480\text{ BCE}\))</b>:
  *       Olmec Gulf Coast and Oaxaca valleys ({@code earth_-1500_mesoamerica.json}, {@code data/maps/ether/earth/-1500/}).
  *       Tests early maize domestication and tropical alluvial settlement without Old World bronze or draft animals.</li>
- *   <li><b>Hold-Out 2 — Pre-Columbian Americas (\(1491\text{ to }1511\text{ CE}\))</b>:
- *       Tawantinsuyu (Andean vertical archipelago) and Anahuac / Basin of Mexico ({@code earth_+1491_americas_1491.json},
- *       {@code data/maps/ether/earth/1491/}). Tests high-density hydraulic/terrace agrarian empires without iron or horses.</li>
+ *   <li><b>Hold-Out 2 — Pre-Columbian Americas in Hemispheric Isolation (\(1200\text{ to }1492\text{ CE}\))</b>:
+ *       Tawantinsuyu (Andean vertical archipelago) and Anahuac / Basin of Mexico ({@code earth_+1200_americas_isolation_1200.json},
+ *       {@code data/maps/ether/earth/1200/}). Tests high-density hydraulic/terrace agrarian empires without iron or horses.</li>
  *   <li><b>Hold-Out 3 — Sub-Saharan West Africa / Mali Empire (\(1324\text{ to }1344\text{ CE}\))</b>:
  *       Inner Niger Delta, Timbuktu, Gao, and Bambuk/Bure goldfields ({@code earth_+1324_mali_empire.json},
  *       {@code data/maps/ether/earth/1324/}). Tests Sahelian agro-pastoralism and trans-ecotone trade corridors.</li>
