@@ -217,3 +217,5 @@ Whenever the user initiates a new scientific validation cycle or requests an eng
      1. `docs/SIMULATION_EQUATIONS_AND_VARIABLES.md` (Doc 1 — Exhaustive Equations Encyclopedia)
      2. `docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md` (Doc 2 — Exceptions & Runtime Calibrations)
      3. `docs/KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md` (Doc 3 — Residual Margins $\delta / \varepsilon$)
+3. **Automatic Javadoc Regeneration on Every Release**:
+   * Every release (`v*` tag / `.github/workflows/release.yml`) MUST regenerate the full Javadoc (`mvn javadoc:javadoc -Dshow=protected -Dquiet=true`), include it in the standalone distribution (`docs/javadoc`), and publish `Ether-v<version>-javadoc.zip` as a release asset.

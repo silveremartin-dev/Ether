@@ -55,6 +55,14 @@ jobs:
       - name: Build Executable Shaded Fat JAR
         run: mvn clean package -DskipTests -B
 
+      - name: Generate Javadoc API Documentation
+        run: |
+          mvn javadoc:javadoc -Dshow=protected -Dquiet=true -B || true
+          if [ -d "target/site/apidocs" ]; then
+            mkdir -p dist
+            (cd target/site && zip -rq "../../dist/Ether-v${{ steps.vars.outputs.version }}-javadoc.zip" apidocs)
+          fi
+
       - name: Package Standalone Distribution
         run: |
           VERSION="${{ steps.vars.outputs.version }}"
@@ -78,9 +86,12 @@ jobs:
             cp data/maps/README.md "$DIST_DIR/data/maps/"
           fi
           
-          # Copy docs and license
-          cp README.md LICENSE AGENT.md "$DIST_DIR/" 2>/dev/null || true
+          # Copy docs, javadoc, and license
+          cp README.md LICENSE AGENTS.md "$DIST_DIR/" 2>/dev/null || true
           cp -r docs "$DIST_DIR/" 2>/dev/null || true
+          if [ -d "target/site/apidocs" ]; then
+            cp -r target/site/apidocs "$DIST_DIR/docs/javadoc"
+          fi
           
           # Copy existing root scripts
           cp install.bat install.sh run.bat run.sh run.ps1 "$DIST_DIR/" 2>/dev/null || true
@@ -184,5 +195,6 @@ jobs:
             dist/Ether-v${{ steps.vars.outputs.version }}-standalone.zip
             dist/Ether-v${{ steps.vars.outputs.version }}-standalone.tar.gz
             dist/Ether-v${{ steps.vars.outputs.version }}-executable.jar
+            dist/Ether-v${{ steps.vars.outputs.version }}-javadoc.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
