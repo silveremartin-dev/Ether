@@ -545,10 +545,12 @@ pub unsafe fn process_demographics_full(
             let p_norm2 = p_norm * p_norm;
             let density_feedback = 1.0 / (1.0 + p_norm2 * p_norm2);
 
-            // 4. Stage-1 (15-44) Replacement-Insurance Fertility & Bocquet-Appel Neolithic Transition
+            // 4. Stage-1 (15-44) Replacement-Insurance Fertility, Chesnais-Lee Generational Lag & Bocquet-Appel Transition
             let agri_caloric_share = edible_agri / (renewable_flow + 1e-4);
             let neolithic_weight = sigmoid(agri_caloric_share + 0.35 * (pi_k / 0.461538).tanh(), 0.25, 0.10);
-            let perceived_adult_surv = ((1.0 - perceived_imr) * (alpha0 / (alpha0 + mu_child)) * (alpha1 / (alpha1 + mu1))).max(0.20);
+            let imr_lag_ratio = (perceived_imr / q0.max(0.005)).clamp(0.5, 2.5);
+            let perceived_mu_child = mu_child * imr_lag_ratio;
+            let perceived_adult_surv = ((1.0 - perceived_imr) * (alpha0 / (alpha0 + perceived_mu_child)) * (alpha1 / (alpha1 + mu1))).max(0.20);
             let desired_surv_children = 2.02 + 0.10 * (perceived_imr / 0.25).min(1.0);
             let agrarian_tfr = (desired_surv_children / perceived_adult_surv).clamp(1.15, 8.0);
             let forager_tfr = (2.35 / perceived_adult_surv).clamp(3.8, 6.2);

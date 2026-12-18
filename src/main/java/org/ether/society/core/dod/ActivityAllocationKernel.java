@@ -274,12 +274,16 @@ public class ActivityAllocationKernel {
 
             world.setAllocationSimplex(i, n0, n1, n2, n3, n4, n5);
 
-            // Spread domesticated flora/fauna potential along active cells (enables post-domestication diffusion & Columbian exchange)
-            if (t2 > 0.25 && wildFloraArr[i] < 0.85f) {
-                wildFloraArr[i] = (float) Math.min(0.85, wildFloraArr[i] + 0.05 * dtYears);
+            // Smooth C^infty L-stable co-evolutionary crop/livestock domestication enrichment (zero binary threshold)
+            double floraGate = SmoothMath.sigmoid(t2, 0.25, 0.06);
+            if (wildFloraArr[i] < 0.85f && floraGate > 1.0e-3) {
+                double alphaF = 1.0 - Math.exp(-0.08 * floraGate * dtYears);
+                wildFloraArr[i] = (float) (wildFloraArr[i] + (0.85 - wildFloraArr[i]) * alphaF);
             }
-            if (t1 > 0.20 && wildFaunaArr[i] < 0.85f) {
-                wildFaunaArr[i] = (float) Math.min(0.85, wildFaunaArr[i] + 0.04 * dtYears);
+            double faunaGate = SmoothMath.sigmoid(t1, 0.20, 0.06);
+            if (wildFaunaArr[i] < 0.85f && faunaGate > 1.0e-3) {
+                double alphaA = 1.0 - Math.exp(-0.06 * faunaGate * dtYears);
+                wildFaunaArr[i] = (float) (wildFaunaArr[i] + (0.85 - wildFaunaArr[i]) * alphaA);
             }
         }
     }

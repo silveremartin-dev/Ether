@@ -234,7 +234,9 @@ public class SimulationPipeline implements AutoCloseable {
             // Law 6: Endogenous Polity Genesis, Conductance-Bounded Borders, War-Fiscal Co-Evolution & Fragmentation
             if (engine != null && engine.getNations() != null) {
                 long sSeed = activeScenario != null && activeScenario.getSeed() != 0L ? activeScenario.getSeed() : 42L;
-                org.ether.society.core.dod.PolityEvolutionEngine.tick(engine.getNations(), wb, null, sSeed, dtYears);
+                org.ether.society.core.dod.PolityEvolutionEngine.tick(
+                        engine.getNations(), wb, null, sSeed, dtYears,
+                        networkFlowKernel.getOceanOriginPort(), networkFlowKernel.getOceanNavStrength());
             }
 
             if (engine != null && engine.getNations() != null && !engine.getNations().isEmpty()) {

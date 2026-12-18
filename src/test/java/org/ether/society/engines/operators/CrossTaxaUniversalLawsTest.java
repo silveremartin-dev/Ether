@@ -523,15 +523,15 @@ public class CrossTaxaUniversalLawsTest {
             wb.getPrevailingWindU()[i] = 8.0f; // Favorable eastward/westward trade wind
             wb.getPrevailingWindV()[i] = 0.0f;
             wb.getLatitudes()[i] = 20.0f;
-            wb.getLongitudes()[i] = -30.0f + i * 5.0f;
+            wb.getLongitudes()[i] = -60.0f + i * 15.0f; // 4 hops * ~1560 km = ~6200 km Atlantic span
             if (i > 0) nbrs[i * 6] = i - 1;
             if (i < 4) nbrs[i * 6 + 1] = i + 1;
         }
 
-        // Case A: Pre-caravel societies (low logInfo ~ 2.4) must remain strictly isolated across open ocean
+        // Case A: Pre-caravel societies (low logInfo ~ 2.4) across wide ocean (20 deg ~ 2100 km) must remain isolated
         wb.getHumanPopulation()[0] = 50_000.0f;
         wb.getHumanPopulation()[4] = 20_000.0f;
-        wb.getInformationBits()[0] = 10_000.0f; // log1p(10) = 2.40 < 4.35
+        wb.getInformationBits()[0] = 10_000.0f; // log1p(10) = 2.40 -> L_nav ~ 220 km << 2100 km
         wb.getInformationBits()[4] = 2_000.0f;
         wb.getConverterPowerDensity()[0] = 8.0f;
         wb.getConverterPowerDensity()[4] = 5.0f;
@@ -539,6 +539,8 @@ public class CrossTaxaUniversalLawsTest {
         wb.getFoodResource()[4] = 10_000.0f;
         wb.getMetalResource()[0] = 5_000.0f;
         wb.getMetalResource()[4] = 100.0f;
+        wb.getBiomassLivestock()[0] = 4_000.0f;
+        wb.getBiomassLivestock()[4] = 0.0f;
 
         org.ether.society.core.dod.NetworkFlowKernel kernel = new org.ether.society.core.dod.NetworkFlowKernel();
         float preContactPop4 = wb.getHumanPopulation()[4];
@@ -546,18 +548,19 @@ public class CrossTaxaUniversalLawsTest {
         for (int t = 0; t < 12; t++) {
             kernel.tickWithDtYears(wb, 1.0 / 12.0);
         }
-        assertEquals(preContactPop4, wb.getHumanPopulation()[4], 1.0e-3f,
-                "Pre-caravel open ocean must block transoceanic migration (hemispheric isolation)");
-        assertEquals(preContactMetal4, wb.getMetalResource()[4], 1.0e-2f,
-                "Pre-caravel open ocean must block transoceanic metal trade");
+        assertEquals(preContactPop4, wb.getHumanPopulation()[4], 1.0f,
+                "Pre-caravel open ocean (2100 km) must strongly block transoceanic migration (hemispheric isolation)");
+        assertEquals(preContactMetal4, wb.getMetalResource()[4], 1.0f,
+                "Pre-caravel open ocean must strongly block transoceanic metal trade");
 
-        // Case B: Blue-water maritime power on Port 0 (logInfo = log1p(250) = 5.52 >= 4.35) physically bridges ocean
+        // Case B: Blue-water maritime power on Port 0 (logInfo = log1p(250) = 5.52 -> L_nav > 10,000 km) bridges ocean
         wb.getInformationBits()[0] = 250_000.0f;
         wb.getInformationBits()[4] = 2_000.0f;
         wb.getRealWageBasket()[4] = 3.0f; // Attractive frontier welfare gradient
         wb.getRealWageBasket()[0] = 1.0f;
         double initialTotalPop = wb.getHumanPopulation()[0] + wb.getHumanPopulation()[4];
         double initialTotalMetal = wb.getMetalResource()[0] + wb.getMetalResource()[4];
+        double initialTotalLivestock = wb.getBiomassLivestock()[0] + wb.getBiomassLivestock()[4];
 
         for (int t = 0; t < 24; t++) {
             kernel.tickWithDtYears(wb, 1.0 / 12.0);
@@ -568,9 +571,39 @@ public class CrossTaxaUniversalLawsTest {
                 "Blue-water contact must enable conservative overseas migration to frontier coast");
         assertTrue(wb.getMetalResource()[4] > preContactMetal4 + 1.0f,
                 "Blue-water contact must enable conservative transoceanic commodity trade");
+        assertTrue(wb.getBiomassLivestock()[4] > 1.0f,
+                "Blue-water contact must enable conservative climate-filtered domesticated livestock transfer");
         assertEquals(initialTotalPop, wb.getHumanPopulation()[0] + wb.getHumanPopulation()[4], 1.0,
                 "Transoceanic migration must strictly conserve total planetary population");
         assertEquals(initialTotalMetal, wb.getMetalResource()[0] + wb.getMetalResource()[4], 1.0,
                 "Transoceanic trade must strictly conserve total planetary metal mass");
+        assertEquals(initialTotalLivestock, wb.getBiomassLivestock()[0] + wb.getBiomassLivestock()[4], 1.0,
+                "Transoceanic livestock diffusion must strictly conserve total livestock biomass");
+
+        // Case C: Narrow Paleolithic strait (Torres Strait / Wallace Line ~45 km, 1 ocean hop) must be bridgeable by bamboo rafts
+        WorldBuffer straitWb = new WorldBuffer(3);
+        straitWb.setOrganismProfile(OrganismBiophysicalProfile.HOMO_SAPIENS);
+        straitWb.setDynamicSeaLevelM(0.0);
+        java.util.Arrays.fill(straitWb.getNeighborIndexes(), -1);
+        for (int i = 0; i < 3; i++) {
+            straitWb.getElevation()[i] = (i == 1) ? -50.0f : 50.0f;
+            straitWb.getTemperature()[i] = 26.0f;
+            straitWb.getRainfall()[i] = 1500.0f;
+            straitWb.getLatitudes()[i] = -10.0f;
+            straitWb.getLongitudes()[i] = 142.0f + i * 0.25f; // ~27 km per hop
+            if (i > 0) straitWb.getNeighborIndexes()[i * 6] = i - 1;
+            if (i < 2) straitWb.getNeighborIndexes()[i * 6 + 1] = i + 1;
+        }
+        straitWb.getHumanPopulation()[0] = 5_000.0f;
+        straitWb.getHumanPopulation()[2] = 0.0f;
+        straitWb.getInformationBits()[0] = 1_500.0f; // Paleolithic raft know-how
+        straitWb.getRealWageBasket()[2] = 2.0f;
+        straitWb.getRealWageBasket()[0] = 1.0f;
+        org.ether.society.core.dod.NetworkFlowKernel straitKernel = new org.ether.society.core.dod.NetworkFlowKernel();
+        for (int t = 0; t < 24; t++) {
+            straitKernel.tickWithDtYears(straitWb, 1.0 / 12.0);
+        }
+        assertTrue(straitWb.getHumanPopulation()[2] > 0.1f,
+                "Continuous nautical range must allow Paleolithic crossing of a ~50 km strait (Torres/Wallace), got " + straitWb.getHumanPopulation()[2]);
     }
 }

@@ -21,11 +21,13 @@ class EnvironmentalKernelTest {
         worldBuffer.getBiomes()[0] = (byte) Biome.JUNGLE.ordinal();
         worldBuffer.getTemperature()[0] = 22.0f;
         worldBuffer.getRainfall()[0] = 1000.0f;
+        worldBuffer.getHumanPopulation()[0] = 1000.0f;
 
         // Cell 1: Desert (hot, dry)
         worldBuffer.getBiomes()[1] = (byte) Biome.DESERT.ordinal();
         worldBuffer.getTemperature()[1] = 40.0f;
         worldBuffer.getRainfall()[1] = 50.0f;
+        worldBuffer.getHumanPopulation()[1] = 1000.0f;
     }
 
     @Test

@@ -220,9 +220,18 @@ pub unsafe fn process_environmental(world: &mut WorldBufferRaw, dt_years: f32) {
         let temp_c = temp[i];
         let elevation_m = if !elev.is_empty() { elev[i] } else { 0.0 };
         let water_avail = if !water.is_empty() { water[i] } else { 0.0 };
+        // Charney (1975) & Eltahir-Bras (1996) forest evapotranspiration precipitation recycling parity
+        let cur_bio_nat = if bio_nat_ptr != 0 {
+            unsafe { (*(bio_nat_ptr as *const f32).add(i)).max(0.0) as f64 }
+        } else {
+            0.0
+        };
+        let forest_cover_ratio = cur_bio_nat / (cur_bio_nat + 50_000.0 * (area_scale as f64));
+        let charney_rain_factor = (0.78 + 0.26 * forest_cover_ratio).clamp(0.78, 1.04);
+        let effective_rain = (rain[i] as f64 * charney_rain_factor).max(0.0);
         let effective_moisture = softmax(
-            rain[i] as f64,
-            softmin(1500.0, (rain[i] as f64) + (water_avail as f64) * 0.8, 0.02),
+            effective_rain,
+            softmin(1500.0, effective_rain + (water_avail as f64) * 0.8, 0.02),
             0.05,
         ) as f32;
 

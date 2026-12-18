@@ -1420,7 +1420,11 @@ All macro-cliodynamic equations and parameterizations calibrated on Eurasian his
    - Population avoids catastrophic extinction ($N(t) > 0$) and avoids unphysical runaway exponential explosion across all 3,000–6,000 monthly steps.
    - Population density remains endogenously concentrated along fertile alluvial river valleys (Nile, Tigris-Euphrates) relative to hyper-arid deserts.
 
-#### C. Verification under the Continuous Temporal Error Tolerance Envelope $\tau(t)$
+#### C. Paired Hemispheric Counterfactual: 1492 Columbian Contact ($H_1$) vs. Autonomous Americas Without Contact ($H_0$)
+- **Paired Presets**: `earth_+1492_columbian_contact.json` (global Res 3, 1492–1650 CE, with exogenous Old World microbial shock catalog events and transoceanic contact) vs. `earth_+1492_whatif_americas_no_contact.json` (windowed Americas Res 5, 1492–1850 CE, strictly isolated exploratory counterfactual per `AGENTS.md` §1.1), anchored upstream by `earth_+1200_americas_isolation_1200.json` (1200–1492 CE pre-contact continuity check).
+- **Scientific Value for Paper**: Directly isolates the demographic, agro-ecological, and radiative/carbon (*Orbis Spike*, Lewis & Maslin 2015) contribution of hemispheric convergence against an autonomous pre-Columbian baseline running under identical Level 0–1 physical and biophysical laws.
+
+#### D. Verification under the Continuous Temporal Error Tolerance Envelope $\tau(t)$
 All simulated trajectories are benchmarked against historical data using the continuous, differentiable confidence envelope:
 $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1 + \exp\left(\frac{t - t_{\text{trans}}}{s_{\text{trans}}}\right)}$$
 with $\tau_{\text{paleo}} = 50\%$, $\tau_{\text{mod}} = 5\%$, $t_{\text{trans}} = 1200\text{ CE}$, and $s_{\text{trans}} = 300\text{ years}$. This guarantees that historical validation tests respect the authentic empirical uncertainty of deep-time and ancient reconstructions rather than forcing overfitted convergence.

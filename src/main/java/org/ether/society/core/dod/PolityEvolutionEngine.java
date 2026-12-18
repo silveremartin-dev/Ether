@@ -50,6 +50,24 @@ public final class PolityEvolutionEngine {
      * @param dtYears   time step in Julian years
      */
     public static void tick(List<Polity> polities, WorldBuffer world, Map<Long, H3Cell> h3ToCell, long seed, double dtYears) {
+        tick(polities, world, h3ToCell, seed, dtYears, null, null);
+    }
+
+    /**
+     * Executes one polity evolution pass directly on {@link WorldBuffer} and the active polity list,
+     * optionally using {@link NetworkFlowKernel}'s continuous nautical reach fields for overseas
+     * maritime empire projection (Boulding 1962; Braudel 1972; Turchin 2003).
+     *
+     * @param polities         mutable list of active polities
+     * @param world            contiguous world buffer
+     * @param h3ToCell         optional map from H3 index to {@link H3Cell} for UI territory sync (may be null)
+     * @param seed             deterministic scenario seed
+     * @param dtYears          time step in Julian years
+     * @param oceanOriginPort  optional originating port index per ocean cell from {@link NetworkFlowKernel}
+     * @param oceanNavStrength optional continuous nautical reach strength in \([0, 1]\) per ocean cell
+     */
+    public static void tick(List<Polity> polities, WorldBuffer world, Map<Long, H3Cell> h3ToCell, long seed, double dtYears,
+                            int[] oceanOriginPort, float[] oceanNavStrength) {
         if (polities == null || world == null || dtYears <= 0.0) {
             return;
         }
@@ -217,48 +235,122 @@ public final class PolityEvolutionEngine {
             pol.setStateCapacity(Math.clamp(0.5 * pol.getFiscalCapacity() + 0.3 * pol.getAsabiyyah() + 0.2 * pol.getInstitutionalInclusiveness(), 0.05, 1.0));
         }
 
-        // 5. Conductance-Bounded Territorial Expansion & Instability Fragmentation (O(N), deterministic)
+        // 5. Conductance-Bounded Territorial Expansion, Maritime Empire Projection & Physical Conflict Attrition
+        float[] kConvArr = world.getCapitalConverter();
+        float[] elevArr = world.getElevation();
+        double seaLevelM = world.getDynamicSeaLevelM();
         double expandProbScale = Math.min(0.40, 0.15 * dtYears);
         List<int[]> pendingClaims = new ArrayList<>();
         for (int i = 0; i < cap; i++) {
             int pid = polityIdArr[i];
-            if (pid < 0 || pid >= nPol) continue;
-            Polity pol = polities.get(pid);
-            if (pol == null) continue;
-            // Spontaneous peripheral secession if politicalInstability > 0.78
-            if (pol.getPoliticalInstability() > 0.78 && polCells[pid] > 6) {
-                double roll = DeterministicPRNG.nextDouble(seed, world.getSimulationTick(), i + 991L);
-                if (roll < 0.04 * dtYears) {
-                    pendingClaims.add(new int[]{i, -1});
-                    continue;
+            if (pid >= 0 && pid < nPol) {
+                Polity pol = polities.get(pid);
+                if (pol != null) {
+                    // Turchin & Nefedov (2009) / Scheidel (2017) physical conflict & civil-crisis attrition:
+                    // severe internal instability (PSI) and active rival border warfare erode structural/converter capital
+                    // and inflict bounded crisis mortality (smooth C^infty, zero step cliff).
+                    double psi = pol.getPoliticalInstability();
+                    double borderThreat = Math.tanh(polRivalBorders[pid] / (Math.sqrt(Math.max(1, polCells[pid])) * 2.5 + 1.0));
+                    double crisisIntensity = org.ether.society.core.math.SmoothMath.sigmoid(psi, 0.62, 0.10) * (0.4 + 0.6 * borderThreat);
+                    if (crisisIntensity > 1.0e-3) {
+                        double popMortFrac = 1.0 - Math.exp(-0.008 * crisisIntensity * dtYears);
+                        double capLossFrac = 1.0 - Math.exp(-0.025 * crisisIntensity * dtYears);
+                        if (popArr[i] > 1.0f) {
+                            popArr[i] = Math.max(0.0f, popArr[i] * (float) (1.0 - popMortFrac));
+                        }
+                        if (kStructArr != null && kStructArr[i] > 0.0f) {
+                            kStructArr[i] = Math.max(0.0f, kStructArr[i] * (float) (1.0 - capLossFrac));
+                        }
+                        if (kConvArr != null && kConvArr[i] > 0.0f) {
+                            kConvArr[i] = Math.max(0.0f, kConvArr[i] * (float) (1.0 - capLossFrac));
+                        }
+                        world.syncTotalCapitalSlot(i);
+                    }
+
+                    // Smooth C^infty peripheral secession probability under extreme instability (Turchin 2003)
+                    double secessionGate = org.ether.society.core.math.SmoothMath.sigmoid(psi, 0.78, 0.05);
+                    if (secessionGate > 0.05 && polCells[pid] > 6) {
+                        double roll = DeterministicPRNG.nextDouble(seed, world.getSimulationTick(), i + 991L);
+                        if (roll < 0.04 * secessionGate * dtYears) {
+                            pendingClaims.add(new int[]{i, -1});
+                            continue;
+                        }
+                    }
+
+                    // Terrestrial expansion into adjacent high-conductance populated cells within logistical reach
+                    double maxAreaKm2 = Math.max(4000.0, pol.getProjectionLengthKm() * pol.getProjectionLengthKm() * 0.45);
+                    if (polAreaKm2[pid] < maxAreaKm2) {
+                        int base = i * 6;
+                        if (nbrs != null && base + 6 <= nbrs.length) {
+                            for (int d = 0; d < 6; d++) {
+                                int nb = nbrs[base + d];
+                                if (nb < 0 || nb >= cap || popArr[nb] < 100.0f) continue;
+                                float g = edgeCond[base + d];
+                                if (g < 0.25f) continue;
+                                int nbPid = polityIdArr[nb];
+                                if (nbPid == -1) {
+                                    double roll = DeterministicPRNG.nextDouble(seed, world.getSimulationTick(), ((long) i << 4) | d);
+                                    if (roll < expandProbScale * Math.min(1.5, g) * pol.getStateCapacity()) {
+                                        pendingClaims.add(new int[]{nb, pid});
+                                    }
+                                } else if (nbPid != pid && nbPid < nPol) {
+                                    Polity rival = polities.get(nbPid);
+                                    if (rival != null) {
+                                        double powerA = pol.getStateCapacity() * pol.getAsabiyyah() * (1.0 + 0.1 * Math.log1p(pol.getMilitaryTechDensity()));
+                                        double powerB = rival.getStateCapacity() * rival.getAsabiyyah() * (1.0 + 0.1 * Math.log1p(rival.getMilitaryTechDensity()));
+                                        if (powerA > powerB * 1.25) {
+                                            double roll = DeterministicPRNG.nextDouble(seed, world.getSimulationTick(), ((long) i << 4) | d);
+                                            if (roll < expandProbScale * 0.25 * Math.min(1.5, g) * (powerA - powerB)) {
+                                                pendingClaims.add(new int[]{nb, pid});
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            // Expansion into adjacent high-conductance populated cells if within geodesic logistical reach (Contract 3)
-            double maxAreaKm2 = Math.max(4000.0, pol.getProjectionLengthKm() * pol.getProjectionLengthKm() * 0.45);
-            if (polAreaKm2[pid] >= maxAreaKm2) continue;
 
-            int base = i * 6;
-            if (nbrs != null && base + 6 <= nbrs.length) {
-                for (int d = 0; d < 6; d++) {
-                    int nb = nbrs[base + d];
-                    if (nb < 0 || nb >= cap || popArr[nb] < 100.0f) continue;
-                    float g = edgeCond[base + d];
-                    if (g < 0.25f) continue; // Mountains, deserts, uncrossed oceans form natural stable borders!
-                    int nbPid = polityIdArr[nb];
-                    if (nbPid == -1) {
-                        double roll = DeterministicPRNG.nextDouble(seed, world.getSimulationTick(), ((long) i << 4) | d);
-                        if (roll < expandProbScale * Math.min(1.5, g) * pol.getStateCapacity()) {
-                            pendingClaims.add(new int[]{nb, pid});
+            // Boulding (1962) / Braudel (1972) Maritime Empire Overseas Projection along continuous nautical reach:
+            // enables Carthage, Venice, Portugal, Spain & Britain to project sovereignty onto islands/overseas coasts.
+            if (oceanOriginPort != null && oceanNavStrength != null && elevArr != null
+                    && elevArr[i] > seaLevelM && popArr[i] >= 100.0f && nbrs != null) {
+                int base = i * 6;
+                if (base + 6 <= nbrs.length) {
+                    int bestPort = -1;
+                    float bestNav = 0.0f;
+                    for (int d = 0; d < 6; d++) {
+                        int o = nbrs[base + d];
+                        if (o >= 0 && o < cap && elevArr[o] <= seaLevelM && oceanOriginPort[o] >= 0 && oceanNavStrength[o] > bestNav) {
+                            bestNav = oceanNavStrength[o];
+                            bestPort = oceanOriginPort[o];
                         }
-                    } else if (nbPid != pid && nbPid < nPol) {
-                        Polity rival = polities.get(nbPid);
-                        if (rival != null) {
-                            double powerA = pol.getStateCapacity() * pol.getAsabiyyah() * (1.0 + 0.1 * Math.log1p(pol.getMilitaryTechDensity()));
-                            double powerB = rival.getStateCapacity() * rival.getAsabiyyah() * (1.0 + 0.1 * Math.log1p(rival.getMilitaryTechDensity()));
-                            if (powerA > powerB * 1.25) {
-                                double roll = DeterministicPRNG.nextDouble(seed, world.getSimulationTick(), ((long) i << 4) | d);
-                                if (roll < expandProbScale * 0.25 * Math.min(1.5, g) * (powerA - powerB)) {
-                                    pendingClaims.add(new int[]{nb, pid});
+                    }
+                    if (bestPort >= 0 && bestPort < cap && bestNav > 0.05f) {
+                        int marPid = polityIdArr[bestPort];
+                        if (marPid >= 0 && marPid < nPol && marPid != pid) {
+                            Polity marPol = polities.get(marPid);
+                            if (marPol != null) {
+                                double marPower = marPol.getStateCapacity() * marPol.getAsabiyyah() * bestNav
+                                        * (1.0 + 0.1 * Math.log1p(marPol.getMilitaryTechDensity()));
+                                if (pid == -1) {
+                                    double roll = DeterministicPRNG.nextDouble(seed, world.getSimulationTick(), ((long) i << 5) | 29L);
+                                    if (roll < expandProbScale * 0.35 * marPower) {
+                                        pendingClaims.add(new int[]{i, marPid});
+                                    }
+                                } else if (pid < nPol) {
+                                    Polity localPol = polities.get(pid);
+                                    if (localPol != null) {
+                                        double locPower = localPol.getStateCapacity() * localPol.getAsabiyyah()
+                                                * (1.0 + 0.1 * Math.log1p(localPol.getMilitaryTechDensity()));
+                                        if (marPower > locPower * 1.35) {
+                                            double roll = DeterministicPRNG.nextDouble(seed, world.getSimulationTick(), ((long) i << 5) | 31L);
+                                            if (roll < expandProbScale * 0.15 * (marPower - locPower)) {
+                                                pendingClaims.add(new int[]{i, marPid});
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

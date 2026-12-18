@@ -405,9 +405,12 @@ public class DemographicKernel {
             // 4. Stage-1 (15-44) Replacement-Insurance Fertility & Bocquet-Appel Neolithic Transition
             double agriCaloricShare = edibleAgriBiomassGJ / (renewableAnnualFlowGJ + 1e-4);
             double neolithicWeight = SmoothMath.sigmoid(agriCaloricShare + 0.35 * Math.tanh(piK / 0.461538), 0.25, 0.10);
-            // Exact Lotka-Leslie reproductive survival identity: S_repro = (1 - q0_tilde) * [alpha0/(alpha0+mu0)] * [alpha1/(alpha1+mu1)]
+            // Exact Lotka-Leslie reproductive survival identity with Chesnais (1992) & Lee (2003) generational
+            // perception lag applied consistently to both infant (q0) and child (mu_child) mortality:
+            double imrLagRatio = Math.clamp(perceivedImr / Math.max(0.005, q0), 0.5, 2.5);
+            double perceivedMuChild = muChild * imrLagRatio;
             double perceivedAdultSurv = Math.max(0.20,
-                    (1.0 - perceivedImr) * (alpha0 / (alpha0 + muChild)) * (alpha1 / (alpha1 + mu1)));
+                    (1.0 - perceivedImr) * (alpha0 / (alpha0 + perceivedMuChild)) * (alpha1 / (alpha1 + mu1)));
             // Becker (1960) / Caldwell (1976) / Galor & Weil (2000) Unified Growth Theory Quantity-Quality Trade-off:
             // Rising adult human capital h_i shifts parental time from child quantity to child education/quality,
             // driving the endogenous demographic transition without calendar or technology cliffs.

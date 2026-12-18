@@ -43,10 +43,22 @@ public class NetworkFlowKernel {
     private float[] welfarePot;
     private float[] oceanNavReach;
     private float[] oceanNavReachNext;
+    private float[] oceanNavRangeKm;
+    private float[] oceanNavRangeKmNext;
     private float[] oceanNavPsi;
     private float[] oceanNavPsiNext;
     private int[] oceanOriginPort;
     private int[] oceanOriginPortNext;
+
+    /** @return latest Jacobi-propagated originating port cell index per hexagon (-1 if unreached) */
+    public int[] getOceanOriginPort() {
+        return oceanOriginPort;
+    }
+
+    /** @return latest continuous nautical reach strength in [0, 1] per hexagon */
+    public float[] getOceanNavStrength() {
+        return oceanNavReach;
+    }
 
     /**
      * Executes one anisotropic network flow step using the canonical {@link SimulationTimeStep}.
@@ -83,6 +95,8 @@ public class NetworkFlowKernel {
             welfarePot = new float[cap];
             oceanNavReach = new float[cap];
             oceanNavReachNext = new float[cap];
+            oceanNavRangeKm = new float[cap];
+            oceanNavRangeKmNext = new float[cap];
             oceanNavPsi = new float[cap];
             oceanNavPsiNext = new float[cap];
             oceanOriginPort = new int[cap];
@@ -112,6 +126,9 @@ public class NetworkFlowKernel {
         diffuseCommodityConservative(world, world.getResourceCoal(), 24.0, tradeRate * 0.65, dtYears, commFlux);
         diffuseCommodityConservative(world, world.getResourceOil(), 42.0, tradeRate * 0.70, dtYears, commFlux);
 
+        // 2b. Fisher-KPP (1937) / Diamond (1997) East-West Axis conservative domesticated livestock diffusion
+        diffuseLivestockClimateFiltered(world, cap, dtYears);
+
         // 3. Conservative gradient-driven human migration along G_ij (Out-of-Africa + urban concentration & abandonment)
         advectHumanMigrationConservative(world, cap, dtYears);
 
@@ -123,12 +140,14 @@ public class NetworkFlowKernel {
     }
 
     /**
-     * Propagates open-ocean blue-water nautical reach cell-by-cell across ocean hexagons along ERA5
-     * prevailing winds (Jacobi double-buffered, O(N), zero heap allocation, strictly deterministic).
+     * Propagates continuous nautical reach strength {@code oceanNavReach} in \([0, 1]\) across ocean hexagons
+     * via the unified exponential range-attenuation law (Birdsell 1977; Irwin 1992; Chaunu 1969):
+     * $$\gamma_{ji} = \exp\!\left(-\frac{d_{ij}}{L_{\text{nav}}(\Pi_I, \psi_{\text{conv}}) \cdot f_{\text{vent}}}\right)$$
      *
-     * <p>Pre-caravel societies ({@code logInfo < 4.35}, {@code psiConv < 85 W/kg}) remain strictly
-     * coastal; once maritime knowledge crosses the open-ocean navigation threshold, fleets propagate
-     * downwind along trade winds and westerlies until they physically make landfall on distant coasts.</p>
+     * <p>Zero discrete thresholds: Paleolithic bamboo rafts (\(L_{\text{nav}} \approx 45\,\text{km}\)) bridge
+     * narrow straits (Wallace Line, Torres Strait, Tsushima) while attenuating to \(0\) across open oceans;
+     * classical galleys (\(L_{\text{nav}} \approx 350\,\text{km}\)) bridge enclosed seas; caravels and steamships
+     * (\(L_{\text{nav}} \ge 8\,000\,\text{km}\)) bridge the Atlantic and Pacific along ERA5 winds.</p>
      */
     private void propagateBlueWaterMaritimeReach(WorldBuffer world, int cap) {
         int[] nbrs = world.getNeighborIndexes();
@@ -143,45 +162,47 @@ public class NetworkFlowKernel {
         float[] windV = world.getPrevailingWindV();
         double seaLevelM = world.getDynamicSeaLevelM();
         double basalInfo = Math.max(1.0, world.getOrganismProfile().basalInformationBitsPerIndividual());
+        double planetRadiusKm = 6371.0;
 
         for (int i = 0; i < cap; i++) {
             if (elev[i] > seaLevelM) {
-                if (pop[i] > 10.0f) {
+                if (pop[i] > 1.0f) {
                     double logInfo = Math.log1p(Math.max(0.0, info[i]) / basalInfo);
                     double psi = Math.max(1.5, psiConv[i]);
-                    double blueWaterGate = Math.max(
-                            SmoothMath.sigmoid(logInfo, 4.35, 0.35),
-                            SmoothMath.sigmoid(psi, 85.0, 20.0));
-                    if (blueWaterGate > 0.25) {
-                        oceanNavReachNext[i] = (float) (logInfo * blueWaterGate);
-                        oceanNavPsiNext[i] = (float) psi;
-                        oceanOriginPortNext[i] = i;
-                    } else {
-                        oceanNavReachNext[i] = 0.0f;
-                        oceanNavPsiNext[i] = 0.0f;
-                        oceanOriginPortNext[i] = -1;
-                    }
+                    // Single smooth C^infty physical nautical voyage range L_nav [km]
+                    double lNavKm = 25.0
+                            + 65.0 * SmoothMath.sigmoid(logInfo, 1.3, 0.45)
+                            + 350.0 * SmoothMath.sigmoid(logInfo, 3.1, 0.45)
+                            + 12_000.0 * SmoothMath.sigmoid(logInfo, 4.45, 0.35)
+                            + 25_000.0 * SmoothMath.sigmoid(psi, 85.0, 20.0);
+                    oceanNavReachNext[i] = 1.0f;
+                    oceanNavRangeKmNext[i] = (float) lNavKm;
+                    oceanNavPsiNext[i] = (float) psi;
+                    oceanOriginPortNext[i] = i;
                 } else {
                     oceanNavReachNext[i] = 0.0f;
+                    oceanNavRangeKmNext[i] = 0.0f;
                     oceanNavPsiNext[i] = 0.0f;
                     oceanOriginPortNext[i] = -1;
                 }
                 continue;
             }
 
-            // Ocean cell: inherit strongest downwind blue-water maritime reach from 6 H3 neighbors
+            // Ocean cell: inherit strongest continuous downwind nautical reach from 6 H3 neighbors
             int base = i * 6;
             if (base + 6 > nbrs.length) {
                 oceanNavReachNext[i] = 0.0f;
+                oceanNavRangeKmNext[i] = 0.0f;
                 oceanNavPsiNext[i] = 0.0f;
                 oceanOriginPortNext[i] = -1;
                 continue;
             }
             double latI = world.getLatitude(i);
             double lonI = world.getLongitude(i);
-            float bestReach = oceanNavReach[i] * 0.90f;
+            float bestReach = oceanNavReach[i] * 0.85f;
+            float bestRange = oceanNavRangeKm[i];
             float bestPsi = oceanNavPsi[i] * 0.90f;
-            int bestPort = bestReach > 3.6f ? oceanOriginPort[i] : -1;
+            int bestPort = bestReach > 1.0e-4f ? oceanOriginPort[i] : -1;
 
             for (int d = 0; d < 6; d++) {
                 int j = nbrs[base + d];
@@ -189,38 +210,95 @@ public class NetworkFlowKernel {
                     continue;
                 }
                 float rJ = oceanNavReach[j];
+                float rangeJ = oceanNavRangeKm[j];
                 int portJ = oceanOriginPort[j];
-                if (rJ <= 3.6f || portJ < 0) {
+                if (rJ <= 1.0e-4f || rangeJ <= 1.0f || portJ < 0) {
                     continue;
                 }
-                double dLon = lonI - world.getLongitude(j);
-                double dLat = latI - world.getLatitude(j);
-                double len = Math.hypot(dLon, dLat) + 1.0e-6;
-                double windDot = ((windU[j] * dLon + windV[j] * dLat) / len) / 10.0;
+                double latJ = world.getLatitude(j);
+                double lonJ = world.getLongitude(j);
+                double dLatDeg = latI - latJ;
+                double dLonDeg = lonI - lonJ;
+                if (dLonDeg > 180.0) dLonDeg -= 360.0;
+                if (dLonDeg < -180.0) dLonDeg += 360.0;
+                double cosLat = Math.cos(Math.toRadians(0.5 * (latI + latJ)));
+                double dxKm = dLonDeg * cosLat * (Math.PI / 180.0) * planetRadiusKm;
+                double dyKm = dLatDeg * (Math.PI / 180.0) * planetRadiusKm;
+                double distKm = Math.max(5.0, Math.hypot(dxKm, dyKm));
+
+                double len = Math.hypot(dLonDeg, dLatDeg) + 1.0e-6;
+                double windDot = ((windU[j] * dLonDeg + windV[j] * dLatDeg) / len) / 10.0;
                 double steamOverride = SmoothMath.sigmoid(oceanNavPsi[j], 90.0, 25.0);
-                double hopAtten = (1.0 - steamOverride) * (0.982 + 0.012 * Math.clamp(windDot, -1.0, 1.0))
-                        + steamOverride * 0.996;
+                double windFactor = (1.0 - steamOverride) * Math.clamp(0.85 + 0.45 * windDot, 0.40, 1.45) + steamOverride;
+                double hopAtten = Math.exp(-distKm / Math.max(10.0, rangeJ * windFactor));
                 float cand = (float) (rJ * hopAtten);
-                if (cand > bestReach + 1.0e-5f || (Math.abs(cand - bestReach) <= 1.0e-5f && portJ < bestPort)) {
+                if (cand > bestReach + 1.0e-6f || (Math.abs(cand - bestReach) <= 1.0e-6f && portJ < bestPort)) {
                     bestReach = cand;
+                    bestRange = rangeJ;
                     bestPsi = oceanNavPsi[j];
                     bestPort = portJ;
                 }
             }
             oceanNavReachNext[i] = bestPort >= 0 ? bestReach : 0.0f;
+            oceanNavRangeKmNext[i] = bestPort >= 0 ? bestRange : 0.0f;
             oceanNavPsiNext[i] = bestPort >= 0 ? bestPsi : 0.0f;
             oceanOriginPortNext[i] = bestPort;
         }
 
         System.arraycopy(oceanNavReachNext, 0, oceanNavReach, 0, cap);
+        System.arraycopy(oceanNavRangeKmNext, 0, oceanNavRangeKm, 0, cap);
         System.arraycopy(oceanNavPsiNext, 0, oceanNavPsi, 0, cap);
         System.arraycopy(oceanOriginPortNext, 0, oceanOriginPort, 0, cap);
     }
 
     /**
-     * Executes strictly conservative transoceanic trade, migration, and non-rival knowledge diffusion
-     * between coastal landfalls and the originating blue-water ports whose fleets have physically
-     * crossed the ocean mesh along ERA5 winds.
+     * Strictly conservative Fisher-KPP (1937) / Diamond (1997) East-West Axis domesticated livestock
+     * diffusion along terrestrial edges \(G_{ij}\), modulated by climatic temperature similarity
+     * \(\exp(-\Delta T_{ij}^2 / (2 \sigma_T^2))\) (\(\sigma_T = 8^\circ\text{C}\)).
+     */
+    private void diffuseLivestockClimateFiltered(WorldBuffer world, int cap, double dtYears) {
+        float[] livestock = world.getBiomassLivestock();
+        float[] elev = world.getElevation();
+        float[] temp = world.getTemperature();
+        int[] nbrs = world.getNeighborIndexes();
+        float[] cond = world.getEdgeConductance();
+        if (livestock == null || nbrs == null || cond == null) {
+            return;
+        }
+        double seaLevelM = world.getDynamicSeaLevelM();
+        double rate = 1.0 - Math.exp(-0.15 * dtYears);
+        java.util.Arrays.fill(deltaBuf, 0, cap, 0.0f);
+
+        for (int i = 0; i < cap; i++) {
+            if (elev[i] <= seaLevelM) continue;
+            int base = i * 6;
+            if (base + 6 > nbrs.length) continue;
+            float lA = livestock[i];
+            float tA = temp[i];
+            for (int d = 0; d < 6; d++) {
+                int j = nbrs[base + d];
+                if (j < 0 || j >= cap || i >= j || elev[j] <= seaLevelM) continue;
+                float g = cond[base + d];
+                if (g <= 1.0e-4f) continue;
+                double dT = tA - temp[j];
+                double climateCompat = Math.exp(-(dT * dT) / 128.0); // sigma_T = 8 C (Diamond 1997)
+                double raw = (lA - livestock[j]) * Math.min(0.10, 0.025 * g * rate * climateCompat);
+                double flux = Math.clamp(raw, -livestock[j] * 0.10, lA * 0.10);
+                deltaBuf[i] -= (float) flux;
+                deltaBuf[j] += (float) flux;
+            }
+        }
+        for (int i = 0; i < cap; i++) {
+            if (deltaBuf[i] != 0.0f) {
+                livestock[i] = Math.max(0.0f, livestock[i] + deltaBuf[i]);
+            }
+        }
+    }
+
+    /**
+     * Executes strictly conservative maritime trade, domesticated livestock transfer, migration, and
+     * non-rival knowledge diffusion between coastal landfalls and originating ports whose continuous
+     * nautical reach {@code oceanNavReach} bridges a strait or ocean.
      */
     private void applyTransoceanicPortContact(WorldBuffer world, int cap, double dtYears, float[] commFlux) {
         int[] nbrs = world.getNeighborIndexes();
@@ -232,6 +310,8 @@ public class NetworkFlowKernel {
         float[] info = world.getInformationBits();
         float[] food = world.getFoodResource();
         float[] metal = world.getMetalResource();
+        float[] livestock = world.getBiomassLivestock();
+        float[] temp = world.getTemperature();
         double seaLevelM = world.getDynamicSeaLevelM();
         double contactTimeScale = 1.0 - Math.exp(-0.25 * dtYears);
 
@@ -254,16 +334,17 @@ public class NetworkFlowKernel {
                 }
                 int p = oceanOriginPort[o];
                 float r = oceanNavReach[o];
-                if (p >= 0 && p != i && p < cap && elev[p] > seaLevelM && pop[p] > 50.0f && r > bestReach) {
+                if (p >= 0 && p != i && p < cap && elev[p] > seaLevelM && pop[p] > 5.0f && r > bestReach) {
                     bestReach = r;
                     bestPort = p;
                 }
             }
-            if (bestPort < 0 || bestReach < 4.0f) {
+            if (bestPort < 0 || bestReach <= 1.0e-4f) {
                 continue;
             }
 
-            double contactStrength = SmoothMath.sigmoid(bestReach, 4.15, 0.30) * contactTimeScale;
+            // Continuous C^infty contact coupling directly proportional to oceanNavReach in (0, 1]
+            double contactStrength = bestReach * contactTimeScale;
             if (contactStrength <= 1.0e-5) {
                 continue;
             }
@@ -273,14 +354,26 @@ public class NetworkFlowKernel {
                 info[i] += (float) ((info[bestPort] - info[i]) * Math.min(0.25, 0.12 * contactStrength));
             }
 
-            // 2. Strictly conservative overseas migration (frontier settlement up net welfare gradient)
+            // 2. Strictly conservative overseas/strait migration (frontier settlement up net welfare gradient)
             double wDiff = welfarePot[i] - welfarePot[bestPort];
-            if (wDiff > -0.25 && pop[bestPort] > 200.0f) {
+            if (wDiff > -0.25 && pop[bestPort] > 20.0f) {
                 double mig = Math.min(pop[bestPort] * 0.003 * dtYears,
-                        pop[bestPort] * 0.0012 * contactStrength * Math.max(0.05, Math.tanh(wDiff + 0.30)));
+                        pop[bestPort] * 0.0015 * contactStrength * Math.max(0.05, Math.tanh(wDiff + 0.30)));
                 if (mig > 0.01) {
                     deltaBuf[bestPort] -= (float) mig;
                     deltaBuf[i] += (float) mig;
+                }
+            }
+
+            // 2b. Strictly conservative maritime domesticated livestock transfer (Diamond 1997 climate-filtered)
+            if (livestock != null && livestock[bestPort] > 0.5f) {
+                double dT = temp[bestPort] - temp[i];
+                double climateCompat = Math.exp(-(dT * dT) / 128.0);
+                double rawL = (livestock[bestPort] - livestock[i]) * 0.015 * contactStrength * climateCompat;
+                double fluxL = Math.clamp(rawL, -livestock[i] * 0.01, livestock[bestPort] * 0.01);
+                if (Math.abs(fluxL) > 1.0e-4) {
+                    livestock[bestPort] = Math.max(0.0f, livestock[bestPort] - (float) fluxL);
+                    livestock[i] = Math.max(0.0f, livestock[i] + (float) fluxL);
                 }
             }
 
@@ -366,14 +459,14 @@ public class NetworkFlowKernel {
                 boolean landB = elev[j] > seaLevelM;
                 double psiEdge = Math.max(Math.max(psiA, Math.max(1.5, psiConv[j])),
                         Math.max(oceanNavPsi[i], oceanNavPsi[j]));
-                double logInfoEdge = Math.max(Math.max(logInfoA, Math.log1p(Math.max(0.0, info[j]) / basalInfo)),
-                        Math.max(oceanNavReach[i], oceanNavReach[j]));
+                double logInfoEdge = Math.max(logInfoA, Math.log1p(Math.max(0.0, info[j]) / basalInfo));
 
                 if (landA && landB) {
-                    // Land-to-land conductance: penalized by slope, TRI mountains & desert; boosted by rivers, roads & rail
+                    // Land-to-land conductance: smooth C^infty desert & topographic friction; boosted by rivers, roads & rail
                     double dElev = Math.abs(elev[j] - elev[i]);
                     double triEdge = 0.5 * (tri[i] + tri[j]);
-                    double desertFriction = (rain[i] < 120.0f && rain[j] < 120.0f && river[i] < 30.0f && river[j] < 30.0f) ? 3.5 : 1.0;
+                    double edgeHydro = Math.max(rain[i], rain[j]) + Math.max(river[i], river[j]) * 4.0;
+                    double desertFriction = 1.0 + 2.5 * (1.0 - SmoothMath.sigmoid(edgeHydro, 120.0, 35.0));
                     double topoFriction = (1.0 + dElev / 350.0 + triEdge / 400.0) * desertFriction;
                     double riverBoost = 1.0 + 3.5 * Math.tanh(Math.min(river[i], river[j]) / 250.0);
                     double roadBoost = 1.0 + 1.5 * Math.max(roadA, Math.tanh((kStruct[j] / Math.max(1.0, pop[j])) / 350.0));
@@ -381,11 +474,12 @@ public class NetworkFlowKernel {
                             + 6.0 * SmoothMath.sigmoid(psiEdge, 220.0, 50.0);
                     cond[base + d] = (float) Math.clamp((riverBoost * roadBoost * railAirBoost) / topoFriction, 0.005, 15.0);
                 } else {
-                    // Coastal / Ocean conductance: strictly gated by maritime capability + directional prevailing wind under sail
+                    // Coastal / Ocean conductance: strictly bounded by continuous nautical reach strength on open ocean
                     double coastalGate = Math.max(shelter[i], shelter[j]) + 0.15;
+                    double navReachEdge = Math.max(oceanNavReach[i], oceanNavReach[j]);
                     double sailCapability = SmoothMath.sigmoid(logInfoEdge, 2.2, 0.5) * (0.25 + 0.75 * coastalGate);
                     double blueWaterCapability = SmoothMath.sigmoid(logInfoEdge, 4.2, 0.6)
-                            + 2.0 * SmoothMath.sigmoid(psiEdge, 85.0, 25.0);
+                            + 2.0 * SmoothMath.sigmoid(psiEdge, 85.0, 25.0) + 0.35;
                     double steamOverride = SmoothMath.sigmoid(psiEdge, 90.0, 25.0);
                     // Directional ERA5 wind alignment along edge vector (i -> j)
                     double dLon = world.getLongitude(j) - lonA;
@@ -393,7 +487,8 @@ public class NetworkFlowKernel {
                     double len = Math.hypot(dLon, dLat) + 1.0e-6;
                     double windDot = ((windU[i] * dLon + windV[i] * dLat) / len) / 10.0;
                     double windFactor = (1.0 - steamOverride) * Math.clamp(0.75 + 0.45 * windDot, 0.25, 1.50) + steamOverride;
-                    double seaCond = (0.35 * sailCapability + 2.5 * blueWaterCapability) * windFactor;
+                    double openOceanGate = (landA || landB) ? Math.max(0.15, navReachEdge) : navReachEdge;
+                    double seaCond = (0.35 * sailCapability + 2.5 * blueWaterCapability) * openOceanGate * windFactor;
                     // Aviation bridges any ocean once psiConv >= 220 W/kg
                     seaCond += 4.0 * SmoothMath.sigmoid(psiEdge, 220.0, 50.0);
                     cond[base + d] = (float) Math.clamp(seaCond, 0.0, 12.0);
@@ -411,12 +506,17 @@ public class NetworkFlowKernel {
         int[] nbrs = world.getNeighborIndexes();
         float[] cond = world.getEdgeConductance();
         float[] pop = world.getHumanPopulation();
-        if (nbrs == null || cond == null || pop == null) {
+        float[] elev = world.getElevation();
+        if (nbrs == null || cond == null || pop == null || elev == null) {
             return;
         }
+        double seaLevelM = world.getDynamicSeaLevelM();
         java.util.Arrays.fill(deltaBuf, 0, cap, 0.0f);
 
         for (int i = 0; i < cap; i++) {
+            if (elev[i] <= seaLevelM) {
+                continue;
+            }
             int base = i * 6;
             if (base + 6 > nbrs.length) {
                 continue;
@@ -426,7 +526,7 @@ public class NetworkFlowKernel {
             double concA = sA / (pA + 10.0);
             for (int d = 0; d < 6; d++) {
                 int j = nbrs[base + d];
-                if (j < 0 || j >= cap || i >= j) {
+                if (j < 0 || j >= cap || i >= j || elev[j] <= seaLevelM) {
                     continue;
                 }
                 float g = cond[base + d];

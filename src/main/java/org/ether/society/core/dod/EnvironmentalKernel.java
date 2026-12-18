@@ -241,13 +241,31 @@ public class EnvironmentalKernel {
             float tempC = temp[i];
             float elevationM = (elev != null && i < elev.length) ? elev[i] : 0.0f;
             float waterAvail = (waterArr != null && i < waterArr.length) ? waterArr[i] : 0.0f;
+            // Charney (1975) & Eltahir-Bras (1996) continental forest evapotranspiration precipitation recycling:
+            // intact canopy maintains baseline precipitation (~1.00); severe deforestation reduces local rainfall by ~22%.
+            double curBioNat = (bioNatArr != null && i < bioNatArr.length) ? Math.max(0.0, bioNatArr[i]) : 0.0;
+            double forestCoverRatio = curBioNat / (curBioNat + 50_000.0 * areaScale);
+            double charneyRainFactor = Math.clamp(0.78 + 0.26 * forestCoverRatio, 0.78, 1.04);
+
+            // Hasselmann (1976) deterministic red-noise interannual climate variability (3-yr autocorrelation, +-12% rain):
+            // keyed to (yearBucket, 15-deg climate cell) via SplitMix64 for 100% bitwise determinism and zero heap allocation.
+            double simYear = currentYear;
+            long yBucket = (long) Math.floor(simYear / 3.0);
+            double yFrac = (simYear / 3.0) - yBucket;
+            long cellRegionHash = ((long) Math.floor((world.getLatitude(i) + 90.0) / 15.0) * 31L)
+                    + (long) Math.floor((world.getLongitude(i) + 180.0) / 15.0);
+            double n0 = 2.0 * org.ether.society.util.DeterministicPRNG.nextDouble(0x9E3779B97F4A7C15L, yBucket, cellRegionHash, 71L) - 1.0;
+            double n1 = 2.0 * org.ether.society.util.DeterministicPRNG.nextDouble(0x9E3779B97F4A7C15L, yBucket + 1L, cellRegionHash, 71L) - 1.0;
+            double hasselmannRainMod = 1.0 + 0.12 * (n0 + (n1 - n0) * yFrac);
+
+            double effectiveRain = Math.max(0.0, rain[i] * charneyRainFactor * hasselmannRainMod);
             // Alluvial riparian moisture from major river discharge (Nile, Tigris-Euphrates, Indus, Yellow River):
             // enters effectiveMoisture BEFORE Miami NPP so hyper-arid riverine floodplains sustain irrigated agriculture.
             float riverBoostMm = (riverArr != null && i < riverArr.length)
                     ? (float) (850.0 * Math.tanh(riverArr[i] / 450.0)) : 0.0f;
             float effectiveMoisture = (float) SmoothMath.softmax(
-                    rain[i] + riverBoostMm,
-                    SmoothMath.softmin(1500.0, rain[i] + riverBoostMm + waterAvail * 0.8, 0.02),
+                    effectiveRain + riverBoostMm,
+                    SmoothMath.softmin(1500.0, effectiveRain + riverBoostMm + waterAvail * 0.8, 0.02),
                     0.05);
 
             float npp = calculateMiamiNPP(tempC, effectiveMoisture);
@@ -267,7 +285,7 @@ public class EnvironmentalKernel {
             // Update local climatic volatility (global ice-core volatility modulated by local aridity, buffered by rivers)
             if (climVolArr != null && i < climVolArr.length) {
                 float hydroMoisture = rain[i] + riverBoostMm;
-                double aridVolBoost = (hydroMoisture < 450.0f) ? (1.0 + 0.35 * (1.0 - hydroMoisture / 450.0)) : 1.0;
+                double aridVolBoost = 1.0 + 0.35 * (1.0 - SmoothMath.sigmoid(hydroMoisture, 350.0, 120.0));
                 climVolArr[i] = (float) Math.clamp(paleo.climaticVolatility() * aridVolBoost, 0.06, 1.60);
             }
 
@@ -366,6 +384,16 @@ public class EnvironmentalKernel {
                     }
                     bioAgriArr[i] = Math.clamp(updatedAgri, 0.0f, Math.max(1.0f, maxCellAgriKg));
                 }
+            }
+            // Parton et al. (1987) CENTURY Soil Organic Carbon (SOC) slow-pool balance (L-stable exponential integration):
+            // continuous unfertilized monoculture tillage slowly oxidizes SOC; forest regrowth & fallow restore it.
+            if (socArr != null && i < socArr.length && socArr[i] > 0.0f) {
+                double litterInput = 0.040 * forestCoverRatio + 0.014 * workedFrac + 0.008;
+                double kOxidation = (0.010 + 0.024 * workedFrac) * Math.exp(0.035 * Math.clamp(tempC - 15.0, -25.0, 25.0));
+                double socEquilibrium = Math.clamp(55.0 * (litterInput / Math.max(0.005, kOxidation)), 15.0, 110.0);
+                double socDecayRate = 0.012 * (1.0 + 2.0 * workedFrac);
+                double socAlpha = 1.0 - Math.exp(-socDecayRate * dtInYears);
+                socArr[i] = (float) Math.clamp(socArr[i] + (socEquilibrium - socArr[i]) * socAlpha, 10.0, 120.0);
             }
         }
     }
