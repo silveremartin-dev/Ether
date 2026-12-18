@@ -124,8 +124,8 @@ public class ThermodynamicCapitalKernel {
             double metalT = Math.max(0.0, metalArr[i]);
             double outcropShare = Math.clamp(outcropArr[i], 0.0, 1.0);
 
-            double steamEngineAccess = SmoothMath.sigmoid(psiConv, 38.0, 6.0) * SmoothMath.sigmoid(logPiI, 6.1, 0.40);
-            double deepMiningAccess = Math.max(outcropShare * 0.02, SmoothMath.sigmoid(psiConv, 46.0, 8.0) * SmoothMath.sigmoid(logPiI, 6.1, 0.40));
+            double steamEngineAccess = SmoothMath.sigmoid(psiConv, 34.0, 7.5) * SmoothMath.sigmoid(logPiI, 5.85, 0.42);
+            double deepMiningAccess = Math.max(outcropShare * 0.02, SmoothMath.sigmoid(psiConv, 43.0, 9.0) * SmoothMath.sigmoid(logPiI, 5.85, 0.42));
             double oilEngineAccess = SmoothMath.sigmoid(psiConv, 160.0, 40.0) * SmoothMath.sigmoid(logPiI, 7.6, 0.55);
             double nuclearAccess = SmoothMath.sigmoid(psiConv, 1800.0, 450.0) * SmoothMath.sigmoid(logPiI, 9.0, 0.60);
 
@@ -291,8 +291,8 @@ public class ThermodynamicCapitalKernel {
             double uranT = Math.max(0.0, uraniumArr[i]);
             double metalT = Math.max(0.0, metalArr[i]);
             double outcropShare = Math.clamp(outcropArr[i], 0.0, 1.0);
-            double steamEngineAccess = SmoothMath.sigmoid(psiConv, 38.0, 6.0) * SmoothMath.sigmoid(logPiI, 6.1, 0.40);
-            double deepMiningAccess = Math.max(outcropShare * 0.02, SmoothMath.sigmoid(psiConv, 46.0, 8.0) * SmoothMath.sigmoid(logPiI, 6.1, 0.40));
+            double steamEngineAccess = SmoothMath.sigmoid(psiConv, 34.0, 7.5) * SmoothMath.sigmoid(logPiI, 5.85, 0.42);
+            double deepMiningAccess = Math.max(outcropShare * 0.02, SmoothMath.sigmoid(psiConv, 43.0, 9.0) * SmoothMath.sigmoid(logPiI, 5.85, 0.42));
             double oilEngineAccess = SmoothMath.sigmoid(psiConv, 160.0, 40.0) * SmoothMath.sigmoid(logPiI, 7.6, 0.55);
             double nuclearAccess = SmoothMath.sigmoid(psiConv, 1800.0, 450.0) * SmoothMath.sigmoid(logPiI, 9.0, 0.60);
 
@@ -453,8 +453,8 @@ public class ThermodynamicCapitalKernel {
 
             // --- 4. Smil Power-to-Mass Vintage Evolution psi_conv [W/kg] (Unlocks Steam -> Aviation -> Rockets Physically) ---
             double vintagePsi = 2.5
-                    + 16.0 * Math.tanh(logPiI / 5.8) * metalAvailability
-                    + 140.0 * SmoothMath.sigmoid(allenRatio, 1.75, 0.35) * SmoothMath.sigmoid(logPiI, 6.2, 0.35) * Math.tanh(coalT / (10.0 * pop + 20.0))
+                    + 18.0 * Math.tanh(logPiI / 5.5) * metalAvailability
+                    + 140.0 * SmoothMath.sigmoid(allenRatio, 1.65, 0.36) * SmoothMath.sigmoid(logPiI, 6.02, 0.36) * Math.tanh(coalT / (10.0 * pop + 20.0))
                     + 1200.0 * SmoothMath.sigmoid(logPiI, 7.8, 0.55) * Math.tanh((oilT + gasT) / (10.0 * pop + 20.0))
                     + 6000.0 * SmoothMath.sigmoid(logPiI, 9.2, 0.60) * Math.tanh((uranT * 100.0 + oilT + gasT) / (20.0 * pop + 50.0));
             double vintageWeight = (nextConv > 1.0e-3) ? Math.clamp(investConv / (nextConv + 1.0), 0.0, 1.0) : 0.0;
