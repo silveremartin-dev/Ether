@@ -365,8 +365,8 @@ public final class CliodynamicFormulasRegistry {
      */
     public static double computeInformationTravelSpeed(double phiExergy) {
         // 1. Biological and mechanical courier transport (Paleolithic pedestrian 4 km/day -> equine relay <= 120 km/day)
-        double courierRelay = SmoothMath.sigmoid(phiExergy, 0.98, 0.03);
-        double vMaterial = 4.0 + 24.0 * courierRelay + 92.0 * Math.tanh(Math.max(0.0, phiExergy - 0.95) * 1.5);
+        double courierRelay = SmoothMath.sigmoid(phiExergy, 0.93, 0.02);
+        double vMaterial = 4.0 + 28.0 * courierRelay + 88.0 * Math.tanh(Math.max(0.0, phiExergy - 0.95) * 1.5);
 
         // 2. Electromagnetic wave signal velocity (Morse wire -> Hertzian radio -> light in fiber)
         double telegraphSpeed = 28_000.0;
@@ -374,9 +374,10 @@ public final class CliodynamicFormulasRegistry {
         double opticalSpeed = 2.59e7 / (1.0 + Math.exp(-(phiExergy - 2.80) / 0.06));
         double vWave = telegraphSpeed + radioSpeed + opticalSpeed;
 
-        // 3. Thermodynamic channel transition fraction
+        // 3. Thermodynamic channel transition fraction (scale-invariant geometric mean across 6 velocity decades)
         double phiWave = SmoothMath.sigmoid(phiExergy, 2.25, 0.07);
-        double vEffective = 1.0 / (((1.0 - phiWave) / vMaterial) + (phiWave / vWave));
+        double vEffective = Math.exp((1.0 - phiWave) * Math.log(Math.max(1.0, vMaterial))
+                + phiWave * Math.log(Math.max(1.0, vWave)));
         return Math.clamp(vEffective, 4.0, 3.0e8);
     }
 
@@ -390,16 +391,20 @@ public final class CliodynamicFormulasRegistry {
      * @return dispatch propagation velocity in kilometers per day (km/day)
      */
     public static double computeInformationTravelSpeed(double phiExergy, double fossilSharePct) {
-        double courierRelay = SmoothMath.sigmoid(phiExergy, 0.98, 0.03);
-        double vMaterial = 4.0 + 24.0 * courierRelay + 86.0 * Math.tanh(Math.max(0.0, phiExergy - 0.95) * 1.5);
+        double courierRelay = SmoothMath.sigmoid(phiExergy, 0.93, 0.02);
+        double vMaterial = 4.0 + 28.0 * courierRelay + 86.0 * Math.tanh(Math.max(0.0, phiExergy - 0.95) * 1.5);
 
         double fosSafe = Math.clamp(fossilSharePct, 0.0, 95.0);
-        double waveShare = SmoothMath.sigmoid(fosSafe, 38.0, 6.0);
-        double vWave = 3_000.0
-                + 18_000_000.0 * SmoothMath.sigmoid(fosSafe, 55.0, 7.0)
-                + 160_000_000.0 * SmoothMath.sigmoid(fosSafe, 76.0, 6.0);
+        // Scale-invariant geometric mean (log-space convex blend) across material & electromagnetic velocity decades:
+        // eliminates both 1% arithmetic-tail explosions in 1480 CE and harmonic saturation in 1950 CE.
+        double waveShare = SmoothMath.sigmoid(fosSafe, 52.0, 6.0);
+        double vWave = 28_000.0
+                + 550_000.0 * SmoothMath.sigmoid(fosSafe, 68.0, 5.0)
+                + 25_000_000.0 * SmoothMath.sigmoid(fosSafe, 80.0, 4.0)
+                + 150_000_000.0 * SmoothMath.sigmoid(phiExergy, 2.75, 0.08);
 
-        double vEffective = (1.0 - waveShare) * vMaterial + waveShare * vWave;
+        double vEffective = Math.exp((1.0 - waveShare) * Math.log(Math.max(1.0, vMaterial))
+                + waveShare * Math.log(Math.max(1.0, vWave)));
         return Math.clamp(vEffective, 4.0, 3.0e8);
     }
 
@@ -443,15 +448,17 @@ public final class CliodynamicFormulasRegistry {
     /**
      * Evaluates the Milanovic–Lindert–Williamson (2007, 2011) Inequality Extraction Ratio (IER in \([0, 100]\,\%\)):
      * $$\alpha = \frac{\mu}{s}, \qquad G^*(\alpha) = 1 - \frac{s}{\mu}, \qquad \text{IER} = \frac{G}{G^*(\alpha)} \times 100$$
-     * where \(\mu\) is mean per-capita exergy/output power \([\text{W/cap}]\) and \(s = 348\,\text{W/cap}\) is the
-     * physiological somatic + domestic hearth subsistence floor.
+     * where \(\mu\) is mean per-capita exergy/output power \([\text{W/cap}]\) and \(s = 120\,\text{W/cap}\) is the
+     * physiological bare-subsistence floor (Milanovic, Lindert &amp; Williamson 2011).
      *
      * @param gini                observed Gini coefficient in \([0, 1]\)
      * @param powerWattsPerCapita mean per-capita power dissipation \([\text{W/cap}]\)
      * @return Inequality Extraction Ratio in \([0.0, 100.0]\,\%\)
      */
     public static double computeInequalityExtractionRatioPct(double gini, double powerWattsPerCapita) {
-        final double subsistenceWatts = 348.0;
+        // Milanovic, Lindert & Williamson (2011): physiological subsistence floor s (~120 W basal + minimal survival)
+        // so agrarian societies (~400-500 W/cap, alpha ~ 3.5 -> G* ~ 0.71) yield realistic IER ~ 65-75% instead of 100% clamp.
+        final double subsistenceWatts = 120.0;
         double mu = Math.max(subsistenceWatts, powerWattsPerCapita);
         double alpha = mu / subsistenceWatts;
         if (alpha <= 1.01 || gini <= 0.0) {

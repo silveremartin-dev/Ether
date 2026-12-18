@@ -220,11 +220,13 @@ final class TelemetryDagNodeHelper {
                 yield CliodynamicFormulasRegistry.computeZeroContainmentScoreFromTrade(trade);
             }
             case "megafaunaIndex" -> {
-                // Barnosky (2008) & Sandom et al. (2014): resolution-invariant areal wild biomass density (t/km^2)
-                // coupled with human trophic dispersal & habitat fragmentation pressure (hab/km^2)
+                // Barnosky (2008) & Sandom et al. (2014): remaining undisturbed forest/wild habitat fraction
+                // (computed directly from baseline forest cover, zero DAG dependency) coupled with human overkill pressure
                 double totalLandAreaKm2 = Math.max(1.0, c.landCellCount * c.cellAreaKm2);
-                double wildDensityTonnesPerKm2 = c.bioNatSum / totalLandAreaKm2;
-                double habitatFactor = Math.pow(Math.clamp(wildDensityTonnesPerKm2 / 12.0, 0.05, 1.0), 0.25);
+                double wildHabitatFrac = (c.baselineBioNatSum > 1.0)
+                        ? Math.clamp(c.curBioNatForBaselineSum / c.baselineBioNatSum, 0.05, 1.0)
+                        : Math.clamp(CliodynamicFormulasRegistry.computeForestCoverRemaining(c.phiExergy()) / 100.0, 0.05, 1.0);
+                double habitatFactor = Math.pow(wildHabitatFrac, 0.35);
                 double humanDensityPerKm2 = c.popSum / totalLandAreaKm2;
                 double overkillPressure = 1.0 + 3.6 * Math.pow(humanDensityPerKm2 / 0.027, 0.18)
                         + 0.45 * Math.pow(Math.max(0.0, humanDensityPerKm2 - 2.0), 0.65);

@@ -180,10 +180,10 @@ public final class PolityEvolutionEngine {
             double meanGini = Math.clamp(polGiniSum[pid] / pop, 0.15, 0.85);
             double borderThreat = Math.tanh(polRivalBorders[pid] / (Math.sqrt(polCells[pid]) * 2.5 + 1.0));
 
-            // Logistical projection length L_proj [km] scales with converter power density (foot -> horse -> rail -> air)
-            double lProj = 140.0 + 450.0 * Math.tanh(meanPsi / 20.0)
-                    + 2200.0 * Math.tanh(Math.max(0.0, meanPsi - 40.0) / 180.0)
-                    + 6000.0 * Math.tanh(Math.max(0.0, meanPsi - 220.0) / 800.0);
+            // Logistical projection radius L_proj [km] (foot/relay ~450 km -> equestrian/imperial courier ~1550 km -> rail/steam ~3800 km -> air ~9500 km)
+            double lProj = 450.0 + 1100.0 * Math.tanh(meanPsi / 15.0)
+                    + 2250.0 * Math.tanh(Math.max(0.0, meanPsi - 40.0) / 180.0)
+                    + 5700.0 * Math.tanh(Math.max(0.0, meanPsi - 220.0) / 800.0);
             pol.setMilitaryTechDensity(meanPsi);
             pol.setProjectionLengthKm(lProj);
 
@@ -202,16 +202,17 @@ public final class PolityEvolutionEngine {
             double nextDebt = Math.clamp(pol.getSovereignDebtGJ() + warDeficit - fiscalRepayment, 0.0, annualOutputGJ * 2.2);
             pol.setSovereignDebtGJ(nextDebt);
 
-            // Ibn Khaldun Asabiyyah & Turchin SDT (Contract 3 geodesic area, stabilized by inclusiveness)
-            double overextension = Math.max(0.0, Math.sqrt(Math.max(1.0, polAreaKm2[pid])) / Math.max(100.0, lProj) - 0.85);
+            // Ibn Khaldun Asabiyyah & Turchin SDT (bounded hyperbolic overextension from real radius R = sqrt(A/pi))
+            double polityRadiusKm = Math.sqrt(Math.max(1.0, polAreaKm2[pid]) / Math.PI);
+            double overextension = Math.tanh(Math.max(0.0, polityRadiusKm / Math.max(150.0, lProj) - 0.85));
             double debtStress = Math.min(1.0, nextDebt / annualOutputGJ);
-            double targetAsab = Math.clamp(0.82 - 0.25 * overextension - 0.30 * Math.max(0.0, meanGini - 0.35) + 0.15 * borderThreat, 0.15, 0.95);
+            double targetAsab = Math.clamp(0.76 - 0.28 * overextension - 0.25 * Math.max(0.0, meanGini - 0.35) + 0.10 * borderThreat, 0.20, 0.92);
             pol.setAsabiyyah(pol.getAsabiyyah() + (targetAsab - pol.getAsabiyyah()) * relax);
 
-            double targetEoi = Math.clamp(0.6 + 2.2 * Math.max(0.0, meanGini - 0.28) * (1.0 - 0.55 * pol.getInstitutionalInclusiveness()) + 0.4 * overextension, 0.3, 4.0);
+            double targetEoi = Math.clamp(0.75 + 1.8 * Math.max(0.0, meanGini - 0.30) * (1.0 - 0.45 * pol.getInstitutionalInclusiveness()) + 0.45 * overextension, 0.4, 3.5);
             pol.setEliteOverproduction(pol.getEliteOverproduction() + (targetEoi - pol.getEliteOverproduction()) * relax);
 
-            double psi = Math.clamp((1.0 - pol.getAsabiyyah()) * Math.max(0.0, pol.getEliteOverproduction() - 0.8) * (0.35 + 0.45 * debtStress + 0.35 * overextension), 0.0, 1.0);
+            double psi = Math.clamp((1.0 - pol.getAsabiyyah()) * Math.max(0.25, pol.getEliteOverproduction() - 0.5) * (0.35 + 0.45 * debtStress + 0.35 * overextension + 0.35 * borderThreat), 0.0, 1.0);
             pol.setPoliticalInstability(psi);
             pol.setStateCapacity(Math.clamp(0.5 * pol.getFiscalCapacity() + 0.3 * pol.getAsabiyyah() + 0.2 * pol.getInstitutionalInclusiveness(), 0.05, 1.0));
         }
