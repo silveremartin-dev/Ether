@@ -216,6 +216,11 @@ pub unsafe fn process_demographics_full(
     } else {
         &[]
     };
+    let info_log_arr = if !world.information_bits_log.is_null() {
+        std::slice::from_raw_parts(world.information_bits_log, w_cap)
+    } else {
+        &[]
+    };
 
     human_pop.fill(0.0);
     food_consumed.fill(0.0);
@@ -410,9 +415,13 @@ pub unsafe fn process_demographics_full(
             let cell_water = water[h] as f64;
             let water_half_sat = (10.0 * cell_area_scale).max(1.0e-4);
             let water_security = 0.30 + 0.70 * (cell_water / (water_half_sat + cell_water.max(0.0)));
-            let info_bits = if h < info_bits_arr.len() { (info_bits_arr[h] as f64).max(0.0) } else { 0.0 };
-            let pi_info = info_bits / basal_info_bits;
-            let log10_pi_info = (1.0 + pi_info).log10();
+            let log10_pi_info = if h < info_log_arr.len() && info_log_arr[h] > 0.0 {
+                (info_log_arr[h] as f64) * std::f64::consts::LOG10_E
+            } else {
+                let info_bits = if h < info_bits_arr.len() { (info_bits_arr[h] as f64).max(0.0) } else { 0.0 };
+                let pi_info = info_bits / basal_info_bits;
+                (1.0 + pi_info).log10()
+            };
             let nutritional_stress = 1.5 - 0.5 * (food_satisfaction as f64);
             let acute_deficit = (1.0 - food_satisfaction as f64).max(0.0);
             let deficit_mortality = if acute_deficit > 1e-4 { 0.35 * sigmoid(acute_deficit, 0.40, 0.06) } else { 0.0 };

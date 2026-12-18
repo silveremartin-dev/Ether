@@ -140,8 +140,8 @@ public class ActivityAllocationKernel {
             double climVol = Math.max(0.05, climVolArr[i]);
             double soilFert = Math.clamp(soilFertArr[i], 0.05, 1.2);
             double socFactor = (socArr[i] > 0.0f) ? Math.clamp(0.4 + 0.7 * Math.tanh(socArr[i] / 50.0), 0.3, 1.2) : 0.8;
-            double infoRatio = Math.max(0.0, infoArr[i]) / basalInfo;
-            double knowHowFactor = Math.tanh(Math.log1p(infoRatio) / 3.5);
+            double infoLogNats = world.resolveInformationLogNats(i);
+            double knowHowFactor = Math.tanh(infoLogNats / 3.5);
 
             double t0 = Math.max(1.0e-4, snap0[i]);
             double t1 = Math.max(1.0e-4, snap1[i]);

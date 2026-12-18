@@ -77,8 +77,11 @@ pub struct WorldBufferRaw {
     // Multi-taxon organism profile (offset 312)
     pub organism_profile: *const OrganismProfileRaw,
 
-    // Per-cell exact geodesic spherical area in km^2 (offset 320, total 328 bytes; Contract 3 LIM-04 closure)
+    // Per-cell exact geodesic spherical area in km^2 (offset 320; Contract 3 LIM-04 closure)
     pub cell_area_km2: *mut c_float,
+
+    // Canonical O(1) log-space non-rival information L_i = ln(1 + I_i / I_0) [nats] (offset 328, total 336 bytes)
+    pub information_bits_log: *mut c_float,
 }
 
 /// Ether v2 Extended Physical State Buffer (C-ABI aligned, passed alongside `WorldBufferRaw`).

@@ -135,9 +135,8 @@ public class HeadlessRunner {
             if (engine.getHistoryManager() != null) {
                 engine.getHistoryManager().configureSnapshotPolicy(snapshotPolicy, ticksToRun, cells.size());
             }
-            // Calibrate telemetry sampling interval against unified snapshot policy
-            int ticksPerSamp = (int) Math.max(1L, snapshotPolicy.resolveIntervalTicks(ticksToRun, cells.size()));
-            engine.setTelemetrySubscription(org.ether.society.core.telemetry.TelemetrySubscription.allCanonicalBenchmarks(ticksPerSamp));
+            // Always-on tick-by-tick full telemetry decoupled from spatial SnapshotPolicy
+            engine.setTelemetrySubscription(org.ether.society.core.telemetry.TelemetrySubscription.allCanonicalBenchmarks(1));
 
             SimulationProfiler profiler = engine.getProfiler();
             profiler.reset();
@@ -305,6 +304,16 @@ public class HeadlessRunner {
             java.nio.file.Files.createDirectories(reportsDir);
             String safeFile = saveTarget.replaceAll("[^a-zA-Z0-9._-]", "_");
             java.nio.file.Path outFile = reportsDir.resolve("headless_report_" + safeFile + ".md");
+            var histSnaps = (engine != null && engine.getHistoryManager() != null && engine.getHistoryManager().getHistory() != null)
+                    ? engine.getHistoryManager().getHistory().getSnapshots()
+                    : java.util.List.<org.ether.society.analytics.HistorySnapshot>of();
+            if (histSnaps.size() >= 2) {
+                java.io.File svgFile = reportsDir.resolve("headless_report_" + safeFile + "_evolution.svg").toFile();
+                org.ether.society.analytics.TelemetryEvolutionChartGenerator.writeHistoryDashboardSvg(
+                        "Ether Variable Evolution: " + scenario.getName(), histSnaps, svgFile);
+                fullReport.append("\n## 📈 Variable Evolution Curves\n\n")
+                        .append("![Simulation Variable Evolution](").append(svgFile.getName()).append(")\n\n");
+            }
             java.nio.file.Files.writeString(outFile, fullReport.toString(), java.nio.charset.StandardCharsets.UTF_8);
             System.out.println("Headless comparative report written to: " + outFile.toAbsolutePath());
         } catch (Exception e) {

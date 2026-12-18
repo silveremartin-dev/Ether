@@ -76,6 +76,9 @@ public class SimulationHistoryCoordinator {
         return t;
     });
 
+    /** Always-on lossless tick-by-tick scalar telemetry disk stream (zero RAM accumulation) */
+    private volatile FullTelemetryStreamWriter fullTelemetryWriter;
+
     /**
      * Constructs a new {@link SimulationHistoryCoordinator} and initializes the snapshot storage directory.
      */
@@ -146,6 +149,44 @@ public class SimulationHistoryCoordinator {
         if (dir != null) {
             this.snapshotsDiskDir = dir.toAbsolutePath();
             ensureSnapshotDirectory();
+            closeFullTelemetryWriter();
+        }
+    }
+
+    /** @return path to the always-on lossless tick-by-tick {@code telemetry_full.csv.gz} stream */
+    public Path getFullTelemetryPath() {
+        return snapshotsDiskDir.resolve("telemetry_full.csv.gz");
+    }
+
+    private void streamFullTelemetryAsync(H3SimulationEngine engine, HistorySnapshot snapshot) {
+        if (engine == null || snapshot == null || asyncDiskWriter.isShutdown()) {
+            return;
+        }
+        final long tick = engine.getTickCounter();
+        final int day = engine.getTimeManager().getCurrentDay();
+        final double dtDays = engine.getTimeManager().getTimeStep().dtDays();
+        final long gen = resetGeneration.get();
+        asyncDiskWriter.submit(() -> {
+            if (resetGeneration.get() != gen) {
+                return;
+            }
+            FullTelemetryStreamWriter w = fullTelemetryWriter;
+            if (w == null) {
+                synchronized (SimulationHistoryCoordinator.this) {
+                    if (fullTelemetryWriter == null) {
+                        fullTelemetryWriter = new FullTelemetryStreamWriter(getFullTelemetryPath());
+                    }
+                    w = fullTelemetryWriter;
+                }
+            }
+            w.appendRow(tick, day, dtDays, snapshot);
+        });
+    }
+
+    private synchronized void closeFullTelemetryWriter() {
+        if (fullTelemetryWriter != null) {
+            fullTelemetryWriter.close();
+            fullTelemetryWriter = null;
         }
     }
 
@@ -220,13 +261,15 @@ public class SimulationHistoryCoordinator {
                 ? new java.util.LinkedHashMap<>(cachedRes.getMetrics())
                 : java.util.Collections.emptyMap();
 
-        history.addSnapshot(new HistorySnapshot(
+        HistorySnapshot snap = new HistorySnapshot(
                 year, month, totalPop, totalFood, totalWealth, avgLifespan, globalGini, avgTech,
                 energyCaptured, kardashevScale, happinessIndex, conflictLevel, gdpTotal, divisionLabor,
                 systemComplexity, collectiveMemory, carbonFootprint, collapseVulnerability, tps,
                 resourceDepletion, naturalBiomass, potableWater, fertilityRate, cityStates, eliteOverproduction,
                 dynamicMetrics
-        ));
+        );
+        history.addSnapshot(snap);
+        streamFullTelemetryAsync(engine, snap);
     }
 
     /**
@@ -273,13 +316,15 @@ public class SimulationHistoryCoordinator {
         int cityStates = m.containsKey("cityStates") ? (int) Math.round(m.get("cityStates")) : engine.getCityStatesCount();
         double eliteOverproduction = m.getOrDefault("eliteOverproduction", m.getOrDefault("eliteOverproductionIndex", 0.0));
 
-        history.addSnapshot(new HistorySnapshot(
+        HistorySnapshot snap = new HistorySnapshot(
                 year, month, totalPop, totalFood, totalWealth, avgLifespan, globalGini, avgTech,
                 energyCaptured, kardashevScale, happinessIndex, conflictLevel, gdpTotal, divisionLabor,
                 systemComplexity, collectiveMemory, carbonFootprint, collapseVulnerability, engine.getCurrentTPS(),
                 resourceDepletion, naturalBiomass, potableWater, fertilityRate, cityStates, eliteOverproduction,
                 m != null ? new java.util.LinkedHashMap<>(m) : java.util.Collections.emptyMap()
-        ));
+        );
+        history.addSnapshot(snap);
+        streamFullTelemetryAsync(engine, snap);
     }
 
     /**
@@ -481,6 +526,7 @@ public class SimulationHistoryCoordinator {
         resetGeneration.incrementAndGet();
         flushSnapshots();
         synchronized (this) {
+            closeFullTelemetryWriter();
             history.clear();
             ramSnapshotCache.clear();
             for (Path p : diskSnapshotIndex.values()) {
@@ -494,6 +540,7 @@ public class SimulationHistoryCoordinator {
     public void shutdown() {
         resetGeneration.incrementAndGet();
         flushSnapshots();
+        closeFullTelemetryWriter();
         asyncDiskWriter.shutdownNow();
     }
 }

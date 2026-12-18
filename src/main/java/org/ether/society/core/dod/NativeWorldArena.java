@@ -23,7 +23,7 @@ public class NativeWorldArena implements AutoCloseable {
         private final MemorySegment foodResourceSeg, waterResourceSeg, woodResourceSeg, metalResourceSeg, clayResourceSeg;
         private final MemorySegment humanPopulationSeg, biomassLivestockSeg, biomassFishSeg, biomassAgricultureSeg, biomassNaturalSeg;
         private final MemorySegment energyWindSeg, energySolarSeg, energyFireSeg, energyFoodConsumedSeg;
-        private final MemorySegment lifespanSeg, giniIndexSeg, informationBitsSeg, resourceCapitalSeg;
+        private final MemorySegment lifespanSeg, giniIndexSeg, informationBitsSeg, informationBitsLogSeg, resourceCapitalSeg;
         private final MemorySegment localPriceSeg, institutionalComplexitySeg;
         private final MemorySegment resourceCoalSeg, resourceOilSeg, resourceGasSeg;
         private final MemorySegment commercialFluxVolumeSeg;
@@ -57,7 +57,7 @@ public class NativeWorldArena implements AutoCloseable {
             this.biomassNaturalSeg = allocF(cap); this.energyWindSeg = allocF(cap); this.energySolarSeg = allocF(cap);
             this.energyFireSeg = allocF(cap); this.energyFoodConsumedSeg = allocF(cap);
             this.lifespanSeg = allocF(cap); this.giniIndexSeg = allocF(cap);
-            this.informationBitsSeg = allocF(cap); this.resourceCapitalSeg = allocF(cap);
+            this.informationBitsSeg = allocF(cap); this.informationBitsLogSeg = allocF(cap); this.resourceCapitalSeg = allocF(cap);
             this.localPriceSeg = allocF(cap); this.institutionalComplexitySeg = allocF(cap);
             this.resourceCoalSeg = allocF(cap); this.resourceOilSeg = allocF(cap); this.resourceGasSeg = allocF(cap);
             this.commercialFluxVolumeSeg = allocF(cap); this.cellAreaKm2Seg = allocF(cap);
@@ -67,8 +67,8 @@ public class NativeWorldArena implements AutoCloseable {
             s2StructSeg.set(ValueLayout.ADDRESS, 8, metalExtractionFluxSeg);
             s2StructSeg.set(ValueLayout.ADDRESS, 16, pollutionLevelSeg);
 
-            // Populate WorldBufferRaw struct in native memory (328 bytes)
-            this.worldStructSeg = arena.allocate(328, 8);
+            // Populate WorldBufferRaw struct in native memory (336 bytes)
+            this.worldStructSeg = arena.allocate(336, 8);
             worldStructSeg.set(ValueLayout.JAVA_LONG, 0, cap);
             MemorySegment[] worldPtrs = {
                 h3IndexesSeg, neighborIndexesSeg, elevationSeg, temperatureSeg, rainfallSeg, biomesSeg,
@@ -79,7 +79,7 @@ public class NativeWorldArena implements AutoCloseable {
                 MemorySegment.NULL, localPriceSeg, MemorySegment.NULL, institutionalComplexitySeg,
                 resourceCoalSeg, resourceOilSeg, resourceGasSeg, MemorySegment.NULL,
                 MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, commercialFluxVolumeSeg,
-                organismProfileSeg, cellAreaKm2Seg
+                organismProfileSeg, cellAreaKm2Seg, informationBitsLogSeg
             };
             for (int k = 0; k < worldPtrs.length; k++) {
                 worldStructSeg.set(ValueLayout.ADDRESS, 8L + (long) k * 8L, worldPtrs[k]);
@@ -182,6 +182,7 @@ public class NativeWorldArena implements AutoCloseable {
             copyIn(wb.getMetalResource(), metalResourceSeg, count);
             copyIn(wb.getClayResource(), clayResourceSeg, count);
             copyIn(wb.getInformationBits(), informationBitsSeg, count);
+            copyIn(wb.getInformationBitsLog(), informationBitsLogSeg, count);
             copyIn(wb.getResourceCoal(), resourceCoalSeg, count);
             copyIn(wb.getResourceOil(), resourceOilSeg, count);
             copyIn(wb.getResourceGas(), resourceGasSeg, count);
@@ -444,6 +445,7 @@ public class NativeWorldArena implements AutoCloseable {
             boolean bit3 = (enableMask & 8) != 0, bit4 = (enableMask & 16) != 0;
             copyIn(wb.getHumanPopulation(), humanPopulationSeg, count); copyIn(wb.getResourceCapital(), resourceCapitalSeg, count);
             copyIn(wb.getInformationBits(), informationBitsSeg, count);
+            copyIn(wb.getInformationBitsLog(), informationBitsLogSeg, count);
             if (bit1 || bit3 || bit4) copyIn(wb.getElevation(), elevationSeg, count);
             if (bit4) { copyIn(wb.getTemperature(), temperatureSeg, count); copyIn(wb.getRainfall(), rainfallSeg, count); copyIn(wb.getPollutionLevel(), pollutionLevelSeg, count); }
             if (bit3 || bit4) copyIn(wb.getWaterResource(), waterResourceSeg, count);
@@ -471,7 +473,15 @@ public class NativeWorldArena implements AutoCloseable {
             s2StructSeg.set(ValueLayout.JAVA_DOUBLE, 56, orgProfile.basalLocomotionSpeedKmPerDay());
             s2StructSeg.set(ValueLayout.JAVA_INT, 64, enableMask);
             NativeRustBridge.stratum2TickHandle.invokeExact(worldStructSeg, s2StructSeg, dtYears);
-            if (bit0) copyOut(informationBitsSeg, wb.getInformationBits(), count);
+            if (bit0) {
+                copyOut(informationBitsSeg, wb.getInformationBits(), count);
+                float[] lin = wb.getInformationBits();
+                float[] logArr = wb.getInformationBitsLog();
+                double basalB = Math.max(1.0, orgProfile.basalInformationBitsPerIndividual());
+                for (int i = 0; i < count; i++) {
+                    logArr[i] = (float) org.ether.society.model.PhysicalUnitsHelper.informationBitsToLogNats(lin[i], basalB);
+                }
+            }
             if (bit1) {
                 copyOut(resourceCapitalSeg, wb.getResourceCapital(), count); copyOut(metalResourceSeg, wb.getMetalResource(), count);
                 copyOut(woodResourceSeg, wb.getWoodResource(), count); copyOut(clayResourceSeg, wb.getClayResource(), count);

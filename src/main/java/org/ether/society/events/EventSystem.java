@@ -467,4 +467,27 @@ public class EventSystem {
     public int getEventQueueSize() {
         return eventQueue.size();
     }
+
+    /**
+     * Returns the current number of recorded spatial events in {@code recentEventsHistory}.
+     *
+     * @return recorded spatial event count
+     */
+    public int getRecentSpatialEventCount() {
+        return recentEventsHistory.size();
+    }
+
+    /**
+     * Returns spatial events recorded since {@code fromIndex} (inclusive) without copying older history.
+     *
+     * @param fromIndex starting index in {@code recentEventsHistory}
+     * @return list of newly fired {@link ActiveEvent} instances
+     */
+    public List<ActiveEvent> getRecentSpatialEventsSince(int fromIndex) {
+        int size = recentEventsHistory.size();
+        if (fromIndex < 0 || fromIndex >= size) {
+            return java.util.Collections.emptyList();
+        }
+        return new ArrayList<>(recentEventsHistory.subList(fromIndex, size));
+    }
 }

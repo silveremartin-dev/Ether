@@ -111,6 +111,27 @@ public class SimulationTimeCoordinator {
     }
 
     /**
+     * Updates {@code timeStep} from {@link AdaptiveTimeStepController} using severity-aware shock classification
+     * and scheduled-event pre-braking.
+     *
+     * @param shockSeverity         highest physical shock severity on the current tick
+     * @param yearsToNextMajorEvent years remaining until the next scheduled major scenario event ({@code +Inf} if none)
+     * @param annualPopRelRate      annualized relative population change rate
+     * @param annualCapitalRelRate  annualized relative capital change rate
+     * @param annualInfoRelRate     annualized relative information change rate
+     */
+    public void updateAdaptiveTimeStep(AdaptiveTimeStepController.ShockSeverity shockSeverity,
+                                       double yearsToNextMajorEvent,
+                                       double annualPopRelRate,
+                                       double annualCapitalRelRate,
+                                       double annualInfoRelRate) {
+        if (adaptiveController.isEnabled()) {
+            this.timeStep = adaptiveController.evaluateNextStep(
+                    shockSeverity, yearsToNextMajorEvent, annualPopRelRate, annualCapitalRelRate, annualInfoRelRate);
+        }
+    }
+
+    /**
      * Advances time by one exact canonical simulation time step without calendar rounding drift.
      * Uses exact IAU Julian years ($365.25\text{ days}$) and synodic months ($30.4375\text{ days}$),
      * guaranteeing zero multi-millennial drift between {@link SimulationTimeStep#dtYears()} and calendar year.

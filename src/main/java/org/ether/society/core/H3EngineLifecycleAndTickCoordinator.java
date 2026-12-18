@@ -249,6 +249,7 @@ final class H3EngineLifecycleAndTickCoordinator {
                 double dtSlowSeconds = multiFreq ? Math.max(dtTickSeconds, slowModulo * dtTickSeconds) : dtTickSeconds;
                 long popBeforeTick = engine.getTotalPopulation();
                 double capBeforeTick = engine.getCachedResourceCapital();
+                double infoLogBeforeTick = computePopWeightedInfoLog(engine.worldBuffer);
                 engine.simulationPipeline.executeTick(
                         engine, engine.worldBuffer, engine.agentBuffer,
                         engine.profiler, engine.performanceConfig, Math.round(dtSlowSeconds)
@@ -272,6 +273,7 @@ final class H3EngineLifecycleAndTickCoordinator {
                 }
 
                 int eventCountBefore = engine.eventSystem.getEventQueueSize();
+                int spatialEventsBefore = engine.eventSystem.getRecentSpatialEventCount();
                 H3BufferAndEventCoordinator.checkScenarioClimateEvents(
                         engine.currentScenario, engine.timeManager, engine.tickCounter, engine.firedScenarioEventKeys,
                         engine.eventSystem, engine.worldBuffer, engine.agentBuffer);
@@ -288,15 +290,20 @@ final class H3EngineLifecycleAndTickCoordinator {
                         engine.worldBuffer, engine.nations, engine.currentScenario);
                 int eventCountAfter = engine.eventSystem.getEventQueueSize();
 
-                // Quantized adaptive multi-scale time-step update with automatic catastrophe zoom-in
+                // Quantized adaptive multi-scale time-step update with severity-aware zoom-in & event pre-braking
                 if (engine.timeManager.getAdaptiveTimeStepController().isEnabled()) {
-                    boolean catastropheFired = eventCountAfter > eventCountBefore;
+                    AdaptiveTimeStepController.ShockSeverity shockSev = AdaptiveTimeStepController.resolveMaxSeverity(
+                            engine.eventSystem.getRecentSpatialEventsSince(spatialEventsBefore));
+                    double yearsToNextEvent = computeYearsToNextScheduledScenarioEvent(
+                            engine.currentScenario, engine.timeManager.getCurrentYear() + engine.timeManager.getCurrentMonth() / 12.0);
                     double dtYrSafe = Math.max(1.0e-4, engine.timeManager.getTimeStep().dtYears());
                     double popRelRate = Math.abs(tickTotalPop - popBeforeTick) / Math.max(1.0, (double) popBeforeTick) / dtYrSafe;
                     double capAfterTick = engine.getCachedResourceCapital();
                     double capRelRate = (capBeforeTick > 1.0 && capAfterTick >= 0.0)
                             ? Math.abs(capAfterTick - capBeforeTick) / capBeforeTick / dtYrSafe : 0.0;
-                    engine.timeManager.updateAdaptiveTimeStep(catastropheFired, popRelRate, capRelRate, 0.0);
+                    double infoLogAfterTick = computePopWeightedInfoLog(engine.worldBuffer);
+                    double infoRelRate = Math.abs(infoLogAfterTick - infoLogBeforeTick) / dtYrSafe;
+                    engine.timeManager.updateAdaptiveTimeStep(shockSev, yearsToNextEvent, popRelRate, capRelRate, infoRelRate);
                 }
 
                 if (engine.pauseAtNextEvent.get() && eventCountAfter > eventCountBefore) {
@@ -507,5 +514,42 @@ final class H3EngineLifecycleAndTickCoordinator {
             double stepDays = Math.max(1.0, engine.currentScenario.getTemporalResolutionDays());
             seekToTick(engine, Math.round(totalDays / stepDays));
         }
+    }
+
+    private static double computePopWeightedInfoLog(WorldBuffer wb) {
+        if (wb == null || wb.getCapacity() == 0) {
+            return 0.0;
+        }
+        float[] pop = wb.getHumanPopulation();
+        float[] infoLog = wb.getInformationBitsLog();
+        if (pop == null || infoLog == null) {
+            return 0.0;
+        }
+        double sumPop = 0.0;
+        double sumWeighted = 0.0;
+        int cap = wb.getCapacity();
+        for (int i = 0; i < cap; i++) {
+            double p = pop[i];
+            if (p > 0.0) {
+                sumPop += p;
+                sumWeighted += p * infoLog[i];
+            }
+        }
+        return sumPop > 0.0 ? (sumWeighted / sumPop) : 0.0;
+    }
+
+    private static double computeYearsToNextScheduledScenarioEvent(Scenario scenario, double currentDecimalYear) {
+        if (scenario == null || scenario.getClimateEvents() == null || scenario.getClimateEvents().isEmpty()) {
+            return Double.POSITIVE_INFINITY;
+        }
+        double minDelta = Double.POSITIVE_INFINITY;
+        for (org.ether.society.model.ClimateEvent ev : scenario.getClimateEvents()) {
+            if (ev == null) continue;
+            double delta = ev.getYear() - currentDecimalYear;
+            if (delta > 0.0 && delta < minDelta) {
+                minDelta = delta;
+            }
+        }
+        return minDelta;
     }
 }

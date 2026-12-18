@@ -531,8 +531,8 @@ public class CrossTaxaUniversalLawsTest {
         // Case A: Pre-caravel societies (low logInfo ~ 2.4) across wide ocean (20 deg ~ 2100 km) must remain isolated
         wb.getHumanPopulation()[0] = 50_000.0f;
         wb.getHumanPopulation()[4] = 20_000.0f;
-        wb.getInformationBits()[0] = 10_000.0f; // log1p(10) = 2.40 -> L_nav ~ 220 km << 2100 km
-        wb.getInformationBits()[4] = 2_000.0f;
+        wb.setInformationBits(0, 10_000.0f); // log1p(10) = 2.40 -> L_nav ~ 220 km << 2100 km
+        wb.setInformationBits(4, 2_000.0f);
         wb.getConverterPowerDensity()[0] = 8.0f;
         wb.getConverterPowerDensity()[4] = 5.0f;
         wb.getFoodResource()[0] = 100_000.0f;
@@ -554,8 +554,8 @@ public class CrossTaxaUniversalLawsTest {
                 "Pre-caravel open ocean must strongly block transoceanic metal trade");
 
         // Case B: Blue-water maritime power on Port 0 (logInfo = log1p(250) = 5.52 -> L_nav > 10,000 km) bridges ocean
-        wb.getInformationBits()[0] = 250_000.0f;
-        wb.getInformationBits()[4] = 2_000.0f;
+        wb.setInformationBits(0, 250_000.0f);
+        wb.setInformationBits(4, 2_000.0f);
         wb.getRealWageBasket()[4] = 3.0f; // Attractive frontier welfare gradient
         wb.getRealWageBasket()[0] = 1.0f;
         double initialTotalPop = wb.getHumanPopulation()[0] + wb.getHumanPopulation()[4];

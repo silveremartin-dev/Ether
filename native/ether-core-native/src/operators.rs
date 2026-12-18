@@ -98,14 +98,16 @@ pub fn process_stratum2_operators(
             let cell_area_km2 = unsafe { w.resolve_cell_area_km2(i, 1770.49) };
             let pop_density_km2 = pop / cell_area_km2;
             let pi_k = cap / (pop * body_mass_kg);
-            let info_cur = unsafe {
-                if !s2_ref.information_bits.is_null() {
-                    (*s2_ref.information_bits.add(i)).max(0.0) as f64
+            let log_pi_i = unsafe {
+                if !w.information_bits_log.is_null() && (*w.information_bits_log.add(i)) > 0.0 {
+                    (*w.information_bits_log.add(i)) as f64
+                } else if !s2_ref.information_bits.is_null() {
+                    let info_cur = (*s2_ref.information_bits.add(i)).max(0.0) as f64;
+                    (1.0 + info_cur / basal_bits).ln()
                 } else {
                     0.0
                 }
             };
-            let log_pi_i = (1.0 + info_cur / basal_bits).ln();
             let pol_cur = pol_snap[i].max(0.0) as f64;
             let elev_m = unsafe { if !w.elevation.is_null() { (*w.elevation.add(i)) as f64 } else { 50.0 } };
             let temp_c = unsafe { if !w.temperature.is_null() { (*w.temperature.add(i)) as f64 } else { 15.0 } };

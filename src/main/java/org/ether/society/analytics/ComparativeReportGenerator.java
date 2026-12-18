@@ -101,6 +101,49 @@ public class ComparativeReportGenerator {
         return sb.toString();
     }
 
+    /**
+     * Writes a comparative Markdown report to {@code outputReportFile} together with a companion
+     * multi-panel SVG trajectory evolution chart ({@code <stem>_comparison_curves.svg}) when both
+     * baseline and target runs contain at least two historical checkpoints.
+     *
+     * @param result           comparative analysis result
+     * @param outputReportFile target Markdown report file
+     * @return the written Markdown report file
+     * @throws java.io.IOException if writing the report or SVG chart fails
+     */
+    public static java.io.File generateMarkdownReportWithCharts(
+            RootCauseAnalyzer.ComparisonResult result,
+            java.io.File outputReportFile) throws java.io.IOException {
+        if (outputReportFile == null) {
+            outputReportFile = new java.io.File("ether_comparative_report_" + System.currentTimeMillis() + ".md");
+        }
+        String md = generateMarkdownReport(result);
+        boolean hasCurves = result != null
+                && result.getBaselineRun() != null && result.getBaselineRun().getTimeSeriesData().size() >= 2
+                && result.getTargetRun() != null && result.getTargetRun().getTimeSeriesData().size() >= 2;
+        if (hasCurves) {
+            String baseName = outputReportFile.getName();
+            int dotIdx = baseName.lastIndexOf('.');
+            String stem = (dotIdx > 0) ? baseName.substring(0, dotIdx) : baseName;
+            java.io.File svgFile = new java.io.File(outputReportFile.getAbsoluteFile().getParentFile(), stem + "_comparison_curves.svg");
+            TelemetryEvolutionChartGenerator.writeComparativeDashboardSvg(result, svgFile);
+            String chartSection = "\n### Trajectory Evolution Curves (Baseline vs. Target)\n\n"
+                    + "![Comparative Variable Evolution](" + svgFile.getName() + ")\n\n";
+            int anchor = md.indexOf("\n## 🛠️ 4.");
+            if (anchor >= 0) {
+                md = md.substring(0, anchor) + chartSection + md.substring(anchor);
+            } else {
+                md = md + chartSection;
+            }
+        }
+        java.io.File parent = outputReportFile.getAbsoluteFile().getParentFile();
+        if (parent != null && !parent.exists()) {
+            java.nio.file.Files.createDirectories(parent.toPath());
+        }
+        java.nio.file.Files.writeString(outputReportFile.toPath(), md, java.nio.charset.StandardCharsets.UTF_8);
+        return outputReportFile;
+    }
+
     public static String generateCsvExport(List<SimulationRunRecord> runs) {
         return generateCsvExport(runs, false, 0, 0);
     }

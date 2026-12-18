@@ -248,6 +248,50 @@ public final class PhysicalUnitsHelper {
         return gigajoules * JOULES_PER_GJ;
     }
 
+    /** Natural logarithm of 10 ($\ln(10) \approx 2.302585093$). */
+    public static final double LN_10 = 2.302585092994046;
+
+    /** Base-10 logarithm of Euler's number ($\log_{10}(e) = 1/\ln(10) \approx 0.434294482$). */
+    public static final double LOG10_E = 0.4342944819032518;
+
+    /**
+     * Converts linear non-rival information density $I$ [$\text{bits/individual}$] into canonical
+     * log-space information $L = \ln(1 + I / I_0)$ [$\text{nats}$].
+     *
+     * @param bits      linear information stock [$\text{bits/individual}$]
+     * @param basalBits organism basal information $I_0$ [$\text{bits/individual}$]
+     * @return non-negative log-space information $L \ge 0$ [$\text{nats}$]
+     */
+    public static double informationBitsToLogNats(double bits, double basalBits) {
+        double safeBasal = Math.max(1.0, basalBits);
+        return Math.log1p(Math.max(0.0, bits) / safeBasal);
+    }
+
+    /**
+     * Converts canonical log-space information $L = \ln(1 + I / I_0)$ [$\text{nats}$] back to linear
+     * SI information density $I = I_0 (e^L - 1)$ [$\text{bits/individual}$], safely bounded against float overflow.
+     *
+     * @param logNats   log-space information $L \ge 0$ [$\text{nats}$]
+     * @param basalBits organism basal information $I_0$ [$\text{bits/individual}$]
+     * @return linear information stock [$\text{bits/individual}$]
+     */
+    public static double informationLogNatsToBits(double logNats, double basalBits) {
+        double safeBasal = Math.max(1.0, basalBits);
+        double clamped = Math.clamp(logNats, 0.0, 69.0);
+        return safeBasal * Math.expm1(clamped);
+    }
+
+    /**
+     * Converts canonical log-space information $L = \ln(1 + I / I_0)$ [$\text{nats}$] into base-10
+     * decades $\log_{10}(1 + I / I_0) = L \cdot \log_{10}(e)$ in $O(1)$ with zero transcendental calls.
+     *
+     * @param logNats log-space information $L \ge 0$ [$\text{nats}$]
+     * @return base-10 log ratio $\log_{10}(1 + I / I_0)$
+     */
+    public static double informationLogNatsToLog10Ratio(double logNats) {
+        return Math.max(0.0, logNats) * LOG10_E;
+    }
+
     /**
      * Converts Megajoules to Gigajoules ($E_{\text{GJ}} = E_{\text{MJ}} \times 10^{-3}$).
      *

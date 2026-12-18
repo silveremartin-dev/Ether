@@ -323,13 +323,12 @@ public class DemographicKernel {
             float cellWater = (waterArr != null && hIdx < waterArr.length) ? waterArr[hIdx] : 10.0f;
             double waterHalfSat = Math.max(1e-4, 10.0 * cellAreaScale);
             double waterSecurity = 0.30 + 0.70 * (cellWater / (waterHalfSat + Math.max(0.0, cellWater)));
-            double infoBits = (infoBitsArr != null && hIdx < infoBitsArr.length)
-                    ? Math.max(0.0, infoBitsArr[hIdx]) : 0.0;
-            double piInfo = infoBits / basalInfoBits;
             // Omran (1971) / Cutler, Deaton & Lleras-Muney (2006) Sanitary, Potable Water & Modern Medical Transition:
-            // Single non-redundant medical/sanitation transition aligned to WorldBuffer informationBits scale
+            // O(1) log-space lookup via canonical informationBitsLog (zero transcendental log10 per cell):
             // (800 CE: log10PiInfo ~ 1.5, 1800 CE: ~ 2.3, 1914 CE: ~ 3.05, post-1950 antibiotics/vaccines: >= 3.3).
-            double log10PiInfo = Math.log10(1.0 + piInfo);
+            double infoLogNats = (hIdx >= 0 && hIdx < world.getCapacity())
+                    ? world.resolveInformationLogNats(hIdx) : 0.0;
+            double log10PiInfo = org.ether.society.model.PhysicalUnitsHelper.informationLogNatsToLog10Ratio(infoLogNats);
             double modernMedicine = SmoothMath.sigmoid(log10PiInfo, 3.35, 0.30) * SmoothMath.sigmoid(piK, 20.0, 6.0);
             double fClean = Math.min(1.0, (piK / (piK + 35.0)) * Math.min(1.0, waterSecurity) + 0.55 * modernMedicine);
             double piKSq = piK * piK;

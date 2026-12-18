@@ -1,0 +1,147 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2024-2026 Silvere Martin-Michiellot
+ */
+package org.ether.society.core;
+
+import org.ether.society.analytics.FullTelemetryStreamWriter;
+import org.ether.society.analytics.HistorySnapshot;
+import org.ether.society.core.dod.NetworkFlowKernel;
+import org.ether.society.core.dod.WorldBuffer;
+import org.ether.society.events.ActiveEvent;
+import org.ether.society.model.PhysicalUnitsHelper;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.zip.GZIPInputStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Verification tests for:
+ * 1. Severity-aware quantized {@link AdaptiveTimeStepController} (epidemic/cataclysm zoom-in, minor event ignore, hysteresis, pre-braking).
+ * 2. Always-on lossless {@link FullTelemetryStreamWriter} (.csv.gz with variable dtDays &amp; dynamic custom metrics).
+ * 3. Canonical O(1) log-space knowledge law ({@code float[] informationBitsLog}) and SI unit conversions.
+ */
+class AdaptiveTimeTelemetryAndKnowledgeLogTest {
+
+    @Test
+    @DisplayName("AdaptiveTimeStepController ignores frequent minor events, zooms to 1 day on epidemics/cataclysms, and pre-brakes")
+    void testAdaptiveTimeStepSeverityHysteresisAndPreBraking() {
+        ActiveEvent minorFlood = new ActiveEvent("F1", "Local Flood", "FLOOD", 45.0, 2.0, 1200, 3, 10, 20.0, 5.2, 30);
+        ActiveEvent chronicle = new ActiveEvent("C1", "Milestone", "ACHIEVEMENT", 45.0, 2.0, 1200, 3, 10, 20.0, 9.0, 1);
+        ActiveEvent majorWar = new ActiveEvent("W1", "Continental War", "WAR", 48.0, 10.0, 1618, 4, 1, 30.0, 7.5, 365);
+        ActiveEvent plague = new ActiveEvent("P1", "Black Death", "PANDEMIC", 44.0, 11.0, 1347, 9, 1, 30.0, 7.2, 365);
+        ActiveEvent nuclear = new ActiveEvent("N1", "Nuclear Strike", "NUCLEAR", 40.0, -74.0, 2030, 1, 1, 30.0, 9.5, 30);
+
+        assertEquals(AdaptiveTimeStepController.ShockSeverity.NONE, AdaptiveTimeStepController.classifyEventSeverity(minorFlood));
+        assertEquals(AdaptiveTimeStepController.ShockSeverity.NONE, AdaptiveTimeStepController.classifyEventSeverity(chronicle));
+        assertEquals(AdaptiveTimeStepController.ShockSeverity.MAJOR_CRISIS, AdaptiveTimeStepController.classifyEventSeverity(majorWar));
+        assertEquals(AdaptiveTimeStepController.ShockSeverity.ACUTE_EPIDEMIC, AdaptiveTimeStepController.classifyEventSeverity(plague));
+        assertEquals(AdaptiveTimeStepController.ShockSeverity.EXTREME_CATACLYSM, AdaptiveTimeStepController.classifyEventSeverity(nuclear));
+
+        AdaptiveTimeStepController ctrl = new AdaptiveTimeStepController();
+        ctrl.setEnabled(true);
+        ctrl.setRungBounds(0, 7);
+
+        // Step up to 25-year rung under calm dynamics
+        for (int i = 0; i < 40; i++) {
+            ctrl.evaluateNextStep(AdaptiveTimeStepController.ShockSeverity.NONE, Double.POSITIVE_INFINITY, 0.0001, 0.0001, 0.0001);
+        }
+        assertEquals(7, ctrl.getCurrentRungIndex(), "Should reach 25-year rung under calm Pleistocene drift");
+
+        // Minor frequent event must NOT drop the time step
+        ctrl.evaluateNextStep(AdaptiveTimeStepController.resolveMaxSeverity(List.of(minorFlood, chronicle)),
+                Double.POSITIVE_INFINITY, 0.0001, 0.0001, 0.0001);
+        assertEquals(7, ctrl.getCurrentRungIndex(), "Minor local events must not force zoom-in");
+
+        // Pre-braking ahead of a scheduled major scenario event in 30 years (25 yr > 0.5 * 30 yr)
+        ctrl.evaluateNextStep(AdaptiveTimeStepController.ShockSeverity.NONE, 30.0, 0.0001, 0.0001, 0.0001);
+        assertEquals(6, ctrl.getCurrentRungIndex(), "Should pre-brake one rung ahead of upcoming scheduled event");
+
+        // Epidemic snaps immediately to 1 day (rung 0) and holds via hysteresis
+        SimulationTimeStep epiStep = ctrl.evaluateNextStep(
+                AdaptiveTimeStepController.ShockSeverity.ACUTE_EPIDEMIC, Double.POSITIVE_INFINITY, 0.01, 0.01, 0.0);
+        assertEquals(0, ctrl.getCurrentRungIndex(), "Acute epidemic must zoom to 1-day rung");
+        assertEquals(1.0, epiStep.dtDays(), 1e-6);
+
+        // During hysteresis hold (first 6 calm ticks), must remain at rung 0
+        for (int i = 0; i < 6; i++) {
+            ctrl.evaluateNextStep(AdaptiveTimeStepController.ShockSeverity.NONE, Double.POSITIVE_INFINITY, 0.0001, 0.0001, 0.0001);
+        }
+        assertEquals(0, ctrl.getCurrentRungIndex(), "Hysteresis must prevent immediate yo-yo step-up");
+    }
+
+    @Test
+    @DisplayName("FullTelemetryStreamWriter streams lossless tick-by-tick CSV.GZ with variable dtDays and custom metrics")
+    void testFullTelemetryStreamWriter(@TempDir Path tempDir) throws IOException {
+        Path gzPath = tempDir.resolve("telemetry_full.csv.gz");
+        try (FullTelemetryStreamWriter writer = new FullTelemetryStreamWriter(gzPath)) {
+            HistorySnapshot s0 = new HistorySnapshot(1800, 0, 1_000_000_000L, 1e9, 2e12, 32.0, 0.42, 2.1,
+                    500_000.0, 0.55, 58.0, 12.0, 700.0, 22.0, 30.0, 500.0, 0.5, 10.0, 60.0,
+                    2.0, 4500.0, 18000.0, 5.2, 40, 0.25, Map.of("customGini", 0.41));
+            HistorySnapshot s1 = new HistorySnapshot(1800, 1, 1_001_000_000L, 1.01e9, 2.01e12, 32.1, 0.42, 2.11,
+                    502_000.0, 0.55, 58.1, 12.0, 705.0, 22.1, 30.1, 505.0, 0.5, 10.0, 60.0,
+                    2.0, 4499.0, 17995.0, 5.2, 40, 0.25, Map.of("customGini", 0.415, "midRunFormula", 3.14));
+
+            writer.appendRow(0L, 1, 30.4375, s0);
+            writer.appendRow(1L, 1, 1.0, s1); // Adaptive zoom-in to 1 day
+            assertEquals(2L, writer.getRowsWritten());
+        }
+
+        assertTrue(Files.exists(gzPath));
+        List<String> lines = new ArrayList<>();
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(
+                new GZIPInputStream(Files.newInputStream(gzPath)), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                lines.add(line);
+            }
+        }
+        assertEquals(3, lines.size(), "Header + 2 data rows");
+        assertTrue(lines.get(0).startsWith("tick,year,month,day,dtDays,"));
+        assertTrue(lines.get(0).contains("customGini"));
+        assertTrue(lines.get(1).startsWith("0,1800,0,1,30.4375,1000000000,"));
+        assertTrue(lines.get(2).startsWith("1,1800,1,1,1,1001000000,"));
+        assertTrue(lines.get(2).contains("midRunFormula=3.14"));
+    }
+
+    @Test
+    @DisplayName("Canonical O(1) informationBitsLog supports SI roundtrip and evolves cleanly without 1e7 saturation")
+    void testInformationBitsLogLawAndConversions() {
+        double basal = 1000.0;
+        double logNats = PhysicalUnitsHelper.informationBitsToLogNats(999_000.0, basal);
+        assertEquals(Math.log(1000.0), logNats, 1e-6);
+        assertEquals(3.0, PhysicalUnitsHelper.informationLogNatsToLog10Ratio(logNats), 1e-6);
+        assertEquals(999_000.0, PhysicalUnitsHelper.informationLogNatsToBits(logNats, basal), 1.0);
+
+        WorldBuffer wb = new WorldBuffer(2);
+        wb.getHumanPopulation()[0] = 500_000.0f;
+        wb.getElevation()[0] = 100.0f;
+        wb.getHumanCapital()[0] = 12.0f;
+        wb.getCapitalConverter()[0] = 5.0e8f;
+        wb.getConverterPowerDensity()[0] = 5_000.0f; // Post-industrial high power density
+        wb.getUsefulWorkFlux()[0] = 1.0e8f;
+        wb.getInformationBitsLog()[0] = 10.0f;
+
+        NetworkFlowKernel kernel = new NetworkFlowKernel();
+        for (int t = 0; t < 20; t++) {
+            kernel.tickWithDtYears(wb, 1.0);
+        }
+        assertTrue(wb.getInformationBitsLog()[0] > 10.0f,
+                "High-psi connected cell must grow informationBitsLog smoothly in O(1), got " + wb.getInformationBitsLog()[0]);
+        assertTrue(Float.isFinite(wb.getInformationBitsLog()[0]));
+        assertTrue(wb.getInformationBits()[0] > 0.0f && Float.isFinite(wb.getInformationBits()[0]));
+    }
+}

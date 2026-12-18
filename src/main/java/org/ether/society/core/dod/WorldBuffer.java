@@ -71,8 +71,10 @@ public class WorldBuffer {
     private final float[] institutionalComplexity;
     /** Cumulative ecotoxicological and persistent industrial pollution level. */
     private final float[] pollutionLevel;
-    /** Non-rival accumulated cultural/technical information density (\(\text{bits/individual}\); LIM-06). */
+    /** Non-rival accumulated cultural/technical information density (\(\text{bits/individual}\); linear mirror). */
     private final float[] informationBits;
+    /** Canonical $O(1)$ log-space non-rival information state \(L_i = \ln(1 + I_i / I_0) \in [0, 700]\) (\(\text{nats}\)). */
+    private final float[] informationBitsLog;
     /** Actual simulated fossil and nuclear thermal energy flux (\(\text{GJ/yr}\)). */
     private final float[] fossilEnergyFlux;
     /** Actual simulated annual metal smelting/extraction flux (\(\text{t/yr}\)). */
@@ -223,6 +225,7 @@ public class WorldBuffer {
         this.institutionalComplexity = new float[capacity];
         this.pollutionLevel = new float[capacity];
         this.informationBits = new float[capacity];
+        this.informationBitsLog = new float[capacity];
         this.fossilEnergyFlux = new float[capacity];
         this.metalExtractionFlux = new float[capacity];
         this.baselineBiomassNatural = new float[capacity];
@@ -560,6 +563,57 @@ public class WorldBuffer {
     public float[] getBaselineTemperature() { return baselineTemperature; }
     /** @return non-rival accumulated cultural/technical information density array (\(\text{bits/individual}\)) */
     public float[] getInformationBits() { return informationBits; }
+    /** @return canonical $O(1)$ log-space non-rival information array \(L_i = \ln(1 + I_i / I_0)\) (\(\text{nats}\)) */
+    public float[] getInformationBitsLog() { return informationBitsLog; }
+
+    /**
+     * Sets cell {@code i}'s non-rival information from linear SI bits and synchronizes {@code informationBitsLog[i]}.
+     *
+     * @param i    cell slot index
+     * @param bits linear information stock [$\text{bits/individual}$]
+     */
+    public void setInformationBits(int i, float bits) {
+        float safe = Math.max(0.0f, bits);
+        informationBits[i] = safe;
+        double basal = Math.max(1.0, getOrganismProfile().basalInformationBitsPerIndividual());
+        informationBitsLog[i] = (float) org.ether.society.model.PhysicalUnitsHelper.informationBitsToLogNats(safe, basal);
+    }
+
+    /**
+     * Sets cell {@code i}'s canonical log-space information \(L_i = \ln(1 + I_i / I_0)\) [$\text{nats}$]
+     * and synchronizes the linear {@code informationBits[i]} mirror.
+     *
+     * @param i       cell slot index
+     * @param logNats non-negative log-space information [$\text{nats}$]
+     */
+    public void setInformationBitsLog(int i, float logNats) {
+        float safe = (float) Math.clamp(logNats, 0.0, 690.0);
+        informationBitsLog[i] = safe;
+        double basal = Math.max(1.0, getOrganismProfile().basalInformationBitsPerIndividual());
+        informationBits[i] = (float) org.ether.society.model.PhysicalUnitsHelper.informationLogNatsToBits(safe, basal);
+    }
+
+    /**
+     * Resolves canonical log-space information \(L_i = \ln(1 + I_i / I_0)\) in \(O(1)\) for cell {@code i},
+     * seamlessly reconciling legacy linear writes to {@code informationBits[i]} if {@code informationBitsLog[i]} is unset.
+     *
+     * @param i cell slot index
+     * @return non-negative log-space information in nats
+     */
+    public double resolveInformationLogNats(int i) {
+        float l = informationBitsLog[i];
+        if (l > 0.0f) {
+            return l;
+        }
+        float lin = informationBits[i];
+        if (lin > 0.0f) {
+            double basal = Math.max(1.0, getOrganismProfile().basalInformationBitsPerIndividual());
+            double conv = org.ether.society.model.PhysicalUnitsHelper.informationBitsToLogNats(lin, basal);
+            informationBitsLog[i] = (float) conv;
+            return conv;
+        }
+        return 0.0;
+    }
     /** @return actual simulated fossil and nuclear thermal energy flux array (\(\text{GJ/yr}\)) */
     public float[] getFossilEnergyFlux() { return fossilEnergyFlux; }
     /** @return actual simulated annual metal smelting/extraction flux array (\(\text{t/yr}\)) */
@@ -690,10 +744,14 @@ public class WorldBuffer {
                         + 180.0 * org.ether.society.core.math.SmoothMath.sigmoid(piK, 48.0, 8.0)
                         + 400.0 * org.ether.society.core.math.SmoothMath.sigmoid(piK, 140.0, 18.0);
                 converterPowerDensity[i] = (float) Math.clamp(initPsi, 1.5, 15_000.0);
-                // Initialize non-rival informationBits at T0 if unset so industrial epochs do not start at Paleolithic know-how
-                if (informationBits[i] < basalInfo) {
+                // Initialize non-rival informationBitsLog (and linear mirror) at T0 if unset
+                if (informationBitsLog[i] <= 0.0f && informationBits[i] < basalInfo) {
                     double initInfo = basalInfo * (1.0 + 9.0 * Math.pow(Math.max(0.0, piK), 1.15));
-                    informationBits[i] = (float) Math.clamp(initInfo, basalInfo, basalInfo * 1.0e7);
+                    double initLog = org.ether.society.model.PhysicalUnitsHelper.informationBitsToLogNats(initInfo, basalInfo);
+                    informationBitsLog[i] = (float) Math.clamp(initLog, 0.0, 690.0);
+                    informationBits[i] = (float) org.ether.society.model.PhysicalUnitsHelper.informationLogNatsToBits(informationBitsLog[i], basalInfo);
+                } else if (informationBitsLog[i] <= 0.0f && informationBits[i] >= basalInfo) {
+                    informationBitsLog[i] = (float) org.ether.society.model.PhysicalUnitsHelper.informationBitsToLogNats(informationBits[i], basalInfo);
                 }
                 // Initialize reversible activity simplex at T0 from empirical standing crops & physical capital
                 // (zero calendar gating): prevents agrarian/industrial scenarios (especially annual-step Res 7

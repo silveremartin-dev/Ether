@@ -167,7 +167,7 @@ public class NetworkFlowKernel {
         for (int i = 0; i < cap; i++) {
             if (elev[i] > seaLevelM) {
                 if (pop[i] > 1.0f) {
-                    double logInfo = Math.log1p(Math.max(0.0, info[i]) / basalInfo);
+                    double logInfo = world.resolveInformationLogNats(i);
                     double psi = Math.max(1.5, psiConv[i]);
                     // Single smooth C^infty physical nautical voyage range L_nav [km]
                     double lNavKm = 25.0
@@ -349,9 +349,15 @@ public class NetworkFlowKernel {
                 continue;
             }
 
-            // 1. Non-rival maritime knowledge diffusion between distant ports (Spolaore & Wacziarg 2009)
-            if (pop[i] > 0.001f && info[bestPort] > info[i]) {
-                info[i] += (float) ((info[bestPort] - info[i]) * Math.min(0.25, 0.12 * contactStrength));
+            // 1. Non-rival maritime knowledge diffusion in O(1) log-space between distant ports (Spolaore & Wacziarg 2009)
+            float[] infoLogArr = world.getInformationBitsLog();
+            double portL = world.resolveInformationLogNats(bestPort);
+            double localL = world.resolveInformationLogNats(i);
+            if (pop[i] > 0.001f && portL > localL) {
+                double newL = localL + (portL - localL) * Math.min(0.45, 0.60 * contactStrength);
+                infoLogArr[i] = (float) newL;
+                double basalInfoPort = Math.max(1.0, world.getOrganismProfile().basalInformationBitsPerIndividual());
+                info[i] = (float) org.ether.society.model.PhysicalUnitsHelper.informationLogNatsToBits(newL, basalInfoPort);
             }
 
             // 2. Strictly conservative overseas/strait migration (frontier settlement up net welfare gradient)
@@ -446,7 +452,7 @@ public class NetworkFlowKernel {
             double popA = Math.max(1.0, pop[i]);
             double roadA = Math.tanh((kStruct[i] / popA) / 350.0);
             double psiA = Math.max(1.5, psiConv[i]);
-            double logInfoA = Math.log1p(Math.max(0.0, info[i]) / basalInfo);
+            double logInfoA = world.resolveInformationLogNats(i);
             double latA = world.getLatitude(i);
             double lonA = world.getLongitude(i);
 
@@ -459,7 +465,7 @@ public class NetworkFlowKernel {
                 boolean landB = elev[j] > seaLevelM;
                 double psiEdge = Math.max(Math.max(psiA, Math.max(1.5, psiConv[j])),
                         Math.max(oceanNavPsi[i], oceanNavPsi[j]));
-                double logInfoEdge = Math.max(logInfoA, Math.log1p(Math.max(0.0, info[j]) / basalInfo));
+                double logInfoEdge = Math.max(logInfoA, world.resolveInformationLogNats(j));
 
                 if (landA && landB) {
                     // Land-to-land conductance: smooth C^infty desert & topographic friction; boosted by rivers, roads & rail
@@ -626,6 +632,7 @@ public class NetworkFlowKernel {
 
     private void evolveNonRivalKnowledge(WorldBuffer world, int cap, double dtYears) {
         float[] info = world.getInformationBits();
+        float[] infoLog = world.getInformationBitsLog();
         float[] pop = world.getHumanPopulation();
         float[] humanCap = world.getHumanCapital();
         float[] kConv = world.getCapitalConverter();
@@ -634,32 +641,41 @@ public class NetworkFlowKernel {
         float[] comm = world.getCommercialFluxVolume();
         int[] nbrs = world.getNeighborIndexes();
         float[] cond = world.getEdgeConductance();
-        if (info == null || pop == null) {
+        if (infoLog == null || pop == null) {
             return;
         }
-
-        System.arraycopy(pop, 0, snapPop, 0, cap);
-        System.arraycopy(info, 0, snapInfo, 0, cap);
 
         OrganismBiophysicalProfile organism = world.getOrganismProfile();
         double basalInfo = Math.max(1.0, organism.basalInformationBitsPerIndividual());
         double fidelity = organism.culturalCopyFidelity();
         double emptyDecay = 1.0 - Math.exp(-0.15 * dtYears);
 
+        System.arraycopy(pop, 0, snapPop, 0, cap);
+        // Reconcile any external linear informationBits writes into canonical log-space snapshot in O(1) per cell
+        for (int i = 0; i < cap; i++) {
+            snapInfo[i] = (float) world.resolveInformationLogNats(i);
+        }
+
+        final double logBasalFloor = Math.log(2.0); // L_i = ln(1 + I_0 / I_0) = ln(2) when I_i = I_0
+
         for (int i = 0; i < cap; i++) {
             double p = snapPop[i];
-            double curI = Math.max(0.0, snapInfo[i]);
+            double curL = Math.max(0.0, snapInfo[i]);
             if (p <= 0.001) {
-                info[i] = (float) Math.max(0.0, curI * (1.0 - emptyDecay));
+                double decayedL = Math.max(0.0, curL * (1.0 - emptyDecay));
+                infoLog[i] = (float) decayedL;
+                if (info != null) {
+                    info[i] = (float) org.ether.society.model.PhysicalUnitsHelper.informationLogNatsToBits(decayedL, basalInfo);
+                }
                 continue;
             }
-            if (curI < basalInfo) {
-                curI = basalInfo;
+            if (curL < logBasalFloor) {
+                curL = logBasalFloor;
             }
 
             // Effective connected social network size N_net along anisotropic conductance G_ij (Henrich 2004; Kremer 1993)
             double nbPopWeighted = 0.0;
-            double nbInfoSum = 0.0;
+            double nbLogInfoSum = 0.0;
             double nbWeightSum = 0.0;
             int base = i * 6;
             if (nbrs != null && cond != null && base + 6 <= nbrs.length) {
@@ -670,7 +686,7 @@ public class NetworkFlowKernel {
                         if (g > 0.01) {
                             nbPopWeighted += snapPop[nb] * Math.min(1.0, 0.35 * g);
                             double w = snapPop[nb] * g;
-                            nbInfoSum += w * Math.max(basalInfo, snapInfo[nb]);
+                            nbLogInfoSum += w * Math.max(logBasalFloor, snapInfo[nb]);
                             nbWeightSum += w;
                         }
                     }
@@ -678,14 +694,12 @@ public class NetworkFlowKernel {
             }
             double tradeNetworkBoost = 1.0 + 3.0 * Math.tanh(comm[i] / (50.0 * p + 100.0));
             // Contract 3 resolution invariance: normalize connected network population to canonical Res-4 cell area
-            // so coarse H3 Res-3 provincial cells do not inflate logNet and trigger premature antiquity/medieval steam.
             double areaScaleVsRes4 = Math.max(0.01, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
             double nNet = ((p + nbPopWeighted) / areaScaleVsRes4) * tradeNetworkBoost;
             double logNet = Math.log1p(nNet);
 
-            // Kremer (1993) + Arthur (2009) cumulative knowledge growth bounded by Landauer (1961) / Tainter (1988)
-            // energetic & institutional channel capacity ceiling: prevents pre-industrial agrarian empires (-334 BCE,
-            // 536 CE, 1206 CE, -3000 BCE) from crossing industrial steam thresholds without high-power-density converters.
+            // Pure O(1) log-space cumulative knowledge law (Kremer 1993 + Arthur 2009 + Landauer 1961 + Tainter 1988):
+            // Supports arbitrary civilizational orders of magnitude (10^3 -> 10^300 bits) without float32 saturation.
             double psiConv = (psiArr != null) ? Math.max(1.5, psiArr[i]) : 5.0;
             double usefulWPerCap = (usefulArr != null)
                     ? (org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(usefulArr[i]) / Math.max(1.0, p))
@@ -695,30 +709,38 @@ public class NetworkFlowKernel {
                     + 0.85 * Math.tanh(Math.max(0.0, humanCap[i]) / 8.0)
                     + 1.15 * Math.tanh(usefulWPerCap / 350.0)
                     + 2.80 * SmoothMath.sigmoid(psiConv, 38.0, 8.0)
-                    + 2.20 * SmoothMath.sigmoid(psiConv, 180.0, 50.0);
-            double channelCeilingBits = basalInfo * (1.0 + Math.expm1(Math.clamp(logChannelCeiling, 0.5, 11.5)));
-            double headroom = Math.max(0.0, 1.0 - (curI / Math.max(basalInfo, channelCeilingBits)));
+                    + 2.20 * SmoothMath.sigmoid(psiConv, 180.0, 50.0)
+                    + 4.50 * SmoothMath.sigmoid(psiConv, 2_000.0, 600.0);
+            double ceilingL = Math.max(logBasalFloor + 0.25, logChannelCeiling);
+            double headroom = Math.max(0.0, 1.0 - (curL / ceilingL));
 
             double hBoost = 1.0 + 0.35 * Math.max(0.0, humanCap[i]);
             double convBoost = 1.0 + 0.50 * Math.tanh(Math.max(0.0, kConv[i]) / (p * 150.0 + 10.0));
-            double growthRate = 0.00025 * fidelity * Math.pow(logNet, 1.35) * hBoost * convBoost * headroom;
+            double innovRate = 0.00025 * fidelity * Math.pow(logNet, 1.35) * hBoost * convBoost;
             // Henrich (2004) Tasmanian drift when effective network drops + Tainter overload decay above ceiling
             double retentionGate = SmoothMath.sigmoid(logNet, 4.8, 1.1);
             double forgetRate = (0.00025 + 0.025 * (1.0 - retentionGate)) * (1.0 - 0.7 * fidelity);
-            double overloadDecay = (curI > channelCeilingBits) ? 0.03 * (1.0 - channelCeilingBits / curI) : 0.0;
+            double overloadDecay = (curL > ceilingL) ? 0.03 * (1.0 - ceilingL / curL) : 0.0;
 
-            double nextI = basalInfo + (curI - basalInfo) * Math.exp((growthRate - forgetRate - overloadDecay) * dtYears)
-                    + basalInfo * 0.008 * fidelity * logNet * headroom * dtYears;
+            // L-stable log-space ODE step: dL/dt = innovRate * headroom + 0.008 * fidelity * logNet * headroom / (1 + curL) - (forget + overload) * (L - L0)
+            double decayFrac = 1.0 - Math.exp(-(forgetRate + overloadDecay) * dtYears);
+            double nextL = curL
+                    + (innovRate * headroom + 0.008 * fidelity * logNet * headroom / (1.0 + curL)) * dtYears
+                    - (curL - logBasalFloor) * decayFrac;
 
-            // Spatial horizontal diffusion along anisotropic G_ij (Spolaore & Wacziarg 2009)
+            // Non-rival horizontal diffusion in log-space along anisotropic G_ij (Spolaore & Wacziarg 2009)
             if (nbWeightSum > 1.0e-4) {
-                double meanNbInfo = nbInfoSum / nbWeightSum;
-                if (meanNbInfo > nextI) {
+                double meanNbL = nbLogInfoSum / nbWeightSum;
+                if (meanNbL > nextL) {
                     double diffAlpha = 1.0 - Math.exp(-0.06 * fidelity * tradeNetworkBoost * dtYears);
-                    nextI += (meanNbInfo - nextI) * diffAlpha;
+                    nextL += (meanNbL - nextL) * diffAlpha;
                 }
             }
-            info[i] = (float) Math.clamp(nextI, basalInfo, basalInfo * 1.0e7);
+            nextL = Math.clamp(nextL, logBasalFloor, 690.0);
+            infoLog[i] = (float) nextL;
+            if (info != null) {
+                info[i] = (float) org.ether.society.model.PhysicalUnitsHelper.informationLogNatsToBits(nextL, basalInfo);
+            }
         }
     }
 }

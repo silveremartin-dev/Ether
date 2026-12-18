@@ -202,7 +202,7 @@ public abstract class AbstractSimulationEngine implements SimulationEngineModule
         }
         if (acc.dInformationBits != 0.0f && buffer.getInformationBits() != null) {
             float[] info = buffer.getInformationBits();
-            info[i] = (float) Math.max(0.0, info[i] + acc.dInformationBits);
+            buffer.setInformationBits(i, (float) Math.max(0.0, info[i] + acc.dInformationBits));
         }
         if (acc.dFossilEnergyFlux != 0.0f && buffer.getFossilEnergyFlux() != null) {
             float[] fossil = buffer.getFossilEnergyFlux();
