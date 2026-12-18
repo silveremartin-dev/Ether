@@ -490,14 +490,14 @@ public class LocalTriScenarioAuditTest {
 
         List<ScenarioAuditResult> results = new ArrayList<>();
 
-        // 1. Pre-Columbian Americas: Tawantinsuyu & Anahuac (1491 -> 1511 CE, 20 years, Americas H3 Res 5, dt = 30d monthly)
+        // 1. Pre-Columbian Americas in Hemispheric Isolation (1200 -> 1220 CE, 20 years, Americas H3 Res 5, dt = 30d monthly)
         results.add(executeHighResScenarioRun(
-                "americas_1491",
-                1491, 1511,
+                "americas_isolation_1200",
+                1200, 1220,
                 1500,
                 5,
                 30.0,
-                "data/maps/ether/earth/1500/earth_1500_density.png"
+                "data/maps/ether/earth/1220/earth_1220_density.png"
         ));
 
         // 2. Early Caliphate & Arab Agricultural Revolution: Islamic Expansion (632 -> 652 CE, 20 years, Global H3 Res 4, dt = 30d monthly)
