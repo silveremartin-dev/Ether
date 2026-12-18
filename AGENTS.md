@@ -205,3 +205,15 @@ Whenever the user initiates a new scientific validation cycle or requests an eng
      * **`DemographicKernel` Single Ownership**: When `buffer.isDemographicKernelManaged()` is true, `DemographicKernel` (synchronized with `demographic.rs`) is the **sole owner** of baseline births, mortality, abridged life-table $e_0$ (`world.lifespan`), fertility transitions, and cultivated crop harvesting into `foodResource`. Every Tier 1/Tier 2 engine writing `dHumanPopulation`, `popArr`, `dLifespan`, `dFertility`, or crop-to-food `dFoodResource` MUST guard those writes with `if (!buffer.isDemographicKernelManaged())` (discrete historical shocks in `EventCellularShockHelper` / `WarDiplomacyEngine` excluded).
      * **`ThermodynamicPrimeMoversEngine` Single Ownership**: Sole owner of thermal fuel debits (`coal`, `oil`, `gas`, `uranium`, `wood`) credited to `energyFire`; no other engine may double-debit those fuels.
      * **`UrbanKernel` Single Ownership**: Sole owner of baseline Solow-Swan physical capital equilibrium and Tainter turnover; Tier 2 positive capital deepening passes exclusively through `TypeBEnginePassRunner`'s non-diluting Carnot-Krausmann envelope.
+
+
+---
+
+## 🚀 13. Autonomous Git Commit/Push & Mandatory Tri-Document Sync Mandate
+1. **Automatic Commit & Push on Every Substantive Change**:
+   * After completing and verifying (compile + tests) any substantive code, native Rust, preset, or documentation modification, the agent MUST **automatically `git add`, `git commit`, and `git push`** to `origin` without waiting for the user to ask.
+2. **Mandatory Tri-Document Synchronization on Every Engine or Equation Change**:
+   * Any modification to simulation engines, kernels (`core/dod/`, `native/ether-core-native/src/`), time-stepping, telemetry, or anything that alters or introduces mathematical equations MUST **systematically update the documentation** before committing — at minimum verifying and synchronizing all **three canonical documents** (plus `README.md` when user-facing capabilities change):
+     1. `docs/SIMULATION_EQUATIONS_AND_VARIABLES.md` (Doc 1 — Exhaustive Equations Encyclopedia)
+     2. `docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md` (Doc 2 — Exceptions & Runtime Calibrations)
+     3. `docs/KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md` (Doc 3 — Residual Margins $\delta / \varepsilon$)
