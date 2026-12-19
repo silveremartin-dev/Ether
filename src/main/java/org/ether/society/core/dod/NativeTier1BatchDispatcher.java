@@ -79,43 +79,15 @@ public final class NativeTier1BatchDispatcher {
             return false;
         }
         try {
-            // Advance O(1) global 2-box Stommel AMOC ODE in Java if bit 3 is active
-            double amocNorthShift = 0.0;
-            double amocSouthShift = 0.0;
-            if ((enableMask & BIT_AMOC) != 0) {
-                double meltSv = ThermohalineStommelAMOCEngine.calculateMeltwaterAnomalySv(wb.getCurrentYear(), 0.0);
-                ThermohalineStommelAMOCEngine.StommelState st = ThermohalineStommelAMOCEngine.stepStommelDynamics(meltSv, dtYears);
-                amocNorthShift = st.northAtlanticCoolingShiftC();
-                amocSouthShift = st.southernOceanWarmingShiftC();
-            }
-
-            // Advance O(1) stratospheric soot & SAI aerosol cooling in Java if bit 4 is active
-            double aerosolCooling = 0.0;
-            if ((enableMask & BIT_ALBEDO) != 0) {
-                double dtSafe = Math.max(0.0001, dtYears);
-                double tau = Math.max(wb.getStratosphericSootOpticalDepth(), AlbedoClimateEngine.getGlobalSootOpticalDepth());
-                if (tau > 0.001) {
-                    aerosolCooling += -12.0 * (1.0 - Math.exp(-0.85 * tau));
-                    double nextTau = tau * Math.exp(-0.693 * dtSafe);
-                    wb.setStratosphericSootOpticalDepth(nextTau);
-                    AlbedoClimateEngine.setGlobalSootOpticalDepth(nextTau);
-                }
-                double saiTg = Math.max(wb.getStratosphericAerosolLoadingTg(), AlbedoClimateEngine.getGlobalSaiAerosolLoadingTg());
-                if (saiTg > 0.001) {
-                    aerosolCooling += -Math.min(4.5, 0.30 * saiTg);
-                    double nextSai = saiTg * Math.exp(-0.50 * dtSafe);
-                    wb.setStratosphericAerosolLoadingTg(nextSai);
-                    AlbedoClimateEngine.setGlobalSaiAerosolLoadingTg(nextSai);
-                }
-            }
-
+            // Only BIT_MANNING (2) and BIT_STREAM_POWER (4) execute in Rust tier1_batch.rs;
+            // climate/hydrology integrators (Albedo, AMOC, MEP) run exclusively in Java for single-writer parity.
             Tier1AuxArena aux = THREAD_TIER1_ARENA.get();
             if (aux == null || aux.capacity != n) {
                 if (aux != null) aux.close();
                 aux = new Tier1AuxArena(n);
                 THREAD_TIER1_ARENA.set(aux);
             }
-            aux.execute(wb, enableMask, (float) dtYears, amocNorthShift, amocSouthShift, aerosolCooling);
+            aux.execute(wb, enableMask, (float) dtYears, 0.0, 0.0, 0.0);
             return true;
         } catch (Throwable t) {
             LOGGER.warn("Native Rust Tier 1 batch execution failed, falling back to JVM: {}", t.getMessage());

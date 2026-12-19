@@ -141,6 +141,8 @@ public class WorldBuffer {
     private final int[] polityId;
     /** Precomputed/dynamic anisotropic edge transport conductance \(G_{ij}\) ([capacity * 6]). */
     private final float[] edgeConductance;
+    /** Saharan Charney vegetation-albedo convective precipitation anomaly (\(\text{mm/yr}\)) integrated by MEP. */
+    private final float[] charneyRainAnomalyMmYr;
 
     /** Dynamic global atmospheric \(\text{CO}_2\) concentration (\(\text{ppm}\)). */
     private double globalCo2Ppm = 280.0;
@@ -285,6 +287,7 @@ public class WorldBuffer {
         java.util.Arrays.fill(this.polityId, -1);
         this.edgeConductance = new float[capacity * 6];
         java.util.Arrays.fill(this.edgeConductance, 1.0f);
+        this.charneyRainAnomalyMmYr = new float[capacity];
     }
 
     // Getters for arrays (to be used by kernels)
@@ -716,6 +719,8 @@ public class WorldBuffer {
     public float[] getRealWageBasket() { return realWageBasket; }
     public int[] getPolityId() { return polityId; }
     public float[] getEdgeConductance() { return edgeConductance; }
+    /** @return Charney vegetation-albedo convective precipitation anomaly in mm/yr (consumed by MaximumEntropyProductionEngine) */
+    public float[] getCharneyRainAnomalyMmYr() { return charneyRainAnomalyMmYr; }
 
     /** @param i cell slot index @return total built physical capital \(K_{\text{struct}} + K_{\text{conv}}\) in kg */
     public float getTotalBuiltCapitalKg(int i) {

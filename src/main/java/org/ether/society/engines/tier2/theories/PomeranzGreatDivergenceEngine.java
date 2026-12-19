@@ -85,6 +85,11 @@ public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
     }
 
     @Override
+    public boolean appliesAtYear(double currentYear) {
+        return currentYear >= 1650.0;
+    }
+
+    @Override
     public boolean supportsCellularDerivatives() {
         return true;
     }

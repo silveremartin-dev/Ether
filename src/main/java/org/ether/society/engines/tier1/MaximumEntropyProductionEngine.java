@@ -146,6 +146,7 @@ public class MaximumEntropyProductionEngine extends AbstractSimulationEngine {
         float[] tempArr = buffer.getTemperature();
         float[] baseTempArr = buffer.getBaselineTemperature();
         float[] rainArr = buffer.getRainfall();
+        float[] charneyAnom = buffer.getCharneyRainAnomalyMmYr();
         int n = buffer.getCapacity();
         if (baselineRainCache == null || baselineRainCache.length != n) {
             baselineRainCache = new float[n];
@@ -162,9 +163,11 @@ public class MaximumEntropyProductionEngine extends AbstractSimulationEngine {
             double baseTempC = (baseTempArr != null && i < baseTempArr.length && !Float.isNaN(baseTempArr[i]))
                     ? baseTempArr[i] : tempC;
             double deltaT = Math.clamp(tempC - baseTempC, -15.0, 20.0);
-            // Kleidon (2016) / Held & Soden (2006): global P = E energy constraint modulates local precipitation
-            // multiplicatively (~2.5%/K) around each cell's regional moisture convergence baseline (preserving arid deserts).
-            double mepTargetRainMm = baseRain * Math.clamp(1.0 + MEP_HYDROLOGICAL_SENSITIVITY_PER_K * deltaT, 0.50, 1.60);
+            double charneyOffset = (charneyAnom != null && i < charneyAnom.length && Float.isFinite(charneyAnom[i]))
+                    ? charneyAnom[i] : 0.0;
+            // Kleidon (2016) / Held & Soden (2006) + Charney (1975) unified single-writer precipitation integrator
+            double mepTargetRainMm = Math.max(5.0,
+                    baseRain * Math.clamp(1.0 + MEP_HYDROLOGICAL_SENSITIVITY_PER_K * deltaT, 0.50, 1.60) + charneyOffset);
             double currentRain = rainArr[i];
             rainArr[i] = (float) Math.max(5.0, currentRain + (mepTargetRainMm - currentRain) * relaxAlpha);
         }

@@ -23,36 +23,11 @@ pub struct Tier1BatchBuffersRaw {
     pub _pad: i32,
 }
 
-const SOLAR_CONSTANT_W_PER_M2: f64 = 1361.0;
-const MEAN_NET_SOLAR_FLUX_W_M2: f64 = 240.0;
-const LATENT_HEAT_VAPORIZATION_J_KG: f64 = 2.45e6;
-const PSYCHROMETRIC_CONSTANT_HPA_K: f64 = 0.66;
-const SECONDS_PER_JULIAN_YEAR_F64: f64 = crate::constants::SECONDS_PER_JULIAN_YEAR as f64;
-
 const MANNING_ROUGHNESS_N: f64 = 0.035;
 const BASE_ERODIBILITY_K0: f64 = 0.0015;
 const BIOMASS_ROOT_COHESION_REF: f64 = 250.0;
 const LOWLAND_FLOODPLAIN_ELEV_MAX_M: f64 = 80.0;
 const INV_HACK_EXP: f64 = 1.0 / 0.57;
-
-#[inline(always)]
-fn surface_solar_irradiance_w_m2(lat_deg: f64) -> f64 {
-    let lat_rad = lat_deg.to_radians();
-    SOLAR_CONSTANT_W_PER_M2 * 0.25 * 1.27 * lat_rad.cos().max(0.15) * 0.70
-}
-
-#[inline(always)]
-fn equilibrium_precipitation_mm_yr(surface_temp_c: f64, net_rad_w_m2: f64) -> f64 {
-    if net_rad_w_m2 <= 0.0 {
-        return 0.0;
-    }
-    let t = surface_temp_c.clamp(-40.0, 50.0);
-    let denom = t + 237.3;
-    let delta = (4098.0 * 6.1078 * ((17.27 * t) / denom).exp()) / (denom * denom);
-    let pt_fraction = delta / (delta + PSYCHROMETRIC_CONSTANT_HPA_K);
-    let latent_heat_w_m2 = pt_fraction * net_rad_w_m2;
-    (latent_heat_w_m2 / LATENT_HEAT_VAPORIZATION_J_KG) * SECONDS_PER_JULIAN_YEAR_F64
-}
 
 #[inline(always)]
 fn manning_discharge(width_m: f64, depth_m: f64, bed_slope: f64) -> f64 {
@@ -89,50 +64,14 @@ pub unsafe fn process_tier1_batch(
     } else {
         &[]
     };
-    let h3_arr = if !world.h3_indexes.is_null() {
-        std::slice::from_raw_parts(world.h3_indexes, n)
-    } else {
-        &[]
-    };
     let biomes = if !world.biomes.is_null() {
         std::slice::from_raw_parts(world.biomes, n)
     } else {
         &[]
     };
-    let lats = if !t1.latitudes.is_null() {
-        std::slice::from_raw_parts(t1.latitudes, n)
-    } else {
-        &[]
-    };
-    let _lngs = if !t1.longitudes.is_null() {
-        std::slice::from_raw_parts(t1.longitudes, n)
-    } else {
-        &[]
-    };
 
-    // Bit 0: MaximumEntropyProductionEngine
-    if (mask & 1) != 0 && !world.temperature.is_null() && !world.rainfall.is_null() {
-        let temp_ro = std::slice::from_raw_parts(world.temperature, n);
-        let rain_ptr = world.rainfall as usize;
-        let relax_alpha = (0.05 * dt_f64).min(1.0);
-        let one_minus_alpha = 1.0 - relax_alpha;
-
-        (0..n).into_par_iter().with_min_len(512).for_each(|i| {
-            let cur_rain = (*(rain_ptr as *const f32).add(i)) as f64;
-            if cur_rain <= 0.0 {
-                return;
-            }
-            let temp_c = temp_ro[i] as f64;
-            let incident_solar = if !h3_arr.is_empty() && h3_arr[i] != 0 && !lats.is_empty() && !lats[i].is_nan() {
-                surface_solar_irradiance_w_m2(lats[i] as f64)
-            } else {
-                MEAN_NET_SOLAR_FLUX_W_M2
-            };
-            let mep_rain = equilibrium_precipitation_mm_yr(temp_c, incident_solar * 0.55);
-            let relaxed = cur_rain * one_minus_alpha + mep_rain * relax_alpha;
-            *(rain_ptr as *mut f32).add(i) = relaxed.max(10.0) as f32;
-        });
-    }
+    // Bit 0 (MEP), Bit 3 (AMOC) & Bit 4 (Albedo) run exclusively on the unified Java
+    // climate/hydrology integrators to guarantee 100% single-writer Java-Rust parity.
 
     // Bit 1: ManningStricklerHydrodynamicsEngine
     if (mask & 2) != 0

@@ -128,32 +128,31 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
             woodThermalPowerW = PhysicalUnitsHelper.gjPerYearToWatts(actualWoodGJPerYr) / pop;
         }
 
-        // 2. Domesticated draft animal muscular work (eta_muscle ~ 0.18, Smil 2017; scaled by Pi_K >= 0.385)
+        // 2. Domesticated draft animal muscular work (eta_muscle ~ 0.18, Smil 2017; continuous Hill-2 on Pi_K)
         double livestockTonnesPerCapita = Math.max(0.0, buffer.getBiomassLivestock()[i] / pop);
         double animalPowerW = organism.powerWattsForRatio(0.670103) * (livestockTonnesPerCapita / (livestockTonnesPerCapita + 0.25))
-                * SmoothMath.sigmoid(piK, 0.384615, 0.184615);
+                * hill(piK, 0.384615, 2);
 
         // 3. Hydraulic waterwheel & turbine power P_hydro = eta_w * rho_w * g * Q * H (Weisbach 1845)
         double elevM = buffer.getElevation() != null ? Math.max(0.0, buffer.getElevation()[i]) : 0.0;
         double hydraulicHeadM = 1.5 + Math.min(25.0, elevM * 0.015);
         double aquiferMm = buffer.getFreshwaterAquifer() != null ? Math.max(0.0, buffer.getFreshwaterAquifer()[i]) : 0.0;
         double specificDischargeM3PerS = aquiferMm * 1.0e-4;
-        double wheelEfficiency = 0.25 + 0.50 * SmoothMath.sigmoid(piK, 6.153846, 2.307692);
+        double wheelEfficiency = 0.25 + 0.50 * hill(piK, 6.153846, 2);
         double rawHydraulicCellWatts = wheelEfficiency * WATER_DENSITY_KG_M3 * PhysicalConstants.STANDARD_GRAVITY_M_PER_S2
                 * specificDischargeM3PerS * hydraulicHeadM;
-        double millCapitalActivation = Math.tanh(SmoothMath.softplus(piK - 1.846154, 2.6) / 4.615385);
+        double millCapitalActivation = hill(piK, 4.0, 2);
         double millPowerW = Math.min(organism.powerWattsForRatio(0.206186) * millCapitalActivation,
                 (rawHydraulicCellWatts * millCapitalActivation) / pop);
 
         // 4. Carnot & Second-Law industrial heat engines (Carnot 1824; Ayres & Warr 2009)
-        // Driven by dimensionless Pi_K (softplus sharpness scaled by M_b=65: softplus(x/65, 65*k))
         double actualFossilThermalWattsPerCap = 0.0;
         double actualFossilThermalGJPerYr = 0.0;
         if (metalStock > 0.0 && (coalStock > 0.0 || oilStock > 0.0 || gasStock > 0.0 || uraniumStock > 0.0)) {
             double tempC = buffer.getTemperature() != null ? buffer.getTemperature()[i] : 15.0;
             double thermalEfficiency = computeCarnotThermalEfficiency(tempC, piK);
             double metallurgyGate = metalStock / (metalStock + 2.0);
-            double installedCapacityScale = 1.0 + 6.5 * Math.tanh(SmoothMath.softplus(piK - 15.0, 0.25) / 180.0);
+            double installedCapacityScale = 1.0 + 6.5 * hill(piK, 120.0, 2);
 
             double desiredCoalShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, coalStock, 2.268041, 14.615385, 1.625, 27.692308, 10.0);
             double desiredOilShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, oilStock, 5.360825, 33.846154, 0.975, 46.153846, 5.0);
@@ -223,16 +222,16 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
 
         double livestockTonnesPerCapita = Math.max(0.0, cell.getBiomassLivestockOr(0.0) / pop);
         double animalPowerW = organism.powerWattsForRatio(0.670103) * (livestockTonnesPerCapita / (livestockTonnesPerCapita + 0.25))
-                * SmoothMath.sigmoid(piK, 0.384615, 0.184615);
+                * hill(piK, 0.384615, 2);
 
         double elevM = Math.max(0.0, cell.getElevationOr(0.0));
         double hydraulicHeadM = 1.5 + Math.min(25.0, elevM * 0.015);
         double aquiferMm = Math.max(0.0, cell.getFreshwaterAquiferOr(0.0));
         double specificDischargeM3PerS = aquiferMm * 1.0e-4;
-        double wheelEfficiency = 0.25 + 0.50 * SmoothMath.sigmoid(piK, 6.153846, 2.307692);
+        double wheelEfficiency = 0.25 + 0.50 * hill(piK, 6.153846, 2);
         double rawHydraulicCellWatts = wheelEfficiency * WATER_DENSITY_KG_M3 * PhysicalConstants.STANDARD_GRAVITY_M_PER_S2
                 * specificDischargeM3PerS * hydraulicHeadM;
-        double millCapitalActivation = Math.tanh(SmoothMath.softplus(piK - 1.846154, 2.6) / 4.615385);
+        double millCapitalActivation = hill(piK, 4.0, 2);
         double millPowerW = Math.min(organism.powerWattsForRatio(0.206186) * millCapitalActivation,
                 (rawHydraulicCellWatts * millCapitalActivation) / pop);
 
@@ -268,7 +267,7 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
 
         double thermalEfficiency = computeCarnotThermalEfficiency(cell.getTemperatureOr(15.0), piK);
         double metallurgyGate = metalStock / (metalStock + 2.0);
-        double installedCapacityScale = 1.0 + 6.5 * Math.tanh(SmoothMath.softplus(piK - 15.0, 0.25) / 180.0);
+        double installedCapacityScale = 1.0 + 6.5 * hill(piK, 120.0, 2);
 
         double coalShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, coalStock, 2.268041, 14.615385, 1.625, 27.692308, 10.0);
         double oilShaftW = computeFuelShaftWatts(basalPowerW, installedCapacityScale, metallurgyGate, piK, oilStock, 5.360825, 33.846154, 0.975, 46.153846, 5.0);
@@ -277,12 +276,18 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
         return (coalShaftW + oilShaftW + gasShaftW) / thermalEfficiency + nuclearShaftW / 0.33;
     }
 
+    private static double hill(double x, double halfSat, int n) {
+        if (x <= 0.0) return 0.0;
+        double rn = Math.pow(x / halfSat, n);
+        return rn / (1.0 + rn);
+    }
+
     /**
      * Computes Second-Law-adjusted Carnot thermal efficiency from ambient temperature [C] and dimensionless {@code piK}.
      */
     private static double computeCarnotThermalEfficiency(double tempC, double piK) {
         double tColdK = Math.clamp(PhysicalUnitsHelper.celsiusToKelvin(tempC), 220.0, 330.0);
-        double industrialPiKDepth = SmoothMath.softplus(piK - 14.615385, 1.3);
+        double industrialPiKDepth = Math.max(0.0, piK - 14.615385);
         double tHotK = Math.max(tColdK + 60.0, 390.0 + 1450.0 * (industrialPiKDepth / (industrialPiKDepth + 43.076923)));
         double etaCarnot = 1.0 - (tColdK / tHotK);
         double secondLawEffectiveness = 0.14 + 0.38 * (industrialPiKDepth / (industrialPiKDepth + 49.230769));
@@ -290,7 +295,7 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
     }
 
     /**
-     * Computes desired mechanical shaft power [W/cap] for a given fuel converter channel.
+     * Computes desired mechanical shaft power [W/cap] for a given fuel converter channel (continuous Hill-4, zero sigmoids).
      */
     private static double computeFuelShaftWatts(
             double basalPowerW,
@@ -304,7 +309,7 @@ public class ThermodynamicPrimeMoversEngine extends AbstractSimulationEngine {
             double activationScale,
             double halfSatStock) {
         if (fuelStock <= 0.0 || metallurgyGate <= 0.0) return 0.0;
-        double activation = metallurgyGate * Math.tanh(SmoothMath.softplus(piK - piKThreshold, sharpness) / activationScale);
+        double activation = metallurgyGate * hill(piK, piKThreshold + 0.35 * activationScale, 4);
         double availability = fuelStock / (fuelStock + halfSatStock);
         return basalPowerW * powerCoeff * installedCapacityScale * activation * availability;
     }

@@ -155,9 +155,13 @@ public class CharneyVegetationAlbedoEngine extends AbstractSimulationEngine {
             double albedoConvectiveBonus = ALBEDO_FEEDBACK_GAMMA * (0.35 - curAlbedo) * saharaWeight;
             double targetPrecip = Math.max(15.0, basePrecip + albedoConvectiveBonus);
 
-            // Contract 4: EnvironmentalKernel owns biomassNatural; Charney modulates Saharan
-            // convective precipitation which organically drives vegetation via Farquhar NPP.
-            rainArr[i] = (float) (curRain + (targetPrecip - curRain) * localRelaxation);
+            // Contract 4 Single-Writer Ownership: MaximumEntropyProductionEngine is the sole Tier 1
+            // integrator of WorldBuffer.rainfall[]. Charney publishes its convective anomaly [mm/yr].
+            float[] charneyAnom = buffer.getCharneyRainAnomalyMmYr();
+            if (charneyAnom != null && i < charneyAnom.length) {
+                double anomalyTarget = (targetPrecip - 80.0) * saharaWeight;
+                charneyAnom[i] = (float) (charneyAnom[i] + (anomalyTarget - charneyAnom[i]) * localRelaxation);
+            }
         };
         if (n >= 1024) {
             java.util.stream.IntStream.range(0, n).parallel().forEach(processCell);

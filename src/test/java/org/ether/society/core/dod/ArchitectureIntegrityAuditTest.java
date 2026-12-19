@@ -122,6 +122,30 @@ class ArchitectureIntegrityAuditTest {
         String rustTier1 = Files.readString(Path.of("native/ether-core-native/src/tier1_batch.rs"), StandardCharsets.UTF_8);
         assertFalse(rustTier1.contains("world.temperature as usize") || rustTier1.contains("temp_ptr"),
                 "Rust tier1_batch.rs must NEVER write WorldBuffer.temperature (AlbedoClimateEngine Java is sole integrator)");
+        assertFalse(rustTier1.contains("world.rainfall as usize") || rustTier1.contains("rain_ptr"),
+                "Rust tier1_batch.rs must NEVER write WorldBuffer.rainfall (MaximumEntropyProductionEngine Java is sole integrator)");
+
+        // 3a-bis. rainfall[]: ONLY MaximumEntropyProductionEngine may write directly to rainfall[] in Tier 1
+        Pattern rainWritePattern = Pattern.compile("(?:rainArr|getRainfall\\(\\))\\s*\\[[^\\]]+\\]\\s*(?:\\+|-|\\*|/)?=(?!=)");
+        List<String> illegalRainWriters = new ArrayList<>();
+        try (Stream<Path> walk = Files.list(TIER1_DIR)) {
+            for (Path p : walk.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String name = p.getFileName().toString();
+                if ("MaximumEntropyProductionEngine.java".equals(name)) continue;
+                String src = Files.readString(p, StandardCharsets.UTF_8);
+                if (rainWritePattern.matcher(src).find()) {
+                    illegalRainWriters.add(name);
+                }
+            }
+        }
+        assertTrue(illegalRainWriters.isEmpty(),
+                "Only MaximumEntropyProductionEngine may write directly to WorldBuffer.rainfall in Tier 1; illegal writers: "
+                        + illegalRainWriters);
+
+        // 3a-ter. Zero mutable static god-mode multipliers in PhysicalLawEngine (AGENTS.md §7.3)
+        String physLawSrc = Files.readString(TIER1_DIR.resolve("PhysicalLawEngine.java"), StandardCharsets.UTF_8);
+        assertFalse(physLawSrc.contains("photosyntheticEfficiencyMultiplier") || physLawSrc.contains("entropyGenerationScale"),
+                "PhysicalLawEngine must not hold mutable static god-mode multipliers (AGENTS.md §7.3)");
 
         // 3b. energyWind: RenewableEnergyPhysicsEngine must NOT overwrite energyWind (owned by AtmosphericCirculationHadleyEngine)
         String renewSrc = Files.readString(TIER1_DIR.resolve("RenewableEnergyPhysicsEngine.java"), StandardCharsets.UTF_8);
@@ -212,9 +236,12 @@ class ArchitectureIntegrityAuditTest {
         assertTrue(coreSmoothCount <= 49,
                 "Anti-sigmoid/softmax ratchet exceeded in core/dod (max 49, got " + coreSmoothCount
                         + "). Replace with first-principles laws instead of adding sigmoids!");
-        assertTrue(tier1SmoothCount <= 72,
-                "Anti-sigmoid/softmax ratchet exceeded in engines/tier1 (max 72, got " + tier1SmoothCount
+        assertTrue(tier1SmoothCount <= 68,
+                "Anti-sigmoid/softmax ratchet exceeded in engines/tier1 (max 68, got " + tier1SmoothCount
                         + "). Replace with first-principles laws instead of adding sigmoids!");
+        String primeMoversSrc = Files.readString(TIER1_DIR.resolve("ThermodynamicPrimeMoversEngine.java"), StandardCharsets.UTF_8);
+        assertFalse(primeMoversSrc.contains("SmoothMath.sigmoid(") || primeMoversSrc.contains("SmoothMath.softplus("),
+                "ThermodynamicPrimeMoversEngine must use continuous Hill power laws (zero sigmoids/softplus)");
         assertTrue(tier2SmoothCount <= 10,
                 "Anti-sigmoid/softmax ratchet exceeded in engines/tier2 (max 10, got " + tier2SmoothCount
                         + "). Replace with literature equations instead of adding sigmoids!");

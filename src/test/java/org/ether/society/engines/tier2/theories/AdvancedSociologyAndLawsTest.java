@@ -46,7 +46,6 @@ public class AdvancedSociologyAndLawsTest {
      *
      */
     public void setUp() {
-        PhysicalLawEngine.resetState();
         CulturalSociologyEngine.resetState();
 
         testCells = new ArrayList<>();
@@ -60,7 +59,6 @@ public class AdvancedSociologyAndLawsTest {
 
     @AfterEach
     public void tearDown() {
-        PhysicalLawEngine.resetState();
         CulturalSociologyEngine.resetState();
     }
 
@@ -74,13 +72,13 @@ public class AdvancedSociologyAndLawsTest {
      *
      */
     public void testPhysicalLawEngine() {
-        PhysicalLawEngine.setPhotosyntheticEfficiencyMultiplier(2.0);
         org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
         buf.getBiomassNatural()[0] = 100.0f;
         double initialBiomass = buf.getBiomassNatural()[0];
 
         new PhysicalLawEngine().tick(buf, 1.0, 12.0);
-        assertTrue(buf.getBiomassNatural()[0] > initialBiomass, "Doubled photosynthetic yield should increase natural biomass.");
+        assertEquals(initialBiomass, buf.getBiomassNatural()[0], 1e-6,
+                "Stateless PhysicalLawEngine must preserve biomass conservation (zero god-mode ex-nihilo growth per AGENTS.md §7.3).");
     }
 
     @Test

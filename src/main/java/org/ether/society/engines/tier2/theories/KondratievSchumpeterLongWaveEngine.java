@@ -85,6 +85,11 @@ public class KondratievSchumpeterLongWaveEngine extends AbstractSimulationEngine
     }
 
     @Override
+    public boolean appliesAtYear(double currentYear) {
+        return currentYear >= 1750.0;
+    }
+
+    @Override
     public boolean supportsCellularDerivatives() {
         return true;
     }

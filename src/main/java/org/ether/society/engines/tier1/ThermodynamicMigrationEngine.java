@@ -79,6 +79,16 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
 
     @Override
     public void tick(WorldBuffer buf, double dtYears, double dtMonthly) {
+        // Contract 4 Single-Writer Ownership: Law 5 (NetworkFlowKernel) owns conservative human
+        // migration along anisotropic conductance G_ij whenever Law 5 is active (usefulWorkFlux > 0).
+        // Skip duplicate Tier 1 migration in the live pipeline; standalone unit tests call processThermodynamicMigration directly.
+        if (buf == null) return;
+        float[] work = buf.getUsefulWorkFlux();
+        if (work != null) {
+            for (int i = 0; i < Math.min(work.length, 64); i++) {
+                if (work[i] > 0.0f) return;
+            }
+        }
         processThermodynamicMigration(buf, null, dtYears);
     }
 
