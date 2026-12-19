@@ -172,12 +172,11 @@ public class NetworkFlowKernel {
                 if (pop[i] > 1.0f) {
                     double logInfo = world.resolveInformationLogNats(i);
                     double psi = Math.max(1.5, psiConv[i]);
-                    // Single smooth C^infty physical nautical voyage range L_nav [km]
-                    double lNavKm = 25.0
-                            + 65.0 * SmoothMath.sigmoid(logInfo, 1.3, 0.45)
-                            + 350.0 * SmoothMath.sigmoid(logInfo, 3.1, 0.45)
-                            + 12_000.0 * SmoothMath.sigmoid(logInfo, 4.45, 0.35)
-                            + 25_000.0 * SmoothMath.sigmoid(psi, 85.0, 20.0);
+                    // Froude-Breguet hull/propulsion range + celestial navigation precision law (Irwin 1992; Smil 2017),
+                    // bounded naturally by planetary half-circumference pi * R_planet (zero discrete era sigmoids).
+                    double maxPlanetaryRangeKm = Math.PI * planetRadiusKm;
+                    double lNavKm = Math.min(maxPlanetaryRangeKm,
+                            25.0 * Math.cbrt(Math.max(1.0, psi / 2.0)) * Math.exp(Math.min(10.0, 1.35 * logInfo)));
                     oceanNavReachNext[i] = 1.0f;
                     oceanNavRangeKmNext[i] = (float) lNavKm;
                     oceanNavPsiNext[i] = (float) psi;
@@ -715,13 +714,13 @@ public class NetworkFlowKernel {
             double usefulWPerCap = (usefulArr != null)
                     ? (org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(usefulArr[i]) / Math.max(1.0, p))
                     : 0.0;
+            // Shannon-Landauer thermodynamic information capacity in nats (Shannon 1948; Landauer 1961; Chaisson 2001):
+            // linear in ln(1 + P/P0) and ln(1 + psi/psi0), eliminating the legacy 7-term sigmoid era staircase.
             double logChannelCeiling = 1.0
                     + 0.20 * logNet
                     + 0.85 * Math.tanh(Math.max(0.0, humanCap[i]) / 8.0)
-                    + 1.15 * Math.tanh(usefulWPerCap / 350.0)
-                    + 2.80 * SmoothMath.sigmoid(psiConv, 38.0, 8.0)
-                    + 2.20 * SmoothMath.sigmoid(psiConv, 180.0, 50.0)
-                    + 4.50 * SmoothMath.sigmoid(psiConv, 2_000.0, 600.0);
+                    + 0.90 * Math.log1p(Math.max(0.0, usefulWPerCap) / 100.0)
+                    + 1.25 * Math.log1p(psiConv / 2.0);
             double ceilingL = Math.max(logBasalFloor + 0.25, logChannelCeiling);
             double headroom = Math.max(0.0, 1.0 - (curL / ceilingL));
 

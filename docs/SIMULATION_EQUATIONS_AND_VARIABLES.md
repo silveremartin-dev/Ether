@@ -1875,3 +1875,13 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
      $$W_{\text{real}} = \operatorname{clamp}\!\left(100 \cdot \frac{\sum_i N_i w_{\text{basket},i}}{\sum_i N_i},\; 50,\; 1000\right), \qquad \text{EROEI}_{\text{agr}} = \operatorname{clamp}\!\left(\frac{\sum_i N_i \cdot \text{netEroi}_i}{\sum_i N_i},\; 1,\; 60\right)$$
      aggregated directly in the single $O(N)$ `CompiledTelemetryPlan` pass from `WorldBuffer.realWageBasket` (Allen 2001 welfare ratio) and `WorldBuffer.netEroi` (Hall 2014), falling back to `CliodynamicFormulasRegistry` only on unpopulated static unit-test snapshots ($\sum_i U_i \le 10^{-3}$).
 * **Computational Complexity**: $O(N)$ fused into the existing single-pass `CompiledTelemetryPlan` loop (zero additional heap allocations).
+
+#### 19. Continuous First-Principles Transport, Information Capacity & Converter Vintage Laws (`NetworkFlowKernel`, `ThermodynamicCapitalKernel`)
+* **Model Classification**: Level 0/1 Universal Continuous Laws (Zero Multi-Tier Era Sigmoid Staircases)
+* **Governing Equations**:
+  1. **Froude–Breguet Nautical Autonomy** (`NetworkFlowKernel.propagateBlueWaterMaritimeReach`; Irwin 1992; Smil 2017):
+     $$L_{\text{nav}}(L_I, \psi_{\text{conv}}) = \min\!\left(\pi R_{\text{planet}},\; 25.0 \cdot \left(\frac{\psi_{\text{conv}}}{2.0}\right)^{1/3} \cdot \exp(1.35\,L_I)\right) \quad [\text{km}]$$
+  2. **Shannon–Landauer Thermodynamic Information Capacity** (`NetworkFlowKernel.evolveNonRivalKnowledge`; Shannon 1948; Landauer 1961; Chaisson 2001):
+     $$L_{I,\max} = 1.0 + 0.20\ln(1 + N_{\text{net}}) + 0.85\tanh\!\left(\frac{h}{8}\right) + 0.90\ln\!\left(1 + \frac{P_{\text{useful,cap}}}{100}\right) + 1.25\ln\!\left(1 + \frac{\psi_{\text{conv}}}{2}\right) \quad [\text{nats}]$$
+  3. **Wright–Smil Converter Power-to-Mass Vintage Law** (`ThermodynamicCapitalKernel`; Wright 1936; Smil 2017):
+     $$\psi_{\text{raw}} = 2.0\,e^{0.65\,L_I}\,(0.25 + 0.75\,m_{\text{avail}})\,\left(1 + 1.8\,f_{\text{fuel}}\sqrt{\text{allenRatio}}\right), \qquad \psi_{\text{vintage}} = \frac{15\,000\,\psi_{\text{raw}}}{15\,000 + \psi_{\text{raw}}} \quad [\text{W/kg}]$$

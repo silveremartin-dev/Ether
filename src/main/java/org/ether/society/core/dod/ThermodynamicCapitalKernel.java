@@ -458,12 +458,14 @@ public class ThermodynamicCapitalKernel {
             kConvArr[i] = (float) Math.max(0.0, nextConv);
             world.syncTotalCapitalSlot(i);
 
-            // --- 4. Smil Power-to-Mass Vintage Evolution psi_conv [W/kg] (Unlocks Steam -> Aviation -> Rockets Physically) ---
-            double vintagePsi = 2.5
-                    + 18.0 * Math.tanh(logPiI / 5.5) * metalAvailability
-                    + 140.0 * SmoothMath.sigmoid(allenRatio, 1.65, 0.36) * SmoothMath.sigmoid(logPiI, 6.02, 0.36) * Math.tanh(coalT / (10.0 * pop + 20.0))
-                    + 1200.0 * SmoothMath.sigmoid(logPiI, 7.8, 0.55) * Math.tanh((oilT + gasT) / (10.0 * pop + 20.0))
-                    + 6000.0 * SmoothMath.sigmoid(logPiI, 9.2, 0.60) * Math.tanh((uranT * 100.0 + oilT + gasT) / (20.0 * pop + 50.0));
+            // --- 4. Continuous Wright's Law / Smil Power-to-Mass Vintage Evolution psi_conv [W/kg] ---
+            // Michaelis-Menten saturation toward Carnot/materials limit (15,000 W/kg), strictly reversible if fuels vanish.
+            double highDensityFuelAccess = Math.tanh((coalT + 1.5 * (oilT + gasT) + 50.0 * uranT) / (10.0 * pop + 20.0));
+            double rawVintagePsi = 2.0
+                    * Math.exp(Math.min(10.0, 0.65 * logPiI))
+                    * (0.25 + 0.75 * metalAvailability)
+                    * (1.0 + 1.8 * highDensityFuelAccess * Math.sqrt(Math.max(0.0, allenRatio)));
+            double vintagePsi = Math.max(1.5, (15_000.0 * rawVintagePsi) / (15_000.0 + rawVintagePsi));
             double vintageWeight = (nextConv > 1.0e-3) ? Math.clamp(investConv / (nextConv + 1.0), 0.0, 1.0) : 0.0;
             // Reversible: if fossil fuels vanish, vintagePsi drops and existing fleet depreciates back down
             double nextPsi = psiConv * (1.0 - vintageWeight) + vintagePsi * vintageWeight;
