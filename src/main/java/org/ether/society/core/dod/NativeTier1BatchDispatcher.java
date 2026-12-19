@@ -53,11 +53,11 @@ public final class NativeTier1BatchDispatcher {
     public static int nativeBitForEngineId(String engineId) {
         if (engineId == null) return 0;
         return switch (engineId) {
-            case "MaximumEntropyProductionEngine" -> BIT_MEP;
             case "ManningStricklerHydrodynamicsEngine" -> BIT_MANNING;
             case "StreamPowerErosionEngine" -> BIT_STREAM_POWER;
-            // ThermohalineStommelAMOCEngine & AlbedoClimateEngine stay on the unified Java
-            // radiative integrator to guarantee exact single-writer climate parity.
+            // MaximumEntropyProductionEngine (baselineRainCache), ThermohalineStommelAMOCEngine,
+            // and AlbedoClimateEngine run on the unified Java climate/hydrology integrators to
+            // guarantee 100% single-writer Java-Rust parity (no Saharan desert flooding in Rust).
             default -> 0;
         };
     }

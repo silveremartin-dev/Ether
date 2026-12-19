@@ -166,7 +166,7 @@ final class TelemetryDagNodeHelper {
                 if (c.totalCommercialFlux > 1.0e-3 || activeOceanic > 0.0) {
                     // Scale-invariant linear normalization relative to 1913 global reference trade throughput (100 = 1913 CE)
                     double combined = c.totalCommercialFlux + activeOceanic * 0.25;
-                    yield Math.clamp((combined / 18_500.0) * 100.0, 0.0, 3500.0);
+                    yield Math.clamp((combined / 1.5e8) * 100.0, 0.0, 3500.0);
                 }
                 yield CliodynamicFormulasRegistry.computeGlobalTradeVolume(c.phiExergy());
             }
@@ -270,10 +270,10 @@ final class TelemetryDagNodeHelper {
             }
             case "shippingFreightCostIndex" -> {
                 if (c.meanMaritimeConductance > 0.0 && c.meanConverterPsiConv > 0.0) {
-                    // Harley (1988) / North (1958): freight cost scales inversely with transport conductance G_ij and converter efficiency
+                    // Harley (1988) / North (1958): freight cost index (1913 CE = 100, medieval sail ~ 900)
                     double efficiencyTerm = 1.0 + 0.85 * Math.tanh(c.meanMaritimeConductance / 1.5)
-                            + 2.4 * Math.tanh(c.meanConverterPsiConv / 120.0);
-                    yield Math.clamp(380.0 / efficiencyTerm, 20.0, 600.0);
+                            + 8.5 * Math.tanh(c.meanConverterPsiConv / 120.0);
+                    yield Math.clamp(1250.0 / efficiencyTerm, 20.0, 1250.0);
                 }
                 yield CliodynamicFormulasRegistry.computeShippingFreightCostIndex(c.phiExergy());
             }

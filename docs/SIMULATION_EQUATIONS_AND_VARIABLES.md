@@ -129,7 +129,7 @@ The **Ether Engine** partitions its computational mathematical models into three
 Ether decouples numerical integration across three discrete physical time scales on the Uber H3 hexagonal grid ($175,000+$ cells at Resolution 6-8) via the `MultiScaleSymplecticIntegrator`:
 
 - **Tier 1  -  Fast Daily Scale ($\Delta t_{\text{daily}} = 1 \text{ day} = 86,400 \text{ s}$)**:
-  - Resolves symmetric finite-volume mass and logistics fluxes under Courant-Friedrichs-Lewy (CFL) limits (`FluxKernel`).
+  - Resolves symmetric finite-volume mass and logistics fluxes under Courant-Friedrichs-Lewy (CFL) limits (`NetworkFlowKernel`).
   - Evaluates instantaneous wet-bulb temperature and hyperthermia thresholds (`WetBulbTemperatureEngine`).
   - Computes zonal wind vectors under Coriolis parameter $f = 2\Omega \sin\phi$ (`AtmosphericCirculationHadleyEngine`).
   - Resolves active localized epidemiological transmissions via sparse active sets (`SpatialMetapopulationSEIREngine`).
@@ -1613,7 +1613,7 @@ The numerical solver architecture partitions differential systems based on their
 
 | Subsystem Classification | Temporal Tier | Time Step ($\Delta t$) | Computational Complexity Per Cell | Typical Execution Time (175k Cells) |
 |---|---|---|---|---|
-| **Flux & Logistics (`FluxKernel`)** | Tier 1 | Daily ($\Delta t = 1\text{d}$) | $O(6)$ neighbor volume balance | $3.2\text{ ms}$ |
+| **Flux & Logistics (`NetworkFlowKernel`)** | Tier 1 | Daily ($\Delta t = 1\text{d}$) | $O(6)$ neighbor volume balance | $3.2\text{ ms}$ |
 | **Wet-Bulb Temperature (`WetBulbTemperatureEngine`)** | Tier 1 | Daily ($\Delta t = 1\text{d}$) | Analytical polynomial $O(1)$ | $0.4\text{ ms}$ |
 | **Atmospheric Circulation (`AtmosphericCirculationHadleyEngine`)** | Tier 1 | Daily ($\Delta t = 1\text{d}$) | Geostrophic balance $O(1)$ | $0.6\text{ ms}$ |
 | **Epidemiological Diffusion (`SpatialMetapopulationSEIREngine`)** | Tier 1 | Daily ($\Delta t = 1\text{d}$) | Sparse active set $O(K_{\text{active}})$ | $0.8\text{ ms}$ |
@@ -1775,7 +1775,7 @@ Runtime simulation kernels integrate only conserved physical, chemical, thermody
     $$E_{\text{wild,max}} = (E_{\text{plant}} + E_{\text{game}})\left(1 - 0.45\,\sigma(T; 24, 3)\,\sigma(P; 1800, 350)\right), \qquad H_{\text{pc}}(\rho_E) = \frac{a\,\rho_E}{1 + a h \rho_E}$$
 * **Computational Complexity**: $O(1)$ per cohort, strictly non-negative, $L$-stable, synchronized Java + Rust.
 
-#### 12. Non-Local Constructal / Gravity Multi-Commodity Trade Advection (`FluxKernel`, `flux.rs`)
+#### 12. Conservative Finite-Volume Transport & Maritime Advection (`NetworkFlowKernel`)
 * **Model Classification**: Tier 1 (Conservative Transport Physics)
 * **Academic Literature Reference**: Bejan, A. (1996, 2016). *Constructal Law*; Tinbergen, J. (1962). *Shaping the World Economy*; Scheidel, W. (2014). *The shape of the Roman world: modelling imperial connectivity (ORBIS)*. Journal of Roman Archaeology, 27, 7-32.
 * **Governing Equations** (applied independently to each conserved bulk commodity $c \in \{\text{food}, \text{wood}, \text{metal}, \text{coal}, \text{oil}, \text{gas}\}$ directly on `WorldBuffer`):
@@ -1788,7 +1788,7 @@ Runtime simulation kernels integrate only conserved physical, chemical, thermody
   * $\kappa_{c,i} \in [0, 1]$: Infrastructure and waterway transport connectivity [dimensionless]; vanishes in low-capital foraging societies ($k_{\text{pc}} \to 0$).
 * **Computational Complexity**: $O(N)$ linear two-pass conservation per commodity (zero $O(N^2)$ loops, zero `H3Cell` split-brain).
 
-#### 13. First-Law Conserved Exosomatic Power Flux (`WorldBufferComponentAdapter`, `urban.rs`, `ThermodynamicPrimeMoversEngine`)
+#### 13. First-Law Conserved Exosomatic Power Flux (`WorldBufferComponentAdapter`, `ThermodynamicCapitalKernel`, `ThermodynamicPrimeMoversEngine`)
 * **Model Classification**: Tier 1 (Thermodynamic Conservation Law)
 * **Academic Literature Reference**: Carnot, S. (1824); Weisbach, J. (1845); Wrigley, E. A. (2010). *Energy and the English Industrial Revolution*; Smil, V. (2017). *Energy and Civilization*.
 * **Governing Equation**:
@@ -1814,7 +1814,7 @@ Per `AGENTS.md` §2 and §5, all piecewise `if/else` cliffs, discrete `switch(bi
 
 | Engine | Former Discontinuity / Ceiling | Canonical $C^\infty$ Replacement Formula & Physical Units | Literature Reference |
 | :--- | :--- | :--- | :--- |
-| `EnvironmentalKernel` / `environmental.rs` | Artificial `2.0` clamp crushing `industrialBoost` & leaking into `naturalProd` | Pure climate $f_{\text{clim}} = \text{smoothClamp}(f_{\text{FvCB}} \cdot r_{\text{arid}}, 0.4, 2.0)$ on wild NPP; uncapped $f_{\text{crop}} = f_{\text{clim}} \cdot f_{\text{fodder}} \cdot (1 + 2.5\tanh(k_{\text{pc}}/600))$ on crops | Farquhar et al. (1980); Lieth (1975); Smil (2008) |
+| `EnvironmentalKernel` (Java) | Artificial `2.0` clamp crushing `industrialBoost` & leaking into `naturalProd` | Pure climate $f_{\text{clim}} = \text{smoothClamp}(f_{\text{FvCB}} \cdot r_{\text{arid}}, 0.4, 2.0)$ on wild NPP; uncapped $f_{\text{crop}} = f_{\text{clim}} \cdot f_{\text{fodder}} \cdot (1 + 2.5\tanh(k_{\text{pc}}/600))$ on crops | Farquhar et al. (1980); Lieth (1975); Smil (2008) |
 | `WetBulbTemperatureEngine` | `if (T_wb >= 35.0)` cliff + `0.05` `dt` floor | $\mu(T_{\text{wb}}) = 0.60\,\text{softplus}_{2.0}(T_{\text{wb}} - 35^\circ\text{C})\,[\text{yr}^{-1}]$, survival $e^{-\mu\Delta t}$ | Sherwood & Huber (2010) |
 | `XylemHydraulicCavitationEngine` | `switch(biome)` for $\Psi_{50}$ & `PLC > 60 / 50` cliffs | $\Psi_{50}(T, P) = w_{\text{arid}}\Psi_{\text{shrub}} + w_{\text{bor}}\Psi_{\text{bor}} + w_{\text{temp}}\Psi_{\text{temp}}$ [$\text{MPa}$]; $\text{softplus}_{5}(\text{PLC} - \text{PLC}_0)$ + $e^{-\lambda\Delta t}$ | Choat et al. (2012) |
 | `DeforestationErosionEngine` | 4 hard cliffs (`canopy < 100`, `elev > 200`, `rain > 400`, `soc > 2`) | $g = (1 - \sigma(C_{\text{eq}}; 100, 30))\max(1 - B_{\text{nat}}/B_{\text{nat},0},\,\tanh(B_{\text{agr}}/(50 s_{\text{area}})))\,\sigma(z; 200, 60)\,\sigma(P; 400, 100)$, $SOC_{k+1} = 2 + (SOC_k - 2)e^{-0.12 (P/1000) g \Delta t}$ | Wischmeier & Smith (1978); Renard et al. (1997) |
@@ -1822,12 +1822,12 @@ Per `AGENTS.md` §2 and §5, all piecewise `if/else` cliffs, discrete `switch(bi
 | `GlacialThermodynamicMeltEngine` | `GLACIER/SNOW/TUNDRA` biome check & `T > 0` cliff | $w_{\text{glac}} = \max(1 - \sigma(T_{\text{base}}; -2^\circ\text{C}, 2), \sigma(z; 2500\,\text{m}, 400))$; $T_{\text{eff}} = \text{softplus}_1(T)$ | Hock (2003) PDD Melt |
 | `GlacialIsostaticAdjustmentEngine` | `Biome.GLACIER` binary `1000 m / 0 m` | $h_{\text{ice}}(T) = 1000\,(1 - \sigma(T; -6^\circ\text{C}, 2.5))\,[\text{m}]$ | Peltier (2004) |
 | `MegafaunaEcosystemEngine` | `SNOW/TUNDRA/PLAINS` check & `pressure > 0.10` | $w_{\text{hab}} = \sigma(P; 150, 60)(1 - \sigma(P; 900, 200))$; $\text{softplus}_{0.05}(\rho_{\text{hunt}} - 0.10)$ + $e^{-\lambda\Delta t}$ | Zimov et al. (2012) |
-| `AlbedoClimateEngine` | `Biome.DESERT` discrete albedo & coastal capital wipeout | $\alpha = (1 - \sigma(P; 250, 80))\cdot 0.35 + \sigma(P; 250, 80)\,\alpha_{\text{veg}}$ (capital depreciation solely in `UrbanKernel`) | Charney (1975); Claussen et al. (1999) |
+| `AlbedoClimateEngine` | `Biome.DESERT` discrete albedo & coastal capital wipeout | $\alpha = (1 - \sigma(P; 250, 80))\cdot 0.35 + \sigma(P; 250, 80)\,\alpha_{\text{veg}}$ (capital depreciation solely in `ThermodynamicCapitalKernel`) | Charney (1975); Claussen et al. (1999) |
 | `StreamPowerErosionEngine` | `MOUNTAINS/HILLS` biome slope switch & tonnes+kg bug | $S(z) = 0.005 + 0.145\tanh(z/1800)$; $B_{\text{tot}} = (B_{\text{nat}} + 10^{-3} B_{\text{agri}}) / A_{\text{cell}}$ [$\text{t/km}^2$]; net topsoil SOC loss above pedogenic balance $P_{\text{soil}} = 10^{-4}\,\text{m/yr}$ | Whipple & Tucker (1999); Heimsath et al. (1997); Montgomery (2007) |
 | `UrbanThermodynamicsEngine` | `popEq < 5000 / > 50000` cliffs & cumulative $\Delta T$ drift | $w_{\text{UHI}} = \sigma(p_{\text{eq}}; 5000, 1500)$; $w_{\text{aq}} = \sigma(p_{\text{eq}}; 50000, 10000)$; $T$ anchored to $T_{\text{base}}$ | Oke (1973) |
 | `EcologicalDegradationEngine` & `World3CouplingEngine` | `pollution > 1000` Cs-137 split, static underground-stock emissions, `areaKm2 = 100` & kg-vs-tonne PPG | Continuous Michaelis-Menten assimilation $\lambda(P) = 0.0231 + (0.80 - 0.0231)\frac{600}{600+P}$; active `energyFire` combustion emissions; exact `cellAreaKm2` & metric tonnes | Meadows et al. (1972); Rockström et al. (2009); Steinhauser et al. (2014) |
 | `OzoneLayerDepletionEngine` & `OceanAcidificationEngine` | `pollution > 5000` cliff & `-63%/yr` crop wipeout; `co2Ppm <= 350` cliff | Smooth Hill-2 UV-B response $f_{\text{UV-B}}(P) = \frac{(P/4000)^2}{1+(P/4000)^2}$ with $\lambda_{\max} = 0.12\,\text{yr}^{-1}$; $\text{softplus}_{20}(C_{\text{CO}_2} - 350\,\text{ppm})$ + $e^{-\lambda\Delta t}$ | Molina & Rowland (1974); Teramura & Sullivan (1994); Caldwell et al. (2007); Orr et al. (2005) |
-| Tier 2 (`DraftAnimal`, `Kondratiev`, `Lewis`, `World3Hybrid`, `CulturalMaterialism`) | `powerW >= 1400`, `kpc < floor`, `pollution > 20`, `food/pop < 0.05` cliffs | `SmoothMath.sigmoid` / `softplus` + $e^{-\lambda\Delta t}$ | Wrigley (1988); Kondratiev (1925); Lewis (1954); Meadows (1972); Harris (1979) |
+| Tier 2 (`DraftAnimal`, `Kondratiev`, `Lewis`, `World3Hybrid`, `CulturalMaterialism`) | `powerW >= 1400`, `kpc < floor`, `pollution > 20`, `food/pop < 0.05` cliffs | Direct Michaelis-Menten / physical ratios + $L$-stable $e^{-\lambda\Delta t}$ (zero `k_pc` masking sigmoids) | Wrigley (1988); Kondratiev (1925); Lewis (1954); Meadows (1972); Harris (1979) |
 | `GeoengineeringAlbedo`, `HydrologicalEngineering`, `SoilSalinization`, `PhysicalLeontief` | `capPerCap >= 2500`, `rainfall < 450 && temp > 18`, binary material channel cliffs | Logarithmic Crutzen SAI forcing; Budyko $\Phi = \text{PET}/P$ + Weisbach head; Maas-Hoffman FAO-29 leaching; CES Michaelis-Menten material channels | Crutzen (2006); Robock et al. (2009); Budyko (1974); Weisbach (1845); Maas & Hoffman (1977); Arrow et al. (1961) |
 | `Lenski`, `TurchinGoldstoneSDT`, `Cliodynamics`, `Amerindian`, `Crosby`, `DEB` | `targetGini > 0.45`, `gini > 0.25`, `psi > 0.05`, `livestock < 1.0`, `tempC < 18` cliffs | `SmoothMath.softplus` / `sigmoid` + $L$-stable $e^{-\mu\Delta t}$ survival; Scholander-Irving smooth thermoregulation | Lenski (1966); Milanovic (2011); Turchin (2016); Crosby (1972); Diamond (1997); Scholander et al. (1950) |
 | `NavalHydrodynamicsFreight`, `MaritimeHighway`, `PhysicalEnergyGrid` | Binary `maxKpc > 150 / 1800`, raw `energyFire` GJ/yr vs W/cap, underground coal/oil stock added to flux, duplicate gas/U debit | True `gjPerYearToWatts(energyFire)/N` + $C^\infty$ North/Smil Michaelis-Menten curves; First-Law conserved `computeCellPowerWattsPerCapita` | North (1958); Smil (2017); Carnot (1824) |
@@ -1891,3 +1891,8 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
      $$L_{\text{proj}}(\bar{\psi}) = 450 + 9050\left(1 - \exp\!\left(-\left(\frac{\bar{\psi}}{180}\right)^{0.65}\right)\right) \quad [\text{km}], \qquad B_{\text{land}}(\psi_e) = 1 + \frac{10\,\psi_e}{\psi_e + 120}$$
      replacing $C^0$ kinks and multi-tier era staircases with strictly $C^\infty$ saturation laws.
   5. **Single-Writer Ownership & Lavoisier Closure** (Contract 4): `AlbedoClimateEngine` (Java) is the sole surface-temperature integrator in both Java and Rust runs (`tier1_batch.rs` executes MEP, Manning-Strickler, and Stream Power only), `AtmosphericCirculationHadleyEngine` owns `energyWind`, `RenewableEnergyPhysicsEngine` owns `energySolar`, `EnvironmentalKernel` owns `biomassNatural`, and `WorldBuffer.adjustCapitalMass` preserves bi-class `capitalStructural + capitalConverter == resourceCapital` closure across all kernels and engines.
+  6. **Continuous Exosomatic Trophic Ratio, Hill Fuel Access & Zero-Masking Tier 2 Literature Laws** (`DemographicKernel`/`demographic.rs`, `ThermodynamicCapitalKernel`, `StatisticsKernel`, Tier 2 Type B engines):
+     - Trophic mobilization: $R_{\text{trophic}}(\Pi_K) = R_{\text{forager}} + 6.82\,\frac{\Pi_K}{\Pi_K + 14.0}$ (synchronized 1-to-1 in Java and Rust).
+     - Hill-2 / Hill-4 fuel accessibility (`ThermodynamicCapitalKernel.computeFuelAccessProfile`): single-source-of-truth continuous Hill functions shared between $t_0$ equilibrium seeding and tick integration.
+     - Log-saturating surplus Gini (`StatisticsKernel`): $G = \operatorname{clamp}\!\left(0.19 + 0.46\frac{\ln(1 + \bar{k}_{\text{pc}}/25)}{\ln(1 + \bar{k}_{\text{pc}}/25) + 2.2} + 0.08\,G_{\text{spatial}}\frac{\bar{k}_{\text{pc}}}{\bar{k}_{\text{pc}} + 200},\; 0.15,\; 0.78\right)$.
+     - All Tier 2 Type B engines (`AcemogluRobinson`, `AxialAge`, `Bagehot`, `Barfield`, `DraftAnimal`, `Granovetter`, `KinSelection`, `KondratievSchumpeter`, `Lenski`, `Lewis`, `PhysicalLeontief`, `Pinker`, `Polanyi`, `Pomeranz`, `Ricardo`, `SchellingAxelrod`, `WarDiplomacy`) use direct physical/literature ratios with **zero** internal `k_pc`/`piK` masking sigmoids and **zero** hand-rolled `1/(1 + exp(...))` sigmoids, enforced by `ArchitectureIntegrityAuditTest`.

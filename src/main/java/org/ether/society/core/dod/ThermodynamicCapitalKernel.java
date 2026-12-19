@@ -520,19 +520,26 @@ public class ThermodynamicCapitalKernel {
             double tHotK,
             double etaThermal) {}
 
+    private static double hill(double x, double halfSat, int n) {
+        if (x <= 0.0) return 0.0;
+        double r = x / halfSat;
+        double rn = Math.pow(r, n);
+        return rn / (1.0 + rn);
+    }
+
     /**
      * Single-source-of-truth Hill/Carnot primary-energy accessibility and thermal efficiency profile
      * shared by {@link #initializeEquilibriumFluxes(WorldBuffer)} and {@link #tickWithDtYears(WorldBuffer, double)}.
+     * Steep cooperative Hill-6 / Hill-10 exponents guarantee zero medieval steam leakage while
+     * remaining strictly \(C^\infty\) with zero sigmoids.
      */
     private static FuelAccessProfile computeFuelAccessProfile(double psiConv, double logPiI, double outcropShare, double tempK) {
         double p = Math.max(0.0, psiConv);
         double l = Math.max(0.0, logPiI);
-        double p2 = p * p;
-        double l4 = l * l * l * l;
-        double steamAccess = (p2 / (p2 + 34.0 * 34.0)) * (l4 / (l4 + Math.pow(5.85, 4)));
-        double deepMining = Math.max(outcropShare * 0.02, (p2 / (p2 + 43.0 * 43.0)) * (l4 / (l4 + Math.pow(5.85, 4))));
-        double oilAccess = (p2 / (p2 + 160.0 * 160.0)) * (l4 / (l4 + Math.pow(7.6, 4)));
-        double nuclearAccess = (p2 / (p2 + 1800.0 * 1800.0)) * (l4 / (l4 + Math.pow(9.0, 4)));
+        double steamAccess = hill(p, 34.0, 6) * hill(l, 5.85, 10);
+        double deepMining = Math.max(outcropShare * 0.02, hill(p, 43.0, 6) * hill(l, 5.85, 10));
+        double oilAccess = hill(p, 160.0, 6) * hill(l, 7.6, 10);
+        double nuclearAccess = hill(p, 1800.0, 6) * hill(l, 9.0, 10);
 
         double tHotK = 390.0 + 860.0 * Math.tanh(p / 450.0);
         double etaCarnot = Math.max(0.05, 1.0 - (tempK / Math.max(tempK + 30.0, tHotK)));
