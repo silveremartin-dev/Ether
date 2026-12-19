@@ -204,6 +204,18 @@ public final class CompiledTelemetryPlan {
         double soilErosionWeight = 0.0;
         float[] humanCapArr = world.getHumanCapital();
         double weightedHumanCapital = 0.0;
+        float[] commFluxArr = world.getCommercialFluxVolume();
+        float[] metalFluxArr = world.getMetalExtractionFlux();
+        float[] usefulWorkArr = world.getUsefulWorkFlux();
+        float[] realWageArr = world.getRealWageBasket();
+        float[] netEroiArr = world.getNetEroi();
+        double totalCommercialFlux = 0.0;
+        double totalMetalExtractionTonnesYr = 0.0;
+        double totalUsefulWorkGJ = 0.0;
+        double weightedRealWage = 0.0;
+        double realWagePopWeight = 0.0;
+        double weightedNetEroi = 0.0;
+        double netEroiPopWeight = 0.0;
 
         double cellAreaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveMeanCellAreaKm2(world);
 
@@ -233,6 +245,14 @@ public final class CompiledTelemetryPlan {
                     if (humanCapArr != null && i < humanCapArr.length && humanCapArr[i] > 0.0f && !Float.isNaN(humanCapArr[i])) {
                         weightedHumanCapital += p * humanCapArr[i];
                     }
+                    if (realWageArr != null && i < realWageArr.length && realWageArr[i] > 0.0f && !Float.isNaN(realWageArr[i])) {
+                        weightedRealWage += p * realWageArr[i];
+                        realWagePopWeight += p;
+                    }
+                    if (netEroiArr != null && i < netEroiArr.length && netEroiArr[i] > 0.0f && !Float.isNaN(netEroiArr[i])) {
+                        weightedNetEroi += p * netEroiArr[i];
+                        netEroiPopWeight += p;
+                    }
                     if (needUrban) {
                         float cellCap = (capArr != null && capArr[i] > 0.0f) ? capArr[i] : 0.0f;
                         float kpc = cellCap / p;
@@ -260,6 +280,15 @@ public final class CompiledTelemetryPlan {
 
                 if (capArr != null && capArr[i] > 0.0f && !Float.isNaN(capArr[i])) {
                     builtCapSum += capArr[i];
+                }
+                if (commFluxArr != null && i < commFluxArr.length && commFluxArr[i] > 0.0f && !Float.isNaN(commFluxArr[i])) {
+                    totalCommercialFlux += commFluxArr[i];
+                }
+                if (metalFluxArr != null && i < metalFluxArr.length && metalFluxArr[i] > 0.0f && !Float.isNaN(metalFluxArr[i])) {
+                    totalMetalExtractionTonnesYr += metalFluxArr[i];
+                }
+                if (usefulWorkArr != null && i < usefulWorkArr.length && usefulWorkArr[i] > 0.0f && !Float.isNaN(usefulWorkArr[i])) {
+                    totalUsefulWorkGJ += usefulWorkArr[i];
                 }
                 if (needEnergyCap) {
                     if (metalArr != null && metalArr[i] > 0.0f) currentNonRenRes += metalArr[i];
@@ -406,6 +435,7 @@ public final class CompiledTelemetryPlan {
         double avgAsabiyyahPct = 70.0;
         double meanPolityInstab = 15.0;
         double meanEliteOverprodPolity = 1.0;
+        double totalSovereignDebtGJ = 0.0;
         long largestUnitSize = 0L;
         int maxHierarchy = 1;
         if ((inputMask & MASK_POLITIES) != 0 && nations != null && !nations.isEmpty()) {
@@ -429,6 +459,7 @@ public final class CompiledTelemetryPlan {
                 asaSum += p.getAsabiyyah() * w;
                 instSum += p.getPoliticalInstability() * w;
                 eliSum += p.getEliteOverproduction() * w;
+                totalSovereignDebtGJ += Math.max(0.0, p.getSovereignDebtGJ());
                 popWeightSum += w;
             }
             if (popWeightSum > 0.0) {
@@ -448,6 +479,12 @@ public final class CompiledTelemetryPlan {
         double meanHumanCapitalYears = (popSum > 0.0 && weightedHumanCapital > 0.0)
                 ? Math.clamp(weightedHumanCapital / popSum, 0.0, 18.0)
                 : 0.0;
+        double meanRealWageBasket = (realWagePopWeight > 1.0 && totalUsefulWorkGJ > 1.0e-3)
+                ? weightedRealWage / realWagePopWeight
+                : -1.0;
+        double meanNetEroi = (netEroiPopWeight > 1.0 && totalUsefulWorkGJ > 1.0e-3)
+                ? weightedNetEroi / netEroiPopWeight
+                : -1.0;
 
         TelemetryEvaluationContext ctx = new TelemetryEvaluationContext(
                 n, popSum, totalPopLong, foodSum, foodPerCapita, waterSum,
@@ -459,7 +496,8 @@ public final class CompiledTelemetryPlan {
                 largestUnitSize, maxHierarchy, initialPopulation, t0Co2Ppm, elapsedYears, engineTps,
                 year, initialInformationPerCapita, cellAreaKm2,
                 totalFossilGJ, totalPrimaryGJ, baselineBioNatSum, curBioNatForBaselineSum,
-                meanHumanCapitalYears);
+                meanHumanCapitalYears, totalCommercialFlux, totalMetalExtractionTonnesYr,
+                totalUsefulWorkGJ, totalSovereignDebtGJ, meanRealWageBasket, meanNetEroi);
 
         Map<String, Double> memo = new LinkedHashMap<>(topologicalOrder.size() * 2);
         for (String nodeId : topologicalOrder) {

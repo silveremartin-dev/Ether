@@ -459,7 +459,7 @@ Ether includes an empirical validation engine computing **Root Mean Square Error
 - 🌋 [Historical Bifurcations, Tipping Points & Empirical Calibration](docs/HISTORICAL_BIFURCATIONS_AND_TESTING.md)
 - 🗺️ [Planetary Cartography, Paleoclimate & GIS Data Pipeline](docs/CARTOGRAPHY_AND_PALEO_DATA.md)
 - 🔮 [Predictive Benchmark Datasets & Future Projections (2025-2100+)](docs/PREDICTIVE_DATASETS_AND_FUTURE_PROJECTIONS.md)
-- 📊 [Comparative Analysis vs. Global Systemic Models](docs/MODEL_COMPARISON.md)
+- 📊 [Comparative Analysis vs. Global Systemic Models](docs/COMPARISON_WITH_MODELS_FROM_LITERATURE.md)
 - 🔒 [Security & System Integrity Audit](docs/SECURITY.md)
 - 📢 [Reddit Launch Post](docs/posts/REDDIT_POST.md)
 - 💼 [LinkedIn Announcement Post](docs/posts/LINKEDIN_POST.md)

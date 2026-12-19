@@ -127,7 +127,12 @@ final class TelemetryDagNodeHelper {
                 double emp = Math.max(0.2, Math.pow(Math.max(0.0, c.gini - 0.25) / 0.20, 2.0));
                 yield Math.clamp(emp, 0.2, 4.5);
             }
-            case "realUnskilledWage" -> CliodynamicFormulasRegistry.computeRealUnskilledWageIndex(c.phiExergy());
+            case "realUnskilledWage" -> {
+                if (c.meanRealWageBasket > 0.0) {
+                    yield Math.clamp(c.meanRealWageBasket * 100.0, 50.0, 1000.0);
+                }
+                yield CliodynamicFormulasRegistry.computeRealUnskilledWageIndex(c.phiExergy());
+            }
             case "politicalStressIndex" -> {
                 double stab = m.getOrDefault("asabiyyah", 70.0);
                 yield CliodynamicFormulasRegistry.computePoliticalStressIndex(c.phiExergy(), stab);
@@ -138,9 +143,25 @@ final class TelemetryDagNodeHelper {
                 yield CliodynamicFormulasRegistry.computeSociopoliticalInstability(c.phiExergy(), stab);
             }
             case "conflict" -> m.getOrDefault("sociopoliticalInstability", 15.0);
-            case "globalTradeVolume" -> CliodynamicFormulasRegistry.computeGlobalTradeVolume(c.phiExergy());
+            case "globalTradeVolume" -> {
+                double activeOceanic = org.ether.society.engines.tier2.theories.TradeNetworkRouter.getLatestMaritimeOceanicVolume();
+                if (c.totalCommercialFlux > 1.0e-3 || activeOceanic > 0.0) {
+                    double combined = c.totalCommercialFlux + activeOceanic * 0.25;
+                    yield Math.clamp(0.18 * Math.pow(combined, 0.65), 0.0, 3500.0);
+                }
+                yield CliodynamicFormulasRegistry.computeGlobalTradeVolume(c.phiExergy());
+            }
             case "inlandFluvialFreightVolume" -> CliodynamicFormulasRegistry.computeInlandFluvialFreightVolume(c.phiExergy());
             case "sovereignDebtBurden" -> {
+                // Direct physical ratio of Polity sovereign debt (GJ useful-work eq.) to aggregate useful work flux
+                if (c.polityCount > 0 && c.totalSovereignDebtGJ > 1.0e-6 && c.totalUsefulWorkGJ > 1.0e-3) {
+                    yield Math.clamp((c.totalSovereignDebtGJ / c.totalUsefulWorkGJ) * 100.0, 0.0, 250.0);
+                }
+                double urbanPct = m.getOrDefault("urbanizationRate", c.popSum > 0.0 ? (c.urbanPop / c.popSum) * 100.0 : 0.0);
+                double metalSmelt = m.getOrDefault("metalSmeltingPerCapita", 0.0);
+                if (c.polityCount == 0 && urbanPct < 0.5 && metalSmelt < 0.05) {
+                    yield 0.0;
+                }
                 double trade = m.getOrDefault("globalTradeVolume", CliodynamicFormulasRegistry.computeGlobalTradeVolume(c.phiExergy()));
                 double lit = m.getOrDefault("literacyRate", 0.0);
                 double stab = m.getOrDefault("asabiyyah", 70.0);
@@ -178,7 +199,12 @@ final class TelemetryDagNodeHelper {
             case "soilErosionRate" -> c.physicalSoilErosionPct >= 0.0
                     ? c.physicalSoilErosionPct
                     : CliodynamicFormulasRegistry.computeTopsoilErosionLoss(c.phiExergy());
-            case "agriculturalEroei" -> CliodynamicFormulasRegistry.computeAgriculturalEroei(c.phiExergy());
+            case "agriculturalEroei" -> {
+                if (c.meanNetEroi > 0.0) {
+                    yield Math.clamp(c.meanNetEroi, 1.0, 60.0);
+                }
+                yield CliodynamicFormulasRegistry.computeAgriculturalEroei(c.phiExergy());
+            }
             case "netSurplus" -> {
                 double eroei = m.getOrDefault("agriculturalEroei", 1.0);
                 yield Math.max(0.0, 1.0 - (1.0 / Math.max(0.1, eroei))) * 100.0;
@@ -202,7 +228,13 @@ final class TelemetryDagNodeHelper {
                         : CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(c.phiExergy());
                 yield CliodynamicFormulasRegistry.computeInformationTravelSpeed(c.phiExergy(), fosPct);
             }
-            case "metalSmeltingPerCapita" -> CliodynamicFormulasRegistry.computeMetalSmeltingPerCapita(c.phiExergy());
+            case "metalSmeltingPerCapita" -> {
+                if (c.totalMetalExtractionTonnesYr > 1.0e-6 && c.popSum > 1.0) {
+                    double kgPerCap = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(c.totalMetalExtractionTonnesYr) / c.popSum;
+                    yield Math.clamp(kgPerCap, 0.0, 350.0);
+                }
+                yield CliodynamicFormulasRegistry.computeMetalSmeltingPerCapita(c.phiExergy());
+            }
             case "fossilSharePrimaryEnergy" -> {
                 if (c.totalPrimaryGJ > 1.0e-3) {
                     yield Math.clamp((c.totalFossilGJ / c.totalPrimaryGJ) * 100.0, 0.0, 95.0);

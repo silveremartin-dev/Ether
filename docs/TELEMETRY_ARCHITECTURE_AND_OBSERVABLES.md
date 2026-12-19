@@ -49,4 +49,20 @@
 4. **Converter Fleet Power-to-Mass Density** $\bar{\psi}_{\text{conv}}$ [$\text{W/kg}$] (tracks somatic $\to$ sail/mill $\to$ steam $\to$ aviation $>200\,\text{W/kg}$ $\to$ orbital $>5\,000\,\text{W/kg}$).
 5. **Active Sovereign Polity Count & Mean Institutional Inclusiveness** (tracks endogenous genesis from `0` at $-100\,000\,\text{BP}$).
 6. **Global Eustatic Sea Level** `dynamicSeaLevelM` [$\text{m}$] & **Background Climatic Volatility** $\sigma_{\text{clim}}(t)$.
-7. **Mean Adult Human Capital** $\bar{h}$ [$\text{yr}$] (Galor & Weil 2000).
+7. **Mean Adult Human Capital** $\bar{h}$ [$\text{yr}$] (Galor & Weil 2000) & **Mean Log-Information Stock** $\bar{L}_I = \overline{\ln(1 + I_i / I_0)}$ [$\text{nats}$] (`WorldBuffer.informationBitsLog`).
+
+---
+
+## 3. Continuous Tick-by-Tick Telemetry, Custom Equations & Automated Reporting Pipeline
+
+### 3.1 Always-On Lossless Tick-by-Tick Stream (`FullTelemetryStreamWriter`)
+Spatial world snapshots (`snapshot_tick_*.bin.gz`) are governed by `SnapshotPolicy` (e.g., adaptive stride or 100-snapshot cap) to keep disk footprints bounded on multi-millennial or high-resolution runs. **Scalar telemetry is strictly decoupled from spatial snapshot cadence**:
+- `FullTelemetryStreamWriter` writes an always-on gzip-compressed stream (`telemetry_full.csv.gz`) on **every single simulation tick**, regardless of whether the time step is fixed or dynamically quantized by `AdaptiveTimeStepController`.
+- Each row is timestamped with exact calendar coordinates `(tick, year, month, day, dtDays)` followed by all canonical observables, native diagnostics, and any user-defined custom equations registered through the GUI Equation Editor (`CustomEquationRegistry`).
+- Because gzipped scalar rows occupy only $\sim 150\text{–}300\text{ bytes/tick}$, even a $10\,000$-tick run requires $< 3\text{ MB}$ while preserving full temporal resolution across acute epidemic or cataclysmic zoom-in phases ($\Delta t = 1\text{ day}$).
+- On simulation save (`SimulationPersistenceService`), `telemetry_full.csv.gz` is copied directly into `saves/<saveId>/` alongside pre-encoded binary snapshots (`WorldBufferWireCodec`) without re-inflating historical snapshots.
+
+### 3.2 Automated Report & Evolution Chart Generation (`TelemetryEvolutionChartGenerator`)
+- **Default Headless Report Generation**: `HeadlessRunner` generates `report.md` and multi-panel vector/raster evolution charts (`report_evolution.svg` / `.png`) by default at the end of every run (`--no-report` to opt out), saving them directly inside `saves/<saveId>/`.
+- **Single-Scenario & Multi-Scenario Analytics in GUI**: `ComparativeAnalyticsPanel` renders a standalone single-scenario summary report (`GroundTruthAuditGenerator.generateSingleScenarioReport`) when one run is selected, and a multi-scenario comparative report with `H3 Res` and spatial-scope metadata when two or more runs are selected.
+- **Physical Flux Aggregation (Zero 0D Proxy Fallback)**: `globalTradeVolume`, `metalSmeltingPerCapita`, and `sovereignDebtBurden` are aggregated directly from `WorldBuffer.commercialFluxVolume`, `WorldBuffer.metalExtractionFlux`, and `Polity.sovereignDebtGJ` in `TelemetryEvaluationContext` / `TelemetryDagNodeHelper`, eliminating 0D $\Phi_{\text{exergy}}$ level-bias artifacts ($U^M > 95\%$).

@@ -64,6 +64,12 @@ public final class TelemetryEvaluationContext {
     final double baselineBioNatSum;
     final double curBioNatForBaselineSum;
     final double meanHumanCapitalYears;
+    final double totalCommercialFlux;
+    final double totalMetalExtractionTonnesYr;
+    final double totalUsefulWorkGJ;
+    final double totalSovereignDebtGJ;
+    final double meanRealWageBasket;
+    final double meanNetEroi;
 
     private Double cachedPhiExergy;
 
@@ -79,7 +85,10 @@ public final class TelemetryEvaluationContext {
                                       long year, double initialInformationPerCapita, double cellAreaKm2,
                                       double totalFossilGJ, double totalPrimaryGJ,
                                       double baselineBioNatSum, double curBioNatForBaselineSum,
-                                      double meanHumanCapitalYears) {
+                                      double meanHumanCapitalYears,
+                                      double totalCommercialFlux, double totalMetalExtractionTonnesYr,
+                                      double totalUsefulWorkGJ, double totalSovereignDebtGJ,
+                                      double meanRealWageBasket, double meanNetEroi) {
         this.capacity = capacity;
         this.popSum = popSum;
         this.popLong = popLong;
@@ -124,6 +133,12 @@ public final class TelemetryEvaluationContext {
         this.baselineBioNatSum = baselineBioNatSum;
         this.curBioNatForBaselineSum = curBioNatForBaselineSum;
         this.meanHumanCapitalYears = meanHumanCapitalYears;
+        this.totalCommercialFlux = totalCommercialFlux;
+        this.totalMetalExtractionTonnesYr = totalMetalExtractionTonnesYr;
+        this.totalUsefulWorkGJ = totalUsefulWorkGJ;
+        this.totalSovereignDebtGJ = totalSovereignDebtGJ;
+        this.meanRealWageBasket = meanRealWageBasket;
+        this.meanNetEroi = meanNetEroi;
     }
 
     double kpc() {

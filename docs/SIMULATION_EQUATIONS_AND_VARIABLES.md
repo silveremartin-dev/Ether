@@ -1854,3 +1854,20 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
   * $\text{IER} \in [0, 100]\,\%$: Share of the maximum physically extractable surplus above subsistence captured by the elite ($0\%$ in foraging societies via Borgerhoff Mulder 2009 forager-regime closure in `PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md` Entry 22; $75\text{–}100\%$ in mature agrarian empires such as Rome/Byzantium; $35\text{–}45\%$ in modern industrial economies).
   * $M_{\text{apex}} \ge 1.0$: Dimensionless apex ruler/elite fortune multiple relative to baseline subsistence income, dampened by North, Wallis & Weingast (2009) open-access institutional inclusiveness $D_{\text{open}}(I_{\text{incl}})$ (documented in `PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md` Entry 22).
 * **Computational Complexity**: $O(1)$ per telemetry snapshot.
+
+#### 18. Direct Physical Flux Aggregation in Telemetry DAG (`CompiledTelemetryPlan`, `TelemetryDagNodeHelper`)
+* **Model Classification**: Tier 1/2 Physical Diagnostic Observables (Zero 0D $\Phi_{\text{exergy}}$ Proxy Standard)
+* **Governing Equations**:
+  1. **Global Trade Volume Index**:
+     $$T_{\text{global}} = \operatorname{clamp}\!\left(0.18 \cdot \left(\sum_i \max(0, \Phi_{\text{comm},i}) + 0.25\,V_{\text{oceanic}}\right)^{0.65},\; 0,\; 3500\right)$$
+     where $\Phi_{\text{comm},i}$ is `WorldBuffer.commercialFluxVolume[i]` and $V_{\text{oceanic}}$ is active maritime corridor flux from `TradeNetworkRouter`.
+  2. **Per-Capita Metal Smelting Output**:
+     $$M_{\text{cap}} = \operatorname{clamp}\!\left(\frac{1000 \sum_i \max(0, \dot{m}_{\text{metal},i})}{N_{\text{tot}}},\; 0,\; 350\right) \quad [\text{kg/cap/yr}]$$
+     where $\dot{m}_{\text{metal},i}$ is `WorldBuffer.metalExtractionFlux[i]` [$\text{t/yr}$], converted via `PhysicalUnitsHelper.metricTonnesToKg`.
+  3. **Sovereign Debt Burden (% GWP)**:
+     $$D_{\text{sov}} = \operatorname{clamp}\!\left(\frac{\sum_p D_{p,\text{GJ}}}{\sum_i U_i} \times 100,\; 0,\; 250\right) \quad [\%]$$
+     where $D_{p,\text{GJ}}$ is `Polity.sovereignDebtGJ` and $U_i$ is `WorldBuffer.usefulWorkFlux[i]` (identically $0\%$ in stateless non-urban societies).
+  4. **Real Unskilled Wage Index & Agricultural EROEI**:
+     $$W_{\text{real}} = \operatorname{clamp}\!\left(100 \cdot \frac{\sum_i N_i w_{\text{basket},i}}{\sum_i N_i},\; 50,\; 1000\right), \qquad \text{EROEI}_{\text{agr}} = \operatorname{clamp}\!\left(\frac{\sum_i N_i \cdot \text{netEroi}_i}{\sum_i N_i},\; 1,\; 60\right)$$
+     aggregated directly in the single $O(N)$ `CompiledTelemetryPlan` pass from `WorldBuffer.realWageBasket` (Allen 2001 welfare ratio) and `WorldBuffer.netEroi` (Hall 2014), falling back to `CliodynamicFormulasRegistry` only on unpopulated static unit-test snapshots ($\sum_i U_i \le 10^{-3}$).
+* **Computational Complexity**: $O(N)$ fused into the existing single-pass `CompiledTelemetryPlan` loop (zero additional heap allocations).

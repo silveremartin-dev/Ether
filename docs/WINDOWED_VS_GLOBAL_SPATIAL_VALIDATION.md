@@ -317,6 +317,22 @@ A windowed simulation must be abandoned in favor of a Full Planetary Sphere ($S_
 
 ---
 
+## 1.8 Spatial Resolution Sensitivity & Cross-Resolution / Windowed-vs-Global Comparison Limits
+
+Even though every cell in `WorldBuffer` stores its exact spherical area `cellAreaKm2` (`Contract 3`), changing H3 resolution or comparing a regional window against a global sphere introduces two distinct structural effects that must be accounted for in comparative analysis:
+
+### 1.8.1 Spatial Resolution Effects (Sub-Grid Heterogeneity vs. Area Scaling)
+- **Homogeneous Plains**: Over broad, low-relief plains, exact spherical area scaling (`cellAreaKm2`) guarantees near-invariance of per-$\text{km}^2$ densities and global totals across H3 Res 3–5.
+- **High-Contrast Topographic & Fluvial Corridors**: Along narrow alluvial corridors (Nile Valley, Tigris–Euphrates, Andean terraces, Valley of Mexico chinampas), a coarse Res 3 cell ($\sim 12\,393\text{ km}^2$, diameter $\sim 110\text{ km}$) averages fertile floodplains with surrounding hyper-arid desert or alpine terrain. Because Net Primary Productivity, soil moisture, and Boserup/Liebig carrying capacity are **nonlinear** functions of local water and elevation, spatial averaging at Res 3/4 systematically depresses local agricultural carrying capacity and urban nucleation compared to Res 5–7 ($\sim 253\text{ to }5.2\text{ km}^2$).
+- **Cross-Resolution 2D Map Comparison**: When comparing two runs executed at different H3 resolutions (e.g., Res 5 vs. Res 3), `CellularMapComparisonMetrics.compareCellsToCells(...)` transparently aggregates the finer grid onto the coarser parent cells via `H3Service.cellToParent(h3Index, targetRes)` (summing extensive variables such as population and area-averaging intensive fields) before computing 2D Pearson $r$, SSIM, and Dice overlap. The comparative analytics table explicitly surfaces each run's `H3 Res` column alongside its spatial scope.
+
+### 1.8.2 Windowed vs. Global Domain Comparison Limits
+- **Ocean-Isolated vs. Open Continental Windows**: Naturally ocean-isolated windows (e.g., Pre-Columbian Americas, Madagascar, Tasmania, Rapa Nui, Iceland) experience zero terrestrial boundary flux prior to transoceanic contact, making windowed isolation physically faithful for demographic and trade fluxes. Open continental windows require a `DYNAMIC_RESERVOIR` sponge layer at Res $\ge 5$ to avoid reflective pile-up.
+- **Global Well-Mixed Atmospheric Reservoirs**: Even for ocean-isolated windows, planetary well-mixed state variables—notably `globalCo2Ppm` and global stratospheric aerosol loading—are integrated only over the active cells inside the window. Consequently, a post-1750 regional window does not feel Eurasian fossil $\text{CO}_2$ emissions unless coupled to an external radiative forcing curve.
+- **Protocol for Matched Counterfactual ($H_0$ vs. $H_1$) Attribution**: Comparing a global Res 3 run directly against a windowed Res 5 run mixes three factors (domain scope, spatial resolution, and causal treatment). Publication-grade $H_0$/$H_1$ attribution requires running both twins at **identical H3 resolution** and extracting zonal regional aggregates from the global twin over the exact same bounding polygon.
+
+---
+
 # CHAPTER 2: Historical Biogeographical & Maritime Isolation Case Studies
 
 ```
