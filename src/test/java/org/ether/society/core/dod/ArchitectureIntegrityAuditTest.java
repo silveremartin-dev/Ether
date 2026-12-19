@@ -147,9 +147,27 @@ class ArchitectureIntegrityAuditTest {
         assertFalse(physLawSrc.contains("photosyntheticEfficiencyMultiplier") || physLawSrc.contains("entropyGenerationScale"),
                 "PhysicalLawEngine must not hold mutable static god-mode multipliers (AGENTS.md §7.3)");
 
-        // 3a-quater. ThermodynamicMigrationEngine must NOT be registered in live SPI (Law 5 NetworkFlowKernel is sole migration owner)
+        // 3a-quater. Neither ThermodynamicMigrationEngine nor ThermodynamicPrimeMoversEngine may be in live SPI
+        // (Law 5 NetworkFlowKernel and Law 3 ThermodynamicCapitalKernel are their sole unconditional owners)
         assertTrue(SimulationEngineRegistry.getInstance().getEngine("ThermodynamicMigrationEngine") == null,
                 "ThermodynamicMigrationEngine must not be registered in live SPI (Law 5 NetworkFlowKernel is the sole migration owner)");
+        assertTrue(SimulationEngineRegistry.getInstance().getEngine("ThermodynamicPrimeMoversEngine") == null,
+                "ThermodynamicPrimeMoversEngine must not be registered in live SPI (Law 3 ThermodynamicCapitalKernel is the sole prime-mover owner)");
+
+        // 3a-quinquies. Zero conditional self-disabling `if (usefulWorkFlux > 0) return;` hacks in engines/
+        Pattern usefulWorkBypass = Pattern.compile("getUsefulWorkFlux\\(\\)[^;\\n]*>\\s*0");
+        List<String> bypassViolations = new ArrayList<>();
+        try (Stream<Path> walk = Files.walk(ENGINES_DIR)) {
+            for (Path p : walk.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String src = Files.readString(p, StandardCharsets.UTF_8);
+                if (usefulWorkBypass.matcher(src).find()) {
+                    bypassViolations.add(p.toString());
+                }
+            }
+        }
+        assertTrue(bypassViolations.isEmpty(),
+                "Engines must NEVER self-disable via `if (usefulWorkFlux > 0) return;` (unregister duplicate engine from SPI instead); found: "
+                        + bypassViolations);
 
         // 3b. energyWind: RenewableEnergyPhysicsEngine must NOT overwrite energyWind (owned by AtmosphericCirculationHadleyEngine)
         String renewSrc = Files.readString(TIER1_DIR.resolve("RenewableEnergyPhysicsEngine.java"), StandardCharsets.UTF_8);
@@ -245,7 +263,21 @@ class ArchitectureIntegrityAuditTest {
                         + "). Replace with first-principles laws instead of adding sigmoids!");
         String primeMoversSrc = Files.readString(TIER1_DIR.resolve("ThermodynamicPrimeMoversEngine.java"), StandardCharsets.UTF_8);
         assertFalse(primeMoversSrc.contains("SmoothMath.sigmoid(") || primeMoversSrc.contains("SmoothMath.softplus("),
-                "ThermodynamicPrimeMoversEngine must use continuous Hill power laws (zero sigmoids/softplus)");
+                "ThermodynamicPrimeMoversEngine must use zero sigmoids/softplus");
+
+        // Explicit Hill-n threshold ratchet (a steep Hill-n is mathematically a log-sigmoid and MUST be registered in Doc 2!)
+        Pattern hillCall = Pattern.compile("\\bhill\\(");
+        int coreHillCount = countPatternMatches(DOD_DIR, hillCall, calendarCliff, calendarViolations);
+        int tier1HillCount = countPatternMatches(TIER1_DIR, hillCall, calendarCliff, calendarViolations);
+        int tier2HillCount = countPatternMatches(tier2Dir, hillCall, calendarCliff, calendarViolations);
+        assertTrue(coreHillCount <= 9,
+                "Hill-threshold ratchet exceeded in core/dod (max 9 incl. definition, got " + coreHillCount
+                        + "). Document in Doc 2 or replace with a mechanistic law!");
+        assertTrue(tier1HillCount <= 6,
+                "Hill-threshold ratchet exceeded in engines/tier1 (max 6 incl. definition, got " + tier1HillCount
+                        + "). Document in Doc 2 or replace with a mechanistic law!");
+        assertTrue(tier2HillCount == 0,
+                "Zero Hill-n threshold functions allowed in engines/tier2; got " + tier2HillCount);
         assertTrue(tier2SmoothCount <= 10,
                 "Anti-sigmoid/softmax ratchet exceeded in engines/tier2 (max 10, got " + tier2SmoothCount
                         + "). Replace with literature equations instead of adding sigmoids!");
