@@ -186,6 +186,31 @@ public class ScenarioSelectableItem implements ScenarioBenchmarkItem {
     }
 
     /**
+     * Returns the configured H3 spatial resolution for sorting, or {@code -1} for external baselines.
+     *
+     * @return H3 resolution level (e.g. {@code 3}, {@code 4}, {@code 5}), or {@code -1}
+     */
+    public int getH3Resolution() {
+        if (isExternalBaseline() || scenario == null) {
+            return -1;
+        }
+        return scenario.getH3Resolution() > 0 ? scenario.getH3Resolution() : 3;
+    }
+
+    /**
+     * Returns a compact display badge for the scenario's H3 resolution (e.g. {@code "Res 3"}).
+     *
+     * @return resolution display label
+     */
+    public String getResolutionDisplay() {
+        int res = getH3Resolution();
+        if (res < 0) {
+            return "—";
+        }
+        return "Res " + res;
+    }
+
+    /**
      * Checks if spatial bounding box clipping is enabled.
      *
      * @return true if clipped

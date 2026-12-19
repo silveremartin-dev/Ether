@@ -144,4 +144,59 @@ class AdaptiveTimeTelemetryAndKnowledgeLogTest {
         assertTrue(Float.isFinite(wb.getInformationBitsLog()[0]));
         assertTrue(wb.getInformationBits()[0] > 0.0f && Float.isFinite(wb.getInformationBits()[0]));
     }
+
+    @Test
+    @DisplayName("Cross-resolution H3 2D map comparison transparently aggregates finer mesh to parent resolution")
+    void testCrossResolutionH3CellComparison() {
+        org.ether.society.h3.H3Service h3 = org.ether.society.h3.H3Service.getInstance();
+        long parent1 = h3.getH3().latLngToCell(48.85, 2.35, 3);
+        long parent2 = h3.getH3().latLngToCell(35.68, 139.65, 3);
+        long parent3 = h3.getH3().latLngToCell(-33.86, 151.21, 3);
+
+        List<org.ether.society.database.H3Cell> coarse = List.of(
+                makeCell(parent1, 48.85, 2.35, 18.0),
+                makeCell(parent2, 35.68, 139.65, 24.0),
+                makeCell(parent3, -33.86, 151.21, 12.0));
+
+        List<org.ether.society.database.H3Cell> fine = new ArrayList<>();
+        for (long child : h3.getH3().cellToChildren(parent1, 4)) fine.add(makeCell(child, 48.85, 2.35, 18.0));
+        for (long child : h3.getH3().cellToChildren(parent2, 4)) fine.add(makeCell(child, 35.68, 139.65, 24.0));
+        for (long child : h3.getH3().cellToChildren(parent3, 4)) fine.add(makeCell(child, -33.86, 151.21, 12.0));
+
+        var res = org.ether.society.analytics.CellularMapComparisonMetrics.compareCellsToCells(coarse, fine, "temperature");
+        assertTrue(res.getPearsonR() > 0.99, "Cross-resolution Res-3 vs Res-4 identical temperature field must have r > 0.99, got " + res.getPearsonR());
+        assertTrue(res.getSsim() > 0.99, "Cross-resolution SSIM must be > 0.99, got " + res.getSsim());
+    }
+
+    @Test
+    @DisplayName("Custom planet Hadley/Ferrel wind bands scale with planetary rotation period (Held & Hou 1980)")
+    void testRotationScaledHadleyWinds() {
+        long h3At28Deg = org.ether.society.h3.H3Service.getInstance().getH3().latLngToCell(28.0, 0.0, 3);
+        WorldBuffer fastPlanet = new WorldBuffer(1);
+        fastPlanet.getH3Indexes()[0] = h3At28Deg;
+        fastPlanet.getElevation()[0] = -100.0f; // Ocean (unattenuated)
+        fastPlanet.getRainfall()[0] = 800.0f;
+        org.ether.society.data.StaticGeophysicsRasterLoader.populateProceduralFromWorldBuffer(fastPlanet, 12.0);
+
+        WorldBuffer slowPlanet = new WorldBuffer(1);
+        slowPlanet.getH3Indexes()[0] = h3At28Deg;
+        slowPlanet.getElevation()[0] = -100.0f;
+        slowPlanet.getRainfall()[0] = 800.0f;
+        org.ether.society.data.StaticGeophysicsRasterLoader.populateProceduralFromWorldBuffer(slowPlanet, 96.0);
+
+        // At 28 deg lat: fast 12h planet has Hadley edge ~22.6 deg -> westerlies (u > 0); slow 96h planet has Hadley edge ~64 deg -> easterlies (u < 0)
+        assertTrue(fastPlanet.getPrevailingWindU()[0] > 0.0f,
+                "Fast-rotating Super-Earth (12h) must already be in Ferrel westerlies at 28 deg lat, got " + fastPlanet.getPrevailingWindU()[0]);
+        assertTrue(slowPlanet.getPrevailingWindU()[0] < 0.0f,
+                "Slow-rotating planet (96h) must remain in tropical Hadley easterlies at 28 deg lat, got " + slowPlanet.getPrevailingWindU()[0]);
+    }
+
+    private static org.ether.society.database.H3Cell makeCell(long h3Idx, double lat, double lng, double tempC) {
+        org.ether.society.database.H3Cell c = new org.ether.society.database.H3Cell();
+        c.setH3Index(h3Idx);
+        c.setLatitude(lat);
+        c.setLongitude(lng);
+        c.setTemperature(tempC);
+        return c;
+    }
 }

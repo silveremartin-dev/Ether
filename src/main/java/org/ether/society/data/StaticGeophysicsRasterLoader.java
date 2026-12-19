@@ -162,6 +162,18 @@ public final class StaticGeophysicsRasterLoader {
      * @param planetKey canonical planet identifier
      */
     public static void populateWorldBuffer(org.ether.society.core.dod.WorldBuffer world, String planetKey) {
+        populateWorldBuffer(world, planetKey, 24.0);
+    }
+
+    /**
+     * Populates static geophysics fields for {@code planetKey}, using {@code dayLengthHours} to scale
+     * planetary Hadley/Ferrel/Polar circulation bands on custom procedural worlds (Held &amp; Hou 1980).
+     *
+     * @param world          target world buffer
+     * @param planetKey      canonical planet identifier
+     * @param dayLengthHours planetary rotation period in hours (e.g. {@code 24.0} for Earth)
+     */
+    public static void populateWorldBuffer(org.ether.society.core.dod.WorldBuffer world, String planetKey, double dayLengthHours) {
         if (world == null || world.isStaticGeophysicsLoaded()) {
             return;
         }
@@ -171,7 +183,7 @@ public final class StaticGeophysicsRasterLoader {
                 && Files.exists(planetStaticDir.resolve(planet + "_terrain_ruggedness.png"));
 
         if (!hasPrebuiltRasters) {
-            populateProceduralFromWorldBuffer(world);
+            populateProceduralFromWorldBuffer(world, dayLengthHours);
             return;
         }
 
@@ -221,9 +233,25 @@ public final class StaticGeophysicsRasterLoader {
      * @param world target world buffer already populated with elevation, climate, biomass, and neighbors
      */
     public static void populateProceduralFromWorldBuffer(org.ether.society.core.dod.WorldBuffer world) {
+        populateProceduralFromWorldBuffer(world, 24.0);
+    }
+
+    /**
+     * Synthesizes all static geophysical &amp; biogeographical fields automatically on-the-fly directly from
+     * a custom or procedural planet's H3 mesh, scaling Hadley/Ferrel/Polar wind belts by planetary rotation
+     * period {@code dayLengthHours} (Held &amp; Hou 1980; Kaspi &amp; Showman 2015).
+     *
+     * @param world          target world buffer
+     * @param dayLengthHours planetary rotation period in hours (defaults to {@code 24.0} if non-positive)
+     */
+    public static void populateProceduralFromWorldBuffer(org.ether.society.core.dod.WorldBuffer world, double dayLengthHours) {
         if (world == null) {
             return;
         }
+        double rotHours = (Double.isFinite(dayLengthHours) && dayLengthHours > 1.0) ? dayLengthHours : 24.0;
+        double rotScale = Math.sqrt(rotHours / 24.0);
+        double hadleyLat = Math.clamp(32.0 * rotScale, 14.0, 68.0);
+        double ferrelLat = Math.clamp(hadleyLat + 33.0 * rotScale, hadleyLat + 12.0, 84.0);
         int cap = world.getCapacity();
         float[] elev = world.getElevation();
         float[] temp = world.getTemperature();
@@ -325,13 +353,17 @@ public final class StaticGeophysicsRasterLoader {
                 fauna[i] = (float) Math.clamp(0.85 * faunaNiche, 0.0, 1.0);
             }
 
-            // 5. Planetary Hadley / Ferrel / Polar prevailing winds
+            // 5. Planetary Hadley / Ferrel / Polar prevailing winds scaled by Rossby rotation period (Held & Hou 1980)
             if (hasAtmosphere) {
-                double uBase = (absLat > 32.0 && absLat < 65.0)
-                        ? 10.5 * Math.sin(Math.PI * (absLat - 32.0) / 33.0)
-                        : (absLat <= 32.0 ? -8.0 * Math.cos(Math.PI * absLat / 64.0)
-                                : -5.5 * Math.sin(Math.PI * (absLat - 65.0) / 25.0));
-                double vBase = (absLat < 30.0) ? (-Math.signum(lat) * 3.0 * Math.sin(Math.PI * absLat / 30.0)) : 0.0;
+                double uBase;
+                if (absLat > hadleyLat && absLat < ferrelLat) {
+                    uBase = 10.5 * Math.sin(Math.PI * (absLat - hadleyLat) / Math.max(1.0, ferrelLat - hadleyLat));
+                } else if (absLat <= hadleyLat) {
+                    uBase = -8.0 * Math.cos(Math.PI * absLat / (2.0 * hadleyLat));
+                } else {
+                    uBase = -5.5 * Math.sin(Math.PI * (absLat - ferrelLat) / Math.max(1.0, 90.0 - ferrelLat));
+                }
+                double vBase = (absLat < hadleyLat) ? (-Math.signum(lat) * 3.0 * Math.sin(Math.PI * absLat / hadleyLat)) : 0.0;
                 double atten = (e >= 0.0) ? 0.55 : 1.0;
                 windU[i] = (float) (uBase * atten);
                 windV[i] = (float) (vBase * atten);

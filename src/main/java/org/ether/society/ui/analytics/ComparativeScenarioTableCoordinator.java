@@ -46,6 +46,7 @@ public final class ComparativeScenarioTableCoordinator {
         TableColumn<ScenarioSelectableItem, String> nameCol,
         TableColumn<ScenarioSelectableItem, String> planetCol,
         TableColumn<ScenarioSelectableItem, String> clippingCol,
+        TableColumn<ScenarioSelectableItem, Integer> resolutionCol,
         TableColumn<ScenarioSelectableItem, Long> yearsCol,
         TableColumn<ScenarioSelectableItem, Double> progressCol,
         TableColumn<ScenarioSelectableItem, Double> estDurationCol,
@@ -143,7 +144,23 @@ public final class ComparativeScenarioTableCoordinator {
 
         TableColumn<ScenarioSelectableItem, String> clippingCol = new TableColumn<>();
         clippingCol.setCellValueFactory(p -> new SimpleStringProperty(p.getValue().getClippingDisplay()));
-        clippingCol.setPrefWidth(210);
+        clippingCol.setPrefWidth(200);
+
+        TableColumn<ScenarioSelectableItem, Integer> resolutionCol = new TableColumn<>();
+        resolutionCol.setCellValueFactory(p -> new javafx.beans.property.SimpleIntegerProperty(p.getValue().getH3Resolution()).asObject());
+        resolutionCol.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(Integer item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                    setText(null);
+                } else {
+                    setText(getTableRow().getItem().getResolutionDisplay());
+                    setAlignment(Pos.CENTER);
+                }
+            }
+        });
+        resolutionCol.setPrefWidth(72);
 
         TableColumn<ScenarioSelectableItem, Long> yearsCol = new TableColumn<>();
         yearsCol.setCellValueFactory(p -> new SimpleLongProperty(p.getValue().getStartDateYear()).asObject());
@@ -279,12 +296,13 @@ public final class ComparativeScenarioTableCoordinator {
             }
         });
 
-        scenarioTable.getColumns().addAll(List.of(selectCol, nameCol, planetCol, clippingCol, yearsCol, progressCol, estDurationCol, statusCol));
+        scenarioTable.getColumns().addAll(List.of(selectCol, nameCol, planetCol, clippingCol, resolutionCol, yearsCol, progressCol, estDurationCol, statusCol));
 
         selectCol.setComparator(Boolean::compare);
         nameCol.setComparator(String.CASE_INSENSITIVE_ORDER);
         planetCol.setComparator(String.CASE_INSENSITIVE_ORDER);
         clippingCol.setComparator(String.CASE_INSENSITIVE_ORDER);
+        resolutionCol.setComparator(Integer::compare);
         yearsCol.setComparator(Long::compare);
         progressCol.setComparator(Double::compare);
         estDurationCol.setComparator(Double::compare);
@@ -314,6 +332,6 @@ public final class ComparativeScenarioTableCoordinator {
         scenarioTable.setSortPolicy(tv -> TableView.DEFAULT_SORT_POLICY.call(tv));
         scenarioTable.setItems(sortedScenarioList);
 
-        return new TableColumns(selectCol, nameCol, planetCol, clippingCol, yearsCol, progressCol, estDurationCol, statusCol);
+        return new TableColumns(selectCol, nameCol, planetCol, clippingCol, resolutionCol, yearsCol, progressCol, estDurationCol, statusCol);
     }
 }

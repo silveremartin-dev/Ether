@@ -223,6 +223,7 @@ final class ComparativeAnalyticsViewHelper {
             if (p.tableColumns.nameCol() != null) p.tableColumns.nameCol().setText(I18n.getOrDefault("analytics.col.name", "Scenario Name"));
             if (p.tableColumns.planetCol() != null) p.tableColumns.planetCol().setText(I18n.getOrDefault("analytics.col.planet", "Planète"));
             if (p.tableColumns.clippingCol() != null) p.tableColumns.clippingCol().setText(I18n.getOrDefault("analytics.col.clipping", "Fenêtrage"));
+            if (p.tableColumns.resolutionCol() != null) p.tableColumns.resolutionCol().setText(I18n.getOrDefault("analytics.col.resolution", "H3 Res"));
             if (p.tableColumns.yearsCol() != null) p.tableColumns.yearsCol().setText(I18n.getOrDefault("analytics.col.years", "Time Range"));
             if (p.tableColumns.progressCol() != null) p.tableColumns.progressCol().setText(I18n.getOrDefault("analytics.col.progress", "Progress"));
             if (p.tableColumns.estDurationCol() != null) p.tableColumns.estDurationCol().setText(I18n.getOrDefault("analytics.col.est_duration", "Remaining Time"));

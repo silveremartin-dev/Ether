@@ -139,12 +139,14 @@ public class SimulationPipeline implements AutoCloseable {
         double dtMonthly = timeStep.dtMonths();
         worldBuffer.setLastTickDtYears(dtYears);
 
-        // Ensure planetary static geophysics rasters are populated once per WorldBuffer (Earth + Mars/Moon/Mercury/Venus/Titan)
+        // Ensure planetary static geophysics rasters are populated once per WorldBuffer (Earth + Mars/Moon/Mercury/Venus/Titan + rotation-scaled custom worlds)
         if (!worldBuffer.isStaticGeophysicsLoaded()) {
             String planetKey = (activeScenario != null && activeScenario.getPlanetPreset() != null
                     && activeScenario.getPlanetPreset().getCanonicalPlanet() != null)
                     ? activeScenario.getPlanetPreset().getCanonicalPlanet() : "earth";
-            org.ether.society.data.StaticGeophysicsRasterLoader.populateWorldBuffer(worldBuffer, planetKey);
+            double dayLenHours = (activeScenario != null && activeScenario.getPlanetPreset() != null)
+                    ? activeScenario.getPlanetPreset().dayLengthHours() : 24.0;
+            org.ether.society.data.StaticGeophysicsRasterLoader.populateWorldBuffer(worldBuffer, planetKey, dayLenHours);
         }
 
         // --- Phase 1: Ether v2 Six Coupled Universal Laws (100% Reversible, Pure-Flux, Anisotropic G_ij) ---

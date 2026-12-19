@@ -168,6 +168,7 @@ public class ComparativeAnalyticsPanel extends BorderPane {
                     return item.getName().toLowerCase(Locale.ROOT).contains(lower)
                             || item.getPlanetDisplayName().toLowerCase(Locale.ROOT).contains(lower)
                             || item.getClippingDisplay().toLowerCase(Locale.ROOT).contains(lower)
+                            || item.getResolutionDisplay().toLowerCase(Locale.ROOT).contains(lower)
                             || item.getYearRange().toLowerCase(Locale.ROOT).contains(lower)
                             || item.getProgressPercentDisplay().toLowerCase(Locale.ROOT).contains(lower)
                             || item.getStatusDisplay().toLowerCase(Locale.ROOT).contains(lower);
