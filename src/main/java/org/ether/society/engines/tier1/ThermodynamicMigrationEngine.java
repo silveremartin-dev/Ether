@@ -9,8 +9,6 @@ package org.ether.society.engines.tier1;
 
 import org.ether.society.core.dod.AgentBuffer;
 import org.ether.society.core.dod.WorldBuffer;
-import org.ether.society.core.engine.AbstractSimulationEngine;
-import org.ether.society.core.engine.EngineTier;
 import org.ether.society.model.Biome;
 import org.ether.society.model.PhysicalConstants;
 import org.slf4j.Logger;
@@ -56,7 +54,7 @@ import org.slf4j.LoggerFactory;
  * @version 1.0.0-beta.3
  * @see DeterministicSpatialAdjacencyTable
  */
-public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
+public class ThermodynamicMigrationEngine {
     private static final class MigrationScratch {
         int[] cellHead;
         int[] cohortNext;
@@ -65,9 +63,8 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
     private static final ThreadLocal<MigrationScratch> SCRATCH = ThreadLocal.withInitial(MigrationScratch::new);
 
     public ThermodynamicMigrationEngine() {
-        super("ThermodynamicMigrationEngine", "ThermodynamicMigrationEngine", EngineTier.TIER_1_BIOPHYSICAL);
+        // Standalone migration & geodesic utility (Law 5 NetworkFlowKernel is the sole live pipeline migration owner)
     }
-
 
     private static final Logger logger = LoggerFactory.getLogger(ThermodynamicMigrationEngine.class);
 
@@ -77,18 +74,11 @@ public class ThermodynamicMigrationEngine extends AbstractSimulationEngine {
     public static void clearSpatialCache() {
     }
 
-    @Override
+    /**
+     * Standalone Onsager migration tick for isolated unit benchmarks (not registered in live SPI;
+     * Law 5 {@link org.ether.society.core.dod.NetworkFlowKernel} is the sole live migration owner).
+     */
     public void tick(WorldBuffer buf, double dtYears, double dtMonthly) {
-        // Contract 4 Single-Writer Ownership: Law 5 (NetworkFlowKernel) owns conservative human
-        // migration along anisotropic conductance G_ij whenever Law 5 is active (usefulWorkFlux > 0).
-        // Skip duplicate Tier 1 migration in the live pipeline; standalone unit tests call processThermodynamicMigration directly.
-        if (buf == null) return;
-        float[] work = buf.getUsefulWorkFlux();
-        if (work != null) {
-            for (int i = 0; i < Math.min(work.length, 64); i++) {
-                if (work[i] > 0.0f) return;
-            }
-        }
         processThermodynamicMigration(buf, null, dtYears);
     }
 

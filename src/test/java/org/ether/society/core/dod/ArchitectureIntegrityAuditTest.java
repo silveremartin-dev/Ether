@@ -147,6 +147,10 @@ class ArchitectureIntegrityAuditTest {
         assertFalse(physLawSrc.contains("photosyntheticEfficiencyMultiplier") || physLawSrc.contains("entropyGenerationScale"),
                 "PhysicalLawEngine must not hold mutable static god-mode multipliers (AGENTS.md §7.3)");
 
+        // 3a-quater. ThermodynamicMigrationEngine must NOT be registered in live SPI (Law 5 NetworkFlowKernel is sole migration owner)
+        assertTrue(SimulationEngineRegistry.getInstance().getEngine("ThermodynamicMigrationEngine") == null,
+                "ThermodynamicMigrationEngine must not be registered in live SPI (Law 5 NetworkFlowKernel is the sole migration owner)");
+
         // 3b. energyWind: RenewableEnergyPhysicsEngine must NOT overwrite energyWind (owned by AtmosphericCirculationHadleyEngine)
         String renewSrc = Files.readString(TIER1_DIR.resolve("RenewableEnergyPhysicsEngine.java"), StandardCharsets.UTF_8);
         assertFalse(renewSrc.contains("windArr["),
@@ -206,7 +210,7 @@ class ArchitectureIntegrityAuditTest {
         Pattern tier2KpcMask = Pattern.compile("SmoothMath\\.sigmoid\\([^)]*(?:kpc|kPerCap|piK|k_pc)");
         Pattern handRolledSigmoid = Pattern.compile("1\\.0\\s*/\\s*\\(\\s*1\\.0\\s*\\+\\s*Math\\.exp\\(");
         Pattern smoothPatchCall = Pattern.compile("SmoothMath\\.(?:sigmoid|softmax|softmin)\\(");
-        Pattern calendarCliff = Pattern.compile("if\\s*\\([^)]*getCurrentYear\\(\\)\\s*[<>]=?\\s*-?\\d+");
+        Pattern calendarCliff = Pattern.compile("(?:if\\s*\\([^)]*getCurrentYear\\(\\)\\s*[<>]=?\\s*-?\\d+|appliesAtYear\\s*\\([^)]*\\)\\s*\\{\\s*return\\s+currentYear\\s*[<>]=?)");
 
         List<String> tier2MaskViolations = new ArrayList<>();
         List<String> calendarViolations = new ArrayList<>();

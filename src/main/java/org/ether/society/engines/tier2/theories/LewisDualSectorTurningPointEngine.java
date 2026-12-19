@@ -80,11 +80,6 @@ public class LewisDualSectorTurningPointEngine extends AbstractSimulationEngine 
     }
 
     @Override
-    public boolean appliesAtYear(double currentYear) {
-        return currentYear >= 1750.0;
-    }
-
-    @Override
     public boolean supportsCellularDerivatives() {
         return true;
     }

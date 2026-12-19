@@ -60,11 +60,6 @@ public class AcemogluRobinsonInstitutionsEngine extends AbstractSimulationEngine
     }
 
     @Override
-    public boolean appliesAtYear(double currentYear) {
-        return currentYear >= 1500.0;
-    }
-
-    @Override
     public boolean supportsCellularDerivatives() {
         return true;
     }

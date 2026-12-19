@@ -60,7 +60,6 @@ org.ether.society.engines.tier1.SelectiveBreedingEngine
 org.ether.society.engines.tier1.SoilNutrientNPKEngine
 org.ether.society.engines.tier1.SoilWaterRetentionEngine
 org.ether.society.engines.tier1.StreamPowerErosionEngine
-org.ether.society.engines.tier1.ThermodynamicMigrationEngine
 org.ether.society.engines.tier1.ThermodynamicPrimeMoversEngine
 org.ether.society.engines.tier1.ThermohalineStommelAMOCEngine
 org.ether.society.engines.tier1.UnifiedNeutralBiodiversityEngine

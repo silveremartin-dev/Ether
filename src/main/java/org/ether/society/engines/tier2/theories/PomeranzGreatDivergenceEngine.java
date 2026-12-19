@@ -85,11 +85,6 @@ public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
     }
 
     @Override
-    public boolean appliesAtYear(double currentYear) {
-        return currentYear >= 1650.0;
-    }
-
-    @Override
     public boolean supportsCellularDerivatives() {
         return true;
     }
@@ -115,13 +110,16 @@ public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
         double piK = buffer.getOrganismProfile().computeExtendedPhenotypeRatio(capital, p);
 
         double coalTonnes = (buffer.getResourceCoal() != null) ? Math.max(0.0, buffer.getResourceCoal()[i]) : 0.0;
+        double activeFossilGj = (buffer.getFossilEnergyFlux() != null) ? Math.max(0.0, buffer.getFossilEnergyFlux()[i]) : 0.0;
+        // Require active fossil extraction (not unmined underground coal seams) on Earth or exoplanets
+        double effectiveCoalTonnes = (directMutate || activeFossilGj > 1.0) ? coalTonnes : 0.0;
         double trade = (buffer.getCommercialFluxVolume() != null) ? Math.max(0.0, buffer.getCommercialFluxVolume()[i]) : 0.0;
         double friction = (!directMutate && buffer.getFluxPressure() != null && buffer.getFluxPressure()[i] > 0.0f)
                 ? buffer.getFluxPressure()[i]
                 : 0.50;
 
         // Wrigley (2010) subterranean forest equivalence + Pomeranz (2000) ghost acreage (continuous Michaelis-Menten, zero k_pc masking sigmoids)
-        double subterraneanForestKm2 = (coalTonnes * PhysicalConstants.COAL_LHV_GJ_PER_TONNE)
+        double subterraneanForestKm2 = (effectiveCoalTonnes * PhysicalConstants.COAL_LHV_GJ_PER_TONNE)
                 / COPPICE_WOODLAND_YIELD_GJ_PER_KM2_YR;
         double coalAvailability = subterraneanForestKm2
                 / (subterraneanForestKm2 + REFERENCE_SUBTERRANEAN_FOREST_KM2 * areaScale);

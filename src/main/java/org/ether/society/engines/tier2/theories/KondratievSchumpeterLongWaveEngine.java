@@ -85,11 +85,6 @@ public class KondratievSchumpeterLongWaveEngine extends AbstractSimulationEngine
     }
 
     @Override
-    public boolean appliesAtYear(double currentYear) {
-        return currentYear >= 1750.0;
-    }
-
-    @Override
     public boolean supportsCellularDerivatives() {
         return true;
     }
@@ -123,9 +118,10 @@ public class KondratievSchumpeterLongWaveEngine extends AbstractSimulationEngine
             double scrapRate = 1.0 - Math.exp(-0.015 * obsolescencePressure * dtYears);
             double scrappedKg = Math.max(0.0, (capital + deltaK) * scrapRate);
             deltaK -= scrappedKg;
-            // Lavoisier closure: recovery capped at 4% (< 5% Krausmann construction metal share)
-            // and emitted only when net cell capital change is strictly negative.
-            if (deltaK < 0.0 && scrappedKg > 0.0) {
+            // Lavoisier closure: recovery capped at 4% (< 5% Krausmann construction metal share),
+            // emitted only when net cell capital change is strictly negative AND metallic converters exist.
+            double metalStock = buffer.getMetalResource() != null ? buffer.getMetalResource()[i] : 0.0;
+            if (deltaK < 0.0 && scrappedKg > 0.0 && metalStock > 0.0) {
                 acc.dMetalResource += (float) org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(
                         Math.min(scrappedKg, -deltaK) * 0.04);
             }
