@@ -56,6 +56,20 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
 
 ---
 
+### LIM-04: Spatial Resolution Effects & Sub-Grid Corridor Heterogeneity (Equations vs. Discretized Geography)
+* **Physical Distinction**: Although all Ether core equations are mathematically scale-invariant (`Contract 3`, `WorldBuffer.cellAreaKm2`, verified to $<0.2\%$ divergence across H3 Res 3 $\leftrightarrow$ Res 5 on homogeneous terrain), the **discretized input geography is not scale-invariant** whenever a critical ecological or hydrological corridor is narrower than the H3 hexagon diameter. For example, the Nile Valley (~10–20 km wide inside hyper-arid Sahara), Andean mountain valleys, or narrow maritime straits are diluted inside ~85–90% desert or mountain terrain at H3 Res 3 (~120 km diameter, $\sim 12\,400\,\text{km}^2$/cell), whereas H3 Res 5 (~17 km) and Res 7 (~2.5 km) resolve the fertile alluvial ribbon separately from the surrounding arid matrix.
+* **Cross-Resolution Comparison Protocol**: When comparing two scenarios executed at different H3 resolutions (e.g. Res 3 global vs. Res 5 regional), 1D scalar aggregates remain directly comparable over their date intersection, and 2D cellular comparisons (`CellularMapComparisonMetrics.compareCellsToCells`) transparently aggregate the finer mesh onto the common parent resolution $\min(\text{res}_A, \text{res}_B)$ via `H3.cellToParent`. Nevertheless, rigorous $H_0$/$H_1$ falsification twins must ideally be executed at **identical H3 resolution** to eliminate sub-grid topographic/alluvial dilution bias.
+
+---
+
+### LIM-05: Windowed (Regional) vs. Global Domain Comparison & Boundary Coupling
+* **Ocean-Isolated vs. Open Continental Windows**: Executing the same scenario inside a regional bounding box (`clippingEnabled = true`) versus on the full planetary sphere at identical H3 resolution behaves very differently depending on boundary topology (validated by `WindowedVsGlobalSpatialFalsificationHarness`):
+  1. **Ocean-Isolated Domains** (*Pre-Columbian Americas, Madagascar, Tasmania, Sakoku Japan, Iceland*): The bounding box perimeter falls entirely in open ocean, producing **zero terrestrial cross-boundary flux** (no migration, trade, or knowledge leakage). Interior trajectories match the global sphere to within `coreMAPE ~ 1–2%` ($r > 0.99$), with the sole residual physical difference arising from **globally well-mixed atmospheric reservoirs** (`globalCo2Ppm`), where a regional window only integrates local carbon fluxes rather than global Eurasian emissions.
+  2. **Open Continental Domains** (*Nile Valley, Mediterranean, Europe, China*): Real terrestrial flows (migration, trade, warfare, upstream river discharge, epidemic waves) cross the perimeter. Closed borders introduce boundary reflection artifacts; comparisons must therefore exclude the 8% tagged rim (`isBoundaryCell = true`) and evaluate interior `coreMAPE` and `boundaryReflectionIndex`.
+* **Rigorous $H_0$/$H_1$ Protocol**: Comparing a global scenario ($H_0$, e.g. `earth_+1492_columbian_contact`) against a regional counterfactual ($H_1$, e.g. `earth_+1492_whatif_americas_no_contact`) requires **zonal extraction** of $H_0$ over the exact same geographic bounding box (`[-45°, +30°] × [-110°, -35°]`), identical H3 resolution, and identical time window (`[1492 .. 1650]`).
+
+---
+
 ## 📈 3. Empirical Scenario Verification Scorecard
 
 | Scenario Preset | Resolution | Audited Window | Global MAPE | Mean Pearson $r$ | Tier 1 Key Checks (Pop / CO₂ / $e_0$ / 2D $r$) | Primary Residual Limit(s) |
@@ -67,8 +81,10 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
 | `earth_+800_carolingian_800` | Res 3 | 800–886 CE | **20.98%** | **+0.719** | Pop `13.0%` ($r=+0.83$), CO₂ `0.02%`, $e_0$ `35.3 vs 34.6 yr` (`2.9%`), asab `ns`, IER `9.2%`, mega `r=+0.93`, 2D $r=+0.969$ | `LIM-02`, `LIM-03` |
 | `earth_+1000_song_dynasty` | Res 3 | 1000–1279 CE | **31.67%** | **+0.502** | Pop `301M vs 328M`, urb `ns`, forest `ns`, fossil `0.14%`, 2D $r=+0.858$ | `LIM-02`, `LIM-03` |
 | `earth_+1324_mali_empire` | Res 6 | 1324–1590 CE | **49.39%** | **+0.356** | Wage `ns` (`115 vs 112`), $e_0$ `5.4%`, erosion `14.9%`, speed `16.2%`, 2D $r=+0.997$ | `LIM-03` |
-| `earth_+1347_black_death_1347` | Res 3 | 1347–1491 CE | **19.37%** | **+0.367** | $e_0$ `36.3 vs 36.2 yr` (`ns`), PSI `ns`, ship `ns`, fossil `0.13%`, speed `72.2 km/d`, mega `r=+0.55`, 2D $r=+0.955$ | `LIM-01`, `LIM-03` |
-| `earth_+1800_industrial_1800` | Res 2–3 | 1800–1897 CE | *Wrigley-Allen verified* | **+0.707** | $e_0$ `41.4 vs 40.0 yr` (`ns`), urb `12.1% vs 12.5%` (`ns`), IER `61.4% vs 61.5%` (`ns`), metal `ns`, 2D $r=+0.925$ | `LIM-03` |
+| `earth_+1347_black_death_1347` | Res 3 | 1347–1491 CE | **19.67%** | **+0.282** | $e_0$ `35.93 vs 36.22 yr` (`1.9%`), lit `7.03 vs 7.13%` (`ns`), CO₂ `0.52%`, fossil `0.52%`, 2D $r=+0.956$, SSIM `0.957` | `LIM-01`, `LIM-03` |
+| `earth_+1492_columbian_contact` | Res 3 | 1492–1649 CE | **25.88%** | **+0.428** | Pop `515.3M vs 508.5M` (`6.2%`, `ns`, $r=+0.742$), GWP $r=+0.855$, Gini `3.7%`, IER `3.5%`, $e_0$ `3.6%`, zero-cont `r=+0.990`, 2D $r=+0.920$ | `LIM-03` |
+| `earth_+1492_whatif_americas_no_contact` | Res 5 | 1492–1849 CE | *Counterfactual* | *What-If* | Americas Pop `54.21M vs 20.32M` post-collapse, $e_0$ `39.97 yr`, Asabiyyah `0.83`, CO₂ `281.09 ppm`, 2D $r=+0.786$, SSIM `0.785` | `LIM-04`, `LIM-05` |
+| `earth_+1800_industrial_1800` | Res 3 | 1800–1899 CE | **47.42%** | **+0.642** | CO₂ `0.77%` ($r=+0.983$), Temp `0.69%` (`ns`), fossil `27.2% vs 32.6%` ($r=+0.942$), Gini `3.3%`, lit `19.2% vs 17.9%`, 2D $r=+0.934$ | `LIM-03` |
 | `earth_+1914_world_wars_totalitarian_1914` | Res 4 | 1914–1959 CE | **24.19%** | **+0.492** | Pop `10.9%` ($r=+0.88$), CO₂ `2.2%` ($r=+1.00$), forest `1.0%` (`ns`), ship `ns`, mega `r=+0.96`, speed `21.4M`, 2D $r=+0.964$ | `LIM-01`, `LIM-02`, `LIM-03` |
-| `earth_+1950_great_acceleration` | Res 3 | 1950–1972 CE | **31.54%** | **+0.354** | Pop `8.5%` ($r=+0.98$), CO₂ `1.06%`, energy `168 vs 163 EJ` (`ns`, T0 `11.4%`), forest `8.8%`, 2D $r=+0.924$ | `LIM-03` |
+| `earth_+1950_great_acceleration` | Res 4 | 1950–2023 CE | **44.15%** | **+0.400** | Temp `0.74 vs 0.70 C` (`1.8%`, `ns`, $r=+0.989$), CO₂ `5.3%` ($r=+0.997$), fossil `85.8% vs 84.5%` (`2.4%`), $e_0$ `63.0 vs 61.7 yr`, 2D $r=+0.930$ | `LIM-03` (+ Pop cap under fix) |
 | `earth_-3000_ancient_egypt` | Res 7 | -3000–-1019 BCE | *Re-audit on latest* | **+0.421** | Pop `0.53M vs 0.59M` (`21.2%`, $r=+0.76$), Gini `13.6%`, IER `14.7%`, $e_0$ `14.4%` | `LIM-02`, `LIM-03` |
