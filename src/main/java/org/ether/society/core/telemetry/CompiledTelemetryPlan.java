@@ -212,6 +212,8 @@ public final class CompiledTelemetryPlan {
         float[] usefulWorkArr = world.getUsefulWorkFlux();
         float[] realWageArr = world.getRealWageBasket();
         float[] netEroiArr = world.getNetEroi();
+        float[] psiConvArr = world.getConverterPowerDensity();
+        float[] edgeCondArr = world.getEdgeConductance();
         double totalCommercialFlux = 0.0;
         double totalMetalExtractionTonnesYr = 0.0;
         double totalUsefulWorkGJ = 0.0;
@@ -219,6 +221,10 @@ public final class CompiledTelemetryPlan {
         double realWagePopWeight = 0.0;
         double weightedNetEroi = 0.0;
         double netEroiPopWeight = 0.0;
+        double weightedPsiConv = 0.0;
+        double psiConvPopWeight = 0.0;
+        double maritimeCondSum = 0.0;
+        int maritimeCondCount = 0;
 
         double cellAreaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveMeanCellAreaKm2(world);
 
@@ -255,6 +261,20 @@ public final class CompiledTelemetryPlan {
                     if (netEroiArr != null && i < netEroiArr.length && netEroiArr[i] > 0.0f && !Float.isNaN(netEroiArr[i])) {
                         weightedNetEroi += p * netEroiArr[i];
                         netEroiPopWeight += p;
+                    }
+                    if (psiConvArr != null && i < psiConvArr.length && psiConvArr[i] > 0.0f && !Float.isNaN(psiConvArr[i])) {
+                        weightedPsiConv += p * psiConvArr[i];
+                        psiConvPopWeight += p;
+                    }
+                    if (edgeCondArr != null && (i * 6 + 5) < edgeCondArr.length) {
+                        int eb = i * 6;
+                        for (int d = 0; d < 6; d++) {
+                            float g = edgeCondArr[eb + d];
+                            if (g > 0.05f && !Float.isNaN(g)) {
+                                maritimeCondSum += g;
+                                maritimeCondCount++;
+                            }
+                        }
                     }
                     if (needUrban) {
                         float cellCap = (capArr != null && capArr[i] > 0.0f) ? capArr[i] : 0.0f;
@@ -497,6 +517,10 @@ public final class CompiledTelemetryPlan {
         double liveGreenhouseDeltaTC = world.getGlobalGreenhouseDeltaTC();
         boolean hasLiveTempAnomaly = landTempAnomalyCount > 0 && elapsedYears > 0.05;
         double meanLandTempAnomalyC = landTempAnomalyCount > 0 ? (landTempAnomalySum / landTempAnomalyCount) : 0.0;
+        double meanConverterPsiConv = (psiConvPopWeight > 1.0 && totalUsefulWorkGJ > 1.0e-3)
+                ? (weightedPsiConv / psiConvPopWeight) : -1.0;
+        double meanMaritimeConductance = (maritimeCondCount > 0 && totalUsefulWorkGJ > 1.0e-3)
+                ? (maritimeCondSum / maritimeCondCount) : -1.0;
 
         TelemetryEvaluationContext ctx = new TelemetryEvaluationContext(
                 n, popSum, totalPopLong, foodSum, foodPerCapita, waterSum,
@@ -510,7 +534,8 @@ public final class CompiledTelemetryPlan {
                 totalFossilGJ, totalPrimaryGJ, baselineBioNatSum, curBioNatForBaselineSum,
                 meanHumanCapitalYears, totalCommercialFlux, totalMetalExtractionTonnesYr,
                 totalUsefulWorkGJ, totalSovereignDebtGJ, meanRealWageBasket, meanNetEroi,
-                liveGlobalCo2Ppm, liveGreenhouseDeltaTC, meanLandTempAnomalyC, hasLiveTempAnomaly);
+                liveGlobalCo2Ppm, liveGreenhouseDeltaTC, meanLandTempAnomalyC, hasLiveTempAnomaly,
+                meanConverterPsiConv, meanMaritimeConductance);
 
         Map<String, Double> memo = new LinkedHashMap<>(topologicalOrder.size() * 2);
         for (String nodeId : topologicalOrder) {

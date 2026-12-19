@@ -118,7 +118,25 @@ final class TelemetryDagNodeHelper {
             }
             case "asabiyyahSocialCohesion" -> Math.clamp(m.getOrDefault("asabiyyah", 70.0) / 100.0, 0.0, 1.0);
             case "currencyDebasement" -> {
+                // Direct physical bullion fineness & fiduciary transition from metal smelting, Polity cohesion/debt & fossil share
+                double metalSmelt = m.getOrDefault("metalSmeltingPerCapita",
+                        (c.totalMetalExtractionTonnesYr > 1.0e-6 && c.popSum > 1.0)
+                                ? org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(c.totalMetalExtractionTonnesYr) / c.popSum
+                                : 0.0);
                 double stab = m.getOrDefault("asabiyyah", 70.0);
+                if (c.totalUsefulWorkGJ > 1.0e-3) {
+                    if (c.polityCount == 0 && metalSmelt < 0.05) {
+                        yield 0.0;
+                    }
+                    double mintingGate = SmoothMath.sigmoid(metalSmelt, 0.15, 0.08);
+                    double debtPct = m.getOrDefault("sovereignDebtBurden", 0.0);
+                    double stress = Math.clamp((1.0 - stab / 100.0) * 0.70 + Math.min(1.0, debtPct / 150.0) * 0.30, 0.0, 1.0);
+                    double bullionPurity = 96.0 * (1.0 - 0.72 * Math.pow(stress, 1.20));
+                    double fosPct = (c.totalPrimaryGJ > 1.0e-3) ? Math.clamp((c.totalFossilGJ / c.totalPrimaryGJ) * 100.0, 0.0, 95.0) : 0.0;
+                    double fiduciaryShare = 0.90 * SmoothMath.sigmoid(fosPct, 62.0, 10.0);
+                    double effectivePurity = bullionPurity * (1.0 - fiduciaryShare) + 5.0 * fiduciaryShare;
+                    yield Math.clamp(mintingGate * effectivePurity, 0.0, 98.5);
+                }
                 yield CliodynamicFormulasRegistry.computeCurrencyDebasement(c.phiExergy(), stab);
             }
             case "eliteOverproduction" -> {
@@ -217,10 +235,19 @@ final class TelemetryDagNodeHelper {
                 yield totalBioTonnes > 0.0 ? Math.clamp((c.bioNatSum / totalBioTonnes) * 100.0, 0.0, 100.0) : 100.0;
             }
             case "informationSpeed" -> {
-                // Evaluate live fossilShare directly from context (zero DAG ordering dependency, smooth C^infty parallel channel)
                 double fosPct = (c.totalPrimaryGJ > 1.0e-3)
                         ? Math.clamp((c.totalFossilGJ / c.totalPrimaryGJ) * 100.0, 0.0, 95.0)
                         : CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(c.phiExergy());
+                if (c.meanConverterPsiConv > 0.0) {
+                    // Physical carrier speed [km/day] from active converter power density psi_conv [W/kg] & electrification:
+                    // foot (~20) -> equestrian/sail (~120) -> steam/rail (~600) -> telegraph/radio/fiber (electronic regime)
+                    double courierKmDay = 20.0 + 130.0 * Math.tanh(c.meanConverterPsiConv / 25.0)
+                            + 650.0 * SmoothMath.sigmoid(c.meanConverterPsiConv, 75.0, 20.0);
+                    double elecFactor = SmoothMath.sigmoid(c.meanConverterPsiConv, 240.0, 45.0)
+                            * SmoothMath.sigmoid(fosPct, 45.0, 12.0);
+                    double speedKmDay = courierKmDay * (1.0 - elecFactor) + 2.5e7 * elecFactor;
+                    yield Math.clamp(speedKmDay, 5.0, 2.5e7);
+                }
                 yield CliodynamicFormulasRegistry.computeInformationTravelSpeed(c.phiExergy(), fosPct);
             }
             case "metalSmeltingPerCapita" -> {
@@ -241,7 +268,15 @@ final class TelemetryDagNodeHelper {
                 double fosFraction = m.getOrDefault("fossilSharePrimaryEnergy", 0.0) / 100.0;
                 yield (eMw * fosFraction) / 1000.0;
             }
-            case "shippingFreightCostIndex" -> CliodynamicFormulasRegistry.computeShippingFreightCostIndex(c.phiExergy());
+            case "shippingFreightCostIndex" -> {
+                if (c.meanMaritimeConductance > 0.0 && c.meanConverterPsiConv > 0.0) {
+                    // Harley (1988) / North (1958): freight cost scales inversely with transport conductance G_ij and converter efficiency
+                    double efficiencyTerm = 1.0 + 0.85 * Math.tanh(c.meanMaritimeConductance / 1.5)
+                            + 2.4 * Math.tanh(c.meanConverterPsiConv / 120.0);
+                    yield Math.clamp(380.0 / efficiencyTerm, 20.0, 600.0);
+                }
+                yield CliodynamicFormulasRegistry.computeShippingFreightCostIndex(c.phiExergy());
+            }
             case "zeroContainmentScore" -> {
                 double trade = m.getOrDefault("globalTradeVolume", CliodynamicFormulasRegistry.computeGlobalTradeVolume(c.phiExergy()));
                 yield CliodynamicFormulasRegistry.computeZeroContainmentScoreFromTrade(trade);

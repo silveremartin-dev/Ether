@@ -70,6 +70,17 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
 
 ---
 
+### LIM-06: Open Structural Hypotheses & Audit Backlog Pending Post-Fix Colab Confirmation
+Following the Level 0/1 physical unification (unified climate integrator, Tier 1 metapopulation SEIR, 2D Darcy + conservative downhill watershed, Lavoisier closures, and 352-byte Rust FFI parity), four structural hypotheses observed in pre-fix Colab runs and one remaining equation-simplification audit item are formally tracked here for confirmation on the next post-fix Colab batch (zero ad-hoc parameter tuning prior to empirical verification):
+
+1. **H-01 — Asabiyyah Urbanization & Elite-Overproduction Coupling (`PolityEvolutionEngine`)**: Pre-fix runs (`1347`, `1492`, `1800`, `1950`) exhibited negative correlation ($r = -0.66\text{ to }-0.97$) on `asabiyyahSocialCohesion` because `lProj` grows faster than polity radius during industrialization, driving `overextension -> 0` and pulling `targetAsab` upward rather than reflecting urban atomization and elite overproduction (Ibn Khaldun / Turchin 2003). To be re-evaluated post-fix.
+2. **H-02 — Pre-Industrial Domestic Coal Heating Under Timber Scarcity (`ThermodynamicCapitalKernel`)**: Pre-fix `1347` and `1492` runs showed negative correlation on `fossilSharePrimaryEnergy` ($r \approx -0.94$) because coal access is currently gated by `steamEngineAccess`, omitting pre-steam domestic/artisanal coal heating triggered by local wood scarcity (Wrigley 2010). To be confirmed post-fix.
+3. **H-03 — Sub-Grid Urbanization Dilution (`DemographicMetricsHelper`)**: In Res-3/Res-4 global runs (`1800`, `1950`), averaging urban density over a full `~1 770 km²` cell may depress `urbanizationRate` (`~20%` vs `42%` ref) relative to the non-agricultural activity share $\theta_{\text{craft}} + \theta_{\text{coord}}$ from `ActivityAllocationKernel`. To be re-measured once `1950` demographic growth is restored.
+4. **H-04 — Potential Natural Vegetation (PNV) vs. $t_0$ Forest Baseline (`deforestationRate`)**: `WorldBuffer.baselineBiomassNatural` currently snapshots `biomassNatural` at $t_0$ rather than pre-anthropogenic climatic PNV (Williams 2003 / HYDE 3.4), creating a `+20–30%` positive level offset on modern (`1800`, `1950`) starts and a `100.00%` ceiling on isolated `1492 What-If`.
+5. **Audit Backlog — Remaining Multi-Tier Empirical Sigmoid Ladders**: While all hard conservation bugs, broken couplings, and Java–Rust divergences have been closed, stacked empirical sigmoid ladders still remain in `UrbanKernel` (legacy `piKStar`, inactive when Law 3 runs), `ThermodynamicCapitalKernel` (`vintagePsi` 4-tier ladder & 4 fuel-access gates), `NetworkFlowKernel` (`lNavKm` 5-term voyage range & `logChannelCeiling` 7-term ceiling), and `DemographicKernel` (`boserupIntensification` overlapping with `EnvironmentalKernel` + `SoilNutrientNPKEngine`). These will only be replaced once cleaner first-principles mechanistic formulations are validated against post-fix Colab baselines.
+
+---
+
 ## 📈 3. Empirical Scenario Verification Scorecard
 
 | Scenario Preset | Resolution | Audited Window | Global MAPE | Mean Pearson $r$ | Tier 1 Key Checks (Pop / CO₂ / $e_0$ / 2D $r$) | Primary Residual Limit(s) |
