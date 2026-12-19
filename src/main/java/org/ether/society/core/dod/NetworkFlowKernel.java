@@ -123,8 +123,21 @@ public class NetworkFlowKernel {
         diffuseCommodityConservative(world, world.getFoodResource(), 1.0, tradeRate, dtYears, commFlux);
         diffuseCommodityConservative(world, world.getWoodResource(), 15.0, tradeRate * 0.45, dtYears, commFlux);
         diffuseCommodityConservative(world, world.getMetalResource(), 20.0, tradeRate * 0.55, dtYears, commFlux);
-        diffuseCommodityConservative(world, world.getResourceCoal(), 24.0, tradeRate * 0.65, dtYears, commFlux);
-        diffuseCommodityConservative(world, world.getResourceOil(), 42.0, tradeRate * 0.70, dtYears, commFlux);
+        // Only trade extracted coal & oil when fossil energy production is actually active (never diffuse unmined geological seams!)
+        boolean hasActiveFossilExtraction = false;
+        float[] fossilFlux = world.getFossilEnergyFlux();
+        if (fossilFlux != null) {
+            for (int i = 0; i < cap; i++) {
+                if (fossilFlux[i] > 1.0f) {
+                    hasActiveFossilExtraction = true;
+                    break;
+                }
+            }
+        }
+        if (hasActiveFossilExtraction) {
+            diffuseCommodityConservative(world, world.getResourceCoal(), 24.0, tradeRate * 0.15, dtYears, commFlux);
+            diffuseCommodityConservative(world, world.getResourceOil(), 42.0, tradeRate * 0.20, dtYears, commFlux);
+        }
 
         // 2b. Fisher-KPP (1937) / Diamond (1997) East-West Axis conservative domesticated livestock diffusion
         diffuseLivestockClimateFiltered(world, cap, dtYears);

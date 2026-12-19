@@ -1884,9 +1884,10 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
   2. **Shannon–Landauer Thermodynamic Information Capacity** (`NetworkFlowKernel.evolveNonRivalKnowledge`; Shannon 1948; Landauer 1961; Chaisson 2001):
      $$L_{I,\max} = 1.0 + 0.20\ln(1 + N_{\text{net}}) + 0.85\tanh\!\left(\frac{h}{8}\right) + 0.90\ln\!\left(1 + \frac{P_{\text{useful,cap}}}{100}\right) + 1.25\ln\!\left(1 + \frac{\psi_{\text{conv}}}{2}\right) \quad [\text{nats}]$$
   3. **Wright–Smil Converter Power-to-Mass Vintage Law** (`ThermodynamicCapitalKernel`; Wright 1936; Smil 2017):
-     $$\psi_{\text{raw}} = 2.0\,e^{0.65\,L_I}\,(0.25 + 0.75\,m_{\text{avail}})\,\left(1 + 1.8\,f_{\text{fuel}}\sqrt{\text{allenRatio}}\right), \qquad \psi_{\text{vintage}} = \frac{15\,000\,\psi_{\text{raw}}}{15\,000 + \psi_{\text{raw}}} \quad [\text{W/kg}]$$
+     $$\psi_{\text{raw}} = 2.0\,e^{0.42\,L_I}\,(0.25 + 0.75\,m_{\text{avail}})\,\left(1 + 1.8\,f_{\text{fuel}}\sqrt{\text{allenRatio}}\right), \qquad \psi_{\text{vintage}} = \frac{15\,000\,\psi_{\text{raw}}}{15\,000 + \psi_{\text{raw}}} \quad [\text{W/kg}]$$
      and $t_0$ bi-class initialization (`WorldBuffer.ensureBiClassCapitalInitialized`):
-     $$\psi_{\text{init}}(\Pi_K) = 2.0 + 14\,998\,\frac{\Pi_K^{1.35}}{\Pi_K^{1.35} + 350^{1.35}} \quad [\text{W/kg}]$$
+     $$\psi_{\text{init}}(\Pi_K) = 2.0 + 10.0\,\frac{\Pi_K}{\Pi_K + 4.0} + 14\,988\,\frac{\Pi_K^{2.2}}{\Pi_K^{2.2} + 280^{2.2}} \quad [\text{W/kg}]$$
+     while `NetworkFlowKernel` restricts coal/oil commodity advection strictly to worlds with active fossil extraction (`fossilThermalFlux > 1.0 GJ/yr`), preventing unmined underground geological seams from diffusing across borders in pre-industrial epochs.
   4. **Continuous Froude-Power Logistical Projection & Overland/Sea Conductance** (`PolityEvolutionEngine`, `NetworkFlowKernel`):
      $$L_{\text{proj}}(\bar{\psi}) = 450 + 9050\left(1 - \exp\!\left(-\left(\frac{\bar{\psi}}{180}\right)^{0.65}\right)\right) \quad [\text{km}], \qquad B_{\text{land}}(\psi_e) = 1 + \frac{10\,\psi_e}{\psi_e + 120}$$
      replacing $C^0$ kinks and multi-tier era staircases with strictly $C^\infty$ saturation laws.

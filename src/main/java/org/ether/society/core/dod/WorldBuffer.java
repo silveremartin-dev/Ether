@@ -780,9 +780,11 @@ public class WorldBuffer {
                 capitalStructural[i] = kTot * (1.0f - convShare);
                 capitalConverter[i] = kTot * convShare;
                 // Initialize converter power-to-mass density psi_conv [W/kg] via continuous Wright-Smil
-                // power-law Michaelis-Menten saturation (Paleo ~2 W/kg -> Medieval ~15 W/kg -> Steam ~100 W/kg -> Modern ~500+ W/kg)
-                double piKPow = Math.pow(Math.max(0.0, piK), 1.35);
-                double initPsi = 2.0 + 14_998.0 * (piKPow / (piKPow + Math.pow(350.0, 1.35)));
+                // power-law saturation (Paleo ~2 W/kg -> Medieval ~10 W/kg -> 1800 Steam ~80 W/kg -> Modern ~600+ W/kg)
+                double piKPos = Math.max(0.0, piK);
+                double organicPsi = 10.0 * (piKPos / (piKPos + 4.0));
+                double piKPow = Math.pow(piKPos, 2.2);
+                double initPsi = 2.0 + organicPsi + 14_988.0 * (piKPow / (piKPow + Math.pow(280.0, 2.2)));
                 converterPowerDensity[i] = (float) Math.clamp(initPsi, 1.5, 15_000.0);
                 // Initialize non-rival informationBitsLog (and linear mirror) at T0 if unset
                 if (informationBitsLog[i] <= 0.0f && informationBits[i] < basalInfo) {

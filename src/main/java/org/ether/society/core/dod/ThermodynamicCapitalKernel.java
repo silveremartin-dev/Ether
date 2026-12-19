@@ -469,7 +469,7 @@ public class ThermodynamicCapitalKernel {
             // Michaelis-Menten saturation toward Carnot/materials limit (15,000 W/kg), strictly reversible if fuels vanish.
             double highDensityFuelAccess = Math.tanh((coalT + 1.5 * (oilT + gasT) + 50.0 * uranT) / (10.0 * pop + 20.0));
             double rawVintagePsi = 2.0
-                    * Math.exp(Math.min(10.0, 0.65 * logPiI))
+                    * Math.exp(Math.min(10.0, 0.42 * logPiI))
                     * (0.25 + 0.75 * metalAvailability)
                     * (1.0 + 1.8 * highDensityFuelAccess * Math.sqrt(Math.max(0.0, allenRatio)));
             double vintagePsi = Math.max(1.5, (15_000.0 * rawVintagePsi) / (15_000.0 + rawVintagePsi));

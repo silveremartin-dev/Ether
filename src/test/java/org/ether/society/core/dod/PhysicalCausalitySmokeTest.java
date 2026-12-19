@@ -189,4 +189,30 @@ public class PhysicalCausalitySmokeTest {
         assertTrue(json.contains("\"seirTier1Active\": true"), "Debug artifact must verify SEIR is Tier 1 active");
         assertTrue(json.contains("\"deadSubsystemAlerts\": []"), "Healthy buffer must emit zero deadSubsystemAlerts; got:\n" + json);
     }
+
+    @Test
+    @DisplayName("7. Medieval No-Steam & No-Unmined-Coal-Diffusion Guard (1347 CE physical observables)")
+    void testMedievalNoSteamAndNoUnminedCoalDiffusion() {
+        WorldBuffer wb = new WorldBuffer(2);
+        Arrays.fill(wb.getElevation(), 100.0f);
+        Arrays.fill(wb.getTemperature(), 14.0f);
+        Arrays.fill(wb.getHumanPopulation(), 50_000.0f);
+        Arrays.fill(wb.getResourceCapital(), 50_000.0f * 350.0f); // Medieval k_pc = 350 kg/cap (piK ~ 5.38)
+        wb.getResourceCoal()[0] = 500_000.0f;
+        wb.getResourceCoal()[1] = 0.0f;
+        wb.getWoodResource()[0] = 50_000.0f;
+        wb.getMetalResource()[0] = 500.0f;
+        Arrays.fill(wb.getNeighborIndexes(), -1);
+        wb.getNeighborIndexes()[0] = 1;
+        wb.getNeighborIndexes()[6] = 0;
+
+        wb.ensureBiClassCapitalInitialized();
+        assertTrue(wb.getConverterPowerDensity()[0] < 20.0f,
+                "Medieval cell (k_pc=350) must initialize below 20 W/kg (no premature steam); got "
+                        + wb.getConverterPowerDensity()[0]);
+
+        new NetworkFlowKernel().tick(wb, SimulationTimeStep.ofYears(1.0));
+        assertEquals(0.0f, wb.getResourceCoal()[1], 1e-3f,
+                "Unmined geological coal seam must NOT diffuse into neighbor cell when fossilThermalFlux == 0");
+    }
 }
