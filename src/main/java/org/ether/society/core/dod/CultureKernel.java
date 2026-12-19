@@ -31,7 +31,7 @@ public class CultureKernel {
     private float[][] cachedHexCultureMean;
     private float[][] cachedSpatialAnchors;
     private boolean[] cachedAnchorPopulated;
-    private int[] cachedValidNbCount;
+    private float[] cachedValidNbCount;
     private float[][] cachedNbMeanSum;
     private int[] activeHexes;
     private int activeHexCount = 0;
@@ -147,7 +147,7 @@ public class CultureKernel {
             cachedHexCultureMean = new float[dims][worldCapacity];
             cachedSpatialAnchors = new float[dims][worldCapacity];
             cachedAnchorPopulated = new boolean[worldCapacity];
-            cachedValidNbCount = new int[worldCapacity];
+            cachedValidNbCount = new float[worldCapacity];
             cachedNbMeanSum = new float[dims][worldCapacity];
             activeHexes = new int[worldCapacity];
         }
@@ -197,7 +197,7 @@ public class CultureKernel {
         float diffCoeff = Math.min(0.14f, (diffusionRate / 6.0f) * dt);
         float forceCoeff = Math.min(0.80f, forcingRate * dt);
         float[] edgeCond = world.getEdgeConductance();
-        final int[] validNbCount = cachedValidNbCount;
+        final float[] validNbCount = cachedValidNbCount;
         final float[][] nbMeanSum = cachedNbMeanSum;
         for (int k = 0; k < activeHexCount; k++) {
             int h = activeHexes[k];
@@ -221,7 +221,7 @@ public class CultureKernel {
                     }
                 }
             }
-            validNbCount[h] = Math.round(wSum * 1000.0f);
+            validNbCount[h] = wSum;
         }
 
         java.util.function.IntConsumer diffuseDim = d -> {
@@ -232,7 +232,7 @@ public class CultureKernel {
                 int myHex = hexIds[i];
                 if (myHex < 0 || myHex >= worldCapacity) continue;
                 float myVal = cultRow[i];
-                float wTotal = validNbCount[myHex] * 0.001f;
+                float wTotal = validNbCount[myHex];
                 // CFL stability bound: ensure total neighbor weight * diffCoeff <= 0.85 so diffusion never overshoots
                 float effDiff = wTotal > 1e-4f ? Math.min(diffCoeff, 0.85f / wTotal) : 0.0f;
                 float delta = (wTotal > 1e-4f ? (nbSumRow[myHex] - wTotal * myVal) * effDiff : 0.0f)

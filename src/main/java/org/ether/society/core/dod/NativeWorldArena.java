@@ -25,7 +25,7 @@ public class NativeWorldArena implements AutoCloseable {
         private final MemorySegment energyWindSeg, energySolarSeg, energyFireSeg, energyFoodConsumedSeg;
         private final MemorySegment lifespanSeg, fertilitySeg, giniIndexSeg, informationBitsSeg, informationBitsLogSeg, resourceCapitalSeg;
         private final MemorySegment localPriceSeg, institutionalComplexitySeg;
-        private final MemorySegment resourceCoalSeg, resourceOilSeg, resourceGasSeg;
+        private final MemorySegment resourceCoalSeg, resourceOilSeg, resourceGasSeg, freshwaterAquiferSeg;
         private final MemorySegment commercialFluxVolumeSeg, edgeConductanceSeg, humanCapitalSeg;
         private final MemorySegment organismProfileSeg, cellAreaKm2Seg, metalExtractionFluxSeg, pollutionLevelSeg;
         private final MemorySegment hexIdsSeg, agentH3Seg, massSeg, energySeg, sigmaCostSeg, perceivedImrSeg;
@@ -60,6 +60,7 @@ public class NativeWorldArena implements AutoCloseable {
             this.informationBitsSeg = allocF(cap); this.informationBitsLogSeg = allocF(cap); this.resourceCapitalSeg = allocF(cap);
             this.localPriceSeg = allocF(cap); this.institutionalComplexitySeg = allocF(cap);
             this.resourceCoalSeg = allocF(cap); this.resourceOilSeg = allocF(cap); this.resourceGasSeg = allocF(cap);
+            this.freshwaterAquiferSeg = allocF(cap);
             this.commercialFluxVolumeSeg = allocF(cap); this.cellAreaKm2Seg = allocF(cap);
             this.edgeConductanceSeg = allocF(cap * 6); this.humanCapitalSeg = allocF(cap);
             this.metalExtractionFluxSeg = allocF(cap); this.pollutionLevelSeg = allocF(cap);
@@ -79,7 +80,7 @@ public class NativeWorldArena implements AutoCloseable {
                 lifespanSeg, fertilitySeg, giniIndexSeg, informationBitsSeg, resourceCapitalSeg,
                 MemorySegment.NULL, localPriceSeg, MemorySegment.NULL, institutionalComplexitySeg,
                 resourceCoalSeg, resourceOilSeg, resourceGasSeg, MemorySegment.NULL,
-                MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, commercialFluxVolumeSeg,
+                freshwaterAquiferSeg, MemorySegment.NULL, MemorySegment.NULL, commercialFluxVolumeSeg,
                 organismProfileSeg, cellAreaKm2Seg, informationBitsLogSeg,
                 edgeConductanceSeg, humanCapitalSeg
             };
@@ -188,6 +189,7 @@ public class NativeWorldArena implements AutoCloseable {
             copyIn(wb.getResourceCoal(), resourceCoalSeg, count);
             copyIn(wb.getResourceOil(), resourceOilSeg, count);
             copyIn(wb.getResourceGas(), resourceGasSeg, count);
+            copyIn(wb.getFreshwaterAquifer(), freshwaterAquiferSeg, count);
             copyIn(wb.getCommercialFluxVolume(), commercialFluxVolumeSeg, count);
             copyIn(wb.getEdgeConductance(), edgeConductanceSeg, count * 6);
             copyIn(wb.getHumanCapital(), humanCapitalSeg, count);
@@ -249,6 +251,7 @@ public class NativeWorldArena implements AutoCloseable {
             copyOut(resourceCoalSeg, wb.getResourceCoal(), count);
             copyOut(resourceOilSeg, wb.getResourceOil(), count);
             copyOut(resourceGasSeg, wb.getResourceGas(), count);
+            copyOut(freshwaterAquiferSeg, wb.getFreshwaterAquifer(), count);
             copyOut(humanPopulationSeg, wb.getHumanPopulation(), count);
             copyOut(biomassNaturalSeg, wb.getBiomassNatural(), count);
             copyOut(biomassAgricultureSeg, wb.getBiomassAgriculture(), count);
@@ -427,7 +430,7 @@ public class NativeWorldArena implements AutoCloseable {
         public void stepUnifiedCycle(float dtDays, long seed, long tickCounter) {
             float dtYears = (float) org.ether.society.model.PhysicalUnitsHelper.daysToYears(dtDays);
             float dtSeconds = (float) (dtDays * org.ether.society.model.PhysicalConstants.SECONDS_PER_DAY);
-            tickPhase1(dtYears, dtSeconds, 150.0f, seed, 0.08f, 0.05f, 0.015f, seed, tickCounter);
+            tickPhase1(dtYears, dtSeconds, 150.0f, seed, 0.08f, 0.0f, 0.015f, seed, tickCounter);
         }
 
         /** Returns the allocated world cell capacity of this arena. */
@@ -454,7 +457,7 @@ public class NativeWorldArena implements AutoCloseable {
             copyIn(wb.getInformationBitsLog(), informationBitsLogSeg, count);
             if (bit1 || bit3 || bit4) copyIn(wb.getElevation(), elevationSeg, count);
             if (bit4) { copyIn(wb.getTemperature(), temperatureSeg, count); copyIn(wb.getRainfall(), rainfallSeg, count); copyIn(wb.getPollutionLevel(), pollutionLevelSeg, count); }
-            if (bit3 || bit4) copyIn(wb.getWaterResource(), waterResourceSeg, count);
+            if (bit3 || bit4) { copyIn(wb.getWaterResource(), waterResourceSeg, count); copyIn(wb.getFreshwaterAquifer(), freshwaterAquiferSeg, count); }
             if (bit1 || bit2 || bit4) { copyIn(wb.getBiomassNatural(), biomassNaturalSeg, count); copyIn(wb.getEnergyFire(), energyFireSeg, count); }
             if (bit1 || bit2) {
                 copyIn(wb.getWoodResource(), woodResourceSeg, count); copyIn(wb.getBiomassLivestock(), biomassLivestockSeg, count);
@@ -463,7 +466,8 @@ public class NativeWorldArena implements AutoCloseable {
             if (bit1) {
                 copyIn(wb.getMetalResource(), metalResourceSeg, count); copyIn(wb.getClayResource(), clayResourceSeg, count);
                 copyIn(wb.getResourceCoal(), resourceCoalSeg, count); copyIn(wb.getResourceOil(), resourceOilSeg, count);
-                copyIn(wb.getResourceGas(), resourceGasSeg, count); copyIn(wb.getMetalExtractionFlux(), metalExtractionFluxSeg, count);
+                copyIn(wb.getResourceGas(), resourceGasSeg, count);
+            copyIn(wb.getFreshwaterAquifer(), freshwaterAquiferSeg, count); copyIn(wb.getMetalExtractionFlux(), metalExtractionFluxSeg, count);
             }
             if (bit1 || bit4) copyIn(wb.getBiomassAgriculture(), biomassAgricultureSeg, count);
             if (bit2) { copyIn(wb.getGiniIndex(), giniIndexSeg, count); copyIn(wb.getInstitutionalComplexity(), institutionalComplexitySeg, count); }
@@ -498,7 +502,7 @@ public class NativeWorldArena implements AutoCloseable {
             if (bit1 || bit4) copyOut(biomassNaturalSeg, wb.getBiomassNatural(), count);
             if (bit4) {
                 copyOut(biomassAgricultureSeg, wb.getBiomassAgriculture(), count); copyOut(pollutionLevelSeg, wb.getPollutionLevel(), count);
-                copyOut(waterResourceSeg, wb.getWaterResource(), count); copyOut(humanPopulationSeg, wb.getHumanPopulation(), count);
+                copyOut(waterResourceSeg, wb.getWaterResource(), count); copyOut(freshwaterAquiferSeg, wb.getFreshwaterAquifer(), count); copyOut(humanPopulationSeg, wb.getHumanPopulation(), count);
             }
         }
 

@@ -52,11 +52,15 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
 
     /** Per-instance baseline albedo cache captured at t0 so empirical WorldClim temperatures have zero t0 drift. */
     private float[] baselineAlbedoCache;
+    private double t0GhgShiftC = Double.NaN;
+    private double t0OrbitalShiftC = Double.NaN;
 
     @Override
     public void reset() {
         resetAtmosphericForcing();
         baselineAlbedoCache = null;
+        t0GhgShiftC = Double.NaN;
+        t0OrbitalShiftC = Double.NaN;
     }
     public AlbedoClimateEngine() {
         super("AlbedoClimateEngine", "AlbedoClimateEngine", EngineTier.TIER_1_BIOPHYSICAL);
@@ -106,9 +110,18 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
         }
 
         // Unified single surface temperature integrator: sums GHG + polar-amplified Milankovitch + AMOC + albedo + aerosols
+        // Relative to t0 baseline offsets so empirical non-Holocene t0 rasters (e.g. LGM 185 ppm or 2025 420 ppm) never jump at t0.
         float[] baseTempArr = buf.getBaselineTemperature();
-        double ghgShiftC = buf.getGlobalGreenhouseDeltaTC();
-        double orbitalShiftC = buf.getGlobalOrbitalDeltaTC();
+        double rawGhgShiftC = buf.getGlobalGreenhouseDeltaTC();
+        double rawOrbitalShiftC = buf.getGlobalOrbitalDeltaTC();
+        if (Double.isNaN(t0GhgShiftC)) {
+            t0GhgShiftC = rawGhgShiftC;
+        }
+        if (Double.isNaN(t0OrbitalShiftC)) {
+            t0OrbitalShiftC = rawOrbitalShiftC;
+        }
+        double ghgShiftC = rawGhgShiftC - t0GhgShiftC;
+        double orbitalShiftC = rawOrbitalShiftC - t0OrbitalShiftC;
         double amocNorthShiftC = buf.getGlobalAmocNorthShiftC();
         double amocSouthShiftC = buf.getGlobalAmocSouthShiftC();
         boolean hasAmocShift = Math.abs(amocNorthShiftC) > 1.0e-4 || Math.abs(amocSouthShiftC) > 1.0e-4;

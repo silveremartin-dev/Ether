@@ -58,6 +58,13 @@ public class ManningStricklerHydrodynamicsEngine extends AbstractSimulationEngin
         return v * area;
     }
 
+    private int[] lowerCountCache;
+
+    @Override
+    public void reset() {
+        lowerCountCache = null;
+    }
+
     @Override
     public void tick(org.ether.society.core.dod.WorldBuffer buf, double dtYears, double dtMonthly) {
         if (buf == null || buf.getCapacity() == 0) return;
@@ -77,8 +84,13 @@ public class ManningStricklerHydrodynamicsEngine extends AbstractSimulationEngin
         double dtSafe = Math.max(1.0e-4, dtYears);
         double waterRelax = 1.0 - Math.exp(-0.8 * dtSafe);
 
-        // Precompute number of strictly lower land neighbors per cell so downhill runoff is strictly conserved (sum of shares <= 1)
-        int[] lowerCount = new int[n];
+        // Precompute number of strictly lower land neighbors per cell (zero per-tick heap allocation via cached buffer)
+        if (lowerCountCache == null || lowerCountCache.length != n) {
+            lowerCountCache = new int[n];
+        } else {
+            java.util.Arrays.fill(lowerCountCache, 0);
+        }
+        int[] lowerCount = lowerCountCache;
         if (nbrs != null) {
             for (int j = 0; j < n; j++) {
                 byte bj = biomes[j];
