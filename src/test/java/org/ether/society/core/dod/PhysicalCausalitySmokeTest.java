@@ -169,4 +169,24 @@ public class PhysicalCausalitySmokeTest {
                 () -> Class.forName("org.ether.society.core.dod.FluxKernel"),
                 "Legacy v1 FluxKernel must remain permanently deleted (replaced by Law 5 NetworkFlowKernel)");
     }
+
+    @Test
+    @DisplayName("6. Debug Sanity Artifact: --debug flag parses cleanly and InternalSanityCheckWriter emits zero alerts")
+    void testDebugSanityArtifactWriter() {
+        var opts = org.ether.society.cli.HeadlessCliOptions.parse(new String[]{"--debug", "--scenario=test"}, null, null);
+        assertTrue(opts.debugSanity, "--debug flag must enable debugSanity");
+
+        WorldBuffer wb = new WorldBuffer(2);
+        wb.getHumanPopulation()[0] = 10_000.0f;
+        wb.getTemperature()[0] = 15.0f;
+        wb.getTemperature()[1] = 14.0f;
+        wb.getSoilFertility()[0] = 0.65f;
+        wb.getSoilFertility()[1] = 0.55f;
+        wb.getInformationBitsLog()[0] = 2.5f;
+
+        String json = org.ether.society.analytics.InternalSanityCheckWriter.buildJson(
+                wb, "unit_test_scenario", "unit_test_save", 10L, 1500L);
+        assertTrue(json.contains("\"seirTier1Active\": true"), "Sanity artifact must verify SEIR is Tier 1 active");
+        assertTrue(json.contains("\"deadSubsystemAlerts\": []"), "Healthy buffer must emit zero deadSubsystemAlerts; got:\n" + json);
+    }
 }

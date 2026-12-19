@@ -189,23 +189,6 @@ final class GroundTruthAuditReportBuilder {
         if (baseline.isGroundTruth()) {
             fullReport.append("**Verification Standard**: Continuous Temporal Confidence Tolerance Envelope $\\tau(t)$ [AGENTS.md §11] (Deep Time: $\\pm 50\\%$, Antiquity: $\\pm 25\\text{-}35\\%$, Modern: $\\pm 5\\%$)\n\n");
         }
-        // Automated Physical X-Ray & Engine Integrity Header (instant visibility into live wiring & Rust parity)
-        boolean rustNativeLoaded = org.ether.society.core.dod.NativeRustBridge.isNativeAvailable();
-        var reg = org.ether.society.core.engine.SimulationEngineRegistry.getInstance();
-        int tier1Count = reg.getAllEngines().stream()
-                .filter(e -> e.tier() == org.ether.society.core.engine.EngineTier.TIER_1_BIOPHYSICAL)
-                .toList().size();
-        var seirMod = reg.getEngine("SpatialMetapopulationSEIREngine");
-        String seirStatus = (seirMod != null && seirMod.tier() == org.ether.society.core.engine.EngineTier.TIER_1_BIOPHYSICAL)
-                ? "🟢 ACTIVE (Tier 1 SPI)" : "🔴 INACTIVE / MISSING";
-        fullReport.append("### 🔬 Physical X-Ray & Engine Integrity Diagnostics\n");
-        fullReport.append("| Subsystem | Status | Backend / Provenance |\n");
-        fullReport.append("|---|---|---|\n");
-        fullReport.append(String.format(Locale.US, "| **Active 6-Law v2 Pipeline** | 🟢 Verified | Laws 1, 2, 3, 5-Transport, 6 (`JAVA`) · Laws 4 & 5-Culture (`%s`) |\n",
-                rustNativeLoaded ? "RUST FFI 352B" : "JAVA FALLBACK"));
-        fullReport.append(String.format(Locale.US, "| **Tier 1 SPI Engines & SEIR** | %s | `%d` Tier 1 engines registered · Unified single surface-temperature integrator (`AlbedoClimateEngine`) |\n",
-                seirStatus, tier1Count));
-        fullReport.append("| **Telemetry Provenance** | 🟢 LIVE WorldBuffer | `co2`, `temp`, `trade`, `metal`, `debt`, `currency`, `freight`, `infoSpeed`, `wage`, `EROEI` read directly from conserved arrays |\n\n");
 
         record TargetAudit(
                 ComparableTrajectory target,
