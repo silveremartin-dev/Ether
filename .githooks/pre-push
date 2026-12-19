@@ -1,0 +1,14 @@
+#!/bin/sh
+# Synchronous local pre-push guardrail gate for Ether.
+# Runs Rust build/tests (#![deny(dead_code)]) + Java architecture, parity & Madagascar R5 10-yr suite
+# BEFORE any commit can be pushed to origin (zero asynchronous remote CI emails).
+
+set -e
+
+echo "=== [Ether pre-push] 1/2: Rust native build & tests (deny dead_code) ==="
+(cd native/ether-core-native && cargo build --release && cargo test --release)
+
+echo "=== [Ether pre-push] 2/2: Java architecture, causality, parity & Madagascar R5 10-yr gate ==="
+mvn test -Pguardrails -Dsurefire.failIfNoSpecifiedTests=false
+
+echo "=== [Ether pre-push] ALL GUARDRAILS PASSED ==="
