@@ -149,8 +149,11 @@ public class SimulationPersistenceService {
             Path currentSnapPath = snapshotsDir.resolve(currentSnapFileName);
             Files.copy(statePath, currentSnapPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 
-            // Persist all recorded world replay snapshots if not already written on disk (reusing single scratch WorldBuffer)
+            // Persist all recorded world replay snapshots if not already written on disk.
+            // Fast O(1) path: direct file copy of pre-encoded WorldBufferWireCodec .bin.gz (avoids decoding & re-populating
+            // 250k+ H3 cells at save time). Seamless fallback to decode+encode only when pre-encoded file is absent.
             if (engine.getHistoryManager() != null && engine.getHistoryManager().getSnapshotCount() > 0) {
+                engine.getHistoryManager().flushSnapshots();
                 WorldBuffer scratchSnapBuffer = null;
                 for (Long snapTickObj : new java.util.ArrayList<>(engine.getHistoryManager().getWorldSnapshots().keySet())) {
                     if (snapTickObj == null) continue;
@@ -158,14 +161,19 @@ public class SimulationPersistenceService {
                     String snapFileName = String.format("snapshot_tick_%010d.bin.gz", snapTick);
                     Path snapPath = snapshotsDir.resolve(snapFileName);
                     if (!Files.exists(snapPath)) {
-                        List<H3Cell> snapCells = engine.getHistoryManager().getWorldSnapshot(snapTick);
-                        if (snapCells != null && !snapCells.isEmpty()) {
-                            if (scratchSnapBuffer == null || scratchSnapBuffer.getCapacity() < snapCells.size()) {
-                                scratchSnapBuffer = new WorldBuffer(snapCells.size());
+                        Path preEncoded = engine.getHistoryManager().getPreEncodedWorldBufferSnapshotPath(snapTick);
+                        if (preEncoded != null) {
+                            Files.copy(preEncoded, snapPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        } else {
+                            List<H3Cell> snapCells = engine.getHistoryManager().getWorldSnapshot(snapTick);
+                            if (snapCells != null && !snapCells.isEmpty()) {
+                                if (scratchSnapBuffer == null || scratchSnapBuffer.getCapacity() < snapCells.size()) {
+                                    scratchSnapBuffer = new WorldBuffer(snapCells.size());
+                                }
+                                org.ether.society.data.DODDataGenerator.populateWorldBuffer(snapCells, scratchSnapBuffer);
+                                byte[] snapBytes = WorldBufferWireCodec.encodeChunk(scratchSnapBuffer, 0, snapCells.size(), snapTick);
+                                SimulationSaveIOHelper.writeGzipBytes(snapPath, snapBytes);
                             }
-                            org.ether.society.data.DODDataGenerator.populateWorldBuffer(snapCells, scratchSnapBuffer);
-                            byte[] snapBytes = WorldBufferWireCodec.encodeChunk(scratchSnapBuffer, 0, snapCells.size(), snapTick);
-                            SimulationSaveIOHelper.writeGzipBytes(snapPath, snapBytes);
                         }
                     }
                 }
@@ -177,9 +185,14 @@ public class SimulationPersistenceService {
                 EtherJsonHelper.writePrettyAtomic(scenarioFilePath, engine.getCurrentScenario());
             }
 
-            // 4. Save Historical Telemetry & Analytics (history.json) atomically
+            // 4. Save Historical Telemetry & Analytics (history.json) atomically + copy lossless telemetry_full.csv.gz
             if (engine.getHistoryManager() != null && engine.getHistoryManager().getHistory() != null) {
                 EtherJsonHelper.writePrettyAtomic(savePath.resolve(HISTORY_FILE), engine.getHistoryManager().getHistory().getSnapshots());
+                engine.getHistoryManager().flushFullTelemetry();
+                Path fullTelSrc = engine.getHistoryManager().getFullTelemetryPath();
+                if (fullTelSrc != null && Files.exists(fullTelSrc)) {
+                    Files.copy(fullTelSrc, savePath.resolve("telemetry_full.csv.gz"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
             }
 
             // 4.b Save Chronicle History & Timeline (chronicles.json and chronicles.csv)

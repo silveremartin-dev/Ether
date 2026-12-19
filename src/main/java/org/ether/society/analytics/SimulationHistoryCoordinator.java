@@ -60,6 +60,9 @@ public class SimulationHistoryCoordinator {
     /** Persistent on-disk index: tickIndex -> Path to .bin.gz file */
     private final NavigableMap<Long, Path> diskSnapshotIndex = new ConcurrentSkipListMap<>();
 
+    /** Pre-encoded WorldBufferWireCodec .bin.gz index for O(1) zero-reencode persistence copy */
+    private final NavigableMap<Long, Path> diskWorldBufferSnapshotIndex = new ConcurrentSkipListMap<>();
+
     /** Virtual NavigableMap facade exposing on-demand cached snapshots */
     private final NavigableMap<Long, List<H3Cell>> virtualWorldSnapshots = new VirtualSnapshotNavigableMap(this);
 
@@ -379,6 +382,10 @@ public class SimulationHistoryCoordinator {
 
         if (shouldPersistToDisk) {
             final long taskGen = resetGeneration.get();
+            final org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
+            final byte[] preEncodedWb = (wb != null && wb.getCapacity() > 0)
+                    ? org.ether.society.network.codec.WorldBufferWireCodec.encodeChunk(wb, 0, wb.getCapacity(), tickIndex)
+                    : null;
             asyncDiskWriter.submit(() -> {
                 if (resetGeneration.get() != taskGen) return;
                 try {
@@ -387,6 +394,12 @@ public class SimulationHistoryCoordinator {
                     CellTopologyWireCodec.saveToFile(snapFile, snapshot);
                     if (resetGeneration.get() != taskGen) { Files.deleteIfExists(snapFile); return; }
                     diskSnapshotIndex.put(tickIndex, snapFile);
+                    if (preEncodedWb != null) {
+                        Path wbFile = snapshotsDiskDir.resolve(String.format("wb_snapshot_tick_%010d.bin.gz", tickIndex));
+                        org.ether.society.persistence.SimulationSaveIOHelper.writeGzipBytes(wbFile, preEncodedWb);
+                        if (resetGeneration.get() != taskGen) { Files.deleteIfExists(wbFile); return; }
+                        diskWorldBufferSnapshotIndex.put(tickIndex, wbFile);
+                    }
 
                     // Decimate timeline if exceeding resolved snapshot policy cap
                     synchronized (this) {
@@ -522,6 +535,27 @@ public class SimulationHistoryCoordinator {
         }
     }
 
+    /**
+     * Returns the pre-encoded {@code WorldBufferWireCodec} gzip snapshot file for {@code tickIndex}
+     * if available on disk, enabling zero-reencode {@code O(1)} file copy during simulation save.
+     *
+     * @param tickIndex snapshot tick index
+     * @return path to pre-encoded {@code .bin.gz} file, or {@code null} if unavailable
+     */
+    public Path getPreEncodedWorldBufferSnapshotPath(long tickIndex) {
+        Path p = diskWorldBufferSnapshotIndex.get(tickIndex);
+        return (p != null && Files.exists(p)) ? p : null;
+    }
+
+    /** Flushes pending asynchronous telemetry rows to disk without closing the stream. */
+    public void flushFullTelemetry() {
+        flushSnapshots();
+        FullTelemetryStreamWriter w = fullTelemetryWriter;
+        if (w != null) {
+            w.flush();
+        }
+    }
+
     public void reset() {
         resetGeneration.incrementAndGet();
         flushSnapshots();
@@ -533,6 +567,10 @@ public class SimulationHistoryCoordinator {
                 try { Files.deleteIfExists(p); } catch (Exception e) { logger.debug("Failed deleting snapshot file {}", p, e); }
             }
             diskSnapshotIndex.clear();
+            for (Path p : diskWorldBufferSnapshotIndex.values()) {
+                try { Files.deleteIfExists(p); } catch (Exception e) { logger.debug("Failed deleting wb snapshot file {}", p, e); }
+            }
+            diskWorldBufferSnapshotIndex.clear();
         }
     }
 
