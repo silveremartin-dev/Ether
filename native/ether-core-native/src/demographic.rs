@@ -548,10 +548,8 @@ pub unsafe fn process_demographics_full(
             let imported_food_flow_gj = (*food_h as f64) * inv_food_horizon;
             let annual_cell_prod = renewable_flow + imported_food_flow_gj;
 
-            // Boserup + Haber-Bosch / Green Revolution synthetic fertilizer carrying capacity expansion (dimensionless Pi_K + Pi_I)
-            let boserup_intensification = 1.0 + 0.36 * (pi_k / 1.230769).tanh()
-                + 1.85 * sigmoid(pi_k, 10.0, 4.0) * (0.35 + 0.65 * modern_medicine);
-            let carrying_capacity = ((annual_cell_prod * boserup_intensification) / annual_metabolic_gj).max(1.0);
+            // Contract 4 Single-Responsibility: EnvironmentalKernel + SoilNutrientNPKEngine own agricultural intensification
+            let carrying_capacity = (annual_cell_prod / annual_metabolic_gj).max(1.0);
             let malthusian_pressure = (total_cell_pop as f64) / carrying_capacity;
             let p_norm = malthusian_pressure / 0.94;
             let p_norm2 = p_norm * p_norm;

@@ -75,15 +75,16 @@ public class RustVsJavaPerformanceBenchmarkTest {
             // 1. Benchmark Java SIMD DoD Kernels
             DemographicKernel demog = new DemographicKernel();
             EnvironmentalKernel env = new EnvironmentalKernel();
-            UrbanKernel urban = new UrbanKernel();
+            ThermodynamicCapitalKernel capitalKernel = new ThermodynamicCapitalKernel();
             CultureKernel culture = new CultureKernel();
             float dt = 30.0f * 86400.0f;
+            org.ether.society.core.SimulationTimeStep monthlyStep = org.ether.society.core.SimulationTimeStep.ofDays(30.4375);
 
             // Warmup
             for (int t = 0; t < 2; t++) {
                 env.tick(world, 6, dt);
                 demog.tick(world, agents, dt);
-                urban.tick(world, dt);
+                capitalKernel.tick(world, monthlyStep);
                 culture.tick(world, agents, dt);
             }
 
@@ -91,7 +92,7 @@ public class RustVsJavaPerformanceBenchmarkTest {
             for (int t = 0; t < ticks; t++) {
                 env.tick(world, 6, dt);
                 demog.tick(world, agents, dt);
-                urban.tick(world, dt);
+                capitalKernel.tick(world, monthlyStep);
                 culture.tick(world, agents, dt);
             }
             long durationNanosJava = System.nanoTime() - startJava;

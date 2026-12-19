@@ -11,7 +11,7 @@ import org.ether.society.analytics.HistoricalScenarioCalibrationHarness.Scenario
 import org.ether.society.core.dod.AgentBuffer;
 import org.ether.society.core.dod.DemographicKernel;
 import org.ether.society.core.dod.EnvironmentalKernel;
-import org.ether.society.core.dod.UrbanKernel;
+import org.ether.society.core.dod.ThermodynamicCapitalKernel;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.database.H3Cell;
 import org.ether.society.generation.PlanetPreset;
@@ -130,7 +130,7 @@ final class HistoricalCalibrationSimulationExecutor {
         DemographicKernel demog = new DemographicKernel();
         demog.setBaseSeed(42L + def.startYear());
         EnvironmentalKernel env = new EnvironmentalKernel();
-        UrbanKernel urban = new UrbanKernel();
+        ThermodynamicCapitalKernel capitalKernel = new ThermodynamicCapitalKernel();
 
         float dt = (float) org.ether.society.model.PhysicalConstants.SECONDS_PER_JULIAN_YEAR; // 1 Julian year ticks in seconds
         Random rand = new Random(42L + def.startYear());
@@ -156,7 +156,7 @@ final class HistoricalCalibrationSimulationExecutor {
             // Forward Euler tick on DoD buffers
             env.tick(world, 6, dt);
             demog.tick(world, agents, dt);
-            urban.tick(world, dt);
+            capitalKernel.tick(world, org.ether.society.core.SimulationTimeStep.ofDays(365.25));
 
             // Compute simulated macro variables
             if (def.scenarioKey().contains("UNFORCED") && def.scenarioKey().contains("BLACK_DEATH")) {

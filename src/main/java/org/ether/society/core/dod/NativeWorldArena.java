@@ -319,10 +319,7 @@ public class NativeWorldArena implements AutoCloseable {
                     throw new RuntimeException("Failed native Phase 1 tick", t);
                 }
             }
-            tickEnvironmental(dtYears);
             tickDemographic(targetCohortSize, dtYears, demogSeed);
-            tickUrban(dtYears);
-            tickFlux(dtSeconds);
             tickCulture(dtYears, diffusionRate, forcingRate, mutationRate, cultureSeed, tickCounter);
         }
 
@@ -335,30 +332,6 @@ public class NativeWorldArena implements AutoCloseable {
                 NativeRustBridge.envTickHandle.invokeExact(worldStructSeg, dtYears);
             } catch (Throwable t) {
                 throw new RuntimeException("Failed native environmental tick", t);
-            }
-        }
-
-        /**
-         * Executes urban agglomeration and institutional entropy tick via native Rust library.
-         */
-        public void tickUrban(float dtYears) {
-            if (NativeRustBridge.urbanTickHandle == null) return;
-            try {
-                NativeRustBridge.urbanTickHandle.invokeExact(worldStructSeg, dtYears);
-            } catch (Throwable t) {
-                throw new RuntimeException("Failed native urban tick", t);
-            }
-        }
-
-        /**
-         * Executes finite-volume flux trade diffusion tick via native Rust library.
-         */
-        public void tickFlux(float dtSeconds) {
-            if (NativeRustBridge.fluxTickHandle == null) return;
-            try {
-                NativeRustBridge.fluxTickHandle.invokeExact(worldStructSeg, dtSeconds);
-            } catch (Throwable t) {
-                throw new RuntimeException("Failed native flux tick", t);
             }
         }
 

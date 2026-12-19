@@ -13,7 +13,6 @@ import org.ether.society.core.dod.AgentBuffer;
 import org.ether.society.core.dod.DemographicKernel;
 import org.ether.society.core.dod.NetworkFlowKernel;
 import org.ether.society.core.dod.ThermodynamicCapitalKernel;
-import org.ether.society.core.dod.UrbanKernel;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.core.engine.EngineTier;
 import org.ether.society.core.engine.SimulationEngineModule;
@@ -113,13 +112,13 @@ public class CrossTaxaUniversalLawsTest {
     public void testBeaverColonyAndChimpanzeeBandCrossTaxaScaling() {
         WorldBuffer beaverWb = createTestWorld(OrganismBiophysicalProfile.CASTOR_BEAVER, 400.0f, 1200.0f, 0.0f);
         WorldBuffer chimpWb = createTestWorld(OrganismBiophysicalProfile.PAN_TROGLODYTES, 200.0f, 200.0f, 0.0f);
-        UrbanKernel urban = new UrbanKernel();
+        ThermodynamicCapitalKernel law3 = new ThermodynamicCapitalKernel();
         List<SimulationEngineModule> ops = List.of(SimulationEngineRegistry.getInstance().getEngine("CollectiveEcologyAndSanitationOperator"));
         SimulationTimeStep step = SimulationTimeStep.ofYears(0.5);
 
         for (int t = 0; t < 20; t++) {
-            urban.tick(beaverWb, step);
-            urban.tick(chimpWb, step);
+            law3.tick(beaverWb, step);
+            law3.tick(chimpWb, step);
             for (SimulationEngineModule op : ops) {
                 op.tick(beaverWb, 0.5, 6.0);
                 op.tick(chimpWb, 0.5, 6.0);

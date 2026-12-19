@@ -18,7 +18,7 @@ import org.ether.society.core.dod.CultureKernel;
 import org.ether.society.core.dod.DemographicKernel;
 import org.ether.society.core.dod.EnvironmentalKernel;
 import org.ether.society.core.dod.NativeRustBridge;
-import org.ether.society.core.dod.UrbanKernel;
+import org.ether.society.core.dod.ThermodynamicCapitalKernel;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.database.H3Cell;
 import org.ether.society.generation.PlanetPreset;
@@ -338,20 +338,21 @@ final class PlanetaryBenchmarkAxisExecutors {
         }
         DemographicKernel demog = new DemographicKernel();
         EnvironmentalKernel env = new EnvironmentalKernel();
-        UrbanKernel urban = new UrbanKernel();
+        ThermodynamicCapitalKernel capitalKernel = new ThermodynamicCapitalKernel();
         CultureKernel culture = new CultureKernel();
         float dt = 30.0f * 86400.0f;
+        org.ether.society.core.SimulationTimeStep monthlyStep = org.ether.society.core.SimulationTimeStep.ofDays(30.4375);
         for (int t = 0; t < 2; t++) {
             env.tick(world, 6, dt);
             demog.tick(world, agents, dt);
-            urban.tick(world, dt);
+            capitalKernel.tick(world, monthlyStep);
             culture.tick(world, agents, dt);
         }
         long startNanos = System.nanoTime();
         for (int t = 0; t < ticks; t++) {
             env.tick(world, 6, dt);
             demog.tick(world, agents, dt);
-            urban.tick(world, dt);
+            capitalKernel.tick(world, monthlyStep);
             culture.tick(world, agents, dt);
         }
         return System.nanoTime() - startNanos;

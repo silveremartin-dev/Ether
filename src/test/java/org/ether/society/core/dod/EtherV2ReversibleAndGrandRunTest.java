@@ -297,7 +297,7 @@ class EtherV2ReversibleAndGrandRunTest {
         wb.setCurrentYear(1000.0);
 
         org.ether.society.core.SimulationPipeline pipeline = new org.ether.society.core.SimulationPipeline(
-                new DemographicKernel(), new UrbanKernel(), new CultureKernel(), new EnvironmentalKernel());
+                new DemographicKernel(), new CultureKernel(), new EnvironmentalKernel());
         org.ether.society.core.profiling.SimulationProfiler profiler = new org.ether.society.core.profiling.SimulationProfiler();
         org.ether.society.config.SimulationPerformanceConfig perf = new org.ether.society.config.SimulationPerformanceConfig(false);
         perf.setExecutionEngineMode(org.ether.society.config.SimulationPerformanceConfig.ExecutionEngineMode.JAVA_STANDARD);

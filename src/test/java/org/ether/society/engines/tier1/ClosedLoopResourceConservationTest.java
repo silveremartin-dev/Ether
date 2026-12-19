@@ -69,7 +69,7 @@ public class ClosedLoopResourceConservationTest {
         new ThermodynamicPrimeMoversEngine().tick(buf, 1.0, 12.0);
         // Per AGENTS.md Contract 4, ThermodynamicPrimeMoversEngine is the sole owner of thermal fuel debits
         new ThermodynamicPrimeMoversEngine().tick(buf, 1.0, 12.0);
-        new org.ether.society.core.dod.UrbanKernel().tick(buf, 1.0f);
+        new org.ether.society.core.dod.ThermodynamicCapitalKernel().tick(buf, org.ether.society.core.SimulationTimeStep.ofDays(365.25));
 
         assertTrue(buf.getResourceCoal()[0] < initialCoal,
                 "Industrial energy generation must deplete subsoil coal reserves");

@@ -23,10 +23,8 @@ public class SimulationPipeline implements AutoCloseable {
     private static final Logger logger = LoggerFactory.getLogger(SimulationPipeline.class);
 
     private final DemographicKernel demographicKernel;
-    private final UrbanKernel urbanKernel;
     private final CultureKernel cultureKernel;
     private final EnvironmentalKernel environmentalKernel;
-    private final FluxKernel fluxKernel;
     // Ether v2 unified universal laws
     private final ActivityAllocationKernel activityAllocationKernel = new ActivityAllocationKernel();
     private final ThermodynamicCapitalKernel thermodynamicCapitalKernel = new ThermodynamicCapitalKernel();
@@ -46,22 +44,11 @@ public class SimulationPipeline implements AutoCloseable {
     private int cachedH3SlotCapacity = -1;
 
     public SimulationPipeline(DemographicKernel demographicKernel,
-                              UrbanKernel urbanKernel,
                               CultureKernel cultureKernel,
                               EnvironmentalKernel environmentalKernel) {
-        this(demographicKernel, urbanKernel, cultureKernel, environmentalKernel, new FluxKernel());
-    }
-
-    public SimulationPipeline(DemographicKernel demographicKernel,
-                              UrbanKernel urbanKernel,
-                              CultureKernel cultureKernel,
-                              EnvironmentalKernel environmentalKernel,
-                              FluxKernel fluxKernel) {
         this.demographicKernel = demographicKernel != null ? demographicKernel : new DemographicKernel();
-        this.urbanKernel = urbanKernel != null ? urbanKernel : new UrbanKernel();
         this.cultureKernel = cultureKernel != null ? cultureKernel : new CultureKernel();
         this.environmentalKernel = environmentalKernel != null ? environmentalKernel : new EnvironmentalKernel();
-        this.fluxKernel = fluxKernel != null ? fluxKernel : new FluxKernel();
     }
 
     /**

@@ -99,7 +99,7 @@ public class EmpiricalEngineBenchmarkRunner {
 
         DemographicKernel demog = new DemographicKernel();
         EnvironmentalKernel env = new EnvironmentalKernel();
-        UrbanKernel urban = new UrbanKernel();
+        ThermodynamicCapitalKernel capitalKernel = new ThermodynamicCapitalKernel();
         CultureKernel culture = new CultureKernel();
 
         for (int i = 0; i < capacity; i++) {
@@ -122,10 +122,11 @@ public class EmpiricalEngineBenchmarkRunner {
         float dt = 30.0f * 86400.0f;
 
         // Warmup (5 ticks) to trigger JVM C2 JIT optimization
+        org.ether.society.core.SimulationTimeStep monthlyStep = org.ether.society.core.SimulationTimeStep.ofDays(30.4375);
         for (int t = 0; t < 5; t++) {
             env.tick(world, 6, dt);
             demog.tick(world, agents, dt);
-            urban.tick(world, dt);
+            capitalKernel.tick(world, monthlyStep);
             culture.tick(world, agents, dt);
         }
 
@@ -137,7 +138,7 @@ public class EmpiricalEngineBenchmarkRunner {
         for (int t = 0; t < ticks; t++) {
             env.tick(world, 6, dt);
             demog.tick(world, agents, dt);
-            urban.tick(world, dt);
+            capitalKernel.tick(world, monthlyStep);
             culture.tick(world, agents, dt);
         }
         long durationNanos = System.nanoTime() - startNanos;

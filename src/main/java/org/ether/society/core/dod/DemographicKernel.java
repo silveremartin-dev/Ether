@@ -395,10 +395,9 @@ public class DemographicKernel {
             double importedFoodFlowGJ = food[hIdx] * invFoodHorizon;
             double annualCellProductivityGJ = renewableAnnualFlowGJ + importedFoodFlowGJ;
 
-            // Boserup + Haber-Bosch / Green Revolution synthetic fertilizer carrying capacity expansion (dimensionless Pi_K + Pi_I)
-            double boserupIntensification = 1.0 + 0.36 * Math.tanh(piK / 1.230769)
-                    + 1.85 * SmoothMath.sigmoid(piK, 10.0, 4.0) * (0.35 + 0.65 * modernMedicine);
-            double carryingCapacity = Math.max(1.0, (annualCellProductivityGJ * boserupIntensification) / annualMetabolicGJ);
+            // Contract 4 Single-Responsibility: EnvironmentalKernel + SoilNutrientNPKEngine are the sole owners of
+            // primary agricultural intensification (no duplicate boserupIntensification multiplier in DemographicKernel).
+            double carryingCapacity = Math.max(1.0, annualCellProductivityGJ / annualMetabolicGJ);
             double malthusianPressure = totalCellPop / carryingCapacity;
             double pNorm = malthusianPressure / 0.94;
             double pNorm2 = pNorm * pNorm;

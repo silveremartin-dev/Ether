@@ -220,15 +220,6 @@ public class EnvironmentalKernel {
         float[] riverArr = world.getRiverDischarge();
         float[] climVolArr = world.getClimaticVolatility();
         float[] socArr = world.getSoilOrganicCarbon();
-        // Jacobi pre-tick snapshot for order-independent Ring-1 diffusion (matches Rust Rayon parallel pass)
-        float[] bioAgriPrev = null;
-        if (bioAgriArr != null && bioAgriArr.length > 0) {
-            if (bioAgriSnapshot == null || bioAgriSnapshot.length < bioAgriArr.length) {
-                bioAgriSnapshot = new float[bioAgriArr.length];
-            }
-            System.arraycopy(bioAgriArr, 0, bioAgriSnapshot, 0, bioAgriArr.length);
-            bioAgriPrev = bioAgriSnapshot;
-        }
 
         for (int idx = 0; idx < landIndices.length; idx++) {
             int i = landIndices[idx];
@@ -315,11 +306,6 @@ public class EnvironmentalKernel {
             float baseAgPotential = Math.clamp(npp * 1800.0f * slopeRetention * frostFactor, 500.0f, 3_600_000.0f);
             float maxAgPotential = baseAgPotential * areaScale * agroCropFactor * arableLandCap
                     * (hasCap ? (1.0f + 0.20f * (float) Math.log1p(capPerCap / 50.0f)) : 1.0f);
-            float agDemandPotential = humanPop * 6.5f;
-            float agRatio = (maxAgPotential > 0.0f) ? (agDemandPotential / maxAgPotential) : 0.0f;
-            float agProd = (humanPop > 0.0f && maxAgPotential > 0.0f)
-                    ? (maxAgPotential * (1.0f - (float) Math.exp(-2.0f * agRatio)) * dtInYears)
-                    : 0.0f;
             float naturalProd = baseProd * biophysicalClimateFactor * dtInYears;
 
             // Wild foraging granary replenishment bounded to perishable hunter-gatherer camp storage (~2 months/cap)

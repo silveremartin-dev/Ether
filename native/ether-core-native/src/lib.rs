@@ -5,11 +5,9 @@ pub mod constants;
 pub mod culture;
 pub mod demographic;
 pub mod environmental;
-pub mod flux;
 pub mod operators;
 pub mod prng;
 pub mod tier1_batch;
-pub mod urban;
 
 use buffers::{AgentBufferRaw, WorldBufferRaw};
 use operators::Stratum2BuffersRaw;
@@ -46,20 +44,6 @@ pub unsafe extern "C" fn ether_demographic_tick_full(
 pub unsafe extern "C" fn ether_environmental_tick(world_ptr: *mut WorldBufferRaw, dt_years: c_float) {
     if world_ptr.is_null() { return; }
     environmental::process_environmental(&mut *world_ptr, dt_years);
-}
-
-/// Complete FFI Export: Advances Urban Agglomeration & Tainter Institutional Entropy.
-#[no_mangle]
-pub unsafe extern "C" fn ether_urban_tick(world_ptr: *mut WorldBufferRaw, dt_years: c_float) {
-    if world_ptr.is_null() { return; }
-    urban::process_urban(&mut *world_ptr, dt_years);
-}
-
-/// Complete FFI Export: Advances Finite-Volume Hexagonal Trade & Resource Diffusion.
-#[no_mangle]
-pub unsafe extern "C" fn ether_flux_tick(world_ptr: *mut WorldBufferRaw, dt_seconds: c_float) {
-    if world_ptr.is_null() { return; }
-    flux::process_flux(&mut *world_ptr, dt_seconds);
 }
 
 /// Complete FFI Export: Advances Cultural Langevin SDE Drift and Tensor Anchoring.

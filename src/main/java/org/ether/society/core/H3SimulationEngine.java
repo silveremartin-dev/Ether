@@ -13,9 +13,7 @@ import org.ether.society.core.dod.AgentBuffer;
 import org.ether.society.core.dod.CultureKernel;
 import org.ether.society.core.dod.DemographicKernel;
 import org.ether.society.core.dod.EnvironmentalKernel;
-import org.ether.society.core.dod.FluxKernel;
 import org.ether.society.core.dod.StatisticsKernel;
-import org.ether.society.core.dod.UrbanKernel;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.core.profiling.SimulationProfiler;
 import org.ether.society.core.telemetry.CompiledTelemetryPlan;
@@ -81,9 +79,7 @@ public final class H3SimulationEngine implements ISimulationEngine {
     WorldBuffer worldBuffer;
     AgentBuffer agentBuffer;
     final DemographicKernel demographicKernel;
-    final UrbanKernel urbanKernel;
     final CultureKernel cultureKernel;
-    final FluxKernel fluxKernel;
     final EnvironmentalKernel environmentalKernel;
     final StatisticsKernel statisticsKernel;
     final SimulationPipeline simulationPipeline;
@@ -139,13 +135,11 @@ public final class H3SimulationEngine implements ISimulationEngine {
         this.historyManager = new SimulationHistoryCoordinator();
         this.simulationSaveManager = new SimulationPersistenceService();
         this.demographicKernel = new DemographicKernel();
-        this.urbanKernel = new UrbanKernel();
         this.cultureKernel = new CultureKernel();
         this.environmentalKernel = new EnvironmentalKernel();
         this.statisticsKernel = new StatisticsKernel();
-        this.fluxKernel = new FluxKernel();
         this.simulationPipeline = new SimulationPipeline(
-                demographicKernel, urbanKernel, cultureKernel, environmentalKernel, fluxKernel);
+                demographicKernel, cultureKernel, environmentalKernel);
         this.metricsAggregator = new SimulationMetricsAggregator(this);
         initialize();
     }
@@ -489,7 +483,6 @@ public final class H3SimulationEngine implements ISimulationEngine {
     public void setWorldBuffer(WorldBuffer worldBuffer) { this.worldBuffer = worldBuffer; }
     public AgentBuffer getAgentBuffer() { return agentBuffer; }
     public SimulationPersistenceService getSimulationSaveManager() { return simulationSaveManager; }
-    public FluxKernel getFluxKernel() { return fluxKernel; }
 
     public long getLastCacheTick() { return lastCacheTick; }
     public double getCachedPotableWater() { return cachedPotableWater; }

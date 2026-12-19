@@ -46,8 +46,6 @@ public class NativeRustBridge {
 
     // Downcall Method Handles
     static MethodHandle envTickHandle = null;
-    static MethodHandle urbanTickHandle = null;
-    static MethodHandle fluxTickHandle = null;
     static MethodHandle demogTickHandle = null;
     static MethodHandle demogTickFullHandle = null;
     static MethodHandle cultureTickHandle = null;
@@ -105,17 +103,7 @@ public class NativeRustBridge {
                     envTickHandle = linker.downcallHandle(addr, FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.JAVA_FLOAT));
                 });
 
-                // 2. ether_urban_tick(world_ptr: *mut WorldBufferRaw, dt_years: c_float)
-                lookup.find("ether_urban_tick").ifPresent(addr -> {
-                    urbanTickHandle = linker.downcallHandle(addr, FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.JAVA_FLOAT));
-                });
-
-                // 3. ether_flux_tick(world_ptr: *mut WorldBufferRaw, dt_seconds: c_float)
-                lookup.find("ether_flux_tick").ifPresent(addr -> {
-                    fluxTickHandle = linker.downcallHandle(addr, FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.JAVA_FLOAT));
-                });
-
-                // 4. ether_demographic_tick(world_ptr: *mut, agents_ptr: *mut, target_cohort_size: float, dt_years: float)
+                // 2. ether_demographic_tick(world_ptr: *mut, agents_ptr: *mut, target_cohort_size: float, dt_years: float)
                 lookup.find("ether_demographic_tick").ifPresent(addr -> {
                     demogTickHandle = linker.downcallHandle(addr, FunctionDescriptor.ofVoid(
                             ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT));
@@ -166,8 +154,7 @@ public class NativeRustBridge {
                     logger.debug("ether_tier1_batch_tick bound successfully.");
                 });
 
-                nativeAvailable = (envTickHandle != null && urbanTickHandle != null && fluxTickHandle != null
-                        && demogTickHandle != null && cultureTickHandle != null);
+                nativeAvailable = (envTickHandle != null && demogTickHandle != null && cultureTickHandle != null);
 
                 if (nativeAvailable) {
                     logger.info("⚡ Ether Native Rust multi-platform binary successfully bound via Panama FFM at {}", loadedBinaryPath);

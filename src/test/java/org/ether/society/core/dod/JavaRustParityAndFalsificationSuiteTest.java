@@ -36,15 +36,11 @@ public class JavaRustParityAndFalsificationSuiteTest {
 
     private DemographicKernel javaDemographicKernel;
     private EnvironmentalKernel javaEnvironmentalKernel;
-    private UrbanKernel javaUrbanKernel;
     private CultureKernel javaCultureKernel;
-    private FluxKernel javaFluxKernel;
 
     private DemographicKernel stdDemographicKernel;
     private EnvironmentalKernel stdEnvironmentalKernel;
-    private UrbanKernel stdUrbanKernel;
     private CultureKernel stdCultureKernel;
-    private FluxKernel stdFluxKernel;
 
     private final int capacity = 100;
 
@@ -61,15 +57,11 @@ public class JavaRustParityAndFalsificationSuiteTest {
 
         javaDemographicKernel = new DemographicKernel();
         javaEnvironmentalKernel = new EnvironmentalKernel();
-        javaUrbanKernel = new UrbanKernel();
         javaCultureKernel = new CultureKernel();
-        javaFluxKernel = new FluxKernel();
 
         stdDemographicKernel = new DemographicKernel();
         stdEnvironmentalKernel = new EnvironmentalKernel();
-        stdUrbanKernel = new UrbanKernel();
         stdCultureKernel = new CultureKernel();
-        stdFluxKernel = new FluxKernel();
 
         for (int i = 0; i < capacity; i++) {
             float elev = 150.0f + (i * 12.0f);
@@ -203,55 +195,7 @@ public class JavaRustParityAndFalsificationSuiteTest {
         }
     }
 
-    @Test
-    @DisplayName("3. Urban Accumulation & Tainter Entropy: 3-Engine Bit-Exact & Analytical Convergence")
-    public void testUrbanKernelParity() {
-        assertTrue(NativeRustBridge.isNativeAvailable(), "Rust core must be available");
-        float dt = 30.0f * 86400.0f;
-        float dtYears = dt / 31557600.0f;
-
-        for (int i = 0; i < 20; i++) {
-            float popVal = 250.0f + i * 10.0f;
-            javaSimdWorld.getHumanPopulation()[i] = popVal;
-            javaStdWorld.getHumanPopulation()[i] = popVal;
-            rustWorld.getHumanPopulation()[i] = popVal;
-        }
-
-        // 1. Advance Java SIMD Engine
-        javaUrbanKernel.tick(javaSimdWorld, dt);
-
-        // 2. Advance Java Standard Engine
-        stdUrbanKernel.tick(javaStdWorld, dt);
-
-        // 3. Advance Native Rust Core
-        try (NativeWorldArena arena = new NativeWorldArena(capacity)) {
-            arena.syncFromJavaBuffers(rustWorld, rustAgents);
-            arena.tickUrban(dtYears);
-            arena.syncToJavaBuffers(rustWorld, rustAgents);
-        }
-
-        // 4. Verify 3-Engine Parity
-        for (int i = 0; i < 20; i++) {
-            float simdCap = javaSimdWorld.getResourceCapital()[i];
-            float stdCap = javaStdWorld.getResourceCapital()[i];
-            float rustCap = rustWorld.getResourceCapital()[i];
-
-            assertEquals(Float.floatToRawIntBits(simdCap), Float.floatToRawIntBits(stdCap),
-                    "Capital stock on urban cell " + i + " must be bit-identical between Java SIMD and Standard");
-            float tolCap = Math.max(0.01f, simdCap * 0.0005f);
-            assertEquals(simdCap, rustCap, tolCap,
-                    "Capital stock on urban cell " + i + " must match between Java and Rust");
-
-            float simdComp = javaSimdWorld.getInstitutionalComplexity()[i];
-            float stdComp = javaStdWorld.getInstitutionalComplexity()[i];
-            float rustComp = rustWorld.getInstitutionalComplexity()[i];
-
-            assertEquals(Float.floatToRawIntBits(simdComp), Float.floatToRawIntBits(stdComp),
-                    "Complexity on urban cell " + i + " must be bit-identical between Java SIMD and Standard");
-            assertEquals(simdComp, rustComp, 0.005f,
-                    "Institutional complexity on urban cell " + i + " must match between Java and Rust");
-        }
-    }
+    // Legacy UrbanKernel (v1) removed in favor of Law 3 ThermodynamicCapitalKernel.
 
     @Test
     @DisplayName("4. Demographic Kleiber Metabolic & Cohort Dynamics: 3-Engine Bit-Exact & Analytical Convergence")
@@ -407,72 +351,10 @@ public class JavaRustParityAndFalsificationSuiteTest {
         }
     }
 
-    @Test
-    @DisplayName("6. Finite-Volume Hexagonal Trade Flux & Mass Conservation: 3-Engine Exact Parity")
-    public void testFluxKernelParity() {
-        assertTrue(NativeRustBridge.isNativeAvailable(), "Rust core must be available");
-        float dtSeconds = 30.0f * 86400.0f;
-
-        // Record initial total mass
-        double totalFoodBefore = 0.0;
-        for (int i = 0; i < capacity; i++) {
-            totalFoodBefore += javaSimdWorld.getFoodResource()[i];
-        }
-
-        // 1. Advance Java SIMD Engine
-        javaFluxKernel.tick(javaSimdWorld, dtSeconds);
-
-        // 2. Advance Java Standard Engine
-        stdFluxKernel.tick(javaStdWorld, dtSeconds);
-
-        // 3. Advance Native Rust Core
-        try (NativeWorldArena arena = new NativeWorldArena(capacity)) {
-            arena.syncFromJavaBuffers(rustWorld, rustAgents);
-            arena.tickFlux(dtSeconds);
-            arena.syncToJavaBuffers(rustWorld, rustAgents);
-        }
-
-        // 4. Verify 100% Mass Conservation across all 3 engines
-        double totalFoodSimd = 0.0;
-        double totalFoodStd = 0.0;
-        double totalFoodRust = 0.0;
-        for (int i = 0; i < capacity; i++) {
-            totalFoodSimd += javaSimdWorld.getFoodResource()[i];
-            totalFoodStd += javaStdWorld.getFoodResource()[i];
-            totalFoodRust += rustWorld.getFoodResource()[i];
-        }
-
-        assertEquals(totalFoodBefore, totalFoodSimd, 0.01,
-                "Java SIMD trade flux must conserve 100% of global food mass");
-        assertEquals(totalFoodBefore, totalFoodStd, 0.01,
-                "Java Standard trade flux must conserve 100% of global food mass");
-        assertEquals(totalFoodBefore, totalFoodRust, 0.01,
-                "Native Rust trade flux must conserve 100% of global food mass");
-
-        // 5. Verify cell-by-cell trade price and resource transfer parity
-        for (int i = 0; i < capacity; i++) {
-            float simdPrice = javaSimdWorld.getLocalPrice()[i];
-            float stdPrice = javaStdWorld.getLocalPrice()[i];
-            float rustPrice = rustWorld.getLocalPrice()[i];
-
-            assertEquals(Float.floatToRawIntBits(simdPrice), Float.floatToRawIntBits(stdPrice),
-                    "Price on cell " + i + " must be bit-identical between Java SIMD and Standard");
-            assertEquals(simdPrice, rustPrice, 0.0001f,
-                    "Price on cell " + i + " must be bit-identical between Java and Rust");
-
-            float simdFood = javaSimdWorld.getFoodResource()[i];
-            float stdFood = javaStdWorld.getFoodResource()[i];
-            float rustFood = rustWorld.getFoodResource()[i];
-
-            assertEquals(Float.floatToRawIntBits(simdFood), Float.floatToRawIntBits(stdFood),
-                    "Post-trade food on cell " + i + " must be bit-identical between Java SIMD and Standard");
-            assertEquals(simdFood, rustFood, 0.01f,
-                    "Post-trade food on cell " + i + " must match between Java and Rust");
-        }
-    }
+    // Legacy FluxKernel (v1) removed in favor of Law 5 NetworkFlowKernel.
 
     @Test
-    @DisplayName("7. Unified 5-Kernel Simulation Cycle: Continuous Multi-Step Stability & Conservation")
+    @DisplayName("7. Unified Simulation Cycle: Continuous Multi-Step Stability & Conservation")
     public void testUnifiedSimulationCycleParity() {
         assertTrue(NativeRustBridge.isNativeAvailable(), "Rust core must be available");
         float dtDays = 30.0f;
@@ -483,8 +365,6 @@ public class JavaRustParityAndFalsificationSuiteTest {
             // Java SIMD
             javaEnvironmentalKernel.tick(javaSimdWorld, 6, dt);
             javaDemographicKernel.tick(javaSimdWorld, javaSimdAgents, dt);
-            javaUrbanKernel.tick(javaSimdWorld, dt);
-            javaFluxKernel.tick(javaSimdWorld, dt);
             javaCultureKernel.tick(javaSimdWorld, javaSimdAgents, dt);
 
             // Java Standard
