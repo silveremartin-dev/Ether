@@ -57,7 +57,8 @@ public class LenskiEngine extends AbstractSimulationEngine {
         }
         if (capArr != null) {
             double excessGini = SmoothMath.softplus(targetGini - 0.45, 20.0);
-            double surplusShare = SmoothMath.sigmoid(kPerCap, MIN_MAINTENANCE_CAPITAL_KG_PER_CAP + 5.0, 3.0);
+            double surplusShare = Math.max(0.0, kPerCap - MIN_MAINTENANCE_CAPITAL_KG_PER_CAP)
+                    / Math.max(1.0, kPerCap);
             if (excessGini > 1e-4 && surplusShare > 1e-4) {
                 double drag = Math.min(0.25, 0.025 * excessGini * surplusShare * dtYears);
                 double nextCap = Math.max(p * MIN_MAINTENANCE_CAPITAL_KG_PER_CAP, capital * (1.0 - drag));
@@ -99,7 +100,8 @@ public class LenskiEngine extends AbstractSimulationEngine {
             }
             if (capArr != null) {
                 double excessGini = SmoothMath.softplus(targetGini - 0.45, 20.0);
-                double surplusShare = SmoothMath.sigmoid(kPerCap, MIN_MAINTENANCE_CAPITAL_KG_PER_CAP + 5.0, 3.0);
+                double surplusShare = Math.max(0.0, kPerCap - MIN_MAINTENANCE_CAPITAL_KG_PER_CAP)
+                    / Math.max(1.0, kPerCap);
                 if (excessGini > 1e-4 && surplusShare > 1e-4) {
                     double drag = Math.min(0.25, 0.025 * excessGini * surplusShare * deltaYears);
                     capArr[i] = (float) Math.max(p * MIN_MAINTENANCE_CAPITAL_KG_PER_CAP, capital * (1.0 - drag));

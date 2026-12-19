@@ -104,7 +104,7 @@ pub unsafe fn process_tier1_batch(
     } else {
         &[]
     };
-    let lngs = if !t1.longitudes.is_null() {
+    let _lngs = if !t1.longitudes.is_null() {
         std::slice::from_raw_parts(t1.longitudes, n)
     } else {
         &[]

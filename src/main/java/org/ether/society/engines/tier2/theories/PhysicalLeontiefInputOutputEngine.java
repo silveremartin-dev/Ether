@@ -75,20 +75,15 @@ public class PhysicalLeontiefInputOutputEngine extends AbstractSimulationEngine 
         double hydroAvail = Math.max(0.0, oil + gas) / (Math.max(0.0, oil + gas) + 0.5);
         double uraniumAvail = Math.max(0.0, uranium) / (Math.max(0.0, uranium) + 0.05);
 
-        double highTechActivation = org.ether.society.core.math.SmoothMath.sigmoid(kPerCapita, 6000.0, 1500.0);
+        // Continuous Michaelis-Menten Leontief material channels (zero k_pc masking sigmoids; §7.2)
         double activeMaterialChannels = clayAvail + woodAvail + faunaAvail
-                + metalAvail * org.ether.society.core.math.SmoothMath.sigmoid(kPerCapita, 80.0, 25.0)
-                + coalAvail * org.ether.society.core.math.SmoothMath.sigmoid(kPerCapita, 900.0, 250.0)
-                + hydroAvail * org.ether.society.core.math.SmoothMath.sigmoid(kPerCapita, 2200.0, 500.0)
-                + uraniumAvail * highTechActivation;
+                + metalAvail + coalAvail + hydroAvail + uraniumAvail;
         double omegaMatMultiplier = 1.0 + 0.08 * activeMaterialChannels;
 
         double nicheBiogenicSupportTonnes = (currentWood * 0.5) + (currentClay * 0.3)
                 + (currentFish * 0.15) + (currentLivestock * 0.20);
 
-        double neolithicTransition = 1.0 / (1.0 + Math.exp(-(kPerCapita - 15.0) / 5.0));
-        double toolStockMultiplier = (0.20 * (1.0 - neolithicTransition))
-                + (neolithicTransition * (1.0 + 0.12 * Math.log1p(kPerCapita / 20.0)));
+        double toolStockMultiplier = 0.20 + 0.80 * (kPerCapita / (kPerCapita + 15.0)) * (1.0 + 0.12 * Math.log1p(kPerCapita / 20.0));
         double targetCapitalOutputKg = pop * 0.5 * toolStockMultiplier * omegaMatMultiplier * dtYears;
         double targetCapitalOutputTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(targetCapitalOutputKg);
 

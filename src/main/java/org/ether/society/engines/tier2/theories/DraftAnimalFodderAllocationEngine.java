@@ -81,41 +81,35 @@ public class DraftAnimalFodderAllocationEngine extends AbstractSimulationEngine 
         double densityGate = org.ether.society.core.math.SmoothMath.sigmoid(pop / areaScale, 50.0, 15.0);
 
         double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 10.0;
-        double kpc = capital / pop;
         double fire = buffer.getEnergyFire() != null ? buffer.getEnergyFire()[i] : 0.0;
         double wind = buffer.getEnergyWind() != null ? buffer.getEnergyWind()[i] : 0.0;
         double solar = buffer.getEnergySolar() != null ? buffer.getEnergySolar()[i] : 0.0;
         double foodE = buffer.getEnergyFoodConsumed() != null ? buffer.getEnergyFoodConsumed()[i] : 0.0;
         double powerW = Math.max(85.0, org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(fire + wind + solar + foodE) / pop);
         double food = buffer.getFoodResource() != null ? buffer.getFoodResource()[i] : 1000.0;
+        double livestock = buffer.getBiomassLivestock() != null ? Math.max(0.0, buffer.getBiomassLivestock()[i]) : 0.0;
+        if (livestock <= 0.0) return;
 
-        double draftPresence = densityGate
-                * org.ether.society.core.math.SmoothMath.sigmoid(kpc, 40.0, 15.0)
-                * (1.0 - org.ether.society.core.math.SmoothMath.sigmoid(powerW, 1400.0, 300.0));
+        // Continuous physical draft-vs-mechanization partitioning (Smil 2017; zero k_pc masking sigmoids)
+        double livestockPerCap = livestock / pop;
+        double mechanicalShare = powerW / (powerW + 1400.0);
+        double draftPresence = (livestockPerCap / (livestockPerCap + 0.15)) * (1.0 - mechanicalShare);
 
         if (draftPresence > 1e-4) {
-            double animalRatio = Math.min(0.35, (capital / (pop * 20.0)));
+            double animalRatio = Math.min(0.35, livestockPerCap / 0.50);
             double fodderCostFraction = 0.20 * animalRatio * draftPresence;
             double productivityBoost = 0.02 * animalRatio * draftPresence * dtYears;
             acc.dFoodResource -= (float) (food * (1.0 - Math.exp(-fodderCostFraction * dtYears * 0.1)));
             acc.dResourceCapital += (float) (capital * productivityBoost);
         }
 
-        // Smooth C^infty tractor substitution (replaces discontinuous else-if cliff at powerW >= 1400 || kpc >= 2800)
-        double tractorSubstitution = densityGate
-                * Math.max(
-                        org.ether.society.core.math.SmoothMath.sigmoid(powerW, 1400.0, 300.0),
-                        org.ether.society.core.math.SmoothMath.sigmoid(kpc, 2800.0, 700.0));
-        if (tractorSubstitution > 1e-4) {
-            double agriBiomass = buffer.getBiomassAgriculture() != null ? Math.max(0.0, buffer.getBiomassAgriculture()[i]) : 0.0;
-            double livestock = buffer.getBiomassLivestock() != null ? Math.max(0.0, buffer.getBiomassLivestock()[i]) : 0.0;
-            if (agriBiomass > 0.0 && livestock > 0.0) {
-                double desiredReclamationTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(
-                        Math.min(0.02 * agriBiomass, 0.015 * agriBiomass * tractorSubstitution * dtYears));
-                double retireFrac = (dtYears == cachedRetireDt) ? cachedRetireFrac : (1.0 - Math.exp(-0.10 * dtYears));
-                double retiredLivestockTonnes = Math.min(livestock * retireFrac, desiredReclamationTonnes);
+        // Continuous mechanical displacement of draft livestock (frees natural pasture load; no meat-to-grain transmutation)
+        if (mechanicalShare > 0.05) {
+            double retireFrac = (dtYears == cachedRetireDt) ? cachedRetireFrac : (1.0 - Math.exp(-0.10 * dtYears));
+            double retiredLivestockTonnes = livestock * retireFrac * mechanicalShare * 0.5;
+            if (retiredLivestockTonnes > 0.0) {
                 acc.dBiomassLivestock -= (float) retiredLivestockTonnes;
-                acc.dBiomassAgriculture += (float) org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(retiredLivestockTonnes);
+                acc.dBiomassNatural += (float) (retiredLivestockTonnes * 0.5);
             }
         }
     }

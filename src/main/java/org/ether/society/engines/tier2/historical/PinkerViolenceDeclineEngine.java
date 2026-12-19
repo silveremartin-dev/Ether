@@ -57,11 +57,10 @@ public class PinkerViolenceDeclineEngine extends AbstractSimulationEngine {
 
         var organism = buffer.getOrganismProfile();
         double piK = organism.computeExtendedPhenotypeRatio(buffer.getResourceCapital()[i], pop);
-        double infoBits = buffer.getInformationBits() != null ? Math.max(0.0, buffer.getInformationBits()[i]) : 0.0;
-        double piI = infoBits / Math.max(1.0, organism.basalInformationBitsPerIndividual());
-        double literacy = org.ether.society.core.math.SmoothMath.sigmoid(Math.log1p(piI), 3.0, 1.0);
-        double stateStrength = org.ether.society.core.math.SmoothMath.sigmoid(piK, 50.0 / 65.0, 0.40)
-                * Math.tanh(piK / 12.0);
+        // Pinker (2011) Leviathan, literacy & gentle commerce directly from physical observables (zero masking sigmoids)
+        double logInfo = Math.max(0.0, buffer.getInformationBitsLog() != null ? buffer.getInformationBitsLog()[i] : 0.0);
+        double literacy = logInfo / (logInfo + 3.0);
+        double stateStrength = Math.tanh(Math.max(0.0, piK) / 12.0);
         double tradeOpenness = buffer.getCommercialFluxVolume() != null
                 ? Math.tanh(Math.max(0.0, buffer.getCommercialFluxVolume()[i]) / 100.0)
                 : 0.50;

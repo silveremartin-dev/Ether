@@ -187,19 +187,17 @@ public final class WorldBufferComponentAdapter {
         double woodBiomassKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(
                 Math.max(0.0, buffer.getBiomassNatural()[index]) + Math.max(0.0, buffer.getWoodResource()[index]));
         double woodThermalW = 212.0 * Math.tanh((woodBiomassKg + 50.0) / 50.0);
-        // 2. Domesticated draft animal traction (oxen/horses/mules, Smil 2017: ~450 W peak, ~60 W continuous mean per animal) + plows
+        // 2. Domesticated draft animal traction + organic mechanical converters (continuous Michaelis-Menten, zero era staircases)
         double livestockPerCapTonnes = buffer.getBiomassLivestock() != null ? Math.max(0.0, buffer.getBiomassLivestock()[index] / pop) : 0.0;
-        double draftAnimalW = 65.0 * Math.tanh(livestockPerCapTonnes / 0.25) * SmoothMath.sigmoid(kpc, 25.0, 12.0);
-        double draftToolW = 25.0 * Math.tanh(SmoothMath.softplus(kpc - 80.0, 0.05) / 180.0);
-        // 3. Waterwheels, windmills, sail & proto-industrial metallurgical furnaces (Smil 2017: organic regime baseline)
+        double draftAnimalW = 65.0 * Math.tanh(livestockPerCapTonnes / 0.25) * (kpc / (kpc + 25.0));
+        double organicMechW = 50.0 * (kpc / (kpc + 180.0));
+        // 3. Explicit wind & solar renewable flux [W/cap]
         double explicitWindSolarW = 0.0;
         if (buffer.getEnergyWind() != null && buffer.getEnergySolar() != null) {
             explicitWindSolarW = org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(
                     Math.max(0.0, buffer.getEnergyWind()[index]) + Math.max(0.0, buffer.getEnergySolar()[index])) / pop;
         }
-        // Smil (2017): pre-industrial waterwheels, windmills & charcoal furnaces contribute ~25 W/cap above hearth & traction
-        double organicExosomaticW = woodThermalW + draftAnimalW + draftToolW
-                + 25.0 * Math.tanh(SmoothMath.softplus(kpc - 320.0, 0.05) / 420.0);
+        double organicExosomaticW = woodThermalW + draftAnimalW + organicMechW;
         // 4. First-Law Conserved Exosomatic Power Flux (Carnot 1824; Smil 2017):
         // Active thermal & mineral prime-mover power is read directly from the conserved energyFire flux [GJ/yr]
         // produced by ThermodynamicPrimeMoversEngine (with strict Lavoisier coal/oil/gas/uranium stock debits),

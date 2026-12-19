@@ -139,6 +139,55 @@ class MadagascarFullScaleDiagnosticsTest {
         return best;
     }
 
+    private static double computeTotalFossilReserves(WorldBuffer wb) {
+        double sum = 0.0;
+        float[] coal = wb.getResourceCoal();
+        float[] oil = wb.getResourceOil();
+        float[] gas = wb.getResourceGas();
+        float[] uran = wb.getResourceUranium();
+        for (int i = 0; i < wb.getCapacity(); i++) {
+            if (coal != null && Float.isFinite(coal[i])) sum += Math.max(0.0, coal[i]);
+            if (oil != null && Float.isFinite(oil[i])) sum += Math.max(0.0, oil[i]);
+            if (gas != null && Float.isFinite(gas[i])) sum += Math.max(0.0, gas[i]);
+            if (uran != null && Float.isFinite(uran[i])) sum += Math.max(0.0, uran[i]);
+        }
+        return sum;
+    }
+
+    private static void seedMadagascarPolities(H3SimulationEngine engine) {
+        WorldBuffer wb = engine.getWorldBuffer();
+        List<H3Cell> cells = engine.getCells();
+        if (wb == null || cells == null || cells.isEmpty()) return;
+        H3Cell merinaCap = null;
+        H3Cell sakalavaCap = null;
+        float[] pop = wb.getHumanPopulation();
+        float[] elev = wb.getElevation();
+        for (int i = 0; i < Math.min(wb.getCapacity(), cells.size()); i++) {
+            if (elev[i] <= 0.0f || pop[i] <= 10.0f) continue;
+            if (wb.getLongitude(i) >= 46.5 && merinaCap == null) merinaCap = cells.get(i);
+            else if (wb.getLongitude(i) < 46.5 && sakalavaCap == null) sakalavaCap = cells.get(i);
+            if (merinaCap != null && sakalavaCap != null) break;
+        }
+        if (merinaCap == null || sakalavaCap == null) return;
+        org.ether.society.database.Polity merina = new org.ether.society.database.Polity("Merina_Kingdom", 0xD97706, merinaCap);
+        org.ether.society.database.Polity sakalava = new org.ether.society.database.Polity("Sakalava_Kingdom", 0x2563EB, sakalavaCap);
+        merina.setAsabiyyah(0.72);
+        sakalava.setAsabiyyah(0.64);
+        int[] polIds = wb.getPolityId();
+        for (int i = 0; i < Math.min(wb.getCapacity(), cells.size()); i++) {
+            if (elev[i] <= 0.0f || pop[i] <= 10.0f) continue;
+            if (wb.getLongitude(i) >= 46.5) {
+                merina.addCell(cells.get(i));
+                if (polIds != null) polIds[i] = 1;
+            } else {
+                sakalava.addCell(cells.get(i));
+                if (polIds != null) polIds[i] = 2;
+            }
+        }
+        if (!merina.getTerritory().isEmpty()) engine.getNations().add(merina);
+        if (!sakalava.getTerritory().isEmpty()) engine.getNations().add(sakalava);
+    }
+
     @Test
     @DisplayName("Madagascar R5 (10 years, 120 monthly ticks): conservation, closure, Java/Rust parity, determinism & A/B Jacobian")
     void testMadagascarR5TenYearFullScaleAndJacobian(@TempDir Path tempDir) throws Exception {
@@ -149,7 +198,11 @@ class MadagascarFullScaleDiagnosticsTest {
                 ? SimulationPerformanceConfig.ExecutionEngineMode.RUST_NATIVE
                 : SimulationPerformanceConfig.ExecutionEngineMode.JAVA_STANDARD;
         H3SimulationEngine baseEngine = createInitializedEngine(baseScenario, primaryMode);
-        double initialPop = computeTotalPop(baseEngine.getWorldBuffer());
+        // Seed 2 real Madagascar polities (Merina Highlands & Sakalava Coast) so Law 6 PolityEvolutionEngine runs live
+        WorldBuffer initWb = baseEngine.getWorldBuffer();
+        double initialFossilT = computeTotalFossilReserves(initWb);
+        seedMadagascarPolities(baseEngine);
+        double initialPop = computeTotalPop(initWb);
         assertTrue(initialPop > 100_000.0,
                 "Madagascar 1800 R5 baseline must start with substantial real population; got " + initialPop);
 
@@ -157,7 +210,20 @@ class MadagascarFullScaleDiagnosticsTest {
         WorldBuffer baseWb = baseEngine.getWorldBuffer();
         double base10YrPop = computeTotalPop(baseWb);
         double base10YrTemp = computeMeanTemp(baseWb);
+        double finalFossilT = computeTotalFossilReserves(baseWb);
         double agentMass = computeTotalAgentMass(baseEngine.getAgentBuffer());
+
+        // 1a. Lavoisier geological conservation: finite fossil/uranium reserves must NEVER be created ex nihilo
+        assertTrue(finalFossilT <= initialFossilT + 1.0,
+                String.format("Lavoisier violation: finite fossil/uranium reserves increased from %.2f t to %.2f t",
+                        initialFossilT, finalFossilT));
+        assertFalse(baseEngine.getNations().isEmpty(), "Seeded Madagascar polities must remain active for Law 6");
+        for (org.ether.society.database.Polity p : baseEngine.getNations()) {
+            assertTrue(Double.isFinite(p.getAsabiyyah()) && p.getAsabiyyah() >= 0.0 && p.getAsabiyyah() <= 1.0,
+                    "Polity asabiyyah must stay finite in [0,1]; got " + p.getAsabiyyah());
+            assertTrue(Double.isFinite(p.getFiscalCapacity()) && p.getFiscalCapacity() >= 0.0,
+                    "Polity fiscalCapacity must stay finite >= 0; got " + p.getFiscalCapacity());
+        }
 
         // 1a. Emit debug.json and verify zero alerts & tight physical bounds
         Path debugJsonPath = DebugDiagnosticsWriter.write(baseEngine, baseScenario.getName(), "Madagascar_R5_Baseline_10yr", tempDir);

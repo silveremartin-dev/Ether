@@ -94,17 +94,14 @@ public class RicardoDifferentialLandRentEngine extends AbstractSimulationEngine 
         if ((agriBiomass / areaScale) <= 50.0) return;
 
         double capital = buffer.getResourceCapital()[i];
-        double piK = buffer.getOrganismProfile().computeExtendedPhenotypeRatio(capital, pop);
-        double capitalGate = SmoothMath.sigmoid(piK, RENT_KPC_FLOOR / 65.0, 0.25);
-        if (capitalGate < 1.0e-4) return;
+        if (capital <= 0.0) return;
 
-        // Samuelson (1959) Ricardian marginal product MP_L = beta_A * (Y_agr / N)
+        // Samuelson (1959) Ricardian marginal product MP_L = beta_A * (Y_agr / N) (zero piK masking sigmoid)
         double marginalProductKgPerCap = AGRICULTURAL_LABOR_ELASTICITY_BETA * (agriBiomass / pop);
         double wageToMarginalProductRatio = SUBSISTENCE_CORN_WAGE_KG / Math.max(1.0e-4, marginalProductKgPerCap);
 
-        // Smooth C^infty profit-squeeze intensity when MP_L falls below subsistence corn wage (theta_w > 1)
-        double squeezeExcess = SmoothMath.softplus(wageToMarginalProductRatio - 1.0, 0.0, 8.0);
-        double squeezeFactor = capitalGate * (squeezeExcess / (1.0 + squeezeExcess));
+        double squeezeExcess = Math.max(0.0, wageToMarginalProductRatio - 1.0);
+        double squeezeFactor = squeezeExcess / (1.0 + squeezeExcess);
 
         if (squeezeFactor > 0.02) {
             double marginalExhaustion = (1.0 - AGRICULTURAL_LABOR_ELASTICITY_BETA) * 0.035 * squeezeFactor * dtYears;

@@ -71,13 +71,13 @@ public class AcemogluRobinsonInstitutionsEngine extends AbstractSimulationEngine
         if (pop <= 1.0) return;
 
         double gini = buffer.getGiniIndex() != null ? buffer.getGiniIndex()[i] : 0.35;
-        double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 10.0;
-        double kPerCapita = capital / pop;
+        double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
+        if (capital <= 0.0) return;
 
-        double expropriationRisk = SmoothMath.smoothClamp(gini, 0.05, 0.95, 20.0);
+        // Acemoglu-Robinson (2012) institutional return directly governed by expropriation risk (zero k_pc masking sigmoid)
+        double expropriationRisk = Math.clamp(gini, 0.05, 0.95);
         double netPrivateReturn = (1.0 - expropriationRisk) * GROSS_CAPITAL_RETURN_PER_YR - INSTITUTIONAL_HURDLE_RATE_PER_YR;
-        double propertyRightsActivation = SmoothMath.sigmoid(kPerCapita, 100.0, 30.0);
-        acc.dResourceCapital += (float) (capital * netPrivateReturn * propertyRightsActivation * dtYears);
+        acc.dResourceCapital += (float) (capital * netPrivateReturn * dtYears);
     }
 
     @Override

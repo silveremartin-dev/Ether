@@ -160,11 +160,11 @@ class ArchitectureIntegrityAuditTest {
     }
 
     @Test
-    @DisplayName("5. Rust crate enforces #![deny(dead_code, unused_imports)] and zero dead v1 kernels/solvers exist")
+    @DisplayName("5. Rust crate enforces #![deny(dead_code, unused_imports, unused_variables)] and zero dead v1 kernels/solvers exist")
     void testRustDeadCodeGuardAndNoLegacyV1() throws IOException {
         String libRs = Files.readString(Path.of("native/ether-core-native/src/lib.rs"), StandardCharsets.UTF_8);
-        assertTrue(libRs.contains("#![deny(dead_code, unused_imports)]"),
-                "Rust lib.rs must keep #![deny(dead_code, unused_imports)] to block dead FFI code at compile time");
+        assertTrue(libRs.contains("#![deny(dead_code, unused_imports, unused_variables)]"),
+                "Rust lib.rs must keep #![deny(dead_code, unused_imports, unused_variables)] to block dead FFI code at compile time");
 
         assertFalse(Files.exists(Path.of("native/ether-core-native/src/urban.rs")), "Legacy urban.rs must not exist");
         assertFalse(Files.exists(Path.of("native/ether-core-native/src/flux.rs")), "Legacy flux.rs must not exist");
@@ -173,5 +173,65 @@ class ArchitectureIntegrityAuditTest {
         assertFalse(Files.exists(DOD_DIR.resolve("FluxKernel.java")), "Legacy FluxKernel.java must not exist");
         assertFalse(Files.exists(TIER1_DIR.resolve("PhysicalPlanetaryAtmosphereSolver.java")),
                 "Dead orphan PhysicalPlanetaryAtmosphereSolver.java must not exist");
+    }
+
+    @Test
+    @DisplayName("6. Anti-Sigmoid / Anti-Softmax / Anti-Calendar-Cliff Ratchet across core/dod, Tier 1 & Tier 2")
+    void testAntiSigmoidSoftmaxAndCalendarCliffRatchet() throws IOException {
+        Path tier2Dir = ENGINES_DIR.resolve("tier2");
+        Pattern tier2KpcMask = Pattern.compile("SmoothMath\\.sigmoid\\([^)]*(?:kpc|kPerCap|piK|k_pc)");
+        Pattern handRolledSigmoid = Pattern.compile("1\\.0\\s*/\\s*\\(\\s*1\\.0\\s*\\+\\s*Math\\.exp\\(");
+        Pattern smoothPatchCall = Pattern.compile("SmoothMath\\.(?:sigmoid|softmax|softmin)\\(");
+        Pattern calendarCliff = Pattern.compile("if\\s*\\([^)]*getCurrentYear\\(\\)\\s*[<>]=?\\s*-?\\d+");
+
+        List<String> tier2MaskViolations = new ArrayList<>();
+        List<String> calendarViolations = new ArrayList<>();
+        int tier2SmoothCount = 0;
+        try (Stream<Path> walk = Files.walk(tier2Dir)) {
+            for (Path p : walk.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String src = Files.readString(p, StandardCharsets.UTF_8);
+                if (tier2KpcMask.matcher(src).find() || handRolledSigmoid.matcher(src).find()) {
+                    tier2MaskViolations.add(p.getFileName().toString());
+                }
+                if (calendarCliff.matcher(src).find()) {
+                    calendarViolations.add(p.toString());
+                }
+                var m = smoothPatchCall.matcher(src);
+                while (m.find()) tier2SmoothCount++;
+            }
+        }
+        assertTrue(tier2MaskViolations.isEmpty(),
+                "AGENTS.md §7.2 forbids internal k_pc/piK masking sigmoids & hand-rolled sigmoids in Tier 2 engines; found: "
+                        + tier2MaskViolations);
+
+        int coreSmoothCount = countPatternMatches(DOD_DIR, smoothPatchCall, calendarCliff, calendarViolations);
+        int tier1SmoothCount = countPatternMatches(TIER1_DIR, smoothPatchCall, calendarCliff, calendarViolations);
+
+        assertTrue(calendarViolations.isEmpty(),
+                "AGENTS.md §5.2 forbids calendar-year if-cliffs in simulation engines; found: " + calendarViolations);
+        assertTrue(coreSmoothCount <= 49,
+                "Anti-sigmoid/softmax ratchet exceeded in core/dod (max 49, got " + coreSmoothCount
+                        + "). Replace with first-principles laws instead of adding sigmoids!");
+        assertTrue(tier1SmoothCount <= 72,
+                "Anti-sigmoid/softmax ratchet exceeded in engines/tier1 (max 72, got " + tier1SmoothCount
+                        + "). Replace with first-principles laws instead of adding sigmoids!");
+        assertTrue(tier2SmoothCount <= 10,
+                "Anti-sigmoid/softmax ratchet exceeded in engines/tier2 (max 10, got " + tier2SmoothCount
+                        + "). Replace with literature equations instead of adding sigmoids!");
+    }
+
+    private static int countPatternMatches(Path dir, Pattern target, Pattern forbidden, List<String> forbiddenHits) throws IOException {
+        int count = 0;
+        try (Stream<Path> walk = Files.walk(dir)) {
+            for (Path p : walk.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String src = Files.readString(p, StandardCharsets.UTF_8);
+                if (forbidden.matcher(src).find()) {
+                    forbiddenHits.add(p.toString());
+                }
+                var m = target.matcher(src);
+                while (m.find()) count++;
+            }
+        }
+        return count;
     }
 }

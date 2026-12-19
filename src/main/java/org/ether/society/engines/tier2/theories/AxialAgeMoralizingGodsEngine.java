@@ -100,12 +100,12 @@ public class AxialAgeMoralizingGodsEngine extends AbstractSimulationEngine {
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
         if (pop <= 0.0 || (pop / areaScale) < 200.0) return;
 
-        double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 10.0;
-        double kpc = capital / pop;
+        double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
+        if (capital <= 0.0) return;
 
-        double scaleActivation = SmoothMath.sigmoid(pop / areaScale, SESHAT_POPULATION_THRESHOLD, POPULATION_BANDWIDTH);
-        double capitalActivation = SmoothMath.sigmoid(kpc, CAPITAL_PER_CAPITA_THRESHOLD, 20.0);
-        double moralTrustIndex = scaleActivation * capitalActivation;
+        // Turchin/Whitehouse Seshat scale-driven moralizing trust (population scale only, zero k_pc masking sigmoid)
+        double scaledPop = pop / areaScale;
+        double moralTrustIndex = scaledPop / (scaledPop + SESHAT_POPULATION_THRESHOLD);
 
         if (moralTrustIndex > 0.01) {
             acc.dResourceCapital += (float) (capital * 0.015 * moralTrustIndex * dtYears);

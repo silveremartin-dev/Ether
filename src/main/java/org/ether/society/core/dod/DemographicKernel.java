@@ -123,10 +123,10 @@ public class DemographicKernel {
         double fishHalfSat = Math.max(1e-3, 250.0 * areaScale);
         double coastalShare = Math.tanh(Math.max(0.0, fishBiomass) / fishHalfSat);
         double foragerRatio = 1.0 + 0.22222222 * coastalShare;
-        // Exosomatic agricultural/livestock/cold-chain trophic expansion driven smoothly by dimensionless Pi_K
-        double agrarianDraftExpansion = 1.22 * SmoothMath.sigmoid(piK, 0.692308, 0.276923);
-        double industrialColdChainExpansion = 5.60 * SmoothMath.sigmoid(piK, 18.461538, 6.923077);
-        return foragerRatio + agrarianDraftExpansion + industrialColdChainExpansion;
+        // Continuous C^infty Michaelis-Menten exosomatic trophic mobilization driven by dimensionless Pi_K
+        double piKPos = Math.max(0.0, piK);
+        double exosomaticExpansion = 6.82 * (piKPos / (piKPos + 14.0));
+        return foragerRatio + exosomaticExpansion;
     }
 
     /**

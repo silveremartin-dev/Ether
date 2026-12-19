@@ -88,11 +88,11 @@ public class BagehotFractionalReserveEngine extends AbstractSimulationEngine {
         if (pop <= 0.0 || (pop / areaScale) <= 20.0) return;
 
         double cap = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
-        double kpc = cap / pop;
-        double trade = buffer.getCommercialFluxVolume() != null ? buffer.getCommercialFluxVolume()[i] : 0.0;
+        if (cap <= 0.0) return;
+        double trade = buffer.getCommercialFluxVolume() != null ? Math.max(0.0, buffer.getCommercialFluxVolume()[i]) : 0.0;
 
-        double bankingActivation = SmoothMath.sigmoid(kpc, BANKING_KPC_FLOOR, 35.0)
-                * SmoothMath.sigmoid(trade, 15.0, 5.0);
+        // Bagehot (1873) fractional-reserve banking scales directly with active commercial turnover (zero k_pc masking sigmoid)
+        double bankingActivation = trade / (trade + 15.0);
 
         if (bankingActivation > 0.05) {
             double food = buffer.getFoodResource() != null ? buffer.getFoodResource()[i] : 0.0;

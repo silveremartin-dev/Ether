@@ -90,24 +90,24 @@ public class LewisDualSectorTurningPointEngine extends AbstractSimulationEngine 
         double pop = buffer.getHumanPopulation()[i];
         if (pop <= 0.0) return;
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-        double densityGate = SmoothMath.sigmoid(pop / areaScale, 50.0, 15.0);
+        double densityRatio = (pop / areaScale) / ((pop / areaScale) + 50.0);
 
         double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
+        if (capital <= 0.0) return;
         double kpc = capital / pop;
-        double onsetGate = densityGate * SmoothMath.sigmoid(kpc, DUAL_SECTOR_KPC_ONSET, 25.0);
-        if (onsetGate < 1e-4) return;
+        double onsetRatio = densityRatio * (kpc / (kpc + DUAL_SECTOR_KPC_ONSET));
 
         double agriOutput = buffer.getBiomassAgriculture() != null ? Math.max(0.0, buffer.getBiomassAgriculture()[i]) : 0.0;
         double mpLaborAgri = AGRARIAN_ELASTICITY_BETA * ((agriOutput + 1.0) / pop);
-        double trade = buffer.getCommercialFluxVolume() != null ? buffer.getCommercialFluxVolume()[i] : 0.0;
+        double trade = buffer.getCommercialFluxVolume() != null ? Math.max(0.0, buffer.getCommercialFluxVolume()[i]) : 0.0;
 
-        // Ranis-Fei (1961) commercialization condition: MP_L,A crosses institutional wage w_bar
-        double ruralScarcityTransition = SmoothMath.sigmoid(mpLaborAgri, INSTITUTIONAL_SUBSISTENCE_WAGE, 0.25);
-        double modernCapitalDepth = SmoothMath.sigmoid(kpc, LEWIS_TURNING_POINT_KPC, 40.0);
-        double marketIntegration = SmoothMath.sigmoid(trade, 20.0, 5.0);
+        // Continuous Ranis-Fei / Lewis ratios (zero k_pc masking sigmoids; §7.2)
+        double ruralScarcityTransition = mpLaborAgri / (mpLaborAgri + INSTITUTIONAL_SUBSISTENCE_WAGE);
+        double modernCapitalDepth = kpc / (kpc + LEWIS_TURNING_POINT_KPC);
+        double marketIntegration = trade / (trade + 20.0);
 
-        // Phase 1: Unlimited supplies of labor (MP_L,A < w_bar, early industrial capital widening)
-        double surplusLaborPhase = onsetGate * (1.0 - modernCapitalDepth);
+        // Phase 1: Unlimited supplies of labor (early industrial capital widening)
+        double surplusLaborPhase = onsetRatio * (1.0 - modernCapitalDepth);
         if (surplusLaborPhase > 1e-4) {
             double wideningDeltaK = capital * 0.030 * surplusLaborPhase * dtYears;
             acc.dResourceCapital += (float) wideningDeltaK;
@@ -115,7 +115,7 @@ public class LewisDualSectorTurningPointEngine extends AbstractSimulationEngine 
         }
 
         // Phase 2: Post-Lewis Turning Point (exhausted rural surplus + commercialized capital deepening)
-        double turningPointIntensity = densityGate * modernCapitalDepth * marketIntegration * (0.50 + 0.50 * ruralScarcityTransition);
+        double turningPointIntensity = densityRatio * modernCapitalDepth * marketIntegration * (0.50 + 0.50 * ruralScarcityTransition);
         if (turningPointIntensity > 1e-4) {
             acc.dResourceCapital += (float) (capital * 0.045 * turningPointIntensity * dtYears);
             acc.dGiniIndex -= (float) (0.015 * turningPointIntensity * dtYears);

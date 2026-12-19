@@ -108,15 +108,13 @@ public class BarfieldNomadicSteppeEmpireEngine extends AbstractSimulationEngine 
         for (int i = 0; i < n; i++) {
             double pop = popArr[i];
             if (pop <= 1.0) continue;
-            double cap = capArr != null ? capArr[i] : 0.0;
-            double piK = buffer.getOrganismProfile().computeExtendedPhenotypeRatio(cap, pop);
-            double agri = agriArr != null ? agriArr[i] : 0.0;
+            double cap = capArr != null ? Math.max(0.0, capArr[i]) : 0.0;
+            double agri = agriArr != null ? Math.max(0.0, agriArr[i]) : 0.0;
             double areaScaleLoop = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-            double sedentaryWeight = SmoothMath.sigmoid(piK, SEDENTARY_AGRARIAN_KPC_FLOOR / 65.0, 0.25)
-                    * SmoothMath.sigmoid(agri / areaScaleLoop, 50.0, 15.0);
+            double sedentaryWeight = agri / (agri + 50.0 * areaScaleLoop);
             totalSedentarySurplusCapital += cap * sedentaryWeight;
         }
-        sedentaryVulnerability = SmoothMath.sigmoid(totalSedentarySurplusCapital, 50000.0, 15000.0);
+        sedentaryVulnerability = totalSedentarySurplusCapital / (totalSedentarySurplusCapital + 50000.0);
     }
 
     @Override
@@ -132,8 +130,8 @@ public class BarfieldNomadicSteppeEmpireEngine extends AbstractSimulationEngine 
         double agri = buffer.getBiomassAgriculture() != null ? buffer.getBiomassAgriculture()[i] : 0.0;
 
         double livestockRatio = livestock / Math.max(1.0, agri + 1.0);
-        double isPastoral = SmoothMath.sigmoid(livestockRatio, 1.2, 0.4)
-                * (1.0 - SmoothMath.sigmoid(kpc, NOMADIC_PASTORAL_KPC_CEILING, 20.0));
+        double isPastoral = (livestockRatio / (livestockRatio + 1.2))
+                * (NOMADIC_PASTORAL_KPC_CEILING / (kpc + NOMADIC_PASTORAL_KPC_CEILING));
 
         if (isPastoral > 0.05) {
             if (sedentaryVulnerability > 0.1 && totalSedentarySurplusCapital > 1000.0) {

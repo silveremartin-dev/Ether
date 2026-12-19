@@ -94,12 +94,10 @@ public class PolanyiFictitiousCommoditiesEngine extends AbstractSimulationEngine
         double pop = buffer.getHumanPopulation()[i];
         if (pop <= 10.0 * areaScale) return;
 
-        double cap = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
-        double kpc = cap / pop;
-        double tradeNormalized = (buffer.getCommercialFluxVolume() != null ? buffer.getCommercialFluxVolume()[i] : 0.0) / areaScale;
+        double tradeNormalized = (buffer.getCommercialFluxVolume() != null ? Math.max(0.0, buffer.getCommercialFluxVolume()[i]) : 0.0) / areaScale;
 
-        double marketCommodification = SmoothMath.sigmoid(kpc, COMMODIFICATION_KPC_THRESHOLD, 20.0)
-                * SmoothMath.sigmoid(tradeNormalized, TRADE_INTEGRATION_THRESHOLD, 5.0);
+        // Polanyi (1944) commodification driven directly by commercial market turnover (zero k_pc masking sigmoid)
+        double marketCommodification = tradeNormalized / (tradeNormalized + TRADE_INTEGRATION_THRESHOLD);
 
         if (marketCommodification > 0.02) {
             // Land commodification & enclosure (Polanyi 1944; Ramankutty & Foley 1999 arable saturation):

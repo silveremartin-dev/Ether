@@ -76,8 +76,8 @@ public class SchellingAxelrodSegregationEngine extends AbstractSimulationEngine 
         if (pop <= 0.0) return;
 
         double gini = buffer.getGiniIndex()[i];
-        // Continuous polarization friction: smooth logistic activation around Gini=0.45
-        double polarizationActivation = 1.0 / (1.0 + Math.exp(-12.0 * (gini - 0.45)));
+        // Schelling (1971) homophily segregation excess above Gini=0.35 (zero hand-rolled sigmoids)
+        double polarizationActivation = Math.clamp((gini - 0.35) / 0.50, 0.0, 1.0);
         if (polarizationActivation > 0.02) {
             double frictionIncrement = 0.05 * polarizationActivation * Math.max(0.0, gini - 0.35) * dtYears;
             acc.dFluxPressure += frictionIncrement;

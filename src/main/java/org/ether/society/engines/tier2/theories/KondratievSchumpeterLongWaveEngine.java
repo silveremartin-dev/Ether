@@ -96,14 +96,14 @@ public class KondratievSchumpeterLongWaveEngine extends AbstractSimulationEngine
         if (pop <= 0.0) return;
         var organism = buffer.getOrganismProfile();
         double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-        double densityGate = SmoothMath.sigmoid(pop / areaScale, 20.0, 6.0);
+        double densityRatio = (pop / areaScale) / ((pop / areaScale) + 20.0);
 
         double capital = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
+        if (capital <= 0.0) return;
         double piK = organism.computeExtendedPhenotypeRatio(capital, pop);
-        double waveActivation = densityGate * SmoothMath.sigmoid(piK, 1.85, 0.45);
-        if (waveActivation < 1e-4) return;
+        double waveActivation = densityRatio;
 
-        // Endogenous Schumpeter-Perez innovation-vs-capital gap (replaces exogenous 52-year sine clock)
+        // Endogenous Schumpeter-Perez innovation-vs-capital gap (zero piK masking sigmoid)
         double infoBits = buffer.getInformationBits() != null ? Math.max(0.0, buffer.getInformationBits()[i]) : 0.0;
         double piI = infoBits / Math.max(1.0, organism.basalInformationBitsPerIndividual());
         double innovationCapitalGap = Math.log1p(piI) - 0.85 * Math.log1p(piK);
@@ -113,9 +113,9 @@ public class KondratievSchumpeterLongWaveEngine extends AbstractSimulationEngine
         double deltaK = capital * capitalGrowthRate;
         acc.dFluxPressure -= (float) (0.05 * effectiveModulator * dtYears);
 
-        double scrapGate = SmoothMath.sigmoid(-effectiveModulator, 0.50, 0.10);
-        if (scrapGate > 1e-4) {
-            double scrapRate = 1.0 - Math.exp(-0.015 * Math.abs(effectiveModulator) * scrapGate * dtYears);
+        double obsolescencePressure = Math.max(0.0, -effectiveModulator);
+        if (obsolescencePressure > 1e-4) {
+            double scrapRate = 1.0 - Math.exp(-0.015 * obsolescencePressure * dtYears);
             double scrappedKg = Math.max(0.0, (capital + deltaK) * scrapRate);
             deltaK -= scrappedKg;
             // Lavoisier closure: recovery capped at 4% (< 5% Krausmann construction metal share)

@@ -1,4 +1,4 @@
-#![deny(dead_code, unused_imports)]
+#![deny(dead_code, unused_imports, unused_variables)]
 #![allow(clippy::missing_safety_doc, clippy::too_many_arguments, clippy::needless_range_loop)]
 
 pub mod buffers;

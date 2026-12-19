@@ -155,15 +155,12 @@ public class StatisticsKernel {
             }
         }
 
-        // Smooth C^infty surplus stratification calibrated to Kohler et al. (2017), Milanovic et al. (2011) & Scheidel (2017):
-        // 1. Mobile foraging baseline (meanKpc ~ 4 kg/cap): Gini ~ 0.19
-        // 2. Agrarian land & granary surplus stratification (meanKpc ~ 400-700 kg/cap): Gini ~ 0.43 - 0.48
-        // 3. Early modern commercial & colonial stratification (meanKpc ~ 900-4000 kg/cap): Gini ~ 0.51 - 0.62
-        double agrarianStratification = 0.25 * Math.tanh(SmoothMath.softplus(meanKpc - 15.0, 0.2) / 260.0);
-        double commercialStratification = 0.11 * Math.tanh(SmoothMath.softplus(meanKpc - 550.0, 0.1) / 1200.0);
-        double industrialStratification = 0.10 * Math.tanh(SmoothMath.softplus(meanKpc - 3000.0, 0.05) / 10000.0);
-        double spatialContribution = 0.06 * spatialKpcGini * Math.tanh(meanKpc / 200.0);
-        double combinedGini = 0.19 + agrarianStratification + commercialStratification + industrialStratification + spatialContribution;
+        // Continuous C^infty log-saturating surplus stratification (Kohler et al. 2017; Milanovic et al. 2011; Scheidel 2017):
+        // Mobile foraging (meanKpc ~ 4 kg/cap) -> ~0.22; Agrarian (500 kg/cap) -> ~0.46; Commercial/Industrial (4000+ kg/cap) -> ~0.52-0.60
+        double logSurplus = Math.log1p(Math.max(0.0, meanKpc) / 25.0);
+        double surplusStratification = 0.46 * (logSurplus / (logSurplus + 2.2));
+        double spatialContribution = 0.08 * spatialKpcGini * (meanKpc / (meanKpc + 200.0));
+        double combinedGini = 0.19 + surplusStratification + spatialContribution;
         return (float) Math.clamp(combinedGini, 0.15, 0.78);
     }
 

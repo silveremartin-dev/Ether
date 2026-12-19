@@ -43,7 +43,7 @@ public class KinSelectionHamiltonEngine extends AbstractSimulationEngine {
         if (pop <= 0.0) return;
 
         double foodPerCapita = org.ether.society.core.dod.WorldBufferComponentAdapter.computeAvailableEdibleCaloricGJ(buffer, i) / pop;
-        double scarcityStress = 1.0 / (1.0 + Math.exp(20.0 * (foodPerCapita - 0.05)));
+        double scarcityStress = 0.05 / (Math.max(0.0, foodPerCapita) + 0.05);
         if (scarcityStress > 0.01) {
             double capital = buffer.getResourceCapital()[i];
             if (capital > 0.0) {

@@ -321,14 +321,11 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
         int frontSlot = contact.contestedSlot();
         double skirmishWear = 0.04 * dtYears;
         if (wb != null && frontSlot >= 0 && frontSlot < wb.getCapacity()) {
-            wb.getResourceCapital()[frontSlot] = (float) Math.max(0.0, wb.getResourceCapital()[frontSlot] * (1.0 - skirmishWear));
+            wb.adjustCapitalMass(frontSlot, -wb.getResourceCapital()[frontSlot] * skirmishWear);
         } else if (frontline != null) {
-            if (frontline.getResourceCapital() != null) {
-                frontline.setResourceCapital(Math.max(0.0, frontline.getResourceCapital() * (1.0 - skirmishWear)));
-            }
             Integer slot = (wb != null && h3ToSlot != null && frontline.getH3Index() != null) ? h3ToSlot.get(frontline.getH3Index()) : null;
             if (slot != null && slot >= 0 && slot < wb.getCapacity()) {
-                wb.getResourceCapital()[slot] = (float) Math.max(0.0, wb.getResourceCapital()[slot] * (1.0 - skirmishWear));
+                wb.adjustCapitalMass(slot, -wb.getResourceCapital()[slot] * skirmishWear);
             }
         }
 
@@ -407,12 +404,9 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                 double popDensityPerKm2 = cellPop / cellAreaKm2;
                 double urbanFactor = Math.clamp(popDensityPerKm2 / 22.6, 0.0, 1.0);
 
-                // Physical ordnance-dependent civilian collateral envelope (Eckhardt 1989; Valentino 2004)
-                // logOrdnance ~ 3.1 corresponds to k_pc ~ 550 kg/cap (Early Modern mercenary siege peak)
-                // logOrdnance ~ 4.7 corresponds to k_pc ~ 2800 kg/cap (Industrial total war artillery/bombardment)
-                double feudalMercenaryPeak = 0.28 * Math.exp(-Math.pow(logOrdnance - 3.1, 2.0) / (2.0 * 0.55 * 0.55));
-                double industrialSurge = 0.45 / (1.0 + Math.exp(-2.2 * (logOrdnance - 4.7)));
-                double baseCivRatio = Math.clamp(0.06 + feudalMercenaryPeak + industrialSurge, 0.05, 0.65);
+                // Continuous ordnance-lethality civilian collateral ratio (Eckhardt 1989; Valentino 2004; zero hand-rolled sigmoids)
+                double ordnanceRatio = Math.max(0.0, logOrdnance) / (Math.max(0.0, logOrdnance) + 4.0);
+                double baseCivRatio = Math.clamp(0.06 + 0.52 * ordnanceRatio, 0.05, 0.65);
                 double civilianAttrition = casualtyRate * Math.clamp(baseCivRatio * (1.0 + 1.2 * urbanFactor), 0.04, 0.80);
 
                 // Vulnerable cohorts (infants 0-4, elderly 65+) suffer 1.4x heightened mortality from famine/exposure
@@ -462,12 +456,9 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                 }
 
                 // Collateral infrastructure & capital destruction on the battlefield cell
-                double cellCap = conqueredCell.getResourceCapitalOr(0.0);
-                double survivingCap = Math.max(0.0, cellCap * (1.0 - 0.25 * casualtyRate));
-                conqueredCell.setResourceCapital(survivingCap);
                 if (conqSlot != null && conqSlot >= 0 && conqSlot < wb.getCapacity()) {
                     wb.getHumanPopulation()[conqSlot] = (float) conqueredCell.getPopulationOr(10);
-                    wb.getResourceCapital()[conqSlot] = (float) survivingCap;
+                    wb.adjustCapitalMass(conqSlot, -wb.getResourceCapital()[conqSlot] * (0.25 * casualtyRate));
                     if (conqueredCell.getFertility() != null) {
                         wb.getFertility()[conqSlot] = conqueredCell.getFertility().floatValue();
                     }

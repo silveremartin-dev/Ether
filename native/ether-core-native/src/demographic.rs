@@ -72,9 +72,9 @@ fn compute_smooth_trophic_ratio(pi_k: f64, fish_biomass: f64, area_scale: f64) -
     let fish_half_sat = (250.0 * area_scale).max(1.0e-3);
     let coastal_share = (fish_biomass.max(0.0) / fish_half_sat).tanh();
     let forager_ratio = 1.0 + 0.22222222 * coastal_share;
-    let agrarian_draft_expansion = 1.22 * sigmoid(pi_k, 0.692308, 0.276923);
-    let industrial_cold_chain_expansion = 5.60 * sigmoid(pi_k, 18.461538, 6.923077);
-    forager_ratio + agrarian_draft_expansion + industrial_cold_chain_expansion
+    let pi_k_pos = pi_k.max(0.0);
+    let exosomatic_expansion = 6.82 * (pi_k_pos / (pi_k_pos + 14.0));
+    forager_ratio + exosomatic_expansion
 }
 
 /// Executes one complete demographic simulation cycle across all active cohorts with default seed 42.

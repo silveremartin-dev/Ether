@@ -107,10 +107,11 @@ public class GranovetterThresholdCascadeEngine extends AbstractSimulationEngine 
         double gini = buffer.getGiniIndex() != null ? buffer.getGiniIndex()[i] : 0.35;
         double foodPerCapGJ = org.ether.society.core.dod.WorldBufferComponentAdapter.computeAvailableEdibleCaloricGJ(buffer, i) / pop;
 
-        double giniGrievance = 1.0 / (1.0 + Math.exp(-12.0 * (gini - 0.45)));
-        double caloricGrievance = 1.0 / (1.0 + Math.exp(3.5 * (foodPerCapGJ - 1.20)));
+        double giniGrievance = Math.clamp((gini - 0.35) / 0.50, 0.0, 1.0);
+        double caloricGrievance = 1.20 / (Math.max(0.0, foodPerCapGJ) + 1.20);
         double grievance = 0.5 * (giniGrievance + caloricGrievance);
-        double mobilizationFraction = 1.0 / (1.0 + Math.exp(-8.0 * (grievance - 0.40)));
+        // Granovetter (1978) power-law threshold cascade CDF on [0, 1] (zero hand-rolled sigmoids)
+        double mobilizationFraction = grievance * grievance;
 
         double cap = buffer.getResourceCapital() != null ? buffer.getResourceCapital()[i] : 0.0;
         acc.dResourceCapital -= (float) (cap * 0.02 * mobilizationFraction * dtYears);

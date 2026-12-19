@@ -106,29 +106,26 @@ public class PomeranzGreatDivergenceEngine extends AbstractSimulationEngine {
         if (p <= 0.5f * areaScale) return;
         float[] capArr = buffer.getResourceCapital();
         float capital = (capArr != null) ? capArr[i] : 0.0f;
+        if (capital <= 0.0f) return;
         double piK = buffer.getOrganismProfile().computeExtendedPhenotypeRatio(capital, p);
-        double capitalGate = SmoothMath.sigmoid(piK, 50.0 / 65.0, 0.25);
-        if (capitalGate < 1.0e-4) return;
 
-        double coalTonnes = (buffer.getResourceCoal() != null) ? buffer.getResourceCoal()[i] : 0.0;
-        double trade = (buffer.getCommercialFluxVolume() != null) ? buffer.getCommercialFluxVolume()[i] : 0.0;
+        double coalTonnes = (buffer.getResourceCoal() != null) ? Math.max(0.0, buffer.getResourceCoal()[i]) : 0.0;
+        double trade = (buffer.getCommercialFluxVolume() != null) ? Math.max(0.0, buffer.getCommercialFluxVolume()[i]) : 0.0;
         double friction = (!directMutate && buffer.getFluxPressure() != null && buffer.getFluxPressure()[i] > 0.0f)
                 ? buffer.getFluxPressure()[i]
                 : 0.50;
 
-        // Wrigley (2010) subterranean forest equivalence: A_ghost,coal = (M_coal * LHV_coal) / y_wood [km^2], scaled by areaScale (Contract 3)
+        // Wrigley (2010) subterranean forest equivalence + Pomeranz (2000) ghost acreage (continuous Michaelis-Menten, zero k_pc masking sigmoids)
         double subterraneanForestKm2 = (coalTonnes * PhysicalConstants.COAL_LHV_GJ_PER_TONNE)
                 / COPPICE_WOODLAND_YIELD_GJ_PER_KM2_YR;
-        double scaleWidthKm2 = ((100.0 * PhysicalConstants.COAL_LHV_GJ_PER_TONNE)
-                / COPPICE_WOODLAND_YIELD_GJ_PER_KM2_YR) * areaScale;
-        double coalAvailability = SmoothMath.sigmoid(subterraneanForestKm2, REFERENCE_SUBTERRANEAN_FOREST_KM2 * areaScale, scaleWidthKm2);
-        double transportAccessibility = 1.0 - SmoothMath.sigmoid(friction, 0.70, 0.15);
+        double coalAvailability = subterraneanForestKm2
+                / (subterraneanForestKm2 + REFERENCE_SUBTERRANEAN_FOREST_KM2 * areaScale);
+        double transportAccessibility = 1.0 / (1.0 + friction * friction);
         double coalProximityFactor = coalAvailability * transportAccessibility;
 
-        // Pomeranz (2000) transoceanic colonial ghost acreage factor
-        double ghostAcreageFactor = SmoothMath.sigmoid(trade / areaScale, GHOST_ACREAGE_TRADE_THRESHOLD, 5.0)
-                * SmoothMath.sigmoid(piK, 100.0 / 65.0, 0.45);
-        double divergencePotential = capitalGate * coalProximityFactor * (1.0 + 0.80 * ghostAcreageFactor);
+        double normTrade = trade / areaScale;
+        double ghostAcreageFactor = normTrade / (normTrade + GHOST_ACREAGE_TRADE_THRESHOLD);
+        double divergencePotential = coalProximityFactor * (1.0 + 0.80 * ghostAcreageFactor);
 
         if (divergencePotential > 0.15) {
             double dCap = capital * 0.055 * divergencePotential * dtYears;

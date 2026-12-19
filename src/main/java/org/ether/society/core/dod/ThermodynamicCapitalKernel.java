@@ -123,11 +123,11 @@ public class ThermodynamicCapitalKernel {
             double uranT = Math.max(0.0, uraniumArr[i]);
             double metalT = Math.max(0.0, metalArr[i]);
             double outcropShare = Math.clamp(outcropArr[i], 0.0, 1.0);
-
-            double steamEngineAccess = SmoothMath.sigmoid(psiConv, 34.0, 7.5) * SmoothMath.sigmoid(logPiI, 5.85, 0.42);
-            double deepMiningAccess = Math.max(outcropShare * 0.02, SmoothMath.sigmoid(psiConv, 43.0, 9.0) * SmoothMath.sigmoid(logPiI, 5.85, 0.42));
-            double oilEngineAccess = SmoothMath.sigmoid(psiConv, 160.0, 40.0) * SmoothMath.sigmoid(logPiI, 7.6, 0.55);
-            double nuclearAccess = SmoothMath.sigmoid(psiConv, 1800.0, 450.0) * SmoothMath.sigmoid(logPiI, 9.0, 0.60);
+            FuelAccessProfile access = computeFuelAccessProfile(psiConv, logPiI, outcropShare, tempK);
+            double steamEngineAccess = access.steamEngineAccess();
+            double deepMiningAccess = access.deepMiningAccess();
+            double oilEngineAccess = access.oilEngineAccess();
+            double nuclearAccess = access.nuclearAccess();
 
             double woodAvailT = Math.max(0.0, woodArr[i]);
             double natAvailT = Math.max(0.0, bioNatArr[i]);
@@ -146,10 +146,8 @@ public class ThermodynamicCapitalKernel {
             double activeConvCapacityW = Math.min(kConv * psiConv * 0.008, operatorCapW);
             double renewableShaftW = Math.min(activeConvCapacityW * 0.45, hydroPotentialW + pop * 18.0 * Math.tanh(kConv / (pop * 80.0 + 1.0)));
 
-            double tHotK = 390.0 + 860.0 * Math.tanh(psiConv / 450.0);
-            double etaCarnot = Math.max(0.05, 1.0 - (tempK / Math.max(tempK + 30.0, tHotK)));
-            double etaSecondLaw = 0.12 + 0.52 * Math.tanh(logPiI / 6.0);
-            double etaThermal = Math.clamp(etaCarnot * etaSecondLaw, 0.015, 0.46);
+            double tHotK = access.tHotK();
+            double etaThermal = access.etaThermal();
 
             double metalFactor = metalT / (metalT + 1.0);
             double directOutcropHeatW = pop * 5.0 * outcropShare * SmoothMath.sigmoid(logPiI, 4.2, 0.5) * metalFactor + fossilHearthDirectW;
@@ -302,10 +300,11 @@ public class ThermodynamicCapitalKernel {
             double uranT = Math.max(0.0, uraniumArr[i]);
             double metalT = Math.max(0.0, metalArr[i]);
             double outcropShare = Math.clamp(outcropArr[i], 0.0, 1.0);
-            double steamEngineAccess = SmoothMath.sigmoid(psiConv, 34.0, 7.5) * SmoothMath.sigmoid(logPiI, 5.85, 0.42);
-            double deepMiningAccess = Math.max(outcropShare * 0.02, SmoothMath.sigmoid(psiConv, 43.0, 9.0) * SmoothMath.sigmoid(logPiI, 5.85, 0.42));
-            double oilEngineAccess = SmoothMath.sigmoid(psiConv, 160.0, 40.0) * SmoothMath.sigmoid(logPiI, 7.6, 0.55);
-            double nuclearAccess = SmoothMath.sigmoid(psiConv, 1800.0, 450.0) * SmoothMath.sigmoid(logPiI, 9.0, 0.60);
+            FuelAccessProfile access = computeFuelAccessProfile(psiConv, logPiI, outcropShare, tempK);
+            double steamEngineAccess = access.steamEngineAccess();
+            double deepMiningAccess = access.deepMiningAccess();
+            double oilEngineAccess = access.oilEngineAccess();
+            double nuclearAccess = access.nuclearAccess();
 
             // 1a. Domestic hearth heating: firewood in organic economies, smoothly substituted by coal/gas once
             // deep-mine fossil networks exist (Wrigley 2010; Smil 2017) — zero wood dilution in 1914/1950!
@@ -333,12 +332,9 @@ public class ThermodynamicCapitalKernel {
             double activeConvCapacityW = Math.min(kConv * psiConv * 0.008, operatorCapW);
             double renewableShaftW = Math.min(activeConvCapacityW * 0.45, hydroPotentialW + pop * 18.0 * Math.tanh(kConv / (pop * 80.0 + 1.0)));
 
-            // 1c. Fossil & Nuclear Heat Engines: ONLY operate through installed K_conv AND require real know-how (logPiI)
-            // Carnot thermal efficiency rises with converter vintage psiConv (T_H: 420 K early Newcomen -> 1250 K modern turbine)
-            double tHotK = 390.0 + 860.0 * Math.tanh(psiConv / 450.0);
-            double etaCarnot = Math.max(0.05, 1.0 - (tempK / Math.max(tempK + 30.0, tHotK)));
-            double etaSecondLaw = 0.12 + 0.52 * Math.tanh(logPiI / 6.0);
-            double etaThermal = Math.clamp(etaCarnot * etaSecondLaw, 0.015, 0.46);
+            // 1c. Fossil & Nuclear Heat Engines: Carnot thermal efficiency from shared FuelAccessProfile
+            double tHotK = access.tHotK();
+            double etaThermal = access.etaThermal();
 
             double metalFactor = metalT / (metalT + 1.0);
             double directOutcropHeatW = pop * 5.0 * outcropShare * SmoothMath.sigmoid(logPiI, 4.2, 0.5) * metalFactor + fossilHearthDirectW;
@@ -514,5 +510,34 @@ public class ThermodynamicCapitalKernel {
                 giniArr[i] = (float) Math.clamp(giniArr[i] + (targetGini - giniArr[i]) * giniRelax, 0.05, 0.85);
             }
         }
+    }
+
+    private record FuelAccessProfile(
+            double steamEngineAccess,
+            double deepMiningAccess,
+            double oilEngineAccess,
+            double nuclearAccess,
+            double tHotK,
+            double etaThermal) {}
+
+    /**
+     * Single-source-of-truth Hill/Carnot primary-energy accessibility and thermal efficiency profile
+     * shared by {@link #initializeEquilibriumFluxes(WorldBuffer)} and {@link #tickWithDtYears(WorldBuffer, double)}.
+     */
+    private static FuelAccessProfile computeFuelAccessProfile(double psiConv, double logPiI, double outcropShare, double tempK) {
+        double p = Math.max(0.0, psiConv);
+        double l = Math.max(0.0, logPiI);
+        double p2 = p * p;
+        double l4 = l * l * l * l;
+        double steamAccess = (p2 / (p2 + 34.0 * 34.0)) * (l4 / (l4 + Math.pow(5.85, 4)));
+        double deepMining = Math.max(outcropShare * 0.02, (p2 / (p2 + 43.0 * 43.0)) * (l4 / (l4 + Math.pow(5.85, 4))));
+        double oilAccess = (p2 / (p2 + 160.0 * 160.0)) * (l4 / (l4 + Math.pow(7.6, 4)));
+        double nuclearAccess = (p2 / (p2 + 1800.0 * 1800.0)) * (l4 / (l4 + Math.pow(9.0, 4)));
+
+        double tHotK = 390.0 + 860.0 * Math.tanh(p / 450.0);
+        double etaCarnot = Math.max(0.05, 1.0 - (tempK / Math.max(tempK + 30.0, tHotK)));
+        double etaSecondLaw = 0.12 + 0.52 * Math.tanh(l / 6.0);
+        double etaThermal = Math.clamp(etaCarnot * etaSecondLaw, 0.015, 0.46);
+        return new FuelAccessProfile(steamAccess, deepMining, oilAccess, nuclearAccess, tHotK, etaThermal);
     }
 }
