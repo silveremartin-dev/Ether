@@ -132,7 +132,11 @@ public class ThermodynamicCapitalKernel {
             double woodAvailT = Math.max(0.0, woodArr[i]);
             double natAvailT = Math.max(0.0, bioNatArr[i]);
             double fossilHearthSub = 0.82 * steamEngineAccess * Math.tanh((coalT + gasT) / (8.0 * pop + 20.0));
-            double baseHearthW = organism.powerWattsForRatio(2.15);
+            // Newton's Law of Cooling / Heating Degree Days (Smil 2017; Leach 1992):
+            // Universal cooking baseline (~0.55 * P_basal ~ 60 W/cap) + climate space-heating proportional to softplus(18 - T_C).
+            double tempC = tempArr[i];
+            double heatingDegC = SmoothMath.softplus(18.0 - tempC, 2.0);
+            double baseHearthW = organism.powerWattsForRatio(0.55) + organism.powerWattsForRatio(0.14) * heatingDegC;
             double desiredWoodHearthW = baseHearthW * (1.0 - fossilHearthSub) * ((woodAvailT + natAvailT) / (woodAvailT + natAvailT + 0.05 * pop + 1.0));
             double desiredWoodHearthGJPerYr = PhysicalUnitsHelper.wattsToGjPerYear(pop * desiredWoodHearthW);
             double woodCapGJPerYr = (woodAvailT + natAvailT) * WOOD_LHV_GJ_T;
@@ -306,12 +310,15 @@ public class ThermodynamicCapitalKernel {
             double oilEngineAccess = access.oilEngineAccess();
             double nuclearAccess = access.nuclearAccess();
 
-            // 1a. Domestic hearth heating: firewood in organic economies, smoothly substituted by coal/gas once
-            // deep-mine fossil networks exist (Wrigley 2010; Smil 2017) — zero wood dilution in 1914/1950!
+            // 1a. Domestic hearth cooking & space heating (Newton's Law of Cooling / Heating Degree Days; Smil 2017; Leach 1992):
+            // Universal cooking baseline (~0.55 * P_basal ~ 60 W/cap) + climate-driven space heating proportional to softplus(18 - T_C),
+            // smoothly substituted by coal/gas once deep-mine fossil networks exist (Wrigley 2010).
             double woodAvailT = Math.max(0.0, woodArr[i]);
             double natAvailT = Math.max(0.0, bioNatArr[i]);
             double fossilHearthSub = 0.82 * steamEngineAccess * Math.tanh((coalT + gasT) / (8.0 * pop + 20.0));
-            double baseHearthW = organism.powerWattsForRatio(2.15);
+            double tempC = tempArr[i];
+            double heatingDegC = SmoothMath.softplus(18.0 - tempC, 2.0);
+            double baseHearthW = organism.powerWattsForRatio(0.55) + organism.powerWattsForRatio(0.14) * heatingDegC;
             double desiredWoodHearthW = baseHearthW * (1.0 - fossilHearthSub) * ((woodAvailT + natAvailT) / (woodAvailT + natAvailT + 0.05 * pop + 1.0));
             double desiredWoodHearthGJ = PhysicalUnitsHelper.wattsToGjPerYear(pop * desiredWoodHearthW) * dtYears;
             double woodDebitT = Math.min(woodAvailT, desiredWoodHearthGJ / WOOD_LHV_GJ_T);
@@ -417,22 +424,33 @@ public class ThermodynamicCapitalKernel {
             double exergyBuildKg = workSurplusGJ / embodiedGjPerKg;
             double grossInvestKg = (exergyBuildKg * laborBuildKg) / (exergyBuildKg + laborBuildKg + 1.0e-6);
 
-            // Strict Lavoisier Krausmann material closure (5% metal, 7% wood/biomass, 10% clay; zero phantom offset or bypass floor)
+            // Strict Lavoisier Krausmann (2017) material closure with structural timber <-> mudbrick/clay substitutability:
+            // 17% structural binder/framing (nominal 7% timber + 10% clay/mudbrick; arid hydraulic & off-Earth civilizations
+            // substitute adobe/clay/regolith when timber is absent, while forested regions substitute timber when clay is scarce),
+            // plus 5% metal and ~78% crustal stone/sand aggregates — exact 17% mass debit with zero ex nihilo creation.
             double reqTonnes = PhysicalUnitsHelper.kgToMetricTonnes(grossInvestKg);
             double extractFrac = Math.min(0.25, 0.06 * Math.max(0.01, dtYears));
             double availWoodT = Math.max(0.0, woodArr[i]) * extractFrac;
             double availBioWoodT = Math.max(0.0, bioNatArr[i]) * 0.15 * extractFrac;
             double availClayT = Math.max(0.0, clayArr[i]) * extractFrac;
-            double woodCap = Math.min(1.0, (availWoodT + availBioWoodT) / (reqTonnes * 0.07 + 1.0e-4));
-            double clayCap = Math.min(1.0, availClayT / (reqTonnes * 0.10 + 1.0e-4));
-            double realizedInvestKg = grossInvestKg * Math.min(woodCap, clayCap);
+            double totalStructuralAvailT = availWoodT + availBioWoodT + availClayT;
+            double structuralCap = Math.min(1.0, totalStructuralAvailT / (reqTonnes * 0.17 + 1.0e-4));
+            double realizedInvestKg = grossInvestKg * structuralCap;
 
             double realizedT = PhysicalUnitsHelper.kgToMetricTonnes(realizedInvestKg);
             double usedMetalT = Math.min(metalArr[i] * extractFrac, realizedT * 0.05);
-            double needWoodT = realizedT * 0.07;
-            double usedWoodT = Math.min(availWoodT, needWoodT);
-            double usedBioWoodT = Math.min(availBioWoodT, Math.max(0.0, needWoodT - usedWoodT));
-            double usedClayT = Math.min(availClayT, realizedT * 0.10);
+            double reqStructuralT = realizedT * 0.17;
+            // Nominal target: 7% timber + 10% clay, with exact Lavoisier spillover to the abundant structural substitute
+            double nomWoodT = Math.min(availWoodT + availBioWoodT, realizedT * 0.07);
+            double nomClayT = Math.min(availClayT, realizedT * 0.10);
+            double remStructT = Math.max(0.0, reqStructuralT - nomWoodT - nomClayT);
+            double extraClayT = Math.min(Math.max(0.0, availClayT - nomClayT), remStructT);
+            remStructT = Math.max(0.0, remStructT - extraClayT);
+            double extraWoodT = Math.min(Math.max(0.0, availWoodT + availBioWoodT - nomWoodT), remStructT);
+            double totalUsedWoodT = nomWoodT + extraWoodT;
+            double usedWoodT = Math.min(availWoodT, totalUsedWoodT);
+            double usedBioWoodT = Math.min(availBioWoodT, Math.max(0.0, totalUsedWoodT - usedWoodT));
+            double usedClayT = nomClayT + extraClayT;
             metalArr[i] = (float) Math.max(0.0, metalArr[i] - usedMetalT);
             woodArr[i] = (float) Math.max(0.0, woodArr[i] - usedWoodT);
             bioNatArr[i] = (float) Math.max(0.0, bioNatArr[i] - usedBioWoodT);

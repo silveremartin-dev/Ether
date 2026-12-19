@@ -209,9 +209,14 @@ final class PreComputeBiophysicalInitHelper {
                 c.setSoilDepth(depthM);
 
                 double areaKm2 = Math.max(1.0, SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(c, 0.0));
-                if (c.getResourceClay() == null || c.getResourceClay() <= 0.0) {
-                    double areaScale = areaKm2 / SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
-                    c.setResourceClay(Math.clamp(depthM * weathering * 350.0 * areaScale, 0.0, 1200.0 * areaScale));
+                double areaScale = areaKm2 / SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
+                // Extractable surficial clay/silt reserve [metric tonnes] (USGS/Krausmann 2017):
+                // ~200 t/km^2 (~0.012% of a 1 m clay/alluvium stratum; ~350,000 t per Res-4 1,770 km^2 cell),
+                // preventing artificial clay exhaustion in arid hydraulic civilizations (Nile, Mesopotamia, Indus)
+                // while remaining a strictly finite conserved crustal stock.
+                double physicalClayFloor = Math.clamp(depthM * Math.max(0.15, weathering) * 350_000.0 * areaScale, 5_000.0 * areaScale, 1_200_000.0 * areaScale);
+                if (c.getResourceClay() == null || c.getResourceClay() < physicalClayFloor * 0.05) {
+                    c.setResourceClay(physicalClayFloor);
                 }
 
                 double socNat = PreComputePhase.computeNaturalEquilibriumSoc(temp, effectiveMoisture, elev, cellSeasonality, planetarySocScale);

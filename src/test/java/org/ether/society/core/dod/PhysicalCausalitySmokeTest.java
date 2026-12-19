@@ -215,4 +215,98 @@ public class PhysicalCausalitySmokeTest {
         assertEquals(0.0f, wb.getResourceCoal()[1], 1e-3f,
                 "Unmined geological coal seam must NOT diffuse into neighbor cell when fossilThermalFlux == 0");
     }
+
+    @Test
+    @DisplayName("8. Arid Hydraulic Physics: Newton HDD hearth & Krausmann clay/mudbrick substitutability when timber=0")
+    void testAridHydraulicClaySubstitutabilityAndClimateHearth() {
+        // 8a. Newton Heating Degree Days: hot arid cell (26 C) burns strictly less domestic hearth wood than cold cell (0 C)
+        WorldBuffer hot = new WorldBuffer(1);
+        WorldBuffer cold = new WorldBuffer(1);
+        for (WorldBuffer wb : new WorldBuffer[]{hot, cold}) {
+            wb.getElevation()[0] = 50.0f;
+            wb.getHumanPopulation()[0] = 10_000.0f;
+            wb.getResourceCapital()[0] = 600_000.0f;
+            wb.getWoodResource()[0] = 50_000.0f;
+            wb.getClayResource()[0] = 250_000.0f;
+            wb.getMetalResource()[0] = 500.0f;
+            wb.getThetaCraft()[0] = 0.15f;
+            wb.getThetaAgri()[0] = 0.75f;
+            wb.ensureBiClassCapitalInitialized();
+        }
+        hot.getTemperature()[0] = 26.0f;
+        cold.getTemperature()[0] = 0.0f;
+        ThermodynamicCapitalKernel capKernel = new ThermodynamicCapitalKernel();
+        capKernel.tick(hot, SimulationTimeStep.ofYears(1.0));
+        capKernel.tick(cold, SimulationTimeStep.ofYears(1.0));
+        assertTrue(hot.getWoodResource()[0] > cold.getWoodResource()[0] + 1_000.0f,
+                "Hot 26 C cell must burn substantially less hearth firewood than 0 C cell (Newton HDD); hot="
+                        + hot.getWoodResource()[0] + " cold=" + cold.getWoodResource()[0]);
+
+        // 8b. Krausmann structural substitutability: sedentary arid mudbrick/clay cell with ZERO timber must still sustain capital
+        WorldBuffer arid = new WorldBuffer(1);
+        arid.getElevation()[0] = 30.0f;
+        arid.getTemperature()[0] = 25.0f;
+        arid.getHumanPopulation()[0] = 25_000.0f;
+        arid.getResourceCapital()[0] = 1_500_000.0f;
+        arid.getWoodResource()[0] = 0.0f;
+        arid.getBiomassNatural()[0] = 0.0f;
+        arid.getClayResource()[0] = 350_000.0f;
+        arid.getMetalResource()[0] = 500.0f;
+        arid.getRiverDischarge()[0] = 5_000.0f;
+        arid.getThetaForage()[0] = 0.02f;
+        arid.getThetaPastoral()[0] = 0.03f;
+        arid.getThetaCraft()[0] = 0.15f;
+        arid.getThetaAgri()[0] = 0.75f;
+        arid.ensureBiClassCapitalInitialized();
+        float initialClay = arid.getClayResource()[0];
+        for (int y = 0; y < 20; y++) {
+            capKernel.tick(arid, SimulationTimeStep.ofYears(1.0));
+        }
+        assertTrue(arid.getResourceCapital()[0] >= 1_200_000.0f,
+                "Sedentary timberless arid hydraulic cell with abundant clay/mudbrick must not suffer capital collapse; got "
+                        + arid.getResourceCapital()[0]);
+        assertTrue(arid.getClayResource()[0] < initialClay,
+                "Mudbrick/clay substitution must strictly debit clayResource under Lavoisier conservation");
+    }
+
+    @Test
+    @DisplayName("9. End-to-End Arid Hydraulic Regression: Ancient Egypt (-3000 BCE, H3 Res 4, 60 yr) zero population collapse")
+    void testAncientEgyptAridHydraulicPopulationStability() throws Exception {
+        org.ether.society.core.SimulationPipeline.resetGlobalSimulationState();
+        var opts = org.ether.society.cli.HeadlessCliOptions.parse(
+                new String[]{"--scenario", "earth_-3000_ancient_egypt", "--res", "4"}, null, null);
+        org.ether.society.model.Scenario sc = org.ether.society.cli.HeadlessScenarioResolver.resolveAndConfigure(opts);
+        org.ether.society.config.Configuration cfg = org.ether.society.config.ConfigurationLoader.loadDefault();
+        org.ether.society.core.H3SimulationEngine engine = new org.ether.society.core.H3SimulationEngine(cfg);
+        java.util.List<org.ether.society.database.H3Cell> cells =
+                org.ether.society.core.ScenarioGridInitializer.initializeCellsForScenario(sc, null, null);
+        engine.initializeFromScenario(sc, cells);
+        org.ether.society.config.SimulationPerformanceConfig perf = sc.toPerformanceConfig();
+        perf.setExecutionEngineMode(NativeRustBridge.isNativeAvailable()
+                ? org.ether.society.config.SimulationPerformanceConfig.ExecutionEngineMode.RUST_NATIVE
+                : org.ether.society.config.SimulationPerformanceConfig.ExecutionEngineMode.JAVA_STANDARD);
+        perf.setStrictDeterminism(true);
+        engine.setPerformanceConfig(perf);
+
+        WorldBuffer wb = engine.getWorldBuffer();
+        double pop0 = 0.0;
+        for (int i = 0; i < wb.getCapacity(); i++) pop0 += Math.max(0.0, wb.getHumanPopulation()[i]);
+        assertTrue(pop0 > 200_000.0, "Ancient Egypt -3000 BCE must initialize > 200k population; got " + pop0);
+
+        engine.stepForward(60);
+
+        double pop60 = 0.0;
+        double maxNileSoc = 0.0;
+        for (int i = 0; i < wb.getCapacity(); i++) {
+            pop60 += Math.max(0.0, wb.getHumanPopulation()[i]);
+            if (wb.getRiverDischarge()[i] > 500.0f) {
+                maxNileSoc = Math.max(maxNileSoc, wb.getSoilOrganicCarbon()[i]);
+            }
+        }
+        assertTrue(pop60 >= pop0 * 0.90,
+                "Ancient Egypt -3000 BCE must NOT suffer population collapse over 60 yr (pop0="
+                        + Math.round(pop0) + ", pop60=" + Math.round(pop60) + ")");
+        assertTrue(maxNileSoc >= 28.0,
+                "Alluvial Nile floodplain must maintain fertile SOC >= 28 under CENTURY+alluvial silt; got " + maxNileSoc);
+    }
 }

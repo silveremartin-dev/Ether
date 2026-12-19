@@ -63,7 +63,9 @@ public final class PlanetResourcePopulator {
 
         double crustMetal = p.metalDensity();
         if (b != Biome.OCEAN && b != Biome.DEEP_OCEAN) {
-            cell.setResourceClay(500.0 * (1.0 + p.riverFlow() * 1.5));
+            double areaScale = Math.max(1e-4, org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, 0.0)
+                    / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
+            cell.setResourceClay(250_000.0 * areaScale * (1.0 + p.riverFlow() * 1.5));
         }
         if (b == Biome.FOREST || b == Biome.JUNGLE || b == Biome.PLAINS) {
             cell.setResourceCoal(2500.0 * (0.5 + 0.5 * crustMetal));

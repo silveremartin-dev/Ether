@@ -372,9 +372,12 @@ public class EnvironmentalKernel {
                 }
             }
             // Parton et al. (1987) CENTURY Soil Organic Carbon (SOC) slow-pool balance (L-stable exponential integration):
-            // continuous unfertilized monoculture tillage slowly oxidizes SOC; forest regrowth & fallow restore it.
+            // continuous unfertilized monoculture tillage slowly oxidizes SOC; forest regrowth, fallow & alluvial river
+            // flood-silt deposition (Nile, Tigris-Euphrates, Indus, Yellow River; Montgomery 2007) restore it.
             if (socArr != null && i < socArr.length && socArr[i] > 0.0f) {
-                double litterInput = 0.040 * forestCoverRatio + 0.014 * workedFrac + 0.008;
+                double riverM3s = (riverArr != null && i < riverArr.length) ? Math.max(0.0, riverArr[i]) : 0.0;
+                double alluvialSiltInput = 0.032 * Math.tanh(riverM3s / 300.0) * slopeRetention;
+                double litterInput = 0.040 * forestCoverRatio + 0.018 * workedFrac + alluvialSiltInput + 0.008;
                 double kOxidation = (0.010 + 0.024 * workedFrac) * Math.exp(0.035 * Math.clamp(tempC - 15.0, -25.0, 25.0));
                 double socEquilibrium = Math.clamp(55.0 * (litterInput / Math.max(0.005, kOxidation)), 15.0, 110.0);
                 double socDecayRate = 0.012 * (1.0 + 2.0 * workedFrac);
