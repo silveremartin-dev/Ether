@@ -59,7 +59,7 @@ fn compute_holling_wild_harvest_gj(
     let edible_plant_gj = bio_natural_tons * edible_plant_frac * (BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG as f64);
     let prod_density = bio_natural_tons / safe_area;
     let herbivore_tons = 0.01 * prod_density.powf(0.75) * safe_area;
-    let edible_game_gj = herbivore_tons * 0.015 * 7.0;
+    let edible_game_gj = herbivore_tons * 0.015 * (BIOMASS_ENERGY_DENSITY_FAUNA_MJ_PER_KG as f64);
     let pathogen_canopy = 1.0 - 0.45 * sigmoid(temp_c, 24.0, 3.0) * sigmoid(rain_mm, 1800.0, 350.0);
     let max_edible_wild_gj = (edible_plant_gj + edible_game_gj) * pathogen_canopy;
     let edible_density = max_edible_wild_gj / safe_area;
@@ -494,7 +494,7 @@ pub unsafe fn process_demographics_full(
             let q0 = ((0.005 + 0.295 * unsanitary_exposure) * nutritional_stress * water_stress).clamp(0.005, 0.55);
 
             // Unsanitized urban crowding endemic disease hazard (McNeill 1976; Woods 2003; Contract 3 intensive density)
-            let pop_density_km2 = (total_cell_pop as f64) / (1770.49 * cell_area_scale);
+            let pop_density_km2 = (total_cell_pop as f64) / w_ro.resolve_cell_area_km2(h, fallback_area_km2).max(1e-3);
             let crowding_disease_hazard = (0.016 * (pop_density_km2 / 65.0).tanh() * (1.0 - f_sewer) * (1.0 - 0.85 * modern_medicine)) / lifespan_scale;
 
             let energy_mortality = if *energy_i < 40.0 { 0.45 * (1.0 - sigmoid(*energy_i as f64, 15.0, 4.0)) } else { 0.0 };
@@ -515,7 +515,7 @@ pub unsafe fn process_demographics_full(
             let l45 = l15 * s1_life;
             let s2_life = (-w2 * mu2).exp();
             let l65 = l45 * s2_life;
-            let e0 = 0.5 * q0 * lifespan_scale
+            let e0 = (0.5 * q0 + l1) * lifespan_scale
                 + l1 * (1.0 - s0_life) / mu0.max(1e-6)
                 + l15 * (1.0 - s1_life) / mu1.max(1e-6)
                 + l45 * (1.0 - s2_life) / mu2.max(1e-6)

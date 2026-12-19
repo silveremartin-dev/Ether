@@ -53,6 +53,8 @@ public class AquiferDepletionEngine extends AbstractSimulationEngine {
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
         if (dtYears <= 0.0) return;
+        float[] elevArr = buffer.getElevation();
+        if (elevArr == null || i >= elevArr.length || elevArr[i] < 0.0f) return;
         double rawAquifer = Math.max(0.0, buffer.getFreshwaterAquifer()[i]);
         double rain = buffer.getRainfall()[i];
         double pop = buffer.getHumanPopulation()[i];
@@ -65,18 +67,17 @@ public class AquiferDepletionEngine extends AbstractSimulationEngine {
             irrigationExtraction = (humanDensity * 0.80 * groundwaterFraction) * dtYears;
         }
 
-        // 2D Darcy porous-media piezometric filtration across 6 H3 neighbors: dH/dt = (K / S_y) * div(grad(H))
+        // 2D Darcy-Boussinesq piezometric filtration across 6 H3 neighbors: D = K * b / S_y (b = 50 m saturated thickness)
         double darcyNetFlux = 0.0;
         int[] nbrs = buffer.getNeighborIndexes();
         float[] aqArr = buffer.getFreshwaterAquifer();
-        float[] elevArr = buffer.getElevation();
         int nbBase = i * 6;
-        if (nbrs != null && nbBase + 6 <= nbrs.length && elevArr != null && elevArr[i] >= 0.0f) {
+        if (nbrs != null && nbBase + 6 <= nbrs.length) {
             double cellKm = Math.sqrt(Math.max(1.0, buffer.getCellAreaKm2(i)));
             double cellDistM = Math.max(1000.0, cellKm * 1000.0);
-            // Dimensionless Darcy diffusion coefficient per edge bounded <= 0.12 for explicit 6-neighbor stability
             double kAnnualM = HYDRAULIC_CONDUCTIVITY_K * org.ether.society.model.PhysicalUnitsHelper.SECONDS_PER_JULIAN_YEAR;
-            double darcyEdgeAlpha = Math.min(0.12, (kAnnualM / (SPECIFIC_YIELD_SY * cellDistM)) * dtYears);
+            double aquiferThicknessM = 50.0;
+            double darcyEdgeAlpha = Math.min(0.12, (kAnnualM * aquiferThicknessM / (SPECIFIC_YIELD_SY * cellDistM * cellDistM)) * dtYears);
             for (int d = 0; d < 6; d++) {
                 int j = nbrs[nbBase + d];
                 if (j >= 0 && j < aqArr.length && elevArr[j] >= 0.0f) {

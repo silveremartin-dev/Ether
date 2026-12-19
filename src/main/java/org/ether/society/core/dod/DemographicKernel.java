@@ -365,7 +365,7 @@ public class DemographicKernel {
             double l45 = l15 * s1Life;
             double s2Life = Math.exp(-w2 * mu2);
             double l65 = l45 * s2Life;
-            double e0 = 0.5 * q0 * lifespanScale
+            double e0 = (0.5 * q0 + l1) * lifespanScale
                     + l1 * (1.0 - s0Life) / Math.max(1e-6, mu0)
                     + l15 * (1.0 - s1Life) / Math.max(1e-6, mu1)
                     + l45 * (1.0 - s2Life) / Math.max(1e-6, mu2)

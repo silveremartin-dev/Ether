@@ -77,6 +77,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
     private float[] nextInfectedScratch = null;
     private float[] nextRecoveredScratch = null;
     private boolean hasActiveInfections = false;
+    private boolean hasAnyRecovered = false;
 
     /**
      * Seeds initial infectious cases in a specific buffer cell slot using default pathogen kinetics.
@@ -138,7 +139,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
             }
             pendingSeeds.clear();
         }
-        if (!hasActiveInfections) {
+        if (!hasActiveInfections && !hasAnyRecovered) {
             return;
         }
 
@@ -159,6 +160,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         double waningFactor = Math.exp(-0.05 * (dtDays / org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR));
 
         boolean anyRemaining = false;
+        boolean anyRecoveredRemaining = false;
         for (int step = 0; step < subSteps; step++) {
             float[] nextExposed = nextExposedScratch;
             float[] nextInfected = nextInfectedScratch;
@@ -167,6 +169,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
             System.arraycopy(infectedArray, 0, nextInfected, 0, capacity);
             System.arraycopy(recoveredArray, 0, nextRecovered, 0, capacity);
             anyRemaining = false;
+            anyRecoveredRemaining = false;
 
             for (int i = 0; i < capacity; i++) {
                 float pop = popArr[i];
@@ -205,7 +208,11 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
 
                 if (exp <= 1e-4f && inf <= 1e-4f && externalPrevalence <= 1e-7) {
                     if (rec > 0.0f) {
-                        nextRecovered[i] = (float) (rec * waningFactor);
+                        float waned = (float) (rec * waningFactor);
+                        nextRecovered[i] = waned > 0.25f ? waned : 0.0f;
+                        if (nextRecovered[i] > 0.25f) {
+                            anyRecoveredRemaining = true;
+                        }
                     }
                     continue;
                 }
@@ -231,6 +238,9 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
                 if (nextE > 0.25f || nextI > 0.25f) {
                     anyRemaining = true;
                 }
+                if (nextR > 0.25f) {
+                    anyRecoveredRemaining = true;
+                }
             }
 
             // Ping-pong swap avoids O(N) array copy-back and per-tick allocations
@@ -243,11 +253,12 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
             nextExposedScratch = prevExp;
             nextInfectedScratch = prevInf;
             nextRecoveredScratch = prevRec;
-            if (!anyRemaining) {
+            if (!anyRemaining && !anyRecoveredRemaining) {
                 break;
             }
         }
         hasActiveInfections = anyRemaining;
+        hasAnyRecovered = anyRecoveredRemaining;
     }
 
     /**
@@ -284,7 +295,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
                • Infectious:   dI_i/dt = σ · E_i - (γ + μ_v) · I_i
                • Recovered:    dR_i/dt = γ · I_i
                • Mobility:     M_ij = D_mobility · exp(-dist_ij / L_commute)
-               Units: S, E, I, R [personnes], β [1/j], σ [1/j], γ [1/j], μ_v [mortalité]
+               Units: S, E, I, R [persons], β [1/d], σ [1/d], γ [1/d], μ_v [mortality 1/d]
                Ref: Kermack-McKendrick (1927), Colizza & Vespignani (2007) Nature Physics
                """;
     }
@@ -296,7 +307,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
      */
     @Override
     public String getCategory() {
-        return "Tier 2: Metapopulation Epidemiology";
+        return "Tier 1: Metapopulation Epidemiology";
     }
 
     @Override

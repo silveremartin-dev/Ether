@@ -412,18 +412,23 @@ public class ThermodynamicCapitalKernel {
 
             // Strict Lavoisier Krausmann material closure (5% metal, 7% wood/biomass, 10% clay; zero phantom offset or bypass floor)
             double reqTonnes = PhysicalUnitsHelper.kgToMetricTonnes(grossInvestKg);
-            double woodStock = Math.max(0.0, woodArr[i]) + Math.max(0.0, bioNatArr[i]) * 0.15;
-            double clayStock = Math.max(0.0, clayArr[i]);
-            double woodCap = Math.min(1.0, woodStock / (reqTonnes * 0.07 + 1.0e-4));
-            double clayCap = Math.min(1.0, clayStock / (reqTonnes * 0.10 + 1.0e-4));
+            double extractFrac = Math.min(0.25, 0.06 * Math.max(0.01, dtYears));
+            double availWoodT = Math.max(0.0, woodArr[i]) * extractFrac;
+            double availBioWoodT = Math.max(0.0, bioNatArr[i]) * 0.15 * extractFrac;
+            double availClayT = Math.max(0.0, clayArr[i]) * extractFrac;
+            double woodCap = Math.min(1.0, (availWoodT + availBioWoodT) / (reqTonnes * 0.07 + 1.0e-4));
+            double clayCap = Math.min(1.0, availClayT / (reqTonnes * 0.10 + 1.0e-4));
             double realizedInvestKg = grossInvestKg * Math.min(woodCap, clayCap);
 
             double realizedT = PhysicalUnitsHelper.kgToMetricTonnes(realizedInvestKg);
-            double usedMetalT = Math.min(metalArr[i] * 0.06, realizedT * 0.05);
-            double usedWoodT = Math.min(woodArr[i] * 0.06, realizedT * 0.07);
-            double usedClayT = Math.min(clayArr[i] * 0.06, realizedT * 0.10);
+            double usedMetalT = Math.min(metalArr[i] * extractFrac, realizedT * 0.05);
+            double needWoodT = realizedT * 0.07;
+            double usedWoodT = Math.min(availWoodT, needWoodT);
+            double usedBioWoodT = Math.min(availBioWoodT, Math.max(0.0, needWoodT - usedWoodT));
+            double usedClayT = Math.min(availClayT, realizedT * 0.10);
             metalArr[i] = (float) Math.max(0.0, metalArr[i] - usedMetalT);
             woodArr[i] = (float) Math.max(0.0, woodArr[i] - usedWoodT);
+            bioNatArr[i] = (float) Math.max(0.0, bioNatArr[i] - usedBioWoodT);
             clayArr[i] = (float) Math.max(0.0, clayArr[i] - usedClayT);
             double annualMetalT = usedMetalT / Math.max(1.0e-6, dtYears);
             metalFluxArr[i] += (float) ((annualMetalT - metalFluxArr[i]) * fluxRelax);

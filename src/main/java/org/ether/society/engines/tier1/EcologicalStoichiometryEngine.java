@@ -136,7 +136,8 @@ public class EcologicalStoichiometryEngine extends AbstractSimulationEngine {
         double liebigFactor = calculateContinuousLiebigFactor(nRatio, pRatio, kRatio);
         // Sterner & Elser (2002) / Loladze (2002): elemental NPK & CO2 protein-dilution yield modulation on standing crops.
         // Per AGENTS.md Contract 4, DemographicKernel is the sole owner of harvesting cultivated crops into foodResource.
-        double stoichiometricYieldAdjustmentKg = agriBiomass * (liebigFactor * proteinFactor - 1.0) * 0.20 * dtYears;
+        double rate = (liebigFactor * proteinFactor - 1.0) * 0.20;
+        double stoichiometricYieldAdjustmentKg = agriBiomass * (Math.exp(rate * Math.max(1.0e-4, dtYears)) - 1.0);
         acc.dBiomassAgriculture += (float) stoichiometricYieldAdjustmentKg;
     }
 }

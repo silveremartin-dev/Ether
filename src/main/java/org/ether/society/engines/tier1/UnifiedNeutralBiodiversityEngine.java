@@ -165,8 +165,10 @@ public class UnifiedNeutralBiodiversityEngine extends AbstractSimulationEngine {
         double tempC = (buffer.getTemperature() != null && i < buffer.getTemperature().length) ? buffer.getTemperature()[i] : 15.0;
         double rainMm = (buffer.getRainfall() != null && i < buffer.getRainfall().length) ? buffer.getRainfall()[i] : 800.0;
         double areaKm2 = Math.max(0.01, buffer.getCellAreaKm2(i));
-        // Potential Natural Vegetation (PNV) standing biomass from Miami/Lieth climate NPP (~12 yr woody residence time)
-        double climaticPnvTonnes = org.ether.society.core.dod.EnvironmentalKernel.calculateMiamiNPP((float) tempC, (float) rainMm) * areaKm2 * 12.0;
+        // Match EnvironmentalKernel's exact Potential Natural Vegetation (PNV) standing biomass equilibrium
+        double residenceYears = 4.0 + 21.0 * Math.tanh(Math.max(0.0, rainMm) / 1000.0);
+        double climaticPnvTonnes = org.ether.society.core.dod.EnvironmentalKernel.calculateMiamiNPP((float) tempC, (float) rainMm)
+                * areaKm2 * residenceYears * 0.025;
         return Math.max(1.0, Math.max(t0Base, Math.max(climaticPnvTonnes, naturalBiomass)));
     }
 

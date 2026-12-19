@@ -179,11 +179,14 @@ final class TelemetryDagNodeHelper {
                 yield c.t0Co2Ppm >= 50.0 ? c.t0Co2Ppm : 280.0;
             }
             case "temperatureAnomaly" -> {
-                // Direct physical surface temperature anomaly from WorldBuffer (coupled to GreenhouseRadiativeEngine 2-box model)
-                if (c.hasLiveTempAnomaly && Math.abs(c.liveGreenhouseDeltaTC) > 1.0e-4) {
-                    yield Math.clamp(c.liveGreenhouseDeltaTC + (c.meanLandTempAnomalyC - c.liveGreenhouseDeltaTC) * 0.5, -15.0, 25.0);
-                }
                 double co2 = m.getOrDefault("co2Concentration", 280.0);
+                double baseCo2 = c.t0Co2Ppm >= 50.0 ? c.t0Co2Ppm : 280.0;
+                double t0RefAnomaly = CliodynamicFormulasRegistry.computeTemperatureAnomalyFromCo2(baseCo2)
+                        * (1.0 + 0.85 * SmoothMath.sigmoid(245.0 - baseCo2, 0.0, 10.0));
+                // Direct physical surface temperature shift since t0 (preserves volcanic/nuclear winter at 280 ppm & LGM baseline)
+                if (c.hasLiveTempAnomaly) {
+                    yield Math.clamp(t0RefAnomaly + c.meanLandTempAnomalyC, -15.0, 25.0);
+                }
                 double co2Anomaly = CliodynamicFormulasRegistry.computeTemperatureAnomalyFromCo2(co2);
                 double glacialAlbedoBoost = 1.0 + 0.85 * SmoothMath.sigmoid(245.0 - co2, 0.0, 10.0);
                 yield co2Anomaly * glacialAlbedoBoost;
@@ -273,7 +276,7 @@ final class TelemetryDagNodeHelper {
                 yield Math.max(0.0, 35.0 - (meanT + 3.5));
             }
             case "carryingCapacitySat" -> {
-                double cap = Math.max(100.0, (c.foodSum * 17.5) / 1200.0);
+                double cap = Math.max(100.0, c.foodSum / PhysicalConstants.HUMAN_ANNUAL_METABOLIC_ENERGY_GJ);
                 yield c.popSum / cap;
             }
             case "planetaryOvershoot" -> Math.clamp(0.4 + 0.6 * m.getOrDefault("carryingCapacitySat", 0.5), 0.1, 5.0);

@@ -184,10 +184,10 @@ public class DynamicEnergyBudgetEngine extends AbstractSimulationEngine {
             double remainingVegetation = Math.min(naturalBiomass, Math.max(minFloor, naturalBiomass - dryVegetationConsumedTons));
             double somaticMaintenanceTotal = herbivoreBiomass * MEGAFAUNA_SOMATIC_MAINTENANCE_GJ_PER_TON_YEAR * arrhenius * dtSafe;
             double somaticAllocationTotal = KAPPA_SOMA * forageIngestedGJ;
-            // Only apply vegetation browsing debit (bounded by somatic balance so starving fauna do not over-graze below floor)
-            double effectiveConsumption = somaticAllocationTotal >= somaticMaintenanceTotal
-                    ? (naturalBiomass - remainingVegetation)
-                    : (naturalBiomass - remainingVegetation) * 0.5;
+            // Smooth C^infty sigmoid blend for vegetation browsing debit (eliminates C^0 ternary cliff)
+            double balanceRatio = (somaticAllocationTotal - somaticMaintenanceTotal) / (somaticMaintenanceTotal + 1.0e-4);
+            double browsingWeight = 0.5 + 0.5 * org.ether.society.core.math.SmoothMath.sigmoid(balanceRatio, 0.0, 0.2);
+            double effectiveConsumption = (naturalBiomass - remainingVegetation) * browsingWeight;
             acc.dBiomassNatural -= (float) Math.min(naturalBiomass - minFloor, Math.max(0.0, effectiveConsumption));
         }
     }

@@ -130,8 +130,8 @@ public class SoilNutrientNPKEngine extends AbstractSimulationEngine {
             double baselineN = 5.0 * areaScale;
             double industrialBonusN = 45.0 * areaScale;
             double soilNBase = 20.0 * areaScale;
-            double soilPBase = 15.0 * areaScale;
-            double soilKBase = 15.0 * areaScale;
+            double soilPBase = 22.0 * areaScale;
+            double soilKBase = 22.0 * areaScale;
             double nNorm = 50.0 * areaScale;
             double pNorm = 25.0 * areaScale;
             double kNorm = 25.0 * areaScale;

@@ -83,7 +83,7 @@ public class OceanAcidificationEngine extends AbstractSimulationEngine {
         // Read conserved atmospheric CO2 directly from WorldBuffer (falls back to pollution proxy only if unset)
         double bufCo2 = buffer.getGlobalCo2Ppm();
         double co2Ppm = bufCo2 > 50.0 ? bufCo2 : (280.0 + buffer.getPollutionLevel()[i] * 0.4);
-        double co2Excess = org.ether.society.core.math.SmoothMath.softplus(co2Ppm - 350.0, 20.0);
+        double co2Excess = org.ether.society.core.math.SmoothMath.softplus(co2Ppm - 350.0, 0.05);
         if (co2Excess <= 1e-4) return;
 
         double acidificationFactor = Math.min(1.0, co2Excess / 650.0);
