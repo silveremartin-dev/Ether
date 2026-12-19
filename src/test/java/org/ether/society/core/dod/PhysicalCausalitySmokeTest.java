@@ -171,10 +171,10 @@ public class PhysicalCausalitySmokeTest {
     }
 
     @Test
-    @DisplayName("6. Debug Sanity Artifact: --debug flag parses cleanly and InternalSanityCheckWriter emits zero alerts")
-    void testDebugSanityArtifactWriter() {
+    @DisplayName("6. Debug Artifact: --debug flag parses cleanly and DebugDiagnosticsWriter emits zero alerts")
+    void testDebugDiagnosticsWriter() {
         var opts = org.ether.society.cli.HeadlessCliOptions.parse(new String[]{"--debug", "--scenario=test"}, null, null);
-        assertTrue(opts.debugSanity, "--debug flag must enable debugSanity");
+        assertTrue(opts.debug, "--debug flag must enable debug mode");
 
         WorldBuffer wb = new WorldBuffer(2);
         wb.getHumanPopulation()[0] = 10_000.0f;
@@ -184,9 +184,9 @@ public class PhysicalCausalitySmokeTest {
         wb.getSoilFertility()[1] = 0.55f;
         wb.getInformationBitsLog()[0] = 2.5f;
 
-        String json = org.ether.society.analytics.InternalSanityCheckWriter.buildJson(
+        String json = org.ether.society.analytics.DebugDiagnosticsWriter.buildJson(
                 wb, "unit_test_scenario", "unit_test_save", 10L, 1500L);
-        assertTrue(json.contains("\"seirTier1Active\": true"), "Sanity artifact must verify SEIR is Tier 1 active");
+        assertTrue(json.contains("\"seirTier1Active\": true"), "Debug artifact must verify SEIR is Tier 1 active");
         assertTrue(json.contains("\"deadSubsystemAlerts\": []"), "Healthy buffer must emit zero deadSubsystemAlerts; got:\n" + json);
     }
 }

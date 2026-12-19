@@ -27,34 +27,34 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Internal engineering sanity-check writer emitted strictly in {@code --debug} runs or
- * automated tests — never embedded in user-facing scientific reports.
+ * Debug diagnostics writer emitted strictly in {@code --debug} runs or automated tests —
+ * never embedded in user-facing scientific reports.
  *
- * <p>Writes a self-contained {@code internal_sanity.json} artifact into the target save
- * directory capturing active kernel backends (Java vs. Rust FFI 352B), Tier 1 SPI engine
- * registration, conservation/NaN invariants across {@link WorldBuffer}, and automated
- * dead-subsystem alerts for post-run agent inspection.</p>
+ * <p>Writes a self-contained {@code debug.json} artifact into the target save directory
+ * capturing active kernel backends (Java vs. Rust FFI 352B), Tier 1 SPI engine registration,
+ * conservation/NaN invariants across {@link WorldBuffer}, and automated dead-subsystem alerts
+ * for post-run engineering inspection.</p>
  *
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.9
  */
-public final class InternalSanityCheckWriter {
+public final class DebugDiagnosticsWriter {
 
-    private static final Logger logger = LoggerFactory.getLogger(InternalSanityCheckWriter.class);
-    public static final String SANITY_FILENAME = "internal_sanity.json";
+    private static final Logger logger = LoggerFactory.getLogger(DebugDiagnosticsWriter.class);
+    public static final String DEBUG_FILENAME = "debug.json";
 
-    private InternalSanityCheckWriter() {
+    private DebugDiagnosticsWriter() {
         // Static utility
     }
 
     /**
-     * Emits {@code internal_sanity.json} into {@code saveDir} for the given live engine state.
+     * Emits {@code debug.json} into {@code saveDir} for the given live engine state.
      *
      * @param engine       live simulation engine
      * @param scenarioName scenario identifier
      * @param saveTarget   save folder name
      * @param saveDir      destination save directory
-     * @return path to the written sanity file
+     * @return path to the written debug file
      * @throws IOException if writing fails
      */
     public static Path write(H3SimulationEngine engine, String scenarioName, String saveTarget, Path saveDir)
@@ -68,7 +68,7 @@ public final class InternalSanityCheckWriter {
     }
 
     /**
-     * Emits {@code internal_sanity.json} directly from a {@link WorldBuffer} (also callable from unit tests).
+     * Emits {@code debug.json} directly from a {@link WorldBuffer} (also callable from unit tests).
      *
      * @param buf          world SoA buffer
      * @param scenarioName scenario identifier
@@ -76,7 +76,7 @@ public final class InternalSanityCheckWriter {
      * @param finalTick    current simulation tick
      * @param finalYear    current calendar year
      * @param saveDir      destination directory
-     * @return path to the written sanity file
+     * @return path to the written debug file
      * @throws IOException if writing fails
      */
     public static Path writeFromBuffer(
@@ -88,14 +88,14 @@ public final class InternalSanityCheckWriter {
             Path saveDir) throws IOException {
         Files.createDirectories(saveDir);
         String json = buildJson(buf, scenarioName, saveTarget, finalTick, finalYear);
-        Path out = saveDir.resolve(SANITY_FILENAME);
+        Path out = saveDir.resolve(DEBUG_FILENAME);
         Files.writeString(out, json, StandardCharsets.UTF_8);
-        logger.info("Wrote internal debug sanity artifact: {}", out.toAbsolutePath());
+        logger.info("Wrote debug diagnostics artifact: {}", out.toAbsolutePath());
         return out;
     }
 
     /**
-     * Builds the structured JSON diagnostic payload for {@link #SANITY_FILENAME}.
+     * Builds the structured JSON diagnostic payload for {@link #DEBUG_FILENAME}.
      *
      * @param buf          world SoA buffer
      * @param scenarioName scenario identifier
@@ -235,7 +235,7 @@ public final class InternalSanityCheckWriter {
         }
         sb.append("]\n");
         sb.append("  },\n");
-        sb.append("  \"worldBufferSanity\": {\n");
+        sb.append("  \"worldBufferDebug\": {\n");
         sb.append("    \"nonFiniteCells\": ").append(nanCount).append(",\n");
         sb.append("    \"negativePopulationCells\": ").append(negPop).append(",\n");
         sb.append("    \"negativeCapitalCells\": ").append(negCap).append(",\n");

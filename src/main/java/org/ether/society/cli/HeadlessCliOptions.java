@@ -90,7 +90,7 @@ public final class HeadlessCliOptions {
     public String customSaveName = null;
     public boolean generateReport = true;
     public boolean computeEngineContributions = false;
-    public boolean debugSanity = false;
+    public boolean debug = false;
 
     /**
      * Parses CLI arguments into a structured {@link HeadlessCliOptions} instance.
@@ -314,10 +314,10 @@ public final class HeadlessCliOptions {
                 o.showProfile = true;
             } else if (a.equals("--no-profile")) {
                 o.showProfile = false;
-            } else if (a.equals("--debug") || a.equals("--internal-sanity")) {
-                o.debugSanity = true;
+            } else if (a.equals("--debug")) {
+                o.debug = true;
             } else if (a.equals("--no-debug")) {
-                o.debugSanity = false;
+                o.debug = false;
             } else if (a.startsWith("--lang=") || a.startsWith("--language=")) {
                 if (i18nPrefs != null) i18nPrefs.put("ether_language", a.substring(a.indexOf('=') + 1));
             } else if ((a.equals("-l") || a.equals("--lang") || a.equals("--language")) && i + 1 < args.length) {

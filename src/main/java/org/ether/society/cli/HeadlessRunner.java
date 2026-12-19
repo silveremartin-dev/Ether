@@ -161,8 +161,8 @@ public class HeadlessRunner {
             if (opts.saveEnabled) {
                 persistRun(engine, opts);
             }
-            if (opts.debugSanity) {
-                writeInternalDebugSanity(engine, scenario, opts);
+            if (opts.debug) {
+                writeDebugDiagnostics(engine, scenario, opts);
             }
             if (opts.generateReport) {
                 generateAndWriteHeadlessReport(engine, scenario, opts);
@@ -245,15 +245,15 @@ public class HeadlessRunner {
         }
     }
 
-    private static void writeInternalDebugSanity(H3SimulationEngine engine, Scenario scenario, HeadlessCliOptions opts) {
+    private static void writeDebugDiagnostics(H3SimulationEngine engine, Scenario scenario, HeadlessCliOptions opts) {
         try {
             String saveTarget = opts.customSaveName != null ? opts.customSaveName : "Headless_" + opts.scenarioName;
             java.nio.file.Path saveDir = org.ether.society.config.EtherPaths.getSavesDir().resolve(saveTarget);
-            java.nio.file.Path sanityPath = org.ether.society.analytics.InternalSanityCheckWriter.write(
+            java.nio.file.Path debugPath = org.ether.society.analytics.DebugDiagnosticsWriter.write(
                     engine, scenario.getName(), saveTarget, saveDir);
-            System.out.printf("[--debug] Internal sanity check written to: %s%n", sanityPath.toAbsolutePath());
+            System.out.printf("[--debug] Debug diagnostics written to: %s%n", debugPath.toAbsolutePath());
         } catch (Exception e) {
-            logger.warn("Could not write internal_sanity.json: {}", e.getMessage());
+            logger.warn("Could not write debug.json: {}", e.getMessage());
         }
     }
 

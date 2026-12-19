@@ -28,8 +28,11 @@ jobs:
           cargo build --release
           cargo test --release
 
-      - name: Run Physical Causality, Java-Rust Parity & Telemetry Guardrail Tests
+      - name: Run Architecture Integrity, Physical Causality, Java-Rust Parity & Madagascar R3 Full-Scale Diagnostics
         run: |
           mvn test \
-            -Dtest=PhysicalCausalitySmokeTest,JavaRustKernelParityTest,PropertyBasedPhysicalVerificationTest,TelemetryAstAndSnapshotTest,AdaptiveTimeTelemetryAndKnowledgeLogTest \
+            -Dtest=ArchitectureIntegrityAuditTest,PhysicalCausalitySmokeTest,JavaRustKernelParityTest,MadagascarFullScaleDiagnosticsTest,PropertyBasedPhysicalVerificationTest,TelemetryAstAndSnapshotTest,AdaptiveTimeTelemetryAndKnowledgeLogTest \
             -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Run PMD Copy-Paste Detector (CPD) Audit
+        run: mvn pmd:cpd-check
