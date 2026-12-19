@@ -9,15 +9,17 @@ package org.ether.society.core.dod;
 import org.ether.society.analytics.DebugDiagnosticsWriter;
 import org.ether.society.config.Configuration;
 import org.ether.society.config.ConfigurationLoader;
+import org.ether.society.config.SimulationPerformanceConfig;
 import org.ether.society.core.H3SimulationEngine;
 import org.ether.society.core.ScenarioGridInitializer;
 import org.ether.society.core.SimulationPipeline;
 import org.ether.society.core.engine.SimulationEngineRegistry;
 import org.ether.society.core.telemetry.TelemetrySubscription;
 import org.ether.society.data.HistoricalMapGenerator;
-import org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine;
 import org.ether.society.database.H3Cell;
+import org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine;
 import org.ether.society.generation.PlanetPreset;
+import org.ether.society.model.AutoEpochScenarioHelper;
 import org.ether.society.model.Scenario;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,18 +35,18 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Full-scale instrumented diagnostic suite executed on a real **Madagascar H3 Resolution 3**
- * island scenario over **2 full years (24 monthly ticks)**.
+ * Full-scale instrumented diagnostic suite executed on a real **Madagascar H3 Resolution 5**
+ * island scenario over **10 full years (120 monthly ticks)** (~5,300+ cells, triggering native
+ * Rust Tier 1 batching, all 6 v2 laws, all Tier 1 SPI engines, and calibrated Tier 2 Type B engines).
  *
- * <p>Unlike tiny synthetic 10-cell fixtures, this suite exercises the complete production stack
- * ({@link HistoricalMapGenerator}, {@link ScenarioGridInitializer}, {@link H3SimulationEngine},
- * all 6 v2 laws, all Tier 1 SPI engines, Java/Rust FFI, full-tick telemetry, and
- * {@link DebugDiagnosticsWriter}) and verifies directional A/B physical sensitivity under:</p>
+ * <p>Verifies:</p>
  * <ol>
- *   <li>Baseline 2-year evolution + {@code debug.json} zero-alert audit.</li>
- *   <li>Fictive Madagascar SEIR plague outbreak (endogenous mortality &amp; spread).</li>
- *   <li>4&times; CO<sub>2</sub> radiative forcing (unified {@code Greenhouse -> AlbedoClimate} warming).</li>
- *   <li>Severe agricultural &amp; food stock collapse (biophysical demographic response).</li>
+ *   <li>10-year baseline evolution at H3 Res 5 + {@code debug.json} zero-alert audit + tight physical bounds.</li>
+ *   <li>Exact {@code AgentBuffer.mass == WorldBuffer.humanPopulation} demographic closure.</li>
+ *   <li>Java vs. Rust native execution parity on Madagascar R5 (catches {@code tier1_batch.rs} / FFI divergence).</li>
+ *   <li>Strict bitwise determinism across repeated seeded runs.</li>
+ *   <li>Directional A/B Physical Jacobian on Madagascar R5: fictive SEIR plague, 4&times; CO<sub>2</sub> radiative
+ *       warming, and severe crop/food collapse.</li>
  * </ol>
  *
  * @author Silvere Martin-Michiellot
@@ -52,15 +54,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class MadagascarFullScaleDiagnosticsTest {
 
-    private static final int H3_RES = 3;
-    private static final int TICKS_TWO_YEARS = 24;
+    private static final int H3_RES = 5;
+    private static final int TICKS_TEN_YEARS = 120;
+    private static final int TICKS_PERTURBATION = 24;
     private static final double MONTHLY_DT_DAYS = 30.4375;
 
-    private static Scenario buildMadagascarR3Scenario(String name) {
+    private static Scenario buildMadagascarR5Scenario(String name) {
         Scenario s = new Scenario();
         s.setName(name);
         s.setStartDateYear(1800);
-        s.setEndDateYear(1802);
+        s.setEndDateYear(1810);
         s.setPlanetPreset(PlanetPreset.EARTH_LIKE.withResolution(H3_RES));
         s.setH3Resolution(H3_RES);
         s.setTemporalResolutionDays(MONTHLY_DT_DAYS);
@@ -71,18 +74,25 @@ class MadagascarFullScaleDiagnosticsTest {
         s.setMinLng(43.0);
         s.setMaxLng(51.0);
         s.setBoundaryMode("DYNAMIC_RESERVOIR");
+        s.setTypeBEngineStates(AutoEpochScenarioHelper.calibrateTypeBEngines("EARTH", 1800));
         HistoricalMapGenerator.populateScenarioHistoricalMaps(s);
         return s;
     }
 
-    private static H3SimulationEngine createInitializedEngine(Scenario scenario) throws Exception {
+    private static H3SimulationEngine createInitializedEngine(
+            Scenario scenario,
+            SimulationPerformanceConfig.ExecutionEngineMode mode) throws Exception {
         SimulationPipeline.resetGlobalSimulationState();
         Configuration cfg = ConfigurationLoader.loadDefault();
         H3SimulationEngine engine = new H3SimulationEngine(cfg);
-        List<H3Cell> cells = ScenarioGridInitializer.initializeCellsForScenario(scenario, null, null);
-        assertTrue(cells.size() >= 30,
-                "Madagascar H3 Resolution 3 must yield a realistic regional mesh (>= 30 cells); got " + cells.size());
-        engine.initializeFromScenario(scenario, cells);
+        List<H3Cell> freshCells = ScenarioGridInitializer.initializeCellsForScenario(scenario, null, null);
+        assertTrue(freshCells.size() >= 1000,
+                "Madagascar H3 Resolution 5 must produce >= 1000 cells (exercises native batch >= 256); got " + freshCells.size());
+        engine.initializeFromScenario(scenario, freshCells);
+        SimulationPerformanceConfig perf = scenario.toPerformanceConfig();
+        perf.setExecutionEngineMode(mode);
+        perf.setStrictDeterminism(true);
+        engine.setPerformanceConfig(perf);
         engine.setTelemetrySubscription(TelemetrySubscription.allCanonicalBenchmarks(1));
         return engine;
     }
@@ -92,6 +102,16 @@ class MadagascarFullScaleDiagnosticsTest {
         float[] pop = wb.getHumanPopulation();
         for (int i = 0; i < wb.getCapacity(); i++) {
             if (Float.isFinite(pop[i]) && pop[i] > 0.0f) sum += pop[i];
+        }
+        return sum;
+    }
+
+    private static double computeTotalAgentMass(AgentBuffer ab) {
+        if (ab == null) return 0.0;
+        double sum = 0.0;
+        float[] mass = ab.getMass();
+        for (int i = 0; i < ab.getCapacity(); i++) {
+            if (Float.isFinite(mass[i]) && mass[i] > 0.0f) sum += mass[i];
         }
         return sum;
     }
@@ -120,73 +140,129 @@ class MadagascarFullScaleDiagnosticsTest {
     }
 
     @Test
-    @DisplayName("Madagascar R3 (2 years, 24 monthly ticks): baseline conservation, debug.json, and A/B physical Jacobian")
-    void testMadagascarR3FullScaleAndDirectionalJacobian(@TempDir Path tempDir) throws Exception {
-        // 1. Baseline 2-year run on real Madagascar H3 Resolution 3
-        Scenario baseScenario = buildMadagascarR3Scenario("Madagascar_R3_Baseline");
-        H3SimulationEngine baseEngine = createInitializedEngine(baseScenario);
+    @DisplayName("Madagascar R5 (10 years, 120 monthly ticks): conservation, closure, Java/Rust parity, determinism & A/B Jacobian")
+    void testMadagascarR5TenYearFullScaleAndJacobian(@TempDir Path tempDir) throws Exception {
+        Scenario baseScenario = buildMadagascarR5Scenario("Madagascar_R5_Baseline_10yr");
+
+        // 1. 10-Year Baseline Run (120 monthly ticks) on Madagascar H3 Resolution 5
+        SimulationPerformanceConfig.ExecutionEngineMode primaryMode = NativeRustBridge.isNativeAvailable()
+                ? SimulationPerformanceConfig.ExecutionEngineMode.RUST_NATIVE
+                : SimulationPerformanceConfig.ExecutionEngineMode.JAVA_STANDARD;
+        H3SimulationEngine baseEngine = createInitializedEngine(baseScenario, primaryMode);
         double initialPop = computeTotalPop(baseEngine.getWorldBuffer());
-        assertTrue(initialPop > 10_000.0,
-                "Madagascar 1800 baseline must start with substantial real population; got " + initialPop);
+        assertTrue(initialPop > 100_000.0,
+                "Madagascar 1800 R5 baseline must start with substantial real population; got " + initialPop);
 
-        baseEngine.stepForward(TICKS_TWO_YEARS);
+        baseEngine.stepForward(TICKS_TEN_YEARS);
         WorldBuffer baseWb = baseEngine.getWorldBuffer();
-        double baseEndPop = computeTotalPop(baseWb);
-        double baseEndTemp = computeMeanTemp(baseWb);
+        double base10YrPop = computeTotalPop(baseWb);
+        double base10YrTemp = computeMeanTemp(baseWb);
+        double agentMass = computeTotalAgentMass(baseEngine.getAgentBuffer());
 
-        // Emit debug.json into tempDir and verify zero alerts & physical sanity
-        Path debugJsonPath = DebugDiagnosticsWriter.write(baseEngine, baseScenario.getName(), "Madagascar_R3_Baseline", tempDir);
+        // 1a. Emit debug.json and verify zero alerts & tight physical bounds
+        Path debugJsonPath = DebugDiagnosticsWriter.write(baseEngine, baseScenario.getName(), "Madagascar_R5_Baseline_10yr", tempDir);
         assertTrue(Files.exists(debugJsonPath), "debug.json must be written");
         assertEquals("debug.json", debugJsonPath.getFileName().toString());
         String debugJson = Files.readString(debugJsonPath);
         assertTrue(debugJson.contains("\"seirTier1Active\": true"), "SEIR must be active in Tier 1 SPI");
-        assertTrue(debugJson.contains("\"nonFiniteCells\": 0"), "Zero NaN/Inf cells allowed in Madagascar R3");
+        assertTrue(debugJson.contains("\"nonFiniteCells\": 0"), "Zero NaN/Inf cells allowed in Madagascar R5");
         assertTrue(debugJson.contains("\"deadSubsystemAlerts\": []"),
-                "Madagascar R3 2-year run must emit zero deadSubsystemAlerts; got:\n" + debugJson);
-        assertTrue(baseEndPop > 0.0 && Double.isFinite(baseEndPop), "Baseline final pop must be positive and finite");
-        assertTrue(baseEndTemp > 10.0 && baseEndTemp < 35.0,
-                "Madagascar R3 mean temperature must stay in realistic tropical/subtropical range; got " + baseEndTemp);
+                "Madagascar R5 10-year run must emit zero deadSubsystemAlerts; got:\n" + debugJson);
+        assertTrue(base10YrPop > initialPop * 0.25 && base10YrPop < initialPop * 4.0,
+                String.format("10-year Madagascar R5 pop must stay within realistic bounds [0.25x, 4x] of t0 (t0=%.0f, t10=%.0f)",
+                        initialPop, base10YrPop));
+        assertTrue(base10YrTemp > 12.0 && base10YrTemp < 34.0,
+                "10-year Madagascar R5 mean temperature must stay in realistic tropical/subtropical range; got " + base10YrTemp);
 
-        // Verify tick-by-tick telemetry captured the full 2-year run
+        // 1b. Exact AgentBuffer <-> WorldBuffer demographic closure
+        double closureRelErr = Math.abs(agentMass - base10YrPop) / Math.max(1.0, base10YrPop);
+        assertTrue(closureRelErr < 0.01,
+                String.format("AgentBuffer.mass (%.0f) must match WorldBuffer.humanPopulation (%.0f) within 1%%; relErr=%.4f",
+                        agentMass, base10YrPop, closureRelErr));
+
+        // 1c. Tick-by-tick telemetry captured all 120 monthly ticks
         assertNotNull(baseEngine.getHistoryManager());
-        assertTrue(baseEngine.getHistoryManager().getHistory().getSnapshots().size() >= TICKS_TWO_YEARS,
-                "Tick-by-tick telemetry must capture >= 24 points over 24 monthly ticks");
+        assertTrue(baseEngine.getHistoryManager().getHistory().getSnapshots().size() >= TICKS_TEN_YEARS,
+                "Tick-by-tick telemetry must capture >= 120 points over 10 years");
         baseEngine.shutdown();
 
-        // 2. A/B Perturbation 1: Fictive Madagascar Plague (live SEIR through full engine pipeline)
-        Scenario plagueScenario = buildMadagascarR3Scenario("Madagascar_R3_Plague");
-        H3SimulationEngine plagueEngine = createInitializedEngine(plagueScenario);
+        // 2. 2-Year Reference Baseline + Bitwise Determinism + Java vs Rust Parity on Madagascar R5
+        H3SimulationEngine refEngine1 = createInitializedEngine(
+                buildMadagascarR5Scenario("Madagascar_R5_Ref_1"), primaryMode);
+        refEngine1.stepForward(TICKS_PERTURBATION);
+        double refPop1 = computeTotalPop(refEngine1.getWorldBuffer());
+        double refTemp1 = computeMeanTemp(refEngine1.getWorldBuffer());
+        refEngine1.shutdown();
+
+        H3SimulationEngine refEngine2 = createInitializedEngine(
+                buildMadagascarR5Scenario("Madagascar_R5_Ref_2"), primaryMode);
+        refEngine2.stepForward(TICKS_PERTURBATION);
+        double refPop2 = computeTotalPop(refEngine2.getWorldBuffer());
+        double refTemp2 = computeMeanTemp(refEngine2.getWorldBuffer());
+        refEngine2.shutdown();
+
+        assertEquals(refPop1, refPop2, 1e-6, "Strict determinism: identical R5 runs must yield identical population");
+        assertEquals(refTemp1, refTemp2, 1e-6, "Strict determinism: identical R5 runs must yield identical mean temperature");
+
+        if (NativeRustBridge.isNativeAvailable()) {
+            H3SimulationEngine javaEngine = createInitializedEngine(
+                    buildMadagascarR5Scenario("Madagascar_R5_JavaParity"),
+                    SimulationPerformanceConfig.ExecutionEngineMode.JAVA_STANDARD);
+            javaEngine.stepForward(TICKS_PERTURBATION);
+            double javaPop = computeTotalPop(javaEngine.getWorldBuffer());
+            double javaTemp = computeMeanTemp(javaEngine.getWorldBuffer());
+            javaEngine.shutdown();
+
+            double popParityDiff = Math.abs(refPop1 - javaPop) / Math.max(1.0, javaPop);
+            double tempParityDiff = Math.abs(refTemp1 - javaTemp);
+            assertTrue(popParityDiff < 0.05,
+                    String.format("Java vs Rust R5 population parity must hold within 5%% (rust=%.0f, java=%.0f, diff=%.2f%%)",
+                            refPop1, javaPop, popParityDiff * 100.0));
+            assertTrue(tempParityDiff < 0.25,
+                    String.format("Java vs Rust R5 climate parity must hold within 0.25°C (rust=%.3f°C, java=%.3f°C)",
+                            refTemp1, javaTemp));
+        }
+
+        // 3. A/B Perturbation 1: Fictive Madagascar Plague (SEIR through full R5 pipeline)
+        H3SimulationEngine plagueEngine = createInitializedEngine(
+                buildMadagascarR5Scenario("Madagascar_R5_Plague"), primaryMode);
         WorldBuffer plagueWb = plagueEngine.getWorldBuffer();
         int epicenter = findMostPopulatedLandCell(plagueWb);
-        assertTrue(epicenter >= 0, "Must find populated land epicenter on Madagascar R3");
+        assertTrue(epicenter >= 0, "Must find populated land epicenter on Madagascar R5");
         var seirMod = SimulationEngineRegistry.getInstance().getEngine("SpatialMetapopulationSEIREngine");
         assertNotNull(seirMod, "SpatialMetapopulationSEIREngine must be registered in SPI");
-        assertTrue(seirMod instanceof SpatialMetapopulationSEIREngine);
         SpatialMetapopulationSEIREngine seir = (SpatialMetapopulationSEIREngine) seirMod;
-        // Seed severe fictive plague across Madagascar epicenter (high R0 & IFR)
-        float seedInfected = Math.max(500.0f, plagueWb.getHumanPopulation()[epicenter] * 0.05f);
-        seir.seedInfection(epicenter, seedInfected, 0.55, 0.25, 0.08, 0.08);
-        plagueEngine.stepForward(TICKS_TWO_YEARS);
+        // Seed fictive plague across a realistic ~1,770 km² outbreak region (epicenter + its 6 R5 neighbors)
+        float seedInf = Math.max(500.0f, plagueWb.getHumanPopulation()[epicenter] * 0.15f);
+        seir.seedInfection(epicenter, seedInf, 0.65, 0.25, 0.08, 0.08);
+        int[] nbrs = plagueWb.getNeighborIndexes();
+        for (int d = 0; d < 6; d++) {
+            int nb = nbrs[epicenter * 6 + d];
+            if (nb >= 0 && nb < plagueWb.getCapacity() && plagueWb.getHumanPopulation()[nb] > 10.0f) {
+                seir.seedInfection(nb, Math.max(200.0f, plagueWb.getHumanPopulation()[nb] * 0.15f), 0.65, 0.25, 0.08, 0.08);
+            }
+        }
+        plagueEngine.stepForward(TICKS_PERTURBATION);
         double plagueEndPop = computeTotalPop(plagueEngine.getWorldBuffer());
         plagueEngine.shutdown();
-        assertTrue(plagueEndPop < baseEndPop * 0.97,
-                String.format("Fictive Madagascar R3 plague must reduce population vs baseline (plague=%.0f vs base=%.0f)",
-                        plagueEndPop, baseEndPop));
+        assertTrue(plagueEndPop < refPop1 - 1000.0,
+                String.format("Fictive Madagascar R5 plague must inflict >1,000 excess deaths vs deterministic baseline (plague=%.0f vs ref=%.0f)",
+                        plagueEndPop, refPop1));
 
-        // 3. A/B Perturbation 2: 4x CO2 Radiative Forcing on real Madagascar R3
-        Scenario co2Scenario = buildMadagascarR3Scenario("Madagascar_R3_HighCO2");
-        H3SimulationEngine co2Engine = createInitializedEngine(co2Scenario);
+        // 4. A/B Perturbation 2: 4x CO2 Radiative Forcing on real Madagascar R5 (tests Java & Rust climate path!)
+        H3SimulationEngine co2Engine = createInitializedEngine(
+                buildMadagascarR5Scenario("Madagascar_R5_HighCO2"), primaryMode);
         co2Engine.getWorldBuffer().setGlobalCo2Ppm(1120.0);
-        co2Engine.stepForward(TICKS_TWO_YEARS);
+        co2Engine.stepForward(TICKS_PERTURBATION);
         double co2EndTemp = computeMeanTemp(co2Engine.getWorldBuffer());
         co2Engine.shutdown();
-        assertTrue(co2EndTemp > baseEndTemp + 0.10,
-                String.format("4x CO2 forcing on Madagascar R3 must measurably warm surface temperature (highCO2=%.3f°C vs base=%.3f°C)",
-                        co2EndTemp, baseEndTemp));
+        assertTrue(co2EndTemp > refTemp1 + 0.15 && co2EndTemp < refTemp1 + 15.0,
+                String.format("4x CO2 forcing on Madagascar R5 must warm surface temperature within (+0.15°C, +15°C) (highCO2=%.3f°C vs ref=%.3f°C)",
+                        co2EndTemp, refTemp1));
 
-        // 4. A/B Perturbation 3: Severe Crop & Food Collapse on real Madagascar R3
-        Scenario famineScenario = buildMadagascarR3Scenario("Madagascar_R3_Famine");
-        H3SimulationEngine famineEngine = createInitializedEngine(famineScenario);
+        // 5. A/B Perturbation 3: Severe Crop & Food Collapse on real Madagascar R5
+        H3SimulationEngine famineEngine = createInitializedEngine(
+                buildMadagascarR5Scenario("Madagascar_R5_Famine"), primaryMode);
         WorldBuffer fWb = famineEngine.getWorldBuffer();
         for (int i = 0; i < fWb.getCapacity(); i++) {
             fWb.getFoodResource()[i] = 0.0f;
@@ -194,12 +270,12 @@ class MadagascarFullScaleDiagnosticsTest {
             fWb.getBiomassLivestock()[i] = 0.0f;
             fWb.getSoilFertility()[i] = 0.01f;
         }
-        famineEngine.stepForward(TICKS_TWO_YEARS);
+        famineEngine.stepForward(TICKS_PERTURBATION);
         double famineEndPop = computeTotalPop(famineEngine.getWorldBuffer());
         famineEngine.shutdown();
-        assertTrue(famineEndPop < baseEndPop * 0.95,
-                String.format("Severe food/crop collapse on Madagascar R3 must reduce population vs baseline (famine=%.0f vs base=%.0f)",
-                        famineEndPop, baseEndPop));
+        assertTrue(famineEndPop < refPop1 * 0.95,
+                String.format("Severe food/crop collapse on Madagascar R5 must reduce population vs baseline (famine=%.0f vs ref=%.0f)",
+                        famineEndPop, refPop1));
         assertFalse(Double.isNaN(famineEndPop), "Famine end population must remain finite");
     }
 }

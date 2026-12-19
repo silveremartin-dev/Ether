@@ -1885,3 +1885,9 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
      $$L_{I,\max} = 1.0 + 0.20\ln(1 + N_{\text{net}}) + 0.85\tanh\!\left(\frac{h}{8}\right) + 0.90\ln\!\left(1 + \frac{P_{\text{useful,cap}}}{100}\right) + 1.25\ln\!\left(1 + \frac{\psi_{\text{conv}}}{2}\right) \quad [\text{nats}]$$
   3. **Wright–Smil Converter Power-to-Mass Vintage Law** (`ThermodynamicCapitalKernel`; Wright 1936; Smil 2017):
      $$\psi_{\text{raw}} = 2.0\,e^{0.65\,L_I}\,(0.25 + 0.75\,m_{\text{avail}})\,\left(1 + 1.8\,f_{\text{fuel}}\sqrt{\text{allenRatio}}\right), \qquad \psi_{\text{vintage}} = \frac{15\,000\,\psi_{\text{raw}}}{15\,000 + \psi_{\text{raw}}} \quad [\text{W/kg}]$$
+     and $t_0$ bi-class initialization (`WorldBuffer.ensureBiClassCapitalInitialized`):
+     $$\psi_{\text{init}}(\Pi_K) = 2.0 + 14\,998\,\frac{\Pi_K^{1.35}}{\Pi_K^{1.35} + 350^{1.35}} \quad [\text{W/kg}]$$
+  4. **Continuous Froude-Power Logistical Projection & Overland/Sea Conductance** (`PolityEvolutionEngine`, `NetworkFlowKernel`):
+     $$L_{\text{proj}}(\bar{\psi}) = 450 + 9050\left(1 - \exp\!\left(-\left(\frac{\bar{\psi}}{180}\right)^{0.65}\right)\right) \quad [\text{km}], \qquad B_{\text{land}}(\psi_e) = 1 + \frac{10\,\psi_e}{\psi_e + 120}$$
+     replacing $C^0$ kinks and multi-tier era staircases with strictly $C^\infty$ saturation laws.
+  5. **Single-Writer Ownership & Lavoisier Closure** (Contract 4): `AlbedoClimateEngine` (Java) is the sole surface-temperature integrator in both Java and Rust runs (`tier1_batch.rs` executes MEP, Manning-Strickler, and Stream Power only), `AtmosphericCirculationHadleyEngine` owns `energyWind`, `RenewableEnergyPhysicsEngine` owns `energySolar`, `EnvironmentalKernel` owns `biomassNatural`, and `WorldBuffer.adjustCapitalMass` preserves bi-class `capitalStructural + capitalConverter == resourceCapital` closure across all kernels and engines.

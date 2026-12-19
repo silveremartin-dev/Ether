@@ -129,36 +129,25 @@ public class RenewableEnergyPhysicsEngine extends AbstractSimulationEngine {
             return;
         }
 
-        float[] elevArr = buffer.getElevation();
         float[] popArr = buffer.getHumanPopulation();
         float[] capArr = buffer.getResourceCapital();
-        float[] windArr = buffer.getEnergyWind();
         float[] solarArr = buffer.getEnergySolar();
         long[] h3Arr = buffer.getH3Indexes();
         int n = buffer.getCapacity();
 
+        // Single-writer contract: AtmosphericCirculationHadleyEngine owns energyWind [GJ/yr];
+        // RenewableEnergyPhysicsEngine owns energySolar [GJ/yr] and provides wind/solar physics helpers.
         java.util.function.IntConsumer processCell = i -> {
             double pop = popArr != null ? popArr[i] : 0.0;
             if (pop <= 0.0) {
-                windArr[i] = 0.0f;
                 solarArr[i] = 0.0f;
                 return;
             }
             double kpc = capArr != null ? Math.max(0.0, capArr[i] / pop) : 0.0;
             if (kpc <= 0.0) {
-                windArr[i] = 0.0f;
                 solarArr[i] = 0.0f;
                 return;
             }
-
-            double elev = elevArr != null ? Math.max(0.0, elevArr[i]) : 0.0;
-            double windSpeed = 5.0 + Math.min(10.0, elev / 300.0);
-            double betzWindWM2 = calculateBetzWindPowerWattsPerM2(windSpeed);
-
-            double cellAreaM2 = SpatialSurfaceHelper.resolveCellAreaKm2(buffer, i) * PhysicalUnitsHelper.SQ_METERS_PER_SQ_KM;
-            double maxKleidonCellWindWatts = KLEIDON_MAX_WIND_EXTRACTION_W_PER_M2 * cellAreaM2;
-            double capturedWindCellWatts = Math.min(maxKleidonCellWindWatts, pop * computeCapturedWindWattsPerCapita(betzWindWM2, kpc));
-            windArr[i] = (float) PhysicalUnitsHelper.wattsToGjPerYear(capturedWindCellWatts);
 
             double latDeg = (h3Arr != null && h3Arr[i] != 0L) ? buffer.getLatitude(i) : 0.0;
             if (Double.isNaN(latDeg)) latDeg = 0.0;

@@ -324,18 +324,6 @@ public class NativeWorldArena implements AutoCloseable {
         }
 
         /**
-         * Executes environmental photosynthesis and biomass tick via native Rust library.
-         */
-        public void tickEnvironmental(float dtYears) {
-            if (NativeRustBridge.envTickHandle == null) return;
-            try {
-                NativeRustBridge.envTickHandle.invokeExact(worldStructSeg, dtYears);
-            } catch (Throwable t) {
-                throw new RuntimeException("Failed native environmental tick", t);
-            }
-        }
-
-        /**
          * Executes demographic metabolic cohorts tick via native Rust library.
          */
         public void tickDemographic(float targetCohortSize, float dtYears) {

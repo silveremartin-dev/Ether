@@ -95,7 +95,7 @@ pub fn process_stratum2_operators(
                     0.0
                 }
             };
-            let cell_area_km2 = unsafe { w.resolve_cell_area_km2(i, 1770.49) };
+            let cell_area_km2 = unsafe { w.resolve_cell_area_km2(i, crate::constants::H3_RES4_REF_AREA_KM2) };
             let pop_density_km2 = pop / cell_area_km2;
             let pi_k = cap / (pop * body_mass_kg);
             let log_pi_i = unsafe {

@@ -728,6 +728,35 @@ public class WorldBuffer {
     }
 
     /**
+     * Adjusts total physical capital mass on cell {@code i} while preserving bi-class consistency
+     * between {@code capitalStructural}, {@code capitalConverter}, and {@code resourceCapital}.
+     *
+     * @param i       cell index
+     * @param deltaKg signed capital mass change in kilograms
+     */
+    public void adjustCapitalMass(int i, double deltaKg) {
+        if (i < 0 || i >= capacity || !Double.isFinite(deltaKg) || deltaKg == 0.0) return;
+        double ks = Math.max(0.0, capitalStructural[i]);
+        double kc = Math.max(0.0, capitalConverter[i]);
+        double total = ks + kc;
+        if (total <= 1.0e-6) {
+            if (deltaKg > 0.0) {
+                capitalStructural[i] = (float) deltaKg;
+                capitalConverter[i] = 0.0f;
+            } else {
+                capitalStructural[i] = 0.0f;
+                capitalConverter[i] = 0.0f;
+            }
+        } else {
+            double newTotal = Math.max(0.0, total + deltaKg);
+            double ratio = newTotal / total;
+            capitalStructural[i] = (float) (ks * ratio);
+            capitalConverter[i] = (float) (kc * ratio);
+        }
+        syncTotalCapitalSlot(i);
+    }
+
+    /**
      * Initializes bi-class capital, converter power-to-mass density {@code psi_conv}, and non-rival
      * {@code informationBits} from legacy {@code resourceCapital} when starting a scenario at \(t_0\)
      * (purely from physical observables {@code k_pc} and {@code Pi_K}, zero calendar gating).
@@ -745,12 +774,10 @@ public class WorldBuffer {
                 float convShare = (float) (0.02 + 0.23 * Math.tanh(Math.max(0.0, kpc - 200.0) / 1800.0));
                 capitalStructural[i] = kTot * (1.0f - convShare);
                 capitalConverter[i] = kTot * convShare;
-                // Initialize converter power-to-mass density psi_conv [W/kg] smoothly from Pi_K (Smil 2017):
-                // Paleolithic ~2 W/kg -> Medieval ~15 W/kg -> 1800 Steam ~70 W/kg -> 1914-1950 Industrial ~250-550 W/kg
-                double initPsi = 2.0
-                        + 16.0 * Math.tanh(piK / 12.0)
-                        + 180.0 * org.ether.society.core.math.SmoothMath.sigmoid(piK, 48.0, 8.0)
-                        + 400.0 * org.ether.society.core.math.SmoothMath.sigmoid(piK, 140.0, 18.0);
+                // Initialize converter power-to-mass density psi_conv [W/kg] via continuous Wright-Smil
+                // power-law Michaelis-Menten saturation (Paleo ~2 W/kg -> Medieval ~15 W/kg -> Steam ~100 W/kg -> Modern ~500+ W/kg)
+                double piKPow = Math.pow(Math.max(0.0, piK), 1.35);
+                double initPsi = 2.0 + 14_998.0 * (piKPow / (piKPow + Math.pow(350.0, 1.35)));
                 converterPowerDensity[i] = (float) Math.clamp(initPsi, 1.5, 15_000.0);
                 // Initialize non-rival informationBitsLog (and linear mirror) at T0 if unset
                 if (informationBitsLog[i] <= 0.0f && informationBits[i] < basalInfo) {

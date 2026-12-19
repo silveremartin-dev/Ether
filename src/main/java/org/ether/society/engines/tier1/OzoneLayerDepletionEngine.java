@@ -53,44 +53,4 @@ public class OzoneLayerDepletionEngine extends AbstractSimulationEngine {
             }
         }
     }
-
-    /**
-     * Executes stratospheric ozone depletion and UV-B radiation influx tick with default monthly step.
-     */
-    public static void processOzoneLayerDepletion(WorldBuffer buffer) {
-        processOzoneLayerDepletion(buffer, 1.0 / 12.0);
-    }
-
-    /**
-     * Executes stratospheric ozone depletion and UV-B radiation influx tick scaled by dtYears.
-     */
-    public static void processOzoneLayerDepletion(WorldBuffer buffer, double dtYears) {
-        if (buffer == null || buffer.getCapacity() == 0) return;
-
-        double dtSafe = Math.max(0.0001, dtYears);
-        int ozoneDepletionEvents = 0;
-
-        float[] pollutionArr = buffer.getPollutionLevel();
-        float[] agriArr = buffer.getBiomassAgriculture();
-        int n = buffer.getCapacity();
-
-        for (int i = 0; i < n; i++) {
-            double pollution = Math.max(0.0, pollutionArr[i]);
-            double pNorm = pollution / 4000.0;
-            double uvbStress = (pNorm * pNorm) / (1.0 + pNorm * pNorm);
-            if (uvbStress > 1e-4) {
-                ozoneDepletionEvents++;
-                double currentAgri = agriArr[i];
-                if (currentAgri > 0.0) {
-                    double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
-                    double localDecay = Math.exp(-0.12 * uvbStress * dtSafe);
-                    agriArr[i] = (float) Math.max(1.0 * areaScale, currentAgri * localDecay);
-                }
-            }
-        }
-
-        if (ozoneDepletionEvents > 0) {
-            logger.info("Ozone Engine: Stratospheric O3 depletion and UV-B influx active across {} industrial cells.", ozoneDepletionEvents);
-        }
-    }
 }

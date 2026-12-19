@@ -484,17 +484,16 @@ public class NetworkFlowKernel {
                     double topoFriction = (1.0 + dElev / 350.0 + triEdge / 400.0) * desertFriction;
                     double riverBoost = 1.0 + 3.5 * Math.tanh(Math.min(river[i], river[j]) / 250.0);
                     double roadBoost = 1.0 + 1.5 * Math.max(roadA, Math.tanh((kStruct[j] / Math.max(1.0, pop[j])) / 350.0));
-                    double railAirBoost = 1.0 + 4.0 * SmoothMath.sigmoid(psiEdge, 80.0, 25.0)
-                            + 6.0 * SmoothMath.sigmoid(psiEdge, 220.0, 50.0);
+                    // Continuous Michaelis-Menten power-to-mass overland transport boost (no era staircase)
+                    double railAirBoost = 1.0 + 10.0 * (psiEdge / (psiEdge + 120.0));
                     cond[base + d] = (float) Math.clamp((riverBoost * roadBoost * railAirBoost) / topoFriction, 0.005, 15.0);
                 } else {
-                    // Coastal / Ocean conductance: strictly bounded by continuous nautical reach strength on open ocean
+                    // Coastal / Ocean conductance: continuous Froude-propulsion + celestial navigation law
                     double coastalGate = Math.max(shelter[i], shelter[j]) + 0.15;
                     double navReachEdge = Math.max(oceanNavReach[i], oceanNavReach[j]);
-                    double sailCapability = SmoothMath.sigmoid(logInfoEdge, 2.2, 0.5) * (0.25 + 0.75 * coastalGate);
-                    double blueWaterCapability = SmoothMath.sigmoid(logInfoEdge, 4.2, 0.6)
-                            + 2.0 * SmoothMath.sigmoid(psiEdge, 85.0, 25.0) + 0.35;
-                    double steamOverride = SmoothMath.sigmoid(psiEdge, 90.0, 25.0);
+                    double sailCapability = (logInfoEdge / (logInfoEdge + 2.2)) * (0.25 + 0.75 * coastalGate);
+                    double propulsionRatio = psiEdge / (psiEdge + 90.0);
+                    double blueWaterCapability = (logInfoEdge / (logInfoEdge + 4.0)) + 2.0 * propulsionRatio + 0.25;
                     // Directional ERA5 wind alignment along edge vector (i -> j) with +/-180 antimeridian wrapping
                     double dLon = world.getLongitude(j) - lonA;
                     if (dLon > 180.0) dLon -= 360.0;
@@ -502,11 +501,11 @@ public class NetworkFlowKernel {
                     double dLat = world.getLatitude(j) - latA;
                     double len = Math.hypot(dLon, dLat) + 1.0e-6;
                     double windDot = ((windU[i] * dLon + windV[i] * dLat) / len) / 10.0;
-                    double windFactor = (1.0 - steamOverride) * Math.clamp(0.75 + 0.45 * windDot, 0.25, 1.50) + steamOverride;
+                    double windFactor = (1.0 - propulsionRatio) * Math.clamp(0.75 + 0.45 * windDot, 0.25, 1.50) + propulsionRatio;
                     double openOceanGate = (landA || landB) ? Math.max(0.15, navReachEdge) : navReachEdge;
                     double seaCond = (0.35 * sailCapability + 2.5 * blueWaterCapability) * openOceanGate * windFactor;
-                    // Aviation bridges any ocean once psiConv >= 220 W/kg
-                    seaCond += 4.0 * SmoothMath.sigmoid(psiEdge, 220.0, 50.0);
+                    // Continuous high-power air/fast-freight sea bridging scaling smoothly with psiEdge
+                    seaCond += 4.0 * (psiEdge * psiEdge) / (psiEdge * psiEdge + 220.0 * 220.0);
                     cond[base + d] = (float) Math.clamp(seaCond, 0.0, 12.0);
                 }
             }

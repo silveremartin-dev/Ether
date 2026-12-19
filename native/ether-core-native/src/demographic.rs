@@ -1,6 +1,6 @@
 use crate::buffers::{AgentBufferRaw, WorldBufferRaw};
 use crate::constants::*;
-use crate::environmental::sigmoid;
+use crate::smooth_math::sigmoid;
 use rayon::prelude::*;
 use std::cell::RefCell;
 

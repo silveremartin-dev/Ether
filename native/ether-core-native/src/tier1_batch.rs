@@ -1,5 +1,5 @@
 use crate::buffers::WorldBufferRaw;
-use crate::environmental::{sigmoid, softmax, softmin};
+use crate::smooth_math::{sigmoid, softmax, softmin};
 use rayon::prelude::*;
 use std::ffi::c_float;
 
@@ -27,7 +27,7 @@ const SOLAR_CONSTANT_W_PER_M2: f64 = 1361.0;
 const MEAN_NET_SOLAR_FLUX_W_M2: f64 = 240.0;
 const LATENT_HEAT_VAPORIZATION_J_KG: f64 = 2.45e6;
 const PSYCHROMETRIC_CONSTANT_HPA_K: f64 = 0.66;
-const SECONDS_PER_JULIAN_YEAR: f64 = 31_557_600.0;
+const SECONDS_PER_JULIAN_YEAR_F64: f64 = crate::constants::SECONDS_PER_JULIAN_YEAR as f64;
 
 const MANNING_ROUGHNESS_N: f64 = 0.035;
 const BASE_ERODIBILITY_K0: f64 = 0.0015;
@@ -51,7 +51,7 @@ fn equilibrium_precipitation_mm_yr(surface_temp_c: f64, net_rad_w_m2: f64) -> f6
     let delta = (4098.0 * 6.1078 * ((17.27 * t) / denom).exp()) / (denom * denom);
     let pt_fraction = delta / (delta + PSYCHROMETRIC_CONSTANT_HPA_K);
     let latent_heat_w_m2 = pt_fraction * net_rad_w_m2;
-    (latent_heat_w_m2 / LATENT_HEAT_VAPORIZATION_J_KG) * SECONDS_PER_JULIAN_YEAR
+    (latent_heat_w_m2 / LATENT_HEAT_VAPORIZATION_J_KG) * SECONDS_PER_JULIAN_YEAR_F64
 }
 
 #[inline(always)]
@@ -292,106 +292,7 @@ pub unsafe fn process_tier1_batch(
         }
     }
 
-    // Bit 3: ThermohalineStommelAMOCEngine (spatial bipolar seesaw)
-    if (mask & 8) != 0 && !world.temperature.is_null() {
-        let dt_safe = dt_f64.max(0.0001);
-        let relax = 1.0 - (-dt_safe / 2.0).exp();
-        let temp_ptr = world.temperature as usize;
-        let base_ptr = t1.baseline_temperature as usize;
-        let north_shift = t1.amoc_north_shift_c;
-        let south_shift = t1.amoc_south_shift_c;
-
-        (0..n).into_par_iter().with_min_len(512).for_each(|i| {
-            let (lat, lng) = if !h3_arr.is_empty() && h3_arr[i] != 0 && !lats.is_empty() && !lats[i].is_nan() {
-                (lats[i] as f64, if !lngs.is_empty() && !lngs[i].is_nan() { lngs[i] as f64 } else { 0.0 })
-            } else {
-                (0.0, 0.0)
-            };
-
-            let mut north_env = 0.0_f64;
-            if lat >= 10.0 && lng >= -125.0 && lng <= 95.0 {
-                let n_lat = sigmoid(lat, 40.0, 4.0) * (1.0 - sigmoid(lat, 75.0, 4.0));
-                if n_lat > 1.0e-3 {
-                    let n_lon = sigmoid(lng, -65.0, 8.0) * (1.0 - sigmoid(lng, 35.0, 8.0));
-                    north_env = n_lat * n_lon;
-                }
-            }
-            if north_env > 1.0e-3 {
-                let cur_t = (*(temp_ptr as *const f32).add(i)) as f64;
-                let base_t = if base_ptr != 0 {
-                    let bt = *(base_ptr as *const f32).add(i);
-                    if !bt.is_nan() { bt as f64 } else { cur_t }
-                } else {
-                    cur_t
-                };
-                let target_t = base_t + north_shift * north_env;
-                *(temp_ptr as *mut f32).add(i) = (cur_t + (target_t - cur_t) * relax) as f32;
-            } else if lat <= 10.0 && lng >= -140.0 && lng <= 110.0 {
-                let s_lat = sigmoid(lat, -70.0, 5.0) * (1.0 - sigmoid(lat, -30.0, 5.0));
-                if s_lat > 1.0e-3 {
-                    let s_lon = sigmoid(lng, -60.0, 10.0) * (1.0 - sigmoid(lng, 30.0, 10.0));
-                    let south_env = s_lat * s_lon;
-                    if south_env > 1.0e-3 {
-                        let cur_t = (*(temp_ptr as *const f32).add(i)) as f64;
-                        let base_t = if base_ptr != 0 {
-                            let bt = *(base_ptr as *const f32).add(i);
-                            if !bt.is_nan() { bt as f64 } else { cur_t }
-                        } else {
-                            cur_t
-                        };
-                        let target_t = base_t + south_shift * south_env;
-                        *(temp_ptr as *mut f32).add(i) = (cur_t + (target_t - cur_t) * relax) as f32;
-                    }
-                }
-            }
-        });
-    }
-
-    // Bit 4: AlbedoClimateEngine
-    if (mask & 16) != 0
-        && !world.elevation.is_null()
-        && !world.rainfall.is_null()
-        && !world.temperature.is_null()
-        && !world.biomass_natural.is_null()
-    {
-        let dt_safe = dt_f64.max(0.0001);
-        let relax = 1.0 - (-dt_safe / 2.0).exp();
-        let elev_ro = std::slice::from_raw_parts(world.elevation, n);
-        let rain_ro = std::slice::from_raw_parts(world.rainfall, n);
-        let bio_nat_ro = std::slice::from_raw_parts(world.biomass_natural, n);
-        let temp_ptr = world.temperature as usize;
-        let base_ptr = t1.baseline_temperature as usize;
-        let aerosol_cooling = t1.aerosol_cooling_c;
-
-        (0..n).into_par_iter().with_min_len(512).for_each(|i| {
-            if elev_ro[i] <= 0.0 || (!biomes.is_empty() && biomes[i] <= 1) {
-                return;
-            }
-            let bio_nat = bio_nat_ro[i] as f64;
-            let area_scale = if i < cell_areas.len() && cell_areas[i].is_finite() && cell_areas[i] > 0.0 {
-                (cell_areas[i] as f64 / crate::constants::H3_RES4_REF_AREA_KM2).max(1.0e-5)
-            } else {
-                fallback_area_scale.max(1.0e-5)
-            };
-            let rain = rain_ro[i] as f64;
-            let arid_w = 1.0 - sigmoid(rain, 250.0, 80.0);
-            let veg_albedo = (0.25 - 0.10 * (bio_nat / (500.0 * area_scale)).tanh()).max(0.12);
-            let albedo = arid_w * 0.35 + (1.0 - arid_w) * veg_albedo;
-            let cur_t = (*(temp_ptr as *const f32).add(i)) as f64;
-            let base_t = if base_ptr != 0 {
-                let bt_slot = (base_ptr as *mut f32).add(i);
-                if (*bt_slot).is_nan() {
-                    *bt_slot = cur_t as f32;
-                    cur_t
-                } else {
-                    *bt_slot as f64
-                }
-            } else {
-                cur_t
-            };
-            let target_t = base_t + (0.30 - albedo) * 6.0 + aerosol_cooling;
-            let updated_t = cur_t + (target_t - cur_t) * relax;
-            *(temp_ptr as *mut f32).add(i) = updated_t.clamp(-250.0, 600.0) as f32;
-        });
-    }
+    // Bits 3 (AMOC) & 4 (Albedo) intentionally run exclusively on the unified Java
+    // radiative integrator (AlbedoClimateEngine) to guarantee 100% single-writer climate
+    // parity across GHG, Milankovitch, AMOC, snow-albedo, and ocean heat uptake.
 }

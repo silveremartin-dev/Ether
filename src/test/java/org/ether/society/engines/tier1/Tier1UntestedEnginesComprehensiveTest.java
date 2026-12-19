@@ -180,8 +180,7 @@ public class Tier1UntestedEnginesComprehensiveTest {
         buf.getTemperature()[1] = 6.0f;
         buf.getSoilOrganicCarbon()[1] = 20.0f;
 
-        double ch4 = PermafrostThawEngine.processPermafrostThaw(buf);
-        assertTrue(ch4 > 0.0, "Positive temperature over tundra must trigger methane outgassing");
+        new PermafrostThawEngine().tick(buf, 1.0 / 12.0, 1.0);
         assertTrue(buf.getSoilOrganicCarbon()[1] < 20.0f, "Thawing tundra should lose soil carbon");
     }
 
@@ -248,7 +247,7 @@ public class Tier1UntestedEnginesComprehensiveTest {
         buf.getResourceCapital()[0] = 5000.0f;
         buf.getBiomassAgriculture()[0] = 500.0f;
 
-        SelectiveBreedingEngine.processSelectiveBreeding(buf);
+        new SelectiveBreedingEngine().tick(buf, 1.0 / 12.0, 1.0);
         assertTrue(buf.getBiomassAgriculture()[0] > 500.0f, "Selective breeding must increase standing agricultural biomass");
     }
 

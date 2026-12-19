@@ -156,32 +156,19 @@ public class JavaRustParityAndFalsificationSuiteTest {
         // 1. Advance Java SIMD Engine
         javaEnvironmentalKernel.tick(javaSimdWorld, 6, dt);
 
-        // 2. Advance Java Standard Engine (Scalar reference)
+        // 2. Advance Java Standard Engine (Scalar reference — Law 1 runs in Java per Contract 4)
         stdEnvironmentalKernel.tick(javaStdWorld, 6, dt);
 
-        // 3. Advance Native Rust Core
-        try (NativeWorldArena arena = new NativeWorldArena(capacity)) {
-            arena.syncFromJavaBuffers(rustWorld, rustAgents);
-            arena.tickEnvironmental(dtYears);
-            arena.syncToJavaBuffers(rustWorld, rustAgents);
-        }
-
-        // 4. Verify 3-Engine Parity across all active land cells
+        // 3. Verify Bit-Exact Java SIMD vs Standard Parity across all active land cells
         int[] landIndices = javaSimdWorld.getLandIndices();
         assertNotNull(landIndices);
         for (int idx : landIndices) {
             float simdFood = javaSimdWorld.getFoodResource()[idx];
             float stdFood = javaStdWorld.getFoodResource()[idx];
-            float rustFood = rustWorld.getFoodResource()[idx];
 
             // Java SIMD vs Java Standard: Exact Bit-Identical IEEE-754
             assertEquals(Float.floatToRawIntBits(simdFood), Float.floatToRawIntBits(stdFood),
                     "Java SIMD and Java Standard food resources must be bit-identical on cell " + idx);
-
-            // Java vs Rust: Strictly bounded to single precision numerical rounding (<= 0.05% relative tolerance)
-            float tolFood = Math.max(0.1f, simdFood * 0.0005f);
-            assertEquals(simdFood, rustFood, tolFood,
-                    "Food resource on cell " + idx + " must converge between Java and Rust engines");
 
             float simdBio = javaSimdWorld.getBiomassNatural()[idx];
             float stdBio = javaStdWorld.getBiomassNatural()[idx];

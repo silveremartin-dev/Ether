@@ -198,10 +198,9 @@ public final class PolityEvolutionEngine {
             double meanGini = Math.clamp(polGiniSum[pid] / pop, 0.15, 0.85);
             double borderThreat = Math.tanh(polRivalBorders[pid] / (Math.sqrt(polCells[pid]) * 2.5 + 1.0));
 
-            // Logistical projection radius L_proj [km] (foot/relay ~450 km -> equestrian/imperial courier ~1550 km -> rail/steam ~3800 km -> air ~9500 km)
-            double lProj = 450.0 + 1100.0 * Math.tanh(meanPsi / 15.0)
-                    + 2250.0 * Math.tanh(Math.max(0.0, meanPsi - 40.0) / 180.0)
-                    + 5700.0 * Math.tanh(Math.max(0.0, meanPsi - 220.0) / 800.0);
+            // Continuous C^infty Froude-power logistical projection radius L_proj [km]
+            // (foot/relay ~450 km -> courier ~1500 km -> rail/steam ~3800 km -> modern air ~9500 km)
+            double lProj = 450.0 + 9050.0 * (1.0 - Math.exp(-Math.pow(Math.max(0.0, meanPsi) / 180.0, 0.65)));
             pol.setMilitaryTechDensity(meanPsi);
             pol.setProjectionLengthKm(lProj);
 

@@ -283,7 +283,10 @@ public class DemographicKernel {
                 double foragerWeight = 1.0 - Math.tanh(piK / 0.307692);
                 double portableCapCeiling = totalCellPop * organism.extendedPhenotypeKgForRatio(0.076923);
                 double deltaToolKg = foodTaken * PhysicalConstants.CARCASS_MATERIAL_BYPRODUCT_FRACTION * 0.05 * foragerWeight;
-                capArr[hIdx] = (float) Math.min(portableCapCeiling, capArr[hIdx] + deltaToolKg);
+                double cappedDelta = Math.max(0.0, Math.min(portableCapCeiling, capArr[hIdx] + deltaToolKg) - capArr[hIdx]);
+                if (cappedDelta > 0.0) {
+                    world.adjustCapitalMass(hIdx, cappedDelta);
+                }
             }
 
             // Smooth C^infty L-stable exponential somatic energy relaxation in [0, 100] (Contract 1 dt-invariant)

@@ -23,6 +23,7 @@ org.ether.society.engines.tier1.AtmosphericCirculationHadleyEngine
 org.ether.society.engines.tier1.AtmosphericOxygenEngine
 org.ether.society.engines.tier1.BergmannAllenMorphologyEngine
 org.ether.society.engines.tier1.CharneyVegetationAlbedoEngine
+org.ether.society.engines.tier1.ConstructalFlowArchitectureEngine
 org.ether.society.engines.tier1.CrustalGeothermalEngine
 org.ether.society.engines.tier1.DeforestationErosionEngine
 org.ether.society.engines.tier1.DynamicEnergyBudgetEngine
@@ -87,3 +88,15 @@ org.ether.society.engines.tier2.theories.KurzweilAcceleratingReturnsEngine
 org.ether.society.engines.tier2.theories.LanguageLinguisticEngine
 org.ether.society.engines.tier2.theories.PhysicalCapitalDiffusionEngine
 org.ether.society.engines.tier2.theories.WarDiplomacyEngine
+org.ether.society.engines.tier2.historical.DynamicMaritimeRoutingGraph
+org.ether.society.engines.tier2.historical.FrontierAsabiyyahEngine
+org.ether.society.engines.tier2.historical.KinSelectionHamiltonEngine
+org.ether.society.engines.tier2.theories.ArthurCombinatorialTechnologyEngine
+org.ether.society.engines.tier2.theories.CulturalSociologyEngine
+org.ether.society.engines.tier2.theories.HotellingResourceDepletionEngine
+org.ether.society.engines.tier2.theories.JevonsParadoxEngine
+org.ether.society.engines.tier2.theories.KrugmanCorePeripheryEngine
+org.ether.society.engines.tier2.theories.PhysicalLeontiefInputOutputEngine
+org.ether.society.engines.tier2.theories.SchellingAxelrodSegregationEngine
+org.ether.society.engines.tier2.theories.WestBettencourtAllometryEngine
+org.ether.society.engines.tier2.theories.World3CouplingEngine

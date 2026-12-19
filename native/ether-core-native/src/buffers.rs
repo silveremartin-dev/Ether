@@ -148,7 +148,7 @@ impl WorldBufferRaw {
         if !self.cell_area_km2.is_null() && i < self.capacity {
             let a = (*self.cell_area_km2.add(i)) as f64;
             if a.is_finite() && a > 0.0 {
-                return (a / 1770.49).clamp(1.0e-5, 20.0);
+                return (a / crate::constants::H3_RES4_REF_AREA_KM2).clamp(1.0e-5, 20.0);
             }
         }
         fallback_scale

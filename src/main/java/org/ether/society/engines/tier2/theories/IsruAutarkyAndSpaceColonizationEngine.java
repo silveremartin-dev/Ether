@@ -36,15 +36,28 @@ public class IsruAutarkyAndSpaceColonizationEngine extends AbstractSimulationEng
 
     @Override
     public void accumulateCellularDerivatives(org.ether.society.core.dod.WorldBuffer buffer, int i, double dtYears, double dtMonthly, org.ether.society.core.engine.DerivativeAccumulator acc) {
+        if (buffer == null || !buffer.isHostileEnvironment()) return;
         double dt = Math.max(0.001, dtYears);
         double pop = buffer.getHumanPopulation()[i];
         if (pop <= 0.0) return;
 
+        // Lavoisier & Carnot closure: ISRU metal extraction requires both available active power
+        // (20 GJ/t regolith smelting enthalpy) and planetary regolith/clay feedstock debit.
+        double availEnergyGj = Math.max(0.0, buffer.getEnergySolar()[i] + buffer.getEnergyFire()[i]) * dt;
+        double availRegolithT = Math.max(0.0, buffer.getClayResource()[i]);
+        if (availEnergyGj <= 0.0 || availRegolithT <= 0.0) return;
+
         double capital = buffer.getResourceCapital()[i];
         double capPerCap = capital / pop;
         double isruEfficiency = SmoothMath.smoothClamp(0.20 + (capPerCap * 0.005), 0.20, 2.50, 20.0);
-        acc.dMetalResource += (float) (pop * 0.50 * isruEfficiency * dt);
-        acc.dResourceCapital += (float) (pop * 2.0 * isruEfficiency * dt);
+        double targetMetalT = pop * 0.05 * isruEfficiency * dt;
+        double energyBoundedT = availEnergyGj / 20.0;
+        double regolithBoundedT = availRegolithT * 0.05;
+        double extractedMetalT = Math.min(targetMetalT, Math.min(energyBoundedT, regolithBoundedT));
+        if (extractedMetalT > 0.0) {
+            acc.dMetalResource += (float) extractedMetalT;
+            acc.dResourceCapital += (float) (pop * 2.0 * isruEfficiency * dt);
+        }
     }
 
     @Override

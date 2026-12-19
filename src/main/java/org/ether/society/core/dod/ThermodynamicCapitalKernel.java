@@ -259,6 +259,17 @@ public class ThermodynamicCapitalKernel {
             double pop = popArr[i];
             double kStruct = Math.max(0.0, kStructArr[i]);
             double kConv = Math.max(0.0, kConvArr[i]);
+            double externalCap = Math.max(0.0, world.getResourceCapital()[i]);
+            double biClassSum = kStruct + kConv;
+            if (Math.abs(externalCap - biClassSum) > 1.0e-3) {
+                if (biClassSum > 1.0e-6) {
+                    double ratio = externalCap / biClassSum;
+                    kStruct *= ratio;
+                    kConv *= ratio;
+                } else {
+                    kStruct = externalCap;
+                }
+            }
             double psiConv = Math.max(1.5, psiConvArr[i]);
 
             if (pop <= 0.001) {

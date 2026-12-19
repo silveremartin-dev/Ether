@@ -56,8 +56,8 @@ public final class NativeTier1BatchDispatcher {
             case "MaximumEntropyProductionEngine" -> BIT_MEP;
             case "ManningStricklerHydrodynamicsEngine" -> BIT_MANNING;
             case "StreamPowerErosionEngine" -> BIT_STREAM_POWER;
-            case "ThermohalineStommelAMOCEngine" -> BIT_AMOC;
-            case "AlbedoClimateEngine" -> BIT_ALBEDO;
+            // ThermohalineStommelAMOCEngine & AlbedoClimateEngine stay on the unified Java
+            // radiative integrator to guarantee exact single-writer climate parity.
             default -> 0;
         };
     }

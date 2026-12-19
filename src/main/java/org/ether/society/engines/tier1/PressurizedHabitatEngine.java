@@ -86,7 +86,7 @@ public class PressurizedHabitatEngine extends AbstractSimulationEngine {
                 double exposureMortalityRate = 0.95 * dt * (1.0 - maintFactor / 0.30);
                 bioHuman[i] = (float) Math.max(0.0, bioHuman[i] * (1.0 - exposureMortalityRate));
             } else {
-                capArr[i] = (float) Math.max(0.0, availableCapitalKg - requiredCapitalKg * maintFactor);
+                buffer.adjustCapitalMass(i, -requiredCapitalKg * maintFactor);
                 metalArr[i] = (float) Math.max(0.0, availableMetalTonnes - requiredMetalTonnes * maintFactor);
             }
         }

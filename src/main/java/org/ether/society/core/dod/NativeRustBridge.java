@@ -45,7 +45,6 @@ public class NativeRustBridge {
     private static Arena nativeLibraryArena = null;
 
     // Downcall Method Handles
-    static MethodHandle envTickHandle = null;
     static MethodHandle demogTickHandle = null;
     static MethodHandle demogTickFullHandle = null;
     static MethodHandle cultureTickHandle = null;
@@ -98,11 +97,6 @@ public class NativeRustBridge {
                 SymbolLookup lookup = SymbolLookup.libraryLookup(loadedBinaryPath, nativeLibraryArena);
                 Linker linker = Linker.nativeLinker();
 
-                // 1. ether_environmental_tick(world_ptr: *mut WorldBufferRaw, dt_years: c_float)
-                lookup.find("ether_environmental_tick").ifPresent(addr -> {
-                    envTickHandle = linker.downcallHandle(addr, FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.JAVA_FLOAT));
-                });
-
                 // 2. ether_demographic_tick(world_ptr: *mut, agents_ptr: *mut, target_cohort_size: float, dt_years: float)
                 lookup.find("ether_demographic_tick").ifPresent(addr -> {
                     demogTickHandle = linker.downcallHandle(addr, FunctionDescriptor.ofVoid(
@@ -154,7 +148,7 @@ public class NativeRustBridge {
                     logger.debug("ether_tier1_batch_tick bound successfully.");
                 });
 
-                nativeAvailable = (envTickHandle != null && demogTickHandle != null && cultureTickHandle != null);
+                nativeAvailable = (demogTickHandle != null && cultureTickHandle != null);
 
                 if (nativeAvailable) {
                     logger.info("⚡ Ether Native Rust multi-platform binary successfully bound via Panama FFM at {}", loadedBinaryPath);

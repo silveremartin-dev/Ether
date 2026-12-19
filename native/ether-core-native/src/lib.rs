@@ -5,9 +5,9 @@ pub mod buffers;
 pub mod constants;
 pub mod culture;
 pub mod demographic;
-pub mod environmental;
 pub mod operators;
 pub mod prng;
+pub mod smooth_math;
 pub mod tier1_batch;
 
 use buffers::{AgentBufferRaw, WorldBufferRaw};
@@ -38,13 +38,6 @@ pub unsafe extern "C" fn ether_demographic_tick_full(
 ) {
     if world_ptr.is_null() || agents_ptr.is_null() { return; }
     demographic::process_demographics_full(&mut *world_ptr, &mut *agents_ptr, target_cohort_size, dt_years, seed);
-}
-
-/// Complete FFI Export: Advances the Photosynthetic Farquhar FvCB & Biomass simulation.
-#[no_mangle]
-pub unsafe extern "C" fn ether_environmental_tick(world_ptr: *mut WorldBufferRaw, dt_years: c_float) {
-    if world_ptr.is_null() { return; }
-    environmental::process_environmental(&mut *world_ptr, dt_years);
 }
 
 /// Complete FFI Export: Advances Cultural Langevin SDE Drift and Tensor Anchoring.

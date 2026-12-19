@@ -154,12 +154,9 @@ public class CharneyVegetationAlbedoEngine extends AbstractSimulationEngine {
             double basePrecip = 80.0 + orbitalRainAnomaly * saharaWeight;
             double albedoConvectiveBonus = ALBEDO_FEEDBACK_GAMMA * (0.35 - curAlbedo) * saharaWeight;
             double targetPrecip = Math.max(15.0, basePrecip + albedoConvectiveBonus);
-            double targetVeg = calculateEquilibriumVegetation(targetPrecip);
 
-            double newVeg = curVeg + (targetVeg - curVeg) * localRelaxation;
-            double newBiomassTons = Math.max(5.0 * cellAreaKm2, newVeg * SAVANNA_MAX_BIOMASS * cellAreaKm2);
-
-            bioNatArr[i] = (float) newBiomassTons;
+            // Contract 4: EnvironmentalKernel owns biomassNatural; Charney modulates Saharan
+            // convective precipitation which organically drives vegetation via Farquhar NPP.
             rainArr[i] = (float) (curRain + (targetPrecip - curRain) * localRelaxation);
         };
         if (n >= 1024) {

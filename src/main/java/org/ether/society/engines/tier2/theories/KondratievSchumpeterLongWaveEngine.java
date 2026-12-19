@@ -116,9 +116,14 @@ public class KondratievSchumpeterLongWaveEngine extends AbstractSimulationEngine
         double scrapGate = SmoothMath.sigmoid(-effectiveModulator, 0.50, 0.10);
         if (scrapGate > 1e-4) {
             double scrapRate = 1.0 - Math.exp(-0.015 * Math.abs(effectiveModulator) * scrapGate * dtYears);
-            deltaK -= (capital + deltaK) * scrapRate;
-            // Convert scrapped physical capital mass from kg to metric tonnes (15% recoverable scrap metal)
-            acc.dMetalResource += (float) org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes((capital * scrapRate) * 0.15);
+            double scrappedKg = Math.max(0.0, (capital + deltaK) * scrapRate);
+            deltaK -= scrappedKg;
+            // Lavoisier closure: recovery capped at 4% (< 5% Krausmann construction metal share)
+            // and emitted only when net cell capital change is strictly negative.
+            if (deltaK < 0.0 && scrappedKg > 0.0) {
+                acc.dMetalResource += (float) org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(
+                        Math.min(scrappedKg, -deltaK) * 0.04);
+            }
         }
         acc.dResourceCapital += (float) deltaK;
     }
