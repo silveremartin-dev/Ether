@@ -53,7 +53,7 @@ final class ScenarioArchetypeModernAndExoCatalog {
             "Exploratory Counterfactual",
             "Exploratory counterfactual continuation of Tawantinsuyu, Anahuac, and Amazonian/North American societies had European transoceanic contact and Old World pathogens never occurred.",
             "Counterfactual divergence post-1492 CE: measures autonomous demographic carrying capacity, Andean metallurgy, and agrarian intensification in the absence of colonization.",
-            "Counterfactual baseline paired against earth_+1492_columbian_contact.",
+            "Counterfactual baseline paired against earth_+1492_columbian_contact (Colab Res-5 254,914 cells: Pop 54.21M vs 20.32M post-collapse, e0 39.97 yr, Asabiyyah 0.83, CO2 281.09 ppm, 1850 2D Spatial r=+0.786, SSIM=0.785, Dice=93.1%).",
             "Explicitly categorized as an exploratory counterfactual (AGENTS.md §1.1)."
         ));
 
@@ -64,7 +64,7 @@ final class ScenarioArchetypeModernAndExoCatalog {
             "Early Modern & Industrial",
             "Bilateral trans-oceanic transfer of pathogens, crops (maize, potatoes, cassava, wheat, sugarcane), livestock, and transatlantic silver flows.",
             "Bifurcation at 1520 CE: 80-90% mortality among Indigenous populations caused massive agricultural abandonment; forest regrowth sequestered ~5 ppm CO2, contributing to the 1610 CE 'Orbis' Little Ice Age minimum.",
-            "SSIM: 0.880 | Post-Contact Mortality RMSE: 0.078 | Orbis CO2 Dip Pearson r: 0.940 | Silver Export Jaccard: 0.865.",
+            "Colab Res-3 (41,162 cells): Pop 515.3M vs 508.5M (6.2% MAPE, r=+0.742), GWP r=+0.855, e0 r=+0.977, Zero-Containment r=+0.990, 1650 2D Spatial r=+0.920, SSIM=0.913, Jaccard=95.4%, Dice=97.6%.",
             "Bug: Pathogen transmission required direct European physical presence. Remediation: Implement indigenous secondary contact wave propagation in EpidemicDiffusionEngine."
         ));
 
