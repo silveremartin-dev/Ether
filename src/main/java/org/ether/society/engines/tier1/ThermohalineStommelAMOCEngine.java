@@ -164,7 +164,8 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
             q = calculateOverturningFlowSv(RESTORING_EQUATOR_TEMP_C, polarTempC, RESTORING_EQUATOR_SALINITY_PSU, polarSalinityPsu);
 
             // 2. Compute derivatives: dT_p/dt and dS_p/dt (Stommel 1961 canonical two-box advection-diffusion)
-            double dTempDt = (RESTORING_POLAR_TEMP_C - polarTempC) / TAU_THERMAL_YEARS;
+            double advectionT = (Math.max(0.0, q) / POLAR_BOX_VOLUME_SV_YR) * (RESTORING_EQUATOR_TEMP_C - polarTempC) * 0.05;
+            double dTempDt = (RESTORING_POLAR_TEMP_C - polarTempC) / TAU_THERMAL_YEARS + advectionT;
 
             double advectionS = (Math.max(0.0, q) / POLAR_BOX_VOLUME_SV_YR) * (RESTORING_EQUATOR_SALINITY_PSU - polarSalinityPsu);
             // Clausius-Clapeyron atmospheric scaling: cold stadial AMOC collapse curtails subpolar precipitation
@@ -236,7 +237,7 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
     public static void processThermohalineCirculation(WorldBuffer buffer, double dtYears, double currentYear) {
         if (buffer == null || buffer.getCapacity() == 0) return;
 
-        double meltwaterAnomalySv = calculateMeltwaterAnomalySv(currentYear, 0.0);
+        double meltwaterAnomalySv = calculateMeltwaterAnomalySv(currentYear, buffer.getGlobalGreenhouseDeltaTC());
         processThermohalineCirculationWithMeltwater(buffer, meltwaterAnomalySv, dtYears);
     }
 
@@ -280,6 +281,7 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
         int baseLen = baseTempArr != null ? baseTempArr.length : 0;
         double northShift = state.northAtlanticCoolingShiftC();
         double southShift = state.southernOceanWarmingShiftC();
+        double ghgShiftC = buffer.getGlobalGreenhouseDeltaTC();
 
         for (int i = 0; i < n; i++) {
             double lat = 0.0;
@@ -309,7 +311,7 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
             if (northEnvelope > 1e-3) {
                 double curTemp = tempArr[i];
                 double baseTemp = (i < baseLen && !Float.isNaN(baseTempArr[i])) ? baseTempArr[i] : curTemp;
-                double targetTemp = baseTemp + northShift * northEnvelope;
+                double targetTemp = baseTemp + ghgShiftC + northShift * northEnvelope;
                 tempArr[i] = (float) (curTemp + (targetTemp - curTemp) * thermalRelaxationFactor);
             } else if (lat <= 10.0 && lng >= -140.0 && lng <= 110.0) {
                 double southLatWeight = SmoothMath.sigmoid(lat, -70.0, 5.0) * (1.0 - SmoothMath.sigmoid(lat, -30.0, 5.0));
@@ -319,7 +321,7 @@ public class ThermohalineStommelAMOCEngine extends AbstractSimulationEngine {
                     if (southEnvelope > 1e-3) {
                         double curTemp = tempArr[i];
                         double baseTemp = (i < baseLen && !Float.isNaN(baseTempArr[i])) ? baseTempArr[i] : curTemp;
-                        double targetTemp = baseTemp + southShift * southEnvelope;
+                        double targetTemp = baseTemp + ghgShiftC + southShift * southEnvelope;
                         tempArr[i] = (float) (curTemp + (targetTemp - curTemp) * thermalRelaxationFactor);
                     }
                 }

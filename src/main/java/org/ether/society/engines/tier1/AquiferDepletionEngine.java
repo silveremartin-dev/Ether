@@ -65,7 +65,28 @@ public class AquiferDepletionEngine extends AbstractSimulationEngine {
             irrigationExtraction = (humanDensity * 0.80 * groundwaterFraction) * dtYears;
         }
 
-        double newAquifer = Math.clamp(rawAquifer + naturalRecharge - irrigationExtraction, 0.0, 2000.0);
+        // 2D Darcy porous-media piezometric filtration across 6 H3 neighbors: dH/dt = (K / S_y) * div(grad(H))
+        double darcyNetFlux = 0.0;
+        int[] nbrs = buffer.getNeighborIndexes();
+        float[] aqArr = buffer.getFreshwaterAquifer();
+        float[] elevArr = buffer.getElevation();
+        int nbBase = i * 6;
+        if (nbrs != null && nbBase + 6 <= nbrs.length && elevArr != null && elevArr[i] >= 0.0f) {
+            double cellKm = Math.sqrt(Math.max(1.0, buffer.getCellAreaKm2(i)));
+            double cellDistM = Math.max(1000.0, cellKm * 1000.0);
+            // Dimensionless Darcy diffusion coefficient per edge bounded <= 0.12 for explicit 6-neighbor stability
+            double kAnnualM = HYDRAULIC_CONDUCTIVITY_K * org.ether.society.model.PhysicalUnitsHelper.SECONDS_PER_JULIAN_YEAR;
+            double darcyEdgeAlpha = Math.min(0.12, (kAnnualM / (SPECIFIC_YIELD_SY * cellDistM)) * dtYears);
+            for (int d = 0; d < 6; d++) {
+                int j = nbrs[nbBase + d];
+                if (j >= 0 && j < aqArr.length && elevArr[j] >= 0.0f) {
+                    double nbAq = Math.max(0.0, aqArr[j]);
+                    darcyNetFlux += darcyEdgeAlpha * (nbAq - rawAquifer);
+                }
+            }
+        }
+
+        double newAquifer = Math.clamp(rawAquifer + naturalRecharge - irrigationExtraction + darcyNetFlux, 0.0, 2000.0);
         acc.dFreshwaterAquifer += (float) (newAquifer - rawAquifer);
 
         if (pop > 0.0) {

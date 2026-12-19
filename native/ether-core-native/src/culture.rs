@@ -313,7 +313,9 @@ pub unsafe fn process_culture_full(
                 }
                 let my_hex = h_idx as usize;
                 let my_val = dim_slice[i];
-                let delta = (nb_sum_row[my_hex] - valid_nb_count[my_hex] * my_val) * diff_coeff
+                let w_tot = valid_nb_count[my_hex];
+                let eff_diff = if w_tot > 1e-4 { diff_coeff.min(0.85 / w_tot) } else { 0.0 };
+                let delta = (nb_sum_row[my_hex] - w_tot * my_val) * eff_diff
                     + (anchor_row[my_hex] - my_val) * force_coeff;
                 dim_slice[i] = (my_val + delta).clamp(0.0, 1.0);
             }

@@ -1858,16 +1858,20 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
 #### 18. Direct Physical Flux Aggregation in Telemetry DAG (`CompiledTelemetryPlan`, `TelemetryDagNodeHelper`)
 * **Model Classification**: Tier 1/2 Physical Diagnostic Observables (Zero 0D $\Phi_{\text{exergy}}$ Proxy Standard)
 * **Governing Equations**:
-  1. **Global Trade Volume Index**:
-     $$T_{\text{global}} = \operatorname{clamp}\!\left(0.18 \cdot \left(\sum_i \max(0, \Phi_{\text{comm},i}) + 0.25\,V_{\text{oceanic}}\right)^{0.65},\; 0,\; 3500\right)$$
+  1. **Global Trade Volume Index (Scale-Invariant Linear Normalization)**:
+     $$T_{\text{global}} = \operatorname{clamp}\!\left(\frac{\sum_i \max(0, \Phi_{\text{comm},i}) + 0.25\,V_{\text{oceanic}}}{18\,500.0} \times 100,\; 0,\; 3500\right)$$
      where $\Phi_{\text{comm},i}$ is `WorldBuffer.commercialFluxVolume[i]` and $V_{\text{oceanic}}$ is active maritime corridor flux from `TradeNetworkRouter`.
   2. **Per-Capita Metal Smelting Output**:
      $$M_{\text{cap}} = \operatorname{clamp}\!\left(\frac{1000 \sum_i \max(0, \dot{m}_{\text{metal},i})}{N_{\text{tot}}},\; 0,\; 350\right) \quad [\text{kg/cap/yr}]$$
      where $\dot{m}_{\text{metal},i}$ is `WorldBuffer.metalExtractionFlux[i]` [$\text{t/yr}$], converted via `PhysicalUnitsHelper.metricTonnesToKg`.
   3. **Sovereign Debt Burden (% GWP)**:
      $$D_{\text{sov}} = \operatorname{clamp}\!\left(\frac{\sum_p D_{p,\text{GJ}}}{\sum_i U_i} \times 100,\; 0,\; 250\right) \quad [\%]$$
-     where $D_{p,\text{GJ}}$ is `Polity.sovereignDebtGJ` and $U_i$ is `WorldBuffer.usefulWorkFlux[i]` (identically $0\%$ in stateless non-urban societies).
-  4. **Real Unskilled Wage Index & Agricultural EROEI**:
+     where $D_{p,\text{GJ}}$ is `Polity.sovereignDebtGJ` (integrated by `PolityEvolutionEngine`) and $U_i$ is `WorldBuffer.usefulWorkFlux[i]` (identically $0\%$ in stateless non-urban societies).
+  4. **Direct Atmospheric $\text{CO}_2$, 2-Box Held/Geoffroy Radiative Balance & Metapopulation SEIR**:
+     - `co2Concentration` and `temperatureAnomaly` read directly from `WorldBuffer.globalCo2Ppm` and `WorldBuffer.globalGreenhouseDeltaTC` / `temperature[i] - baselineTemperature[i]`, coupled to the Held et al. (2010) / Geoffroy et al. (2013) 2-box ocean thermal inertia model ($C_m = 7.3$, $C_d = 106.0\,\text{W}\cdot\text{yr}/(\text{m}^2\text{K})$, $\gamma = 0.73\,\text{W}/(\text{m}^2\text{K})$) in `GreenhouseRadiativeEngine`, additive with `MilankovitchOrbitalEngine` (J2000 $\varpi_0 = 282.93^\circ$), `AlbedoClimateEngine`, and `ThermohalineStommelAMOCEngine` (with advective heat transport).
+     - `MaximumEntropyProductionEngine` applies Kleidon (2016) / Held & Soden (2006) multiplicative hydrological scaling ($+2.5\%/\text{K}$ around regional precipitation baselines), `AquiferDepletionEngine` solves 2D Darcy porous diffusion across 6 H3 neighbors, and `ManningStricklerHydrodynamicsEngine` routes runoff strictly downhill on the H3 elevation graph.
+     - `SpatialMetapopulationSEIREngine` (Tier 1 SPI) solves explicit 4-compartment $(S, E, I, R)$ Kermack-McKendrick / Colizza-Vespignani kinetics with $\le 2\text{ d}$ sub-stepping and `edgeConductance`-weighted metapopulation coupling.
+  5. **Real Unskilled Wage Index & Agricultural EROEI**:
      $$W_{\text{real}} = \operatorname{clamp}\!\left(100 \cdot \frac{\sum_i N_i w_{\text{basket},i}}{\sum_i N_i},\; 50,\; 1000\right), \qquad \text{EROEI}_{\text{agr}} = \operatorname{clamp}\!\left(\frac{\sum_i N_i \cdot \text{netEroi}_i}{\sum_i N_i},\; 1,\; 60\right)$$
      aggregated directly in the single $O(N)$ `CompiledTelemetryPlan` pass from `WorldBuffer.realWageBasket` (Allen 2001 welfare ratio) and `WorldBuffer.netEroi` (Hall 2014), falling back to `CliodynamicFormulasRegistry` only on unpopulated static unit-test snapshots ($\sum_i U_i \le 10^{-3}$).
 * **Computational Complexity**: $O(N)$ fused into the existing single-pass `CompiledTelemetryPlan` loop (zero additional heap allocations).

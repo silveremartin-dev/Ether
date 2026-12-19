@@ -128,34 +128,45 @@ public class MaximumEntropyProductionEngine extends AbstractSimulationEngine {
                 * org.ether.society.model.PhysicalUnitsHelper.SECONDS_PER_JULIAN_YEAR;
     }
 
+    /** Hydrological energy-budget scaling (~2.5% per K; Kleidon 2016; Held &amp; Soden 2006). */
+    public static final double MEP_HYDROLOGICAL_SENSITIVITY_PER_K = 0.025;
+
+    private float[] baselineRainCache;
+
+    @Override
+    public void reset() {
+        this.baselineRainCache = null;
+    }
+
     @Override
     public void tick(org.ether.society.core.dod.WorldBuffer buffer, double dtYears, double dtMonthly) {
         if (buffer == null || buffer.getCapacity() == 0 || dtYears <= 0.0) {
             return;
         }
         float[] tempArr = buffer.getTemperature();
+        float[] baseTempArr = buffer.getBaselineTemperature();
         float[] rainArr = buffer.getRainfall();
-        float[] latArr = buffer.getLatitudes();
-        long[] h3Arr = buffer.getH3Indexes();
         int n = buffer.getCapacity();
-        double relaxAlpha = Math.min(1.0, 0.05 * dtYears);
-        double oneMinusAlpha = 1.0 - relaxAlpha;
+        if (baselineRainCache == null || baselineRainCache.length != n) {
+            baselineRainCache = new float[n];
+            System.arraycopy(rainArr, 0, baselineRainCache, 0, n);
+        }
+        double relaxAlpha = 1.0 - Math.exp(-0.05 * Math.max(1.0e-4, dtYears));
 
         for (int i = 0; i < n; i++) {
-            double currentRain = rainArr[i];
-            if (currentRain <= 0.0) {
+            double baseRain = baselineRainCache[i];
+            if (baseRain <= 0.0) {
                 continue;
             }
             double tempC = tempArr[i];
-            double incidentSurfaceSolarWM2 = MEAN_NET_SOLAR_FLUX_W_M2;
-            if (h3Arr != null && h3Arr[i] != 0L) {
-                float cachedLat = latArr[i];
-                double latDeg = !Float.isNaN(cachedLat) ? cachedLat : buffer.getLatitude(i);
-                incidentSurfaceSolarWM2 = RenewableEnergyPhysicsEngine.calculateSurfaceSolarIrradianceWattsPerM2(latDeg);
-            }
-            double mepRainMm = calculateEquilibriumPrecipitationMmYr(tempC, incidentSurfaceSolarWM2 * 0.55);
-            double relaxedRain = currentRain * oneMinusAlpha + mepRainMm * relaxAlpha;
-            rainArr[i] = (float) Math.max(10.0, relaxedRain);
+            double baseTempC = (baseTempArr != null && i < baseTempArr.length && !Float.isNaN(baseTempArr[i]))
+                    ? baseTempArr[i] : tempC;
+            double deltaT = Math.clamp(tempC - baseTempC, -15.0, 20.0);
+            // Kleidon (2016) / Held & Soden (2006): global P = E energy constraint modulates local precipitation
+            // multiplicatively (~2.5%/K) around each cell's regional moisture convergence baseline (preserving arid deserts).
+            double mepTargetRainMm = baseRain * Math.clamp(1.0 + MEP_HYDROLOGICAL_SENSITIVITY_PER_K * deltaT, 0.50, 1.60);
+            double currentRain = rainArr[i];
+            rainArr[i] = (float) Math.max(5.0, currentRain + (mepTargetRainMm - currentRain) * relaxAlpha);
         }
     }
 }

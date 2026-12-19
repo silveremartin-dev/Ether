@@ -40,7 +40,7 @@ public class CultureKernel {
     public void resetState() {
         this.diffusionRate = 0.08f;
         this.mutationRate = 0.015f;
-        this.forcingRate = 0.05f;
+        this.forcingRate = 0.0f;
         this.baseSeed = 42L;
     }
 
@@ -232,7 +232,9 @@ public class CultureKernel {
                 if (myHex < 0 || myHex >= worldCapacity) continue;
                 float myVal = cultRow[i];
                 float wTotal = validNbCount[myHex] * 0.001f;
-                float delta = (wTotal > 1e-4f ? (nbSumRow[myHex] - wTotal * myVal) * diffCoeff : 0.0f)
+                // CFL stability bound: ensure total neighbor weight * diffCoeff <= 0.85 so diffusion never overshoots
+                float effDiff = wTotal > 1e-4f ? Math.min(diffCoeff, 0.85f / wTotal) : 0.0f;
+                float delta = (wTotal > 1e-4f ? (nbSumRow[myHex] - wTotal * myVal) * effDiff : 0.0f)
                         + (forceCoeff > 0.0f ? (anchorRow[myHex] - myVal) * forceCoeff : 0.0f);
                 cultRow[i] = Math.clamp(myVal + delta, 0.0f, 1.0f);
             }

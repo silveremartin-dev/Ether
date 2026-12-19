@@ -145,13 +145,16 @@ public class MilankovitchOrbitalEngine extends AbstractSimulationEngine {
 
         MilankovitchParameters params = computeOrbitalParameters(currentYear);
 
-        // Compute high-latitude summer insolation anomaly (65 N at summer solstice day 172)
-        double refInsolation65N = calculateDailyInsolation(65.0, 172, new MilankovitchParameters(MEAN_ECCENTRICITY, MEAN_OBLIQUITY_DEG, 0.0));
+        // Compute high-latitude summer insolation anomaly (65 N at summer solstice day 172) anchored to J2000 perihelion (282.93 deg)
+        double refInsolation65N = calculateDailyInsolation(65.0, 172,
+                new MilankovitchParameters(MEAN_ECCENTRICITY, MEAN_OBLIQUITY_DEG, Math.toRadians(282.93)));
         double curInsolation65N = calculateDailyInsolation(65.0, 172, params);
         double anomalyW_M2 = curInsolation65N - refInsolation65N;
 
         // Radiative forcing scaling: ~0.08 C per W/m^2 of 65 N summer insolation anomaly
         double globalTempShiftC = anomalyW_M2 * 0.08;
+        buffer.setGlobalOrbitalDeltaTC(globalTempShiftC);
+        double ghgShiftC = buffer.getGlobalGreenhouseDeltaTC();
         double dtSafe = Math.max(0.0001, deltaYears);
         double thermalRelaxationFactor = 1.0 - Math.exp(-dtSafe / 2.0);
 
@@ -175,7 +178,7 @@ public class MilankovitchOrbitalEngine extends AbstractSimulationEngine {
             double latFactor = Math.cos(Math.toRadians(lat));
             // Polar amplification: higher latitudes experience greater orbital temperature shifts relative to baseline climate
             double localShift = globalTempShiftC * (0.5 + 1.0 * (1.0 - latFactor));
-            double targetTemp = baselineTemp + localShift;
+            double targetTemp = baselineTemp + ghgShiftC + localShift;
             tempArr[i] = (float) (curTemp + (targetTemp - curTemp) * thermalRelaxationFactor);
         }
     }

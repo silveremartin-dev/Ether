@@ -177,21 +177,18 @@ public class DynamicEnergyBudgetEngine extends AbstractSimulationEngine {
                     * safeAreaKm2;
             double f = calculateFunctionalResponse(naturalBiomass, MEGAFAUNA_FORAGE_HALF_SAT_TONS * areaScale);
             double forageIngestedGJ = herbivoreBiomass * MEGAFAUNA_MAX_INGESTION_GJ_PER_TON_YEAR * f * arrhenius * dtSafe;
-            double dryVegetationConsumedTons = forageIngestedGJ / 18.0;
+            double dryVegetationConsumedTons = forageIngestedGJ
+                    / org.ether.society.model.PhysicalConstants.BIOMASS_ENERGY_DENSITY_GRAIN_DRY_MJ_PER_KG;
             double minFloor = 0.5 * areaScale;
+            // Conservation of plant biomass: wild herbivore grazing debits dry vegetation without conflating herbivore somatic growth into plant stock
             double remainingVegetation = Math.min(naturalBiomass, Math.max(minFloor, naturalBiomass - dryVegetationConsumedTons));
-            double somaticMaintenanceTotal = herbivoreBiomass * MEGAFAUNA_SOMATIC_MAINTENANCE_GJ_PER_TON_YEAR * dtSafe;
+            double somaticMaintenanceTotal = herbivoreBiomass * MEGAFAUNA_SOMATIC_MAINTENANCE_GJ_PER_TON_YEAR * arrhenius * dtSafe;
             double somaticAllocationTotal = KAPPA_SOMA * forageIngestedGJ;
-
-            double updatedBiomass;
-            if (somaticAllocationTotal >= somaticMaintenanceTotal) {
-                double growthSurplusGJ = somaticAllocationTotal - somaticMaintenanceTotal;
-                updatedBiomass = remainingVegetation + (growthSurplusGJ / SPECIFIC_COST_STRUCTURE_GJ_PER_TON);
-            } else {
-                double deficitGJ = somaticMaintenanceTotal - somaticAllocationTotal;
-                updatedBiomass = Math.min(remainingVegetation, Math.max(minFloor, remainingVegetation - (deficitGJ / SPECIFIC_COST_STRUCTURE_GJ_PER_TON) * 0.5));
-            }
-            acc.dBiomassNatural += (float) (updatedBiomass - naturalBiomass);
+            // Only apply vegetation browsing debit (bounded by somatic balance so starving fauna do not over-graze below floor)
+            double effectiveConsumption = somaticAllocationTotal >= somaticMaintenanceTotal
+                    ? (naturalBiomass - remainingVegetation)
+                    : (naturalBiomass - remainingVegetation) * 0.5;
+            acc.dBiomassNatural -= (float) Math.min(naturalBiomass - minFloor, Math.max(0.0, effectiveConsumption));
         }
     }
 }

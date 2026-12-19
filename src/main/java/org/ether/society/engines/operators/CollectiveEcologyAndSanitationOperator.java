@@ -147,13 +147,14 @@ public class CollectiveEcologyAndSanitationOperator extends AbstractSimulationEn
             acc.dPollutionLevel += (float) (uhiLoad * dtYears);
         }
 
-        // 5. Boserup (1965) density-driven niche-construction & hydrological habitat engineering (dams/canals/polders)
-        // Universal across niche-constructing taxa (beaver dams, termite fungus gardens, human irrigation)
+        // 5. Boserup (1965) density-driven niche-construction & hydrological retention (Lavoisier-conserving:
+        // diverts local runoff into surface storage strictly bounded by local precipitation, never creating water ex nihilo)
         double nicheIntensity = SmoothMath.sigmoid(popDensityPerKm2, 25.0, 12.0) * SmoothMath.sigmoid(piK, 0.35, 0.15);
-        double waterStock = buffer.getWaterResource() != null ? Math.max(0.0, buffer.getWaterResource()[i]) : 100.0;
-        if (nicheIntensity > 0.02 && waterStock > 5.0) {
-            double hydrologicalRetention = 0.015 * nicheIntensity * SmoothMath.sigmoid(precipMm, 300.0, 100.0);
-            acc.dWaterResource += (float) (waterStock * 0.01 * hydrologicalRetention * dtYears);
+        double aqStock = buffer.getFreshwaterAquifer() != null ? Math.max(0.0, buffer.getFreshwaterAquifer()[i]) : 0.0;
+        if (nicheIntensity > 0.02 && aqStock > 10.0 && precipMm > 300.0) {
+            double transfer = Math.min(aqStock * 0.005 * dtYears, aqStock * 0.002 * nicheIntensity * dtYears);
+            acc.dFreshwaterAquifer -= (float) transfer;
+            acc.dWaterResource += (float) transfer;
         }
 
         // 6. Coastal inundation / marine submersion physical exposure (IPCC elevation-driven retreat)

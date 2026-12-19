@@ -339,8 +339,8 @@ public class DemographicKernel {
             double waterStress = 1.0 + 0.5 * (1.0 - waterSecurity) * (1.0 - 0.70 * fClean);
             double q0 = Math.clamp((0.005 + 0.295 * unsanitaryExposure) * nutritionalStress * waterStress, 0.005, 0.55);
 
-            // Unsanitized urban crowding endemic disease hazard (McNeill 1976; Woods 2003; Contract 3 intensive density):
-            double popDensityKm2 = totalCellPop / (1770.49 * cellAreaScale);
+            // Unsanitized urban crowding endemic disease hazard (McNeill 1976; Woods 2003; Contract 3 exact geodesic area):
+            double popDensityKm2 = totalCellPop / Math.max(1e-3, world.getCellAreaKm2(hIdx));
             double crowdingDiseaseHazard = (0.016 * Math.tanh(popDensityKm2 / 65.0) * (1.0 - fSewer) * (1.0 - 0.85 * modernMedicine)) / lifespanScale;
 
             // Siler (1979) / Coale-Demeny Model West stage-specific hazards (mu0: 0-14, mu1: 15-44, mu2: 45-64, mu3: 65+)
@@ -374,8 +374,11 @@ public class DemographicKernel {
                 lifespanArr[hIdx] = (float) Math.clamp(e0, 12.0 * lifespanScale, 110.0 * lifespanScale);
             }
 
-            // 2. Generational-Lag Perceived Infant Mortality (Becker 1960; Caldwell 1976; Galor & Weil 2000)
-            double prevPerceivedImr = perceivedImrArr[i] > 0.001f ? perceivedImrArr[i] : q0;
+            // 2. Generational-Lag Perceived Infant Mortality (Becker 1960; Caldwell 1976; Chesnais 1992; Lee 2003)
+            // When initialized mid-transition (e.g., 1950 CE with modern medicine already lowering q0),
+            // parental mortality perception starts from the prior 25-year pre-antibiotic cohort memory rather than instantaneous q0.
+            double initPerceivedImr = Math.min(0.32, q0 + 0.14 * modernMedicine);
+            double prevPerceivedImr = perceivedImrArr[i] > 0.001f ? perceivedImrArr[i] : initPerceivedImr;
             double perceivedImr = q0 + (prevPerceivedImr - q0) * genDecay;
             perceivedImrArr[i] = (float) Math.clamp(perceivedImr, 0.01, 0.55);
 
@@ -411,13 +414,11 @@ public class DemographicKernel {
             double perceivedAdultSurv = Math.max(0.20,
                     (1.0 - perceivedImr) * (alpha0 / (alpha0 + perceivedMuChild)) * (alpha1 / (alpha1 + mu1)));
             // Becker (1960) / Caldwell (1976) / Galor & Weil (2000) Unified Growth Theory Quantity-Quality Trade-off:
-            // Rising adult human capital h_i shifts parental time from child quantity to child education/quality,
-            // driving the endogenous demographic transition without calendar or technology cliffs.
+            // Activates smoothly as adult schooling crosses secondary-education mass attainment (h > ~9 yr),
+            // preserving the 1950-1985 IMR-lag demographic boom while driving late-20th-c. sub-replacement convergence.
             float[] humanCapArr = world.getHumanCapital();
             double humanCapYr = (humanCapArr != null && hIdx < humanCapArr.length) ? Math.max(0.0, humanCapArr[hIdx]) : 0.0;
-            double quantityQualityAtten = 1.0 - 0.30 * Math.tanh(humanCapYr / 7.5);
-            // Malthus (1798) & Wrigley-Schofield (1981) replacement-anchored precautionary fertility target:
-            // eliminates structural +0.35%/yr agrarian overshoot while preserving the 1950-1985 IMR-lag boom.
+            double quantityQualityAtten = 1.0 - 0.30 * SmoothMath.sigmoid(humanCapYr, 9.5, 2.0);
             double desiredSurvivingChildren = (2.02 + 0.10 * Math.min(1.0, perceivedImr / 0.25)) * quantityQualityAtten;
             double agrarianTfr = Math.clamp(desiredSurvivingChildren / perceivedAdultSurv, 1.15, 8.0);
             double foragerTfr = Math.clamp(2.35 / perceivedAdultSurv, 3.8, 6.2); // Bentley et al. (1993) lactational-amenorrhea IBI (~3.5-4 yr)
@@ -432,13 +433,16 @@ public class DemographicKernel {
             float newBirths = (float) (m1 * stage1BirthRate * dtInYears);
             births[i] = (float) (m1 * stage1BirthRate);
 
-            // 5. Maternal bioenergetic reproductive burden
+            // 5. Maternal bioenergetic reproductive burden (acute starvation bounds viable live births)
             float reproductionMetabolicLoad = (float) (newBirths * gestationEnergyGJ);
             float reproductionFoodTaken = Math.min(food[hIdx], reproductionMetabolicLoad);
             food[hIdx] -= reproductionFoodTaken;
             foodConsumedArr[hIdx] += reproductionFoodTaken / dtInYears;
+            double maternalViability = (reproductionMetabolicLoad > 1.0e-6f && foodSatisfaction < 0.5)
+                    ? Math.clamp(0.35 + 0.65 * (reproductionFoodTaken / reproductionMetabolicLoad), 0.35, 1.0)
+                    : 1.0;
 
-            float survivingNewborns = (float) (newBirths * (1.0 - q0));
+            float survivingNewborns = (float) (newBirths * maternalViability * (1.0 - q0));
             float nonSurvivingInfants = newBirths - survivingNewborns;
 
             // 6. L-Stable 4-Stage Leslie Aging & Survival Integration (strictly positive & dt-invariant)

@@ -65,6 +65,7 @@ org.ether.society.engines.tier1.ThermohalineStommelAMOCEngine
 org.ether.society.engines.tier1.UnifiedNeutralBiodiversityEngine
 org.ether.society.engines.tier1.WetBulbTemperatureEngine
 org.ether.society.engines.tier1.XylemHydraulicCavitationEngine
+org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine
 org.ether.society.engines.operators.CollectiveEcologyAndSanitationOperator
 org.ether.society.engines.tier2.historical.AsymmetricColonialTradeEngine
 org.ether.society.engines.tier2.historical.CulturalMaterialismEngine

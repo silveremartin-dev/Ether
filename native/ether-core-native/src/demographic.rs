@@ -211,6 +211,7 @@ pub unsafe fn process_demographics_full(
     } else {
         &mut []
     };
+    let fert_ptr = world.fertility as usize;
     let info_bits_arr = if !world.information_bits.is_null() {
         std::slice::from_raw_parts(world.information_bits, w_cap)
     } else {
@@ -523,12 +524,13 @@ pub unsafe fn process_demographics_full(
                 unsafe { *(life_ptr as *mut f32).add(h) = e0.clamp(12.0 * lifespan_scale, 110.0 * lifespan_scale) as f32; }
             }
 
-            // 2. Generational-Lag Perceived Infant Mortality (Becker 1960; Caldwell 1976; Galor & Weil 2000)
+            // 2. Generational-Lag Perceived Infant Mortality (Becker 1960; Caldwell 1976; Chesnais 1992; Lee 2003)
+            let init_perceived_imr = (q0 + 0.14 * modern_medicine).min(0.32);
             let prev_perceived_imr = if imr_ptr != 0 {
                 let cur_imr = unsafe { *(imr_ptr as *const f32).add(i) };
-                if cur_imr > 0.001 { cur_imr as f64 } else { q0 }
+                if cur_imr > 0.001 { cur_imr as f64 } else { init_perceived_imr }
             } else {
-                q0
+                init_perceived_imr
             };
             let perceived_imr = q0 + (prev_perceived_imr - q0) * gen_decay;
             if imr_ptr != 0 {
@@ -560,24 +562,35 @@ pub unsafe fn process_demographics_full(
             let imr_lag_ratio = (perceived_imr / q0.max(0.005)).clamp(0.5, 2.5);
             let perceived_mu_child = mu_child * imr_lag_ratio;
             let perceived_adult_surv = ((1.0 - perceived_imr) * (alpha0 / (alpha0 + perceived_mu_child)) * (alpha1 / (alpha1 + mu1))).max(0.20);
-            let desired_surv_children = 2.02 + 0.10 * (perceived_imr / 0.25).min(1.0);
+            // Becker (1960) / Caldwell (1976) / Galor & Weil (2000) Quantity-Quality Trade-off (synchronized with Java)
+            let est_human_cap_yr = (log10_pi_info - 1.5).max(0.0) * 3.8;
+            let quantity_quality_atten = 1.0 - 0.30 * sigmoid(est_human_cap_yr, 9.5, 2.0);
+            let desired_surv_children = (2.02 + 0.10 * (perceived_imr / 0.25).min(1.0)) * quantity_quality_atten;
             let agrarian_tfr = (desired_surv_children / perceived_adult_surv).clamp(1.15, 8.0);
             let forager_tfr = (2.35 / perceived_adult_surv).clamp(3.8, 6.2);
             let effective_tfr = ((1.0 - neolithic_weight) * forager_tfr + neolithic_weight * agrarian_tfr)
                 * (nutritional_factor.min(1.0) as f64)
                 * (cultural_fertility_mult as f64)
                 * density_feedback;
+            if fert_ptr != 0 {
+                unsafe { *(fert_ptr as *mut f32).add(h) = effective_tfr.clamp(0.5, 9.0) as f32; }
+            }
             let stage1_birth_rate = (effective_tfr.max(0.0) / (60.0 * lifespan_scale)).min(8.0 / (60.0 * lifespan_scale));
             let new_births = (m1 * stage1_birth_rate * dt_f64) as f32;
             *births_i = (m1 * stage1_birth_rate) as f32;
 
-            // 5. Maternal reproductive load
+            // 5. Maternal reproductive load (acute starvation bounds viable live births)
             let repro_load = new_births * (gestation_energy_gj as f32);
             let repro_food_taken = (*food_h).min(repro_load);
             *food_h -= repro_food_taken;
             *food_cons_h += repro_food_taken / dt_in_years;
+            let maternal_viability = if repro_load > 1.0e-6 && food_satisfaction < 0.5 {
+                (0.35 + 0.65 * ((repro_food_taken / repro_load) as f64)).clamp(0.35, 1.0)
+            } else {
+                1.0
+            };
 
-            let surviving_newborns = (new_births as f64) * (1.0 - q0);
+            let surviving_newborns = (new_births as f64) * maternal_viability * (1.0 - q0);
             let non_surviving_infants = (new_births as f64) - surviving_newborns;
 
             // 6. L-Stable 4-Stage Leslie Aging & Survival Integration

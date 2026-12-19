@@ -70,6 +70,10 @@ public final class TelemetryEvaluationContext {
     final double totalSovereignDebtGJ;
     final double meanRealWageBasket;
     final double meanNetEroi;
+    final double liveGlobalCo2Ppm;
+    final double liveGreenhouseDeltaTC;
+    final double meanLandTempAnomalyC;
+    final boolean hasLiveTempAnomaly;
 
     private Double cachedPhiExergy;
 
@@ -88,7 +92,9 @@ public final class TelemetryEvaluationContext {
                                       double meanHumanCapitalYears,
                                       double totalCommercialFlux, double totalMetalExtractionTonnesYr,
                                       double totalUsefulWorkGJ, double totalSovereignDebtGJ,
-                                      double meanRealWageBasket, double meanNetEroi) {
+                                      double meanRealWageBasket, double meanNetEroi,
+                                      double liveGlobalCo2Ppm, double liveGreenhouseDeltaTC,
+                                      double meanLandTempAnomalyC, boolean hasLiveTempAnomaly) {
         this.capacity = capacity;
         this.popSum = popSum;
         this.popLong = popLong;
@@ -139,6 +145,10 @@ public final class TelemetryEvaluationContext {
         this.totalSovereignDebtGJ = totalSovereignDebtGJ;
         this.meanRealWageBasket = meanRealWageBasket;
         this.meanNetEroi = meanNetEroi;
+        this.liveGlobalCo2Ppm = liveGlobalCo2Ppm;
+        this.liveGreenhouseDeltaTC = liveGreenhouseDeltaTC;
+        this.meanLandTempAnomalyC = meanLandTempAnomalyC;
+        this.hasLiveTempAnomaly = hasLiveTempAnomaly;
     }
 
     double kpc() {

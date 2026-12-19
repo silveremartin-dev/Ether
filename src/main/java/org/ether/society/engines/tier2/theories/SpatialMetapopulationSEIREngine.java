@@ -38,40 +38,72 @@ import java.util.Objects;
  */
 public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
 
-    public static final double SIGMA_LATENCY_RATE = 0.20; // Incubation rate (1/5 days)
-    public static final double GAMMA_RECOVERY_RATE = 0.10; // Recovery rate (1/10 days)
-    public static final double VIRULENCE_FATALITY = 0.05;  // Case fatality rate
+    public static final double SIGMA_LATENCY_RATE = 0.25; // Default incubation rate (1/4 days)
+    public static final double GAMMA_RECOVERY_RATE = 0.10; // Default recovery rate (1/10 days)
+    public static final double VIRULENCE_FATALITY = 0.05;  // Default mortality rate (CFR = 33%)
+    public static final double DEFAULT_BETA = 0.39;        // Default transmission rate (R0 = 0.39 / 0.15 = 2.6)
+    public static final double MOBILITY_COUPLING = 0.08;   // Cross-cell force-of-infection coupling along trade conductance
 
+    private double activeBeta = DEFAULT_BETA;
+    private double activeSigma = SIGMA_LATENCY_RATE;
+    private double activeGamma = GAMMA_RECOVERY_RATE;
+    private double activeMuV = VIRULENCE_FATALITY;
+
+    private float[] exposedArray;
     private float[] infectedArray;
     private float[] recoveredArray;
     private int cachedCapacity = 0;
 
     public SpatialMetapopulationSEIREngine() {
-        super("SpatialMetapopulationSEIREngine", "Spatial Metapopulation SEIR-V Epidemiology", EngineTier.TIER_2_CLIODYNAMIC);
+        super("SpatialMetapopulationSEIREngine", "Spatial Metapopulation SEIR-V Epidemiology", EngineTier.TIER_1_BIOPHYSICAL);
     }
 
     @Override
     public void reset() {
+        if (exposedArray != null) java.util.Arrays.fill(exposedArray, 0.0f);
         if (infectedArray != null) java.util.Arrays.fill(infectedArray, 0.0f);
         if (recoveredArray != null) java.util.Arrays.fill(recoveredArray, 0.0f);
         hasActiveInfections = false;
         pendingSeeds.clear();
+        activeBeta = DEFAULT_BETA;
+        activeSigma = SIGMA_LATENCY_RATE;
+        activeGamma = GAMMA_RECOVERY_RATE;
+        activeMuV = VIRULENCE_FATALITY;
     }
 
     private final java.util.Map<Integer, Float> pendingSeeds = new java.util.HashMap<>();
 
+    private float[] nextExposedScratch = null;
     private float[] nextInfectedScratch = null;
     private float[] nextRecoveredScratch = null;
     private boolean hasActiveInfections = false;
 
     /**
-     * Seeds initial infectious cases in a specific buffer cell slot.
+     * Seeds initial infectious cases in a specific buffer cell slot using default pathogen kinetics.
      *
      * @param cellIndex target cell buffer index
      * @param count     number of initial active infectious cases
      */
     public void seedInfection(int cellIndex, float count) {
+        seedInfection(cellIndex, count, DEFAULT_BETA, SIGMA_LATENCY_RATE, GAMMA_RECOVERY_RATE, VIRULENCE_FATALITY);
+    }
+
+    /**
+     * Seeds initial infectious cases with pathogen-specific Kermack-McKendrick SEIR parameters.
+     *
+     * @param cellIndex target cell buffer index
+     * @param count     number of initial active infectious cases
+     * @param beta      transmission rate [1/day]
+     * @param sigma     incubation progression rate [1/day]
+     * @param gamma     recovery rate [1/day]
+     * @param muV       disease-induced mortality rate [1/day]
+     */
+    public void seedInfection(int cellIndex, float count, double beta, double sigma, double gamma, double muV) {
         if (cellIndex < 0 || count <= 0.0f) return;
+        this.activeBeta = Math.clamp(beta, 0.05, 2.0);
+        this.activeSigma = Math.clamp(sigma, 0.05, 1.0);
+        this.activeGamma = Math.clamp(gamma, 0.02, 0.5);
+        this.activeMuV = Math.clamp(muV, 0.001, 0.5);
         hasActiveInfections = true;
         if (infectedArray != null && cellIndex < infectedArray.length) {
             infectedArray[cellIndex] = Math.max(infectedArray[cellIndex], count);
@@ -87,8 +119,10 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         if (capacity <= 0) return;
 
         if (infectedArray == null || cachedCapacity != capacity) {
+            exposedArray = new float[capacity];
             infectedArray = new float[capacity];
             recoveredArray = new float[capacity];
+            nextExposedScratch = new float[capacity];
             nextInfectedScratch = new float[capacity];
             nextRecoveredScratch = new float[capacity];
             cachedCapacity = capacity;
@@ -108,82 +142,111 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
             return;
         }
 
-        double dtDays = Math.max(0.01, org.ether.society.model.PhysicalUnitsHelper.yearsToDays(dtYears));
+        double totalDtDays = Math.max(0.01, org.ether.society.model.PhysicalUnitsHelper.yearsToDays(dtYears));
+        // Sub-step at <= 2.0 days so monthly and daily ticks converge to the exact same SEIR epidemic curve
+        int subSteps = Math.max(1, (int) Math.ceil(totalDtDays / 2.0));
+        double dtDays = totalDtDays / subSteps;
         float[] popArr = buffer.getHumanPopulation();
         int[] neighbors = buffer.getNeighborIndexes();
+        float[] edgeCond = buffer.getEdgeConductance();
+        float[] commFlux = buffer.getCommercialFluxVolume();
 
-        float[] nextInfected = nextInfectedScratch;
-        float[] nextRecovered = nextRecoveredScratch;
-        System.arraycopy(infectedArray, 0, nextInfected, 0, capacity);
-        System.arraycopy(recoveredArray, 0, nextRecovered, 0, capacity);
-        boolean anyRemaining = false;
-        double probInfectious = 1.0 - Math.exp(-SIGMA_LATENCY_RATE * dtDays);
-        double totalRemovalRate = GAMMA_RECOVERY_RATE + VIRULENCE_FATALITY;
+        double totalRemovalRate = activeGamma + activeMuV;
+        double probProgressE = 1.0 - Math.exp(-activeSigma * dtDays);
         double probRemoval = 1.0 - Math.exp(-totalRemovalRate * dtDays);
-        double recoveryShare = GAMMA_RECOVERY_RATE / totalRemovalRate;
+        double recoveryShare = activeGamma / totalRemovalRate;
+        // Generational susceptible renewal / waning immunity (~20 yr half-life)
+        double waningFactor = Math.exp(-0.05 * (dtDays / org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR));
 
-        for (int i = 0; i < capacity; i++) {
-            float pop = popArr[i];
-            if (pop <= 0.0f) continue;
-            float inf = infectedArray[i];
-            if (inf <= 0.0f) continue;
+        boolean anyRemaining = false;
+        for (int step = 0; step < subSteps; step++) {
+            float[] nextExposed = nextExposedScratch;
+            float[] nextInfected = nextInfectedScratch;
+            float[] nextRecovered = nextRecoveredScratch;
+            System.arraycopy(exposedArray, 0, nextExposed, 0, capacity);
+            System.arraycopy(infectedArray, 0, nextInfected, 0, capacity);
+            System.arraycopy(recoveredArray, 0, nextRecovered, 0, capacity);
+            anyRemaining = false;
 
-            inf = Math.min(pop, inf);
-            float rec = Math.min(pop, recoveredArray[i]);
-            float sus = Math.max(0.0f, pop - inf - rec);
+            for (int i = 0; i < capacity; i++) {
+                float pop = popArr[i];
+                if (pop <= 0.0f) {
+                    nextExposed[i] = 0.0f;
+                    nextInfected[i] = 0.0f;
+                    nextRecovered[i] = 0.0f;
+                    continue;
+                }
+                float exp = Math.min(pop, Math.max(0.0f, exposedArray[i]));
+                float inf = Math.min(pop - exp, Math.max(0.0f, infectedArray[i]));
+                float rec = Math.min(pop - exp - inf, Math.max(0.0f, recoveredArray[i]));
+                float sus = Math.max(0.0f, pop - exp - inf - rec);
 
-            double beta = 0.35;
-            double lambda = beta * ((double) inf / pop);
-            double probExposure = 1.0 - Math.exp(-lambda * (dtDays / 10.0));
-            float newExposed = (float) Math.clamp(sus * probExposure, 0.0, sus);
-
-            float newInfectious = (float) Math.clamp(newExposed * probInfectious, 0.0, newExposed);
-
-            float totalRemovals = (float) Math.clamp(inf * probRemoval, 0.0, inf);
-
-            float recoveries = (float) (totalRemovals * recoveryShare);
-            float deaths = totalRemovals - recoveries;
-
-            float netInfected = (float) Math.clamp(inf + newInfectious - totalRemovals, 0.0, pop);
-            nextInfected[i] = netInfected;
-            if (netInfected > 0.0f) {
-                anyRemaining = true;
-            }
-            nextRecovered[i] = Math.min(Math.max(0.0f, pop - deaths), rec + recoveries);
-
-            // Directly remove mortality from somatic human population
-            popArr[i] = Math.max(0.0f, pop - deaths);
-
-            // Spatial propagation to adjacent topological neighbors
-            int nbBase = i * 6;
-            if (netInfected > 50.0f && neighbors != null && nbBase + 6 <= neighbors.length) {
-                float outboundSpread = netInfected * 0.02f;
-                float perNeighborSpread = outboundSpread / 6.0f;
-                if (perNeighborSpread > 0.001f) {
+                // Local force of infection + conductance-weighted neighbor metapopulation coupling (Colizza & Vespignani 2007)
+                double localPrevalence = inf / (double) pop;
+                double externalPrevalence = 0.0;
+                int nbBase = i * 6;
+                if (neighbors != null && nbBase + 6 <= neighbors.length) {
+                    double commBoost = (commFlux != null && i < commFlux.length && commFlux[i] > 0.0f)
+                            ? (1.0 + 0.5 * Math.tanh(commFlux[i] / 50.0)) : 1.0;
                     for (int k = 0; k < 6; k++) {
                         int nIdx = neighbors[nbBase + k];
-                        if (nIdx >= 0 && nIdx < capacity && popArr[nIdx] > 0.0f) {
+                        if (nIdx >= 0 && nIdx < capacity) {
+                            float nInf = infectedArray[nIdx];
                             float nPop = popArr[nIdx];
-                            float nInf = nextInfected[nIdx];
-                            float nRec = nextRecovered[nIdx];
-                            float nSus = Math.max(0.0f, nPop - nInf - nRec);
-                            float actualSpread = Math.min(nSus, perNeighborSpread);
-                            if (actualSpread > 0.0f) {
-                                nextInfected[nIdx] = Math.min(nPop, nInf + actualSpread);
+                            if (nInf > 0.5f && nPop > 1.0f) {
+                                float g = (edgeCond != null && nbBase + k < edgeCond.length) ? edgeCond[nbBase + k] : 1.0f;
+                                if (g > 0.01f) {
+                                    externalPrevalence += Math.min(3.0, g) * commBoost * (nInf / (double) nPop);
+                                }
                             }
                         }
                     }
                 }
+
+                if (exp <= 1e-4f && inf <= 1e-4f && externalPrevalence <= 1e-7) {
+                    if (rec > 0.0f) {
+                        nextRecovered[i] = (float) (rec * waningFactor);
+                    }
+                    continue;
+                }
+
+                double lambda = activeBeta * (localPrevalence + MOBILITY_COUPLING * (externalPrevalence / 6.0));
+                double probExposure = 1.0 - Math.exp(-lambda * dtDays);
+                float newExposed = (float) Math.clamp(sus * probExposure, 0.0, sus);
+                float newInfectious = (float) Math.clamp(exp * probProgressE, 0.0, exp);
+                float totalRemovals = (float) Math.clamp(inf * probRemoval, 0.0, inf);
+                float recoveries = (float) (totalRemovals * recoveryShare);
+                float deaths = totalRemovals - recoveries;
+
+                float newPop = Math.max(0.0f, pop - deaths);
+                float nextE = Math.min(newPop, Math.max(0.0f, exp + newExposed - newInfectious));
+                float nextI = Math.min(Math.max(0.0f, newPop - nextE), Math.max(0.0f, inf + newInfectious - totalRemovals));
+                float nextR = Math.min(Math.max(0.0f, newPop - nextE - nextI), (float) ((rec + recoveries) * waningFactor));
+
+                nextExposed[i] = nextE;
+                nextInfected[i] = nextI;
+                nextRecovered[i] = nextR;
+                popArr[i] = newPop;
+
+                if (nextE > 0.25f || nextI > 0.25f) {
+                    anyRemaining = true;
+                }
+            }
+
+            // Ping-pong swap avoids O(N) array copy-back and per-tick allocations
+            float[] prevExp = exposedArray;
+            float[] prevInf = infectedArray;
+            float[] prevRec = recoveredArray;
+            exposedArray = nextExposed;
+            infectedArray = nextInfected;
+            recoveredArray = nextRecovered;
+            nextExposedScratch = prevExp;
+            nextInfectedScratch = prevInf;
+            nextRecoveredScratch = prevRec;
+            if (!anyRemaining) {
+                break;
             }
         }
-
-        // Ping-pong swap avoids O(N) array copy-back and per-tick allocations
-        float[] prevInf = infectedArray;
-        float[] prevRec = recoveredArray;
-        infectedArray = nextInfected;
-        recoveredArray = nextRecovered;
-        nextInfectedScratch = prevInf;
-        nextRecoveredScratch = prevRec;
         hasActiveInfections = anyRemaining;
     }
 

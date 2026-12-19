@@ -171,6 +171,7 @@ public final class CompiledTelemetryPlan {
         float[] foodEArr     = needEnergyCap ? world.getEnergyFoodConsumed() : null;
 
         float[] tempArr      = needEnvSoil ? world.getTemperature() : null;
+        float[] baseTempArr  = needEnvSoil ? world.getBaselineTemperature() : null;
         float[] elevArr      = needEnvSoil ? world.getElevation() : null;
         float[] soilDepArr   = needEnvSoil ? world.getSoilDepth() : null;
         float[] soilOrgArr   = needEnvSoil ? world.getSoilOrganicCarbon() : null;
@@ -193,6 +194,8 @@ public final class CompiledTelemetryPlan {
         double totalPrimaryGJ = 0.0;
         double currentNonRenRes = 0.0;
         double landTempSum = 0.0;
+        double landTempAnomalySum = 0.0;
+        int landTempAnomalyCount = 0;
         int landCellCount = 0;
         int populatedCount = 0;
         double urbanPop = 0.0;
@@ -312,6 +315,10 @@ public final class CompiledTelemetryPlan {
                         landCellCount++;
                         if (tempArr != null && !Float.isNaN(tempArr[i])) {
                             landTempSum += tempArr[i];
+                            if (baseTempArr != null && i < baseTempArr.length && !Float.isNaN(baseTempArr[i])) {
+                                landTempAnomalySum += (tempArr[i] - baseTempArr[i]);
+                                landTempAnomalyCount++;
+                            }
                         }
                         if (soilDepArr != null && soilDepArr[i] > 0.05f && soilOrgArr != null && !Float.isNaN(soilOrgArr[i])) {
                             weightedSoilOrg += soilOrgArr[i];
@@ -486,6 +493,11 @@ public final class CompiledTelemetryPlan {
                 ? weightedNetEroi / netEroiPopWeight
                 : -1.0;
 
+        double liveGlobalCo2Ppm = world.getGlobalCo2Ppm();
+        double liveGreenhouseDeltaTC = world.getGlobalGreenhouseDeltaTC();
+        boolean hasLiveTempAnomaly = landTempAnomalyCount > 0 && elapsedYears > 0.05;
+        double meanLandTempAnomalyC = landTempAnomalyCount > 0 ? (landTempAnomalySum / landTempAnomalyCount) : 0.0;
+
         TelemetryEvaluationContext ctx = new TelemetryEvaluationContext(
                 n, popSum, totalPopLong, foodSum, foodPerCapita, waterSum,
                 bioNatSum, bioAgrSum, bioLivSum, builtCapSum, energyCapturedMw,
@@ -497,7 +509,8 @@ public final class CompiledTelemetryPlan {
                 year, initialInformationPerCapita, cellAreaKm2,
                 totalFossilGJ, totalPrimaryGJ, baselineBioNatSum, curBioNatForBaselineSum,
                 meanHumanCapitalYears, totalCommercialFlux, totalMetalExtractionTonnesYr,
-                totalUsefulWorkGJ, totalSovereignDebtGJ, meanRealWageBasket, meanNetEroi);
+                totalUsefulWorkGJ, totalSovereignDebtGJ, meanRealWageBasket, meanNetEroi,
+                liveGlobalCo2Ppm, liveGreenhouseDeltaTC, meanLandTempAnomalyC, hasLiveTempAnomaly);
 
         Map<String, Double> memo = new LinkedHashMap<>(topologicalOrder.size() * 2);
         for (String nodeId : topologicalOrder) {

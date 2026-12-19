@@ -83,11 +83,19 @@ public class SoilWaterRetentionEngine extends AbstractSimulationEngine {
 
         double capPerCap = cap / Math.max(1.0, pop);
         double cultivationGate = Math.tanh(capPerCap / 5.0);
-        double rainfall = buffer.getRainfall()[i];
+        double rainfall = Math.max(0.0, buffer.getRainfall()[i]);
+        // Include alluvial river discharge & irrigation surface water (prevents penalizing Nile/Mesopotamia valleys as hyper-arid)
+        float[] riverArr = buffer.getRiverDischarge();
+        float[] waterArr = buffer.getWaterResource();
+        double riverQ = (riverArr != null && i < riverArr.length) ? Math.max(0.0, riverArr[i]) : 0.0;
+        double surfaceW = (waterArr != null && i < waterArr.length) ? Math.max(0.0, waterArr[i]) : 0.0;
+        double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buffer, i));
+        double alluvialIrrigationMm = 650.0 * Math.tanh(riverQ / 400.0) + 350.0 * Math.tanh((surfaceW / areaScale) / 250.0);
+        double effectiveMoistureMm = rainfall + alluvialIrrigationMm;
         double elev = Math.max(0.0, buffer.getElevation()[i]);
         double slope = 0.03 + 0.35 * Math.tanh(elev / 2000.0);
 
-        double awcIndex = calculatePlantAvailableWaterIndex(rainfall, slope);
+        double awcIndex = calculatePlantAvailableWaterIndex(effectiveMoistureMm, slope);
         // van Genuchten (1980) soil moisture deficit attenuation: only penalizes standing crops under genuine
         // plant-available water shortage (awcIndex < 0.60), preserving EnvironmentalKernel as sole owner of primary crop NPP.
         double moistureDeficit = SmoothMath.softplus(0.60 - awcIndex, 10.0);

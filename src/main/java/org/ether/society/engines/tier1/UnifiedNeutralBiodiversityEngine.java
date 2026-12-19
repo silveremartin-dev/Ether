@@ -158,17 +158,29 @@ public class UnifiedNeutralBiodiversityEngine extends AbstractSimulationEngine {
         return true;
     }
 
+    private static double resolvePristinePnvBaseline(WorldBuffer buffer, int i, double naturalBiomass) {
+        float[] baseBioNat = buffer.getBaselineBiomassNatural();
+        double t0Base = (baseBioNat != null && i < baseBioNat.length && !Float.isNaN(baseBioNat[i]) && baseBioNat[i] > 0.0f)
+                ? baseBioNat[i] : 0.0;
+        double tempC = (buffer.getTemperature() != null && i < buffer.getTemperature().length) ? buffer.getTemperature()[i] : 15.0;
+        double rainMm = (buffer.getRainfall() != null && i < buffer.getRainfall().length) ? buffer.getRainfall()[i] : 800.0;
+        double areaKm2 = Math.max(0.01, buffer.getCellAreaKm2(i));
+        // Potential Natural Vegetation (PNV) standing biomass from Miami/Lieth climate NPP (~12 yr woody residence time)
+        double climaticPnvTonnes = org.ether.society.core.dod.EnvironmentalKernel.calculateMiamiNPP((float) tempC, (float) rainMm) * areaKm2 * 12.0;
+        return Math.max(1.0, Math.max(t0Base, Math.max(climaticPnvTonnes, naturalBiomass)));
+    }
+
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || acc == null || dtYears <= 0.0) return;
         double naturalBiomass = buffer.getBiomassNatural()[i];
         if (naturalBiomass <= 0.0) return;
 
-        double pristineBaseline = Math.max(50.0, naturalBiomass * 1.5);
+        double pristineBaseline = resolvePristinePnvBaseline(buffer, i, naturalBiomass);
         double retention = calculateBiodiversityRetention(naturalBiomass, pristineBaseline);
         if (retention < 0.60) {
             double degradationRate = (0.60 - retention) * 0.01 * dtYears;
-            double nextBio = Math.max(1.0, naturalBiomass * (1.0 - degradationRate));
+            double nextBio = Math.max(1.0, naturalBiomass * Math.exp(-degradationRate));
             acc.dBiomassNatural += (float) (nextBio - naturalBiomass);
         }
     }
@@ -196,14 +208,14 @@ public class UnifiedNeutralBiodiversityEngine extends AbstractSimulationEngine {
             double naturalBiomass = bioNat[i];
             if (naturalBiomass <= 0.0) continue;
 
-            double pristineBaseline = Math.max(50.0, naturalBiomass * 1.5);
+            double pristineBaseline = resolvePristinePnvBaseline(buffer, i, naturalBiomass);
             double retention = calculateBiodiversityRetention(naturalBiomass, pristineBaseline);
             totalRetention += retention;
             activeCount++;
 
             if (retention < 0.60) {
                 double degradationRate = (0.60 - retention) * 0.01 * dtYears;
-                bioNat[i] = (float) Math.max(1.0, naturalBiomass * (1.0 - degradationRate));
+                bioNat[i] = (float) Math.max(1.0, naturalBiomass * Math.exp(-degradationRate));
             }
         }
 

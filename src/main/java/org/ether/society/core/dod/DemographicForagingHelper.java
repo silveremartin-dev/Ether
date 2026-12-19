@@ -64,7 +64,8 @@ public final class DemographicForagingHelper {
                 bioNaturalTons * ediblePlantFraction, PhysicalConstants.BIOMASS_ENERGY_DENSITY_FLORA_WILD_MJ_PER_KG);
         double prodDensityTPerKm2 = bioNaturalTons / safeAreaKm2;
         double herbivoreStandingTons = 0.01 * Math.pow(prodDensityTPerKm2, 0.75) * safeAreaKm2;
-        double edibleGameGJ = herbivoreStandingTons * 0.015 * 7.0;
+        double edibleGameGJ = PhysicalUnitsHelper.biomassTonnesToEnergyGJ(
+                herbivoreStandingTons * 0.015, PhysicalConstants.BIOMASS_ENERGY_DENSITY_FAUNA_MJ_PER_KG);
         double pathogenCanopyFactor = 1.0 - 0.45 * SmoothMath.sigmoid(tempC, 24.0, 3.0) * SmoothMath.sigmoid(rainMm, 1800.0, 350.0);
         double maxEdibleWildGJ = (ediblePlantGJ + edibleGameGJ) * pathogenCanopyFactor;
         double edibleDensityGJPerKm2 = maxEdibleWildGJ / safeAreaKm2;

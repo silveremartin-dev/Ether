@@ -39,11 +39,12 @@ public final class EventCellularShockHelper {
         String lowerName = name != null ? name.toLowerCase(Locale.ROOT) : "";
         if (upperType.contains("PANDEMIC") || upperType.contains("PLAGUE") || upperType.contains("EPIDEMIC")) {
             if (lowerName.contains("cocoliztli") || lowerName.contains("variole") || lowerName.contains("smallpox") || lowerName.contains("virgin soil")) {
-                return 5500.0;
+                return 2500.0;
             }
+            // Local epicenter seeding radius; continental spread is driven endogenously by SpatialMetapopulationSEIREngine
             boolean isRespiratory = lowerName.contains("influenza") || lowerName.contains("flu")
                     || lowerName.contains("grippe") || lowerName.contains("sars") || lowerName.contains("covid");
-            return isRespiratory ? (180.0 * 111.32) : (85.0 * 111.32);
+            return isRespiratory ? 2200.0 : 1200.0;
         }
         if (upperType.contains("VOLCANO") || upperType.contains("NUCLEAR")) {
             return Math.max(250.0, mag * 200.0);
@@ -220,10 +221,14 @@ public final class EventCellularShockHelper {
                 else if (lowerName.contains("covid") || lowerName.contains("sars") || lowerName.contains("corona")) virulence = 0.055;
 
                 if (prevPop > 0) {
-                    lostPop = (int) Math.round(prevPop * (1.0 - Math.exp(-virulence * (mag / 10.0) * attenuation)));
-                    int activeInfectedSeed = (int) Math.round(prevPop * Math.min(0.25, virulence * attenuation));
+                    // Initial epicenter shock (first-wave index cases); continental spread proceeds via SpatialMetapopulationSEIREngine
+                    lostPop = (int) Math.round(prevPop * (1.0 - Math.exp(-0.25 * virulence * (mag / 10.0) * attenuation)));
+                    int activeInfectedSeed = (int) Math.round(prevPop * Math.min(0.15, 0.30 * virulence * attenuation));
                     if (seirEngine != null && activeInfectedSeed > 0) {
-                        seirEngine.seedInfection(i, (float) Math.min(prevPop, activeInfectedSeed));
+                        double seirGamma = 0.10;
+                        double seirMuV = Math.clamp(virulence * 0.16, 0.004, 0.14);
+                        double seirBeta = (seirGamma + seirMuV) * (isVirginSoil ? 3.5 : (virulence >= 0.30 ? 2.8 : 2.2));
+                        seirEngine.seedInfection(i, (float) Math.min(prevPop - lostPop, activeInfectedSeed), seirBeta, 0.25, seirGamma, seirMuV);
                     }
                 }
                 if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-0.04 * attenuation));

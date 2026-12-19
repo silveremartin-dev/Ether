@@ -25,7 +25,13 @@ public class GreenhouseRadiativeEngine extends AbstractSimulationEngine {
 
     private static final double BASELINE_CO2_PPM = 280.0;
     private static final double BASELINE_CH4_PPB = 720.0;
-    private static final double CLIMATE_SENSITIVITY_LAMBDA = 0.8; // A°C per W/mA²
+    private static final double CLIMATE_SENSITIVITY_LAMBDA = 0.8; // °C per W/m² (ECS ~ 3.0 °C for 2x CO2)
+    /** Held et al. (2010) / Geoffroy et al. (2013) 2-box ocean mixed-layer heat capacity [W·yr/(m²·K)]. */
+    private static final double MIXED_LAYER_HEAT_CAP = 7.3;
+    /** Deep ocean heat capacity [W·yr/(m²·K)]. */
+    private static final double DEEP_OCEAN_HEAT_CAP = 106.0;
+    /** Ocean vertical heat exchange coefficient gamma [W/(m²·K)]. */
+    private static final double OCEAN_HEAT_EXCHANGE_GAMMA = 0.73;
 
     public static final double STEFAN_BOLTZMANN_SIGMA = 5.670374e-8;
     public static final double EMISSIVITY_EPSILON = 0.98;
@@ -36,9 +42,11 @@ public class GreenhouseRadiativeEngine extends AbstractSimulationEngine {
 
     private double currentCo2Ppm = 280.0;
     private double currentCh4Ppb = 720.0;
+    private double surfaceTempAnomalyC = 0.0;
+    private double deepOceanTempAnomalyC = 0.0;
+    private boolean thermalBoxesInitialized = false;
     private double seaLevelDeltaMeters = 0.0;
     private double previousAppliedDeltaT = 0.0;
-    private double previousAppliedSeaShift = 0.0;
 
     /** Constructs a radiative engine initialized to pre-industrial Holocene equilibrium (280 ppm CO2, 720 ppb CH4). */
     public GreenhouseRadiativeEngine() {
@@ -61,9 +69,11 @@ public class GreenhouseRadiativeEngine extends AbstractSimulationEngine {
     public void reset() {
         this.currentCo2Ppm = BASELINE_CO2_PPM;
         this.currentCh4Ppb = BASELINE_CH4_PPB;
+        this.surfaceTempAnomalyC = 0.0;
+        this.deepOceanTempAnomalyC = 0.0;
+        this.thermalBoxesInitialized = false;
         this.seaLevelDeltaMeters = 0.0;
         this.previousAppliedDeltaT = 0.0;
-        this.previousAppliedSeaShift = 0.0;
     }
 
     /**
@@ -130,24 +140,53 @@ public class GreenhouseRadiativeEngine extends AbstractSimulationEngine {
     public void tick(org.ether.society.core.dod.WorldBuffer buf, double dtYears, double dtMonthly) {
         if (buf == null || buf.getCapacity() == 0) return;
 
-        double deltaT = computeTemperatureAnomalyC();
-        double seaShift = computeSeaLevelDeltaMeters();
-        double incrementalDeltaT = deltaT - previousAppliedDeltaT;
-        double incrementalSeaShift = seaShift - previousAppliedSeaShift;
+        // 1. Sync atmospheric CO2 directly from conserved WorldBuffer state (closes CO2 -> radiative forcing chain)
+        double bufCo2 = buf.getGlobalCo2Ppm();
+        if (bufCo2 > 50.0) {
+            this.currentCo2Ppm = bufCo2;
+        }
 
-        this.previousAppliedDeltaT = deltaT;
-        this.previousAppliedSeaShift = seaShift;
+        // 2. Held et al. (2010) / Geoffroy et al. (2013) 2-box ocean thermal inertia model
+        double forcingWpm2 = computeRadiativeForcingWpm2();
+        double eqDeltaT = forcingWpm2 * CLIMATE_SENSITIVITY_LAMBDA;
+        double glacialAlbedoBoost = 1.0 + 0.85 * SmoothMath.sigmoid(245.0 - this.currentCo2Ppm, 0.0, 10.0);
+        double targetEqDeltaT = eqDeltaT * glacialAlbedoBoost;
 
-        if (Math.abs(incrementalDeltaT) < 1.0e-5 && Math.abs(incrementalSeaShift) < 1.0e-5) return;
+        if (!thermalBoxesInitialized) {
+            // Initialize boxes at t0 equilibrium anomaly without applying an unphysical jump on top of t0 rasters
+            this.surfaceTempAnomalyC = targetEqDeltaT;
+            this.deepOceanTempAnomalyC = targetEqDeltaT;
+            this.previousAppliedDeltaT = targetEqDeltaT;
+            this.thermalBoxesInitialized = true;
+            buf.setGlobalGreenhouseDeltaTC(this.surfaceTempAnomalyC);
+            return;
+        }
+
+        double dtSafe = Math.clamp(dtYears, 1.0e-4, 10.0);
+        double lambdaInv = 1.0 / (CLIMATE_SENSITIVITY_LAMBDA * glacialAlbedoBoost);
+        // Sub-step explicit Euler with dt <= 0.5 yr for unconditional stability of C_m = 7.3 W*yr/(m^2*K)
+        int subSteps = Math.max(1, (int) Math.ceil(dtSafe / 0.5));
+        double h = dtSafe / subSteps;
+        for (int s = 0; s < subSteps; s++) {
+            double dTs = (forcingWpm2 - lambdaInv * surfaceTempAnomalyC
+                    - OCEAN_HEAT_EXCHANGE_GAMMA * (surfaceTempAnomalyC - deepOceanTempAnomalyC)) / MIXED_LAYER_HEAT_CAP;
+            double dTd = (OCEAN_HEAT_EXCHANGE_GAMMA * (surfaceTempAnomalyC - deepOceanTempAnomalyC)) / DEEP_OCEAN_HEAT_CAP;
+            surfaceTempAnomalyC = Math.clamp(surfaceTempAnomalyC + dTs * h, -15.0, 25.0);
+            deepOceanTempAnomalyC = Math.clamp(deepOceanTempAnomalyC + dTd * h, -15.0, 25.0);
+        }
+
+        buf.setGlobalGreenhouseDeltaTC(this.surfaceTempAnomalyC);
+        // Smooth thermosteric sea-level expansion (~0.30 m/C) tracked in dynamicSeaLevelM (never instant terrain erasure)
+        this.seaLevelDeltaMeters = this.surfaceTempAnomalyC * 0.30;
+
+        double incrementalDeltaT = this.surfaceTempAnomalyC - previousAppliedDeltaT;
+        this.previousAppliedDeltaT = this.surfaceTempAnomalyC;
+        if (Math.abs(incrementalDeltaT) < 1.0e-5) return;
 
         int n = buf.getCapacity();
         float[] tempArr = buf.getTemperature();
-        float[] elevArr = buf.getElevation();
         for (int i = 0; i < n; i++) {
-            tempArr[i] += (float) incrementalDeltaT;
-            if (elevArr[i] > 0.0f) {
-                elevArr[i] = (float) Math.max(-100.0, elevArr[i] - incrementalSeaShift);
-            }
+            tempArr[i] = (float) Math.clamp(tempArr[i] + incrementalDeltaT, -250.0, 600.0);
         }
     }
 

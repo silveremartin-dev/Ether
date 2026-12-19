@@ -162,7 +162,10 @@ public class NetworkFlowKernel {
         float[] windV = world.getPrevailingWindV();
         double seaLevelM = world.getDynamicSeaLevelM();
         double basalInfo = Math.max(1.0, world.getOrganismProfile().basalInformationBitsPerIndividual());
-        double planetRadiusKm = 6371.0;
+        double planetRadiusKm = Math.max(100.0, world.getPlanetRadiusKm());
+        double dtSafeYears = Math.max(1.0e-4, world.getLastTickDtYears());
+        float reachDecay = (float) Math.exp(-1.8 * dtSafeYears);
+        float psiDecay = (float) Math.exp(-1.2 * dtSafeYears);
 
         for (int i = 0; i < cap; i++) {
             if (elev[i] > seaLevelM) {
@@ -199,9 +202,9 @@ public class NetworkFlowKernel {
             }
             double latI = world.getLatitude(i);
             double lonI = world.getLongitude(i);
-            float bestReach = oceanNavReach[i] * 0.85f;
+            float bestReach = oceanNavReach[i] * reachDecay;
             float bestRange = oceanNavRangeKm[i];
-            float bestPsi = oceanNavPsi[i] * 0.90f;
+            float bestPsi = oceanNavPsi[i] * psiDecay;
             int bestPort = bestReach > 1.0e-4f ? oceanOriginPort[i] : -1;
 
             for (int d = 0; d < 6; d++) {
@@ -487,8 +490,10 @@ public class NetworkFlowKernel {
                     double blueWaterCapability = SmoothMath.sigmoid(logInfoEdge, 4.2, 0.6)
                             + 2.0 * SmoothMath.sigmoid(psiEdge, 85.0, 25.0) + 0.35;
                     double steamOverride = SmoothMath.sigmoid(psiEdge, 90.0, 25.0);
-                    // Directional ERA5 wind alignment along edge vector (i -> j)
+                    // Directional ERA5 wind alignment along edge vector (i -> j) with +/-180 antimeridian wrapping
                     double dLon = world.getLongitude(j) - lonA;
+                    if (dLon > 180.0) dLon -= 360.0;
+                    else if (dLon < -180.0) dLon += 360.0;
                     double dLat = world.getLatitude(j) - latA;
                     double len = Math.hypot(dLon, dLat) + 1.0e-6;
                     double windDot = ((windU[i] * dLon + windV[i] * dLat) / len) / 10.0;

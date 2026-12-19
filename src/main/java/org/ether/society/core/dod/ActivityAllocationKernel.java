@@ -184,8 +184,9 @@ public class ActivityAllocationKernel {
                     * (0.25 + 0.75 * floraAccess) * climateStability * mechAgriMult * landCrowding;
 
             // 4. R_extract [GJ/(worker*yr)]: forestry, mining & primary energy capture subject to Hall (2014) Net Energy Cliff
-            double fuelReserves = Math.max(0.0, woodArr[i]) * 15.0 + Math.max(0.0, coalArr[i]) * 24.0
-                    + Math.max(0.0, oilArr[i]) * 42.0 + Math.max(0.0, metalArr[i]) * 20.0;
+            double fuelReserves = Math.max(0.0, woodArr[i]) * PhysicalConstants.BIOMASS_ENERGY_DENSITY_GRAIN_DRY_MJ_PER_KG
+                    + Math.max(0.0, coalArr[i]) * 24.0
+                    + Math.max(0.0, oilArr[i]) * 42.0;
             double eroi = Math.max(1.05, 1.2 + 18.0 * Math.tanh(fuelReserves / (50.0 * workers + 100.0))
                     * (0.35 + 0.65 * Math.tanh(convPerWorker / 300.0)));
             netEroiArr[i] = (float) eroi;
@@ -242,8 +243,8 @@ public class ActivityAllocationKernel {
 
             double meanU = t0 * u0 + t1 * u1 + t2 * u2 + t3 * u3 + t4 * u4 + t5 * u5;
 
-            // Neighbor bioclimatic + conductance diffusion of allocation practices
-            double d0 = 0.0, d1 = 0.0, d2 = 0.0, d3 = 0.0, d4 = 0.0, wSum = 0.0;
+            // Neighbor bioclimatic + conductance diffusion of allocation practices (all 6 simplex activities)
+            double d0 = 0.0, d1 = 0.0, d2 = 0.0, d3 = 0.0, d4 = 0.0, d5 = 0.0, wSum = 0.0;
             int nbBase = i * 6;
             if (nbrs != null && nbBase + 6 <= nbrs.length) {
                 for (int dir = 0; dir < 6; dir++) {
@@ -252,11 +253,13 @@ public class ActivityAllocationKernel {
                         double climCompat = Math.exp(-Math.abs(tempC - tempArr[nb]) / 8.0 - Math.abs(rainMm - rainArr[nb]) / 600.0);
                         double g = (edgeCond != null && nbBase + dir < edgeCond.length) ? Math.max(0.05, edgeCond[nbBase + dir]) : 1.0;
                         double w = climCompat * Math.min(2.0, g);
+                        double nbT5 = Math.max(0.0, 1.0 - (snap0[nb] + snap1[nb] + snap2[nb] + snap3[nb] + snap4[nb]));
                         d0 += w * (snap0[nb] - t0);
                         d1 += w * (snap1[nb] - t1);
                         d2 += w * (snap2[nb] - t2);
                         d3 += w * (snap3[nb] - t3);
                         d4 += w * (snap4[nb] - t4);
+                        d5 += w * (nbT5 - t5);
                         wSum += w;
                     }
                 }
@@ -270,7 +273,7 @@ public class ActivityAllocationKernel {
             double n2 = t2 * Math.exp(Math.clamp((u2 - meanU) * normScale, -0.8, 0.8)) + d2 * invW + exploreRate * (1.0 / 6.0 - t2);
             double n3 = t3 * Math.exp(Math.clamp((u3 - meanU) * normScale, -0.8, 0.8)) + d3 * invW + exploreRate * (1.0 / 6.0 - t3);
             double n4 = t4 * Math.exp(Math.clamp((u4 - meanU) * normScale, -0.8, 0.8)) + d4 * invW + exploreRate * (1.0 / 6.0 - t4);
-            double n5 = t5 * Math.exp(Math.clamp((u5 - meanU) * normScale, -0.8, 0.8)) + exploreRate * (1.0 / 6.0 - t5);
+            double n5 = t5 * Math.exp(Math.clamp((u5 - meanU) * normScale, -0.8, 0.8)) + d5 * invW + exploreRate * (1.0 / 6.0 - t5);
 
             world.setAllocationSimplex(i, n0, n1, n2, n3, n4, n5);
 

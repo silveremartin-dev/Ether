@@ -410,11 +410,13 @@ public class ThermodynamicCapitalKernel {
             double exergyBuildKg = workSurplusGJ / embodiedGjPerKg;
             double grossInvestKg = (exergyBuildKg * laborBuildKg) / (exergyBuildKg + laborBuildKg + 1.0e-6);
 
-            // Lavoisier Krausmann material debit (5% metal for converters/structural, 7% wood, 10% clay)
+            // Strict Lavoisier Krausmann material closure (5% metal, 7% wood/biomass, 10% clay; zero phantom offset or bypass floor)
             double reqTonnes = PhysicalUnitsHelper.kgToMetricTonnes(grossInvestKg);
-            double woodCap = Math.min(1.0, (woodArr[i] + bioNatArr[i] * 0.15) / (reqTonnes * 0.07 + 1.0e-4));
-            double clayCap = Math.min(1.0, (clayArr[i] + 50.0) / (reqTonnes * 0.10 + 1.0e-4));
-            double realizedInvestKg = grossInvestKg * Math.min(1.0, 0.30 + 0.70 * Math.min(woodCap, clayCap));
+            double woodStock = Math.max(0.0, woodArr[i]) + Math.max(0.0, bioNatArr[i]) * 0.15;
+            double clayStock = Math.max(0.0, clayArr[i]);
+            double woodCap = Math.min(1.0, woodStock / (reqTonnes * 0.07 + 1.0e-4));
+            double clayCap = Math.min(1.0, clayStock / (reqTonnes * 0.10 + 1.0e-4));
+            double realizedInvestKg = grossInvestKg * Math.min(woodCap, clayCap);
 
             double realizedT = PhysicalUnitsHelper.kgToMetricTonnes(realizedInvestKg);
             double usedMetalT = Math.min(metalArr[i] * 0.06, realizedT * 0.05);

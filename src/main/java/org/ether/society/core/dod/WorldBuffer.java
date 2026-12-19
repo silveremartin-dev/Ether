@@ -144,6 +144,10 @@ public class WorldBuffer {
 
     /** Dynamic global atmospheric \(\text{CO}_2\) concentration (\(\text{ppm}\)). */
     private double globalCo2Ppm = 280.0;
+    /** Active global greenhouse surface temperature anomaly (\(\Delta T_{\text{GHG}}\) in \(^\circ\text{C}\)). */
+    private double globalGreenhouseDeltaTC = 0.0;
+    /** Active global Milankovitch orbital temperature anomaly (\(\Delta T_{\text{orb}}\) in \(^\circ\text{C}\)). */
+    private double globalOrbitalDeltaTC = 0.0;
     /** Dynamic eustatic sea level relative to modern MSL (\(\text{m}\)). */
     private double dynamicSeaLevelM = 0.0;
     /** Global background climatic volatility index from ice-core forcing. */
@@ -785,6 +789,14 @@ public class WorldBuffer {
 
     public double getGlobalCo2Ppm() { return globalCo2Ppm; }
     public void setGlobalCo2Ppm(double globalCo2Ppm) { this.globalCo2Ppm = Math.clamp(globalCo2Ppm, 150.0, 2000.0); }
+    /** @return active global greenhouse surface temperature anomaly (\(\Delta T_{\text{GHG}}\) in \(^\circ\text{C}\)) */
+    public double getGlobalGreenhouseDeltaTC() { return globalGreenhouseDeltaTC; }
+    /** @param deltaTC global greenhouse surface temperature anomaly in \(^\circ\text{C}\) */
+    public void setGlobalGreenhouseDeltaTC(double deltaTC) { this.globalGreenhouseDeltaTC = Math.clamp(deltaTC, -15.0, 25.0); }
+    /** @return active global Milankovitch orbital temperature anomaly (\(\Delta T_{\text{orb}}\) in \(^\circ\text{C}\)) */
+    public double getGlobalOrbitalDeltaTC() { return globalOrbitalDeltaTC; }
+    /** @param deltaTC global orbital temperature anomaly in \(^\circ\text{C}\) */
+    public void setGlobalOrbitalDeltaTC(double deltaTC) { this.globalOrbitalDeltaTC = Math.clamp(deltaTC, -15.0, 15.0); }
     public double getDynamicSeaLevelM() { return dynamicSeaLevelM; }
     public void setDynamicSeaLevelM(double dynamicSeaLevelM) { this.dynamicSeaLevelM = Math.clamp(dynamicSeaLevelM, -150.0, 80.0); }
     public double getGlobalClimaticVolatility() { return globalClimaticVolatility; }

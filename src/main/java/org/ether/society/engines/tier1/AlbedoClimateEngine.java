@@ -96,6 +96,8 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
         }
 
         float[] baseTempArr = buf.getBaselineTemperature();
+        double ghgShiftC = buf.getGlobalGreenhouseDeltaTC();
+        double orbitalShiftC = buf.getGlobalOrbitalDeltaTC();
         for (int i = 0; i < n; i++) {
             float elev = elevArr[i];
             byte biome = biomes[i];
@@ -114,7 +116,8 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
             }
             double baselineTemp = baseTempArr[i];
             double equilibriumTempAnomaly = (0.30 - albedo) * 6.0;
-            double targetTemp = baselineTemp + equilibriumTempAnomaly + aerosolCooling;
+            // Sum additive radiative anomalies (GHG + orbital + surface albedo + stratospheric aerosols) without erasing upstream forcings
+            double targetTemp = baselineTemp + ghgShiftC + orbitalShiftC + equilibriumTempAnomaly + aerosolCooling;
             double updatedTemp = currentTemp + (targetTemp - currentTemp) * thermalRelaxationFactor;
             tempArr[i] = (float) Math.clamp(updatedTemp, -250.0, 600.0);
         }

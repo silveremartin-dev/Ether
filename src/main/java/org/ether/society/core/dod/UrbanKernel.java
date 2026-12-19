@@ -140,9 +140,21 @@ public class UrbanKernel {
             float nextCap = (float) (activeSettlement * targetCapital + (1.0 - activeSettlement) * decayedCap);
 
             // Lavoisier mass conservation on net positive capital formation (Krausmann et al. 2017 stoichiometry: 5% metal, 7% timber, 10% clay)
+            // Net capital gain is strictly throttled by available local raw material stocks (remaining 78% continental stone/sand aggregates).
             double netAddedKg = nextCap - capital[i];
             if (netAddedKg > 0.0) {
-                double consumedTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(netAddedKg);
+                double reqTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(netAddedKg);
+                double woodAvail = (woodArr != null && i < woodArr.length) ? Math.max(0.0, woodArr[i]) : 0.0;
+                double clayAvail = (clayArr != null && i < clayArr.length) ? Math.max(0.0, clayArr[i]) : 0.0;
+                double woodSat = (reqTonnes * 0.07 > 1e-9) ? Math.min(1.0, (woodAvail * 0.05 * dtClamped) / (reqTonnes * 0.07)) : 1.0;
+                double claySat = (reqTonnes * 0.10 > 1e-9) ? Math.min(1.0, (clayAvail * 0.05 * dtClamped) / (reqTonnes * 0.10)) : 1.0;
+                double materialScale = Math.clamp(0.78 + 0.22 * Math.min(woodSat, claySat), 0.0, 1.0);
+                // If both timber and clay are completely exhausted, forbid ex-nihilo material creation
+                if (woodAvail <= 1e-6 && clayAvail <= 1e-6) {
+                    materialScale = 0.0;
+                }
+                double realizedAddedKg = netAddedKg * materialScale;
+                double consumedTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(realizedAddedKg);
                 if (metalArr != null && i < metalArr.length && metalArr[i] > 0.0f) {
                     metalArr[i] = (float) Math.max(0.0, metalArr[i] - Math.min(metalArr[i] * 0.05 * dtClamped, consumedTonnes * 0.05));
                 }
@@ -152,6 +164,7 @@ public class UrbanKernel {
                 if (clayArr != null && i < clayArr.length && clayArr[i] > 0.0f) {
                     clayArr[i] = (float) Math.max(0.0, clayArr[i] - Math.min(clayArr[i] * 0.05 * dtClamped, consumedTonnes * 0.10));
                 }
+                nextCap = (float) (capital[i] + realizedAddedKg);
             }
             capital[i] = nextCap;
 

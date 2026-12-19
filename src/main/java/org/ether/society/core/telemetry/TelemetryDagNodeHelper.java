@@ -146,8 +146,9 @@ final class TelemetryDagNodeHelper {
             case "globalTradeVolume" -> {
                 double activeOceanic = org.ether.society.engines.tier2.theories.TradeNetworkRouter.getLatestMaritimeOceanicVolume();
                 if (c.totalCommercialFlux > 1.0e-3 || activeOceanic > 0.0) {
+                    // Scale-invariant linear normalization relative to 1913 global reference trade throughput (100 = 1913 CE)
                     double combined = c.totalCommercialFlux + activeOceanic * 0.25;
-                    yield Math.clamp(0.18 * Math.pow(combined, 0.65), 0.0, 3500.0);
+                    yield Math.clamp((combined / 18_500.0) * 100.0, 0.0, 3500.0);
                 }
                 yield CliodynamicFormulasRegistry.computeGlobalTradeVolume(c.phiExergy());
             }
@@ -168,31 +169,22 @@ final class TelemetryDagNodeHelper {
                 yield CliodynamicFormulasRegistry.computeSovereignDebtBurden(trade, lit, stab, c.phiExergy());
             }
             case "co2Concentration" -> {
-                double baseCo2 = c.t0Co2Ppm >= 0.0 ? c.t0Co2Ppm : 280.0;
                 if (c.t0Co2Ppm > 600.0 || c.t0Co2Ppm < 150.0) {
                     yield Math.max(0.0, c.t0Co2Ppm);
                 }
-                double fossilIntensity = m.getOrDefault("fossilSharePrimaryEnergy",
-                        CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(c.phiExergy())) / 100.0;
-                // Exact atmospheric carbon stoichiometry (IPCC 2006 / Global Carbon Budget / Ballantyne et al. 2012):
-                // 1 MW*yr = 31,557.6 GJ; mean fossil carbon intensity ~ 0.0205 tC/GJ; airborne fraction ~ 0.44;
-                // atmospheric mass conversion = 2.124e9 tC/ppm
-                final double gjPerMwYear = org.ether.society.model.PhysicalUnitsHelper.GJ_PER_MW_YEAR;
-                final double tonnesCPerGjFossil = 0.0205;
-                final double airborneFraction = 0.44;
-                final double tonnesCPerPpmCo2 = 2.124e9;
-                double annualFossilPpm = (fossilIntensity * c.energyCapturedMw * gjPerMwYear
-                        * tonnesCPerGjFossil * airborneFraction) / tonnesCPerPpmCo2;
-                // Pre-industrial agrarian land-use clearing carbon flux (Ruddiman 2003: ~0.002-0.015 ppm/yr)
-                double agrarianLandUsePpm = 0.008 * Math.tanh(Math.max(0.0, c.phiExergy() - 0.94) * 2.5);
-                double cumDelta = Math.min(450.0, (annualFossilPpm + agrarianLandUsePpm) * Math.max(0.0, c.elapsedYears));
-                yield Math.clamp(baseCo2 + cumDelta, 160.0, 2000.0);
+                // Direct physical atmospheric CO2 state from WorldBuffer (integrated by EnvironmentalKernel)
+                if (c.liveGlobalCo2Ppm > 50.0 && (Math.abs(c.liveGlobalCo2Ppm - 280.0) > 1.0e-3 || c.elapsedYears > 0.05)) {
+                    yield Math.clamp(c.liveGlobalCo2Ppm, 150.0, 2000.0);
+                }
+                yield c.t0Co2Ppm >= 50.0 ? c.t0Co2Ppm : 280.0;
             }
             case "temperatureAnomaly" -> {
+                // Direct physical surface temperature anomaly from WorldBuffer (coupled to GreenhouseRadiativeEngine 2-box model)
+                if (c.hasLiveTempAnomaly && Math.abs(c.liveGreenhouseDeltaTC) > 1.0e-4) {
+                    yield Math.clamp(c.liveGreenhouseDeltaTC + (c.meanLandTempAnomalyC - c.liveGreenhouseDeltaTC) * 0.5, -15.0, 25.0);
+                }
                 double co2 = m.getOrDefault("co2Concentration", 280.0);
                 double co2Anomaly = CliodynamicFormulasRegistry.computeTemperatureAnomalyFromCo2(co2);
-                // Glacial ice-sheet albedo Earth System Sensitivity amplification (PALAEOSENS 2012; Hansen et al. 2008):
-                // activates smoothly below 250 ppm CO2 (e.g. LGM 190 ppm -> -3.07 C instead of Myhre-only -1.66 C).
                 double glacialAlbedoBoost = 1.0 + 0.85 * SmoothMath.sigmoid(245.0 - co2, 0.0, 10.0);
                 yield co2Anomaly * glacialAlbedoBoost;
             }

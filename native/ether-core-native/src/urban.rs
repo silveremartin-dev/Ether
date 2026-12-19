@@ -152,30 +152,37 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
         let decayed_cap = (cap_val as f64) * decay_capital;
         let next_cap = (active_settlement * target_capital + (1.0 - active_settlement) * decayed_cap) as f32;
 
-        // Lavoisier mass conservation on net positive capital formation
+        // Strict Lavoisier mass conservation on net positive capital formation (synchronized with UrbanKernel.java)
         let net_added_kg = (next_cap - cap_val) as f64;
+        let mut final_cap = next_cap;
         if net_added_kg > 0.0 {
-            let consumed_tonnes = net_added_kg * 1.0e-3;
+            let req_tonnes = net_added_kg * 1.0e-3;
+            let wood_avail = if wood_ptr != 0 { (*((wood_ptr as *const f32).add(i)) as f64).max(0.0) } else { 0.0 };
+            let clay_avail = if clay_ptr != 0 { (*((clay_ptr as *const f32).add(i)) as f64).max(0.0) } else { 0.0 };
+            let wood_sat = if req_tonnes * 0.07 > 1e-9 { ((wood_avail * 0.05 * dt_clamped) / (req_tonnes * 0.07)).min(1.0) } else { 1.0 };
+            let clay_sat = if req_tonnes * 0.10 > 1e-9 { ((clay_avail * 0.05 * dt_clamped) / (req_tonnes * 0.10)).min(1.0) } else { 1.0 };
+            let material_scale = if wood_avail <= 1e-6 && clay_avail <= 1e-6 {
+                0.0
+            } else {
+                (0.78 + 0.22 * wood_sat.min(clay_sat)).clamp(0.0, 1.0)
+            };
+            let realized_added_kg = net_added_kg * material_scale;
+            let consumed_tonnes = realized_added_kg * 1.0e-3;
             if metal_ptr != 0 {
                 let m_val = *((metal_ptr as *mut f32).add(i)) as f64;
                 if m_val > 0.0 {
                     *((metal_ptr as *mut f32).add(i)) = (m_val - (m_val * 0.05 * dt_clamped).min(consumed_tonnes * 0.05)).max(0.0) as f32;
                 }
             }
-            if wood_ptr != 0 {
-                let w_val = *((wood_ptr as *mut f32).add(i)) as f64;
-                if w_val > 0.0 {
-                    *((wood_ptr as *mut f32).add(i)) = (w_val - (w_val * 0.05 * dt_clamped).min(consumed_tonnes * 0.07)).max(0.0) as f32;
-                }
+            if wood_ptr != 0 && wood_avail > 0.0 {
+                *((wood_ptr as *mut f32).add(i)) = (wood_avail - (wood_avail * 0.05 * dt_clamped).min(consumed_tonnes * 0.07)).max(0.0) as f32;
             }
-            if clay_ptr != 0 {
-                let c_val = *((clay_ptr as *mut f32).add(i)) as f64;
-                if c_val > 0.0 {
-                    *((clay_ptr as *mut f32).add(i)) = (c_val - (c_val * 0.05 * dt_clamped).min(consumed_tonnes * 0.10)).max(0.0) as f32;
-                }
+            if clay_ptr != 0 && clay_avail > 0.0 {
+                *((clay_ptr as *mut f32).add(i)) = (clay_avail - (clay_avail * 0.05 * dt_clamped).min(consumed_tonnes * 0.10)).max(0.0) as f32;
             }
+            final_cap = ((cap_val as f64) + realized_added_kg) as f32;
         }
-        *((cap_ptr as *mut f32).add(i)) = next_cap;
+        *((cap_ptr as *mut f32).add(i)) = final_cap;
 
         // 4. Smooth Tainter Simplification (L-stable exponential contraction when complexity overextends)
         let maintenance_drag = sigmoid(new_comp as f64, 4.0, 0.8);

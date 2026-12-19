@@ -70,41 +70,40 @@ public class ManningStricklerHydrodynamicsEngine extends AbstractSimulationEngin
         byte oceanOrd = (byte) Biome.OCEAN.ordinal();
         byte deepOceanOrd = (byte) Biome.DEEP_OCEAN.ordinal();
 
-        double totalCatchmentRunoff = 0.0;
-        double upstreamWeightSum = 0.0;
-        double lowlandWeightSum = 0.0;
-        for (int i = 0; i < n; i++) {
-            byte b = biomes[i];
-            if (b == oceanOrd || b == deepOceanOrd) continue;
-            float elev = elevArr[i];
-            if (elev <= 0.0f) continue;
-            double headwaterWeight = SmoothMath.sigmoid(elev, 150.0, 50.0);
-            totalCatchmentRunoff += rainArr[i] * 0.40 * headwaterWeight;
-            upstreamWeightSum += headwaterWeight;
-            lowlandWeightSum += (1.0 - headwaterWeight);
-        }
-        double catchmentRunoffPerLowland = upstreamWeightSum > 0.0
-                ? (totalCatchmentRunoff / Math.max(1.0, lowlandWeightSum))
-                : 0.0;
+        int[] nbrs = buf.getNeighborIndexes();
+        float[] riverDischArr = buf.getRiverDischarge();
+        float[] socArr = buf.getSoilOrganicCarbon();
 
+        // Local H3 downhill watershed routing: each cell receives runoff strictly from higher-elevation Ring-1 neighbors
+        // (eliminates non-local planetary runoff teleportation across continents/deserts).
         for (int i = 0; i < n; i++) {
             byte b = biomes[i];
             if (b == oceanOrd || b == deepOceanOrd) continue;
             float elev = elevArr[i];
             if (elev < 0.0f) continue;
-            double rainfall = rainArr[i];
+
+            double rainfall = Math.max(0.0, rainArr[i]);
+            double upstreamRunoffMm = 0.0;
+            int nbBase = i * 6;
+            if (nbrs != null && nbBase + 6 <= nbrs.length) {
+                for (int d = 0; d < 6; d++) {
+                    int j = nbrs[nbBase + d];
+                    if (j >= 0 && j < n && elevArr[j] > elev && biomes[j] != oceanOrd && biomes[j] != deepOceanOrd) {
+                        double dropWeight = SmoothMath.sigmoid(elevArr[j] - elev, 20.0, 15.0);
+                        upstreamRunoffMm += Math.max(0.0, rainArr[j]) * 0.35 * dropWeight;
+                    }
+                }
+            }
+            double staticRiverQ = (riverDischArr != null && i < riverDischArr.length) ? Math.max(0.0, riverDischArr[i]) : 0.0;
             double lowlandFactor = 1.0 - SmoothMath.sigmoid(elev, 120.0, 40.0);
-            double effectiveFlowRainfall = rainfall + catchmentRunoffPerLowland * lowlandFactor;
+            double effectiveFlowRainfall = rainfall + upstreamRunoffMm;
             double slope = 0.0004 + 0.025 * Math.tanh(Math.max(0.0, elev) / 1800.0);
             double estimatedDepth = SmoothMath.softmax(0.5, (effectiveFlowRainfall / 1000.0) * 3.0, 4.0);
             double estimatedWidth = SmoothMath.softmax(10.0, Math.sqrt(Math.max(0.0, effectiveFlowRainfall)) * 2.5, 0.5);
-            double dischargeQ = calculateDischarge(estimatedWidth, estimatedDepth, slope);
+            double dischargeQ = Math.max(staticRiverQ, calculateDischarge(estimatedWidth, estimatedDepth, slope));
             double overbankGate = SmoothMath.sigmoid(dischargeQ, 50.0, 15.0) * lowlandFactor;
             if (overbankGate > 0.01) {
-                // Contract 4 & §4 Conservation: alluvial flooding deposits silt SOC and seasonal runoff water
-                // (never seeds biomassAgriculture ex nihilo in uncultivated/Paleolithic cells; owned by EnvironmentalKernel)
                 double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
-                float[] socArr = buf.getSoilOrganicCarbon();
                 if (socArr != null && i < socArr.length) {
                     double socDeposit = 2.0 * Math.tanh(dischargeQ * 0.002 * dtYears) * overbankGate;
                     socArr[i] = (float) Math.min(120.0, socArr[i] + socDeposit);

@@ -142,15 +142,11 @@ public class SoilNutrientNPKEngine extends AbstractSimulationEngine {
             if (cultivationFactor <= 0.001) continue;
 
             double powerPerCapita = PhysicalEnergyGridEngine.calculatePerCapitaMechanicalPowerWatts(buffer, i);
-            double metalOre = metalArr[i];
-
-            double extractedMiningP = Math.min(metalOre * 0.05, minMinedOreScaled);
-            double extractedMiningK = Math.min(metalOre * 0.05, minMinedOreScaled);
-            double totalMinedOre = (extractedMiningP + extractedMiningK) * dtFactor;
-            metalArr[i] = (float) Math.max(0.0, metalOre - totalMinedOre);
 
             double haberBoschShare = 1.0 / (1.0 + Math.exp(-0.004 * (powerPerCapita - HABER_BOSCH_POWER_WATTS)));
-            double bioFixationN = Math.max(0.0, nNorm - soilNBase) * (1.0 - haberBoschShare);
+            // Authentic pre-industrial biological N-fixation (rhizobia/legumes ~12 vs nNorm=50; Smil 2001):
+            // ensures nitrogen is genuinely limiting prior to industrial Haber-Bosch ammonia synthesis.
+            double bioFixationN = 12.0 * areaScale;
             // Lavoisier feedstock debit for Haber-Bosch NH3 synthesis (Smil 2001: e_NH3 = 35 GJ/t N; gas 50 GJ/t, coal 24 GJ/t)
             double realizedHaberBoschShare = 0.0;
             if (haberBoschShare > 1.0e-3) {
@@ -169,7 +165,6 @@ public class SoilNutrientNPKEngine extends AbstractSimulationEngine {
                     coalArr[i] = (float) Math.max(0.0, coalArr[i] - debitedCoalT);
                     suppliedEnthalpyGJ += debitedCoalT * 24.0;
                 }
-                // Strictly Lavoisier-conserving: gas/coal stocks arrive via local deposits or FluxKernel multi-commodity trade
                 double localFuelShare = requiredEnthalpyGJ > 1.0e-9 ? Math.clamp(suppliedEnthalpyGJ / requiredEnthalpyGJ, 0.0, 1.0) : 0.0;
                 realizedHaberBoschShare = haberBoschShare * localFuelShare;
                 if (realizedHaberBoschShare > 0.5) {
@@ -177,39 +172,23 @@ public class SoilNutrientNPKEngine extends AbstractSimulationEngine {
                 }
             }
             double synthesizedN = baselineN + bioFixationN + (industrialBonusN * realizedHaberBoschShare);
-
-            // Mitscherlich-Liebig saturating industrial NPK response: phosphate/potash industrial fertilization scales with Haber-Bosch
-            double industrialPKBonus = 20.0 * areaScale * realizedHaberBoschShare;
             double effectiveSoilN = soilNBase + synthesizedN;
-            double effectiveSoilP = Math.min(pNorm * 2.2, soilPBase + extractedMiningP + industrialPKBonus);
-            double effectiveSoilK = Math.min(kNorm * 2.2, soilKBase + extractedMiningK + industrialPKBonus);
+            double soc = (buffer.getSoilOrganicCarbon() != null && i < buffer.getSoilOrganicCarbon().length)
+                    ? Math.max(5.0, buffer.getSoilOrganicCarbon()[i]) : 30.0;
+            double effectiveSoilP = soilPBase * Math.clamp(soc / 30.0, 0.35, 1.8);
+            double effectiveSoilK = soilKBase * Math.clamp(soc / 30.0, 0.35, 1.8);
 
-            double liebigFactor = Math.min(effectiveSoilN / nNorm, Math.min(effectiveSoilP / pNorm, effectiveSoilK / kNorm));
+            double liebigFactor = Math.clamp(
+                    Math.min(effectiveSoilN / nNorm, Math.min(effectiveSoilP / pNorm, effectiveSoilK / kNorm)),
+                    0.20, 1.85);
 
-            double arableBiomeFactor = calculateContinuousArableSuitability(buffer, i);
-            double laborCultivatedBiomass = pop * (580.0 + 150.0 * Math.min(4.0, Math.log1p(capPerCap / 50.0)));
-            float tempC = buffer.getTemperature() != null ? buffer.getTemperature()[i] : 15.0f;
-            float rainMm = buffer.getRainfall() != null ? buffer.getRainfall()[i] : 800.0f;
-            double miamiNpp = org.ether.society.core.dod.EnvironmentalKernel.calculateMiamiNPP(tempC, rainMm);
-            double nppLandCeilingKg = miamiNpp * Math.max(1e-3, planarCellAreaKm2) * 250.0 * arableBiomeFactor;
-            double landCeiling = (planarCellAreaKm2 < 5.0)
-                    ? (25.0 * areaScale * arableBiomeFactor)
-                    : Math.max(laborCultivatedBiomass * 1.5, nppLandCeilingKg);
-            double maxCellBiomass = landCeiling;
-            double potentialBiomass = (planarCellAreaKm2 < 5.0)
-                    ? (25.0 * areaScale * arableBiomeFactor)
-                    : Math.max(25.0 * areaScale * arableBiomeFactor, laborCultivatedBiomass);
-            double targetYield = potentialBiomass * liebigFactor;
-
-            double updatedBiomass;
-            if (baseBiomass <= 0.0) {
-                updatedBiomass = 0.0;
-            } else if (baseBiomass <= targetYield) {
-                updatedBiomass = baseBiomass + relaxationRate * (targetYield - baseBiomass);
-            } else {
-                updatedBiomass = baseBiomass - terraceMaintenanceDecay * (baseBiomass - targetYield);
+            // Contract 4 Single-Responsibility: modulate soilFertility (consumed by EnvironmentalKernel) rather than
+            // overwriting biomassAgriculture directly.
+            float[] soilFertArr = buffer.getSoilFertility();
+            if (soilFertArr != null && i < soilFertArr.length) {
+                double targetFert = Math.clamp(liebigFactor, 0.15, 1.85);
+                soilFertArr[i] = (float) (soilFertArr[i] + (targetFert - soilFertArr[i]) * relaxationRate);
             }
-            agriArr[i] = (float) Math.clamp(updatedBiomass, 0.0, maxCellBiomass * 1.25);
         }
 
         if (haberBoschActive > 0) {

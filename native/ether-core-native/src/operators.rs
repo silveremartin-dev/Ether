@@ -182,18 +182,24 @@ pub fn process_stratum2_operators(
                 d_pol += (0.002 * (1.0 + pop_density_km2 * 0.01).log10() * sigmoid(pi_k, 10.0, 4.0) * dt) as f32;
             }
 
-            // 5. Boserup (1965) density-driven hydrological niche construction
+            // 5. Boserup (1965) density-driven hydrological retention (Lavoisier-conserving aquifer-to-surface diversion)
             let niche = sigmoid(pop_density_km2, 25.0, 12.0) * sigmoid(pi_k, 0.35, 0.15);
-            let water = unsafe {
-                if !w.water_resource.is_null() {
-                    (*w.water_resource.add(i)).max(0.0) as f64
+            let aq = unsafe {
+                if !w.freshwater_aquifer.is_null() {
+                    (*w.freshwater_aquifer.add(i)).max(0.0) as f64
                 } else {
-                    100.0
+                    0.0
                 }
             };
-            if niche > 0.02 && water > 5.0 {
-                let ret = 0.015 * niche * sigmoid(precip_mm, 300.0, 100.0);
-                d_water += (water * 0.01 * ret * dt) as f32;
+            if niche > 0.02 && aq > 10.0 && precip_mm > 300.0 {
+                let transfer = (aq * 0.005 * dt).min(aq * 0.002 * niche * dt);
+                unsafe {
+                    if !w.freshwater_aquifer.is_null() {
+                        let p = w.freshwater_aquifer.add(i);
+                        *p = (*p - transfer as f32).max(0.0);
+                    }
+                }
+                d_water += transfer as f32;
             }
 
             // 6. IPCC coastal inundation / marine submersion physical exposure

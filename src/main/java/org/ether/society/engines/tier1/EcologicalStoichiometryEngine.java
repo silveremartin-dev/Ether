@@ -118,7 +118,8 @@ public class EcologicalStoichiometryEngine extends AbstractSimulationEngine {
         double agriBiomass = buffer.getBiomassAgriculture()[i];
         if (agriBiomass <= 0.0) return;
 
-        double co2Ppm = 280.0 + buffer.getPollutionLevel()[i] * 0.4;
+        double bufCo2 = buffer.getGlobalCo2Ppm();
+        double co2Ppm = bufCo2 > 50.0 ? bufCo2 : (280.0 + buffer.getPollutionLevel()[i] * 0.4);
         double proteinFactor = calculateProteinDilutionFactor(co2Ppm);
 
         double soc = buffer.getSoilOrganicCarbon()[i] > 0.0f ? buffer.getSoilOrganicCarbon()[i] : 25.0;
