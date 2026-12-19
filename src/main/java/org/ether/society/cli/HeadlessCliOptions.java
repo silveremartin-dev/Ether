@@ -88,7 +88,7 @@ public final class HeadlessCliOptions {
 
     public boolean saveEnabled = true;
     public String customSaveName = null;
-    public boolean generateReport = false;
+    public boolean generateReport = true;
     public boolean computeEngineContributions = false;
 
     /**
@@ -303,6 +303,8 @@ public final class HeadlessCliOptions {
                 o.saveEnabled = false;
             } else if (a.equals("--report")) {
                 o.generateReport = true;
+            } else if (a.equals("--no-report")) {
+                o.generateReport = false;
             } else if (a.equals("--compute-engine-contributions") || a.equals("--engine-contributions")) {
                 o.computeEngineContributions = true;
             } else if (a.equals("--skip-engine-contributions") || a.equals("--no-engine-contributions")) {

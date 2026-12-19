@@ -486,4 +486,80 @@ public class GroundTruthAuditGenerator {
             SimulationRunRepository runRepository) {
         return GroundTruthAuditReportBuilder.generateInterScenarioComparativeReport(simulatedSelected, analyzer, runResolver, runRepository);
     }
+
+    /**
+     * Generates a standalone single-scenario trajectory summary report when exactly one executed
+     * scenario is selected in the analytics UI (without forcing an artificial comparison against
+     * historical ground truth for counterfactuals or off-Earth planets).
+     *
+     * @param item selected benchmark item
+     * @param run  resolved simulation run record
+     * @param <T>  scenario item type
+     * @return standalone {@link AuditResult} with Start/End/Min/Max/Mean/Delta% Markdown report
+     */
+    public static <T extends ScenarioBenchmarkItem> AuditResult generateSingleScenarioReport(
+            T item, SimulationRunRecord run) {
+        if (item == null || run == null || run.getTimeSeriesData() == null || run.getTimeSeriesData().isEmpty()) {
+            return new AuditResult(
+                    I18n.getOrDefault("analytics.error.no_telemetry_history",
+                            "No execution telemetry history found for the selected scenario."),
+                    -1,
+                    "## Single-Scenario Summary\n\n*No recorded telemetry checkpoints available yet.*");
+        }
+        var series = run.getTimeSeriesData();
+        int startYear = series.firstKey();
+        int endYear = series.lastKey();
+        int samples = series.size();
+        SimulationRunRecord.MetricSnapshot first = series.firstEntry().getValue();
+        SimulationRunRecord.MetricSnapshot last = series.lastEntry().getValue();
+
+        StringBuilder sb = new StringBuilder(4096);
+        sb.append("# 📊 Single-Scenario Trajectory Summary Report\n\n");
+        sb.append("- **Scenario**: `").append(item.getName()).append("`\n");
+        sb.append("- **Run ID**: `").append(run.getRunId()).append("`\n");
+        sb.append("- **Temporal Horizon**: `").append(startYear).append("` ➔ `").append(endYear)
+                .append("` (").append(samples).append(" checkpoints)\n");
+        sb.append("- **Mode**: Standalone Trajectory Inspection *(check a 2nd scenario to switch automatically to multi-scenario comparative audit)*\n\n");
+
+        sb.append("## 📈 Canonical Variable Trajectory Summary (Start ➔ End)\n\n");
+        sb.append("| Variable | Start (").append(startYear).append(") | End (").append(endYear)
+                .append(") | Min | Max | Mean | Change (%) |\n");
+        sb.append("|:---|---:|---:|---:|---:|---:|---:|\n");
+
+        Map<String, String> benchMap = BenchmarkCanonicalKeyRegistry.getCanonicalBenchmarkKeyMap();
+        for (Map.Entry<String, String> entry : benchMap.entrySet()) {
+            String label = entry.getKey();
+            String key = entry.getValue();
+            boolean anyPresent = false;
+            double minV = Double.POSITIVE_INFINITY;
+            double maxV = Double.NEGATIVE_INFINITY;
+            double sumV = 0.0;
+            int cnt = 0;
+            for (SimulationRunRecord.MetricSnapshot snap : series.values()) {
+                if (!snap.hasValue(key) && !"worldPopulation".equals(key)) continue;
+                double raw = "worldPopulation".equals(key) ? (double) snap.getPopulation() : snap.getValue(key);
+                double val = normalizeSimulatedUnits(key, raw);
+                if (!Double.isFinite(val)) continue;
+                anyPresent = true;
+                if (val < minV) minV = val;
+                if (val > maxV) maxV = val;
+                sumV += val;
+                cnt++;
+            }
+            if (!anyPresent || cnt == 0) continue;
+            double startV = normalizeSimulatedUnits(key, "worldPopulation".equals(key) ? (double) first.getPopulation() : first.getValue(key));
+            double endV = normalizeSimulatedUnits(key, "worldPopulation".equals(key) ? (double) last.getPopulation() : last.getValue(key));
+            double meanV = sumV / cnt;
+            double pct = (Math.abs(startV) > 1e-9) ? ((endV - startV) / Math.abs(startV)) * 100.0 : 0.0;
+            sb.append(String.format(Locale.ROOT, "| %s | %.2f | %.2f | %.2f | %.2f | %.2f | %+.1f%% |\n",
+                    label, startV, endV, minV, maxV, meanV, pct));
+        }
+
+        double popDeltaPct = first.getPopulation() > 0
+                ? ((double) (last.getPopulation() - first.getPopulation()) / first.getPopulation()) * 100.0 : 0.0;
+        String summary = String.format(Locale.ROOT,
+                "Single-scenario report [%d -> %d] (%d pts) | Pop: %,d -> %,d (%+.1f%%)",
+                startYear, endYear, samples, first.getPopulation(), last.getPopulation(), popDeltaPct);
+        return new AuditResult(summary, -1, sb.toString());
+    }
 }

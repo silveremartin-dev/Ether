@@ -434,11 +434,22 @@ public class ComparativeAnalyticsPanel extends BorderPane {
                 .filter(i -> i.isSelected() && i.isExecuted())
                 .toList();
 
-        if (selectedExecuted.size() < 2) {
-            divergenceLabel.setText(I18n.getOrDefault("analytics.divergence.break_point", "Break point: Select at least 2 executed scenarios"));
+        if (selectedExecuted.isEmpty()) {
+            divergenceLabel.setText(I18n.getOrDefault("analytics.divergence.break_point", "Break point: Select at least 1 executed scenario"));
             divergenceLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #b45309; -fx-font-size: 13px;");
-            explanationLabel.setText(I18n.getOrDefault("analytics.divergence.select_two_hint", "Check at least two scenarios in table (e.g. Historical Reality + Simulated Scenario) to analyze divergences."));
-            reportPreviewPane.setMarkdown(I18n.getOrDefault("analytics.divergence.prompt_report", "## Please select at least two executed scenarios to generate comparative summary and audit report."));
+            explanationLabel.setText(I18n.getOrDefault("analytics.divergence.select_two_hint", "Check a scenario for its standalone summary report, or 2+ scenarios to compare divergences."));
+            reportPreviewPane.setMarkdown(I18n.getOrDefault("analytics.divergence.prompt_report", "## Select an executed scenario to view its standalone report, or 2+ scenarios for a comparative audit."));
+            return;
+        }
+
+        if (selectedExecuted.size() == 1) {
+            ScenarioSelectableItem single = selectedExecuted.get(0);
+            SimulationRunRecord run = resolveRunRecord(single);
+            AuditResult singleRes = GroundTruthAuditGenerator.generateSingleScenarioReport(single, run);
+            divergenceLabel.setText(I18n.getOrDefault("analytics.status.single_scenario", "Standalone Scenario Summary: ") + single.getName());
+            divergenceLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #1d4ed8; -fx-font-size: 13px;");
+            explanationLabel.setText(singleRes.explanationSummary());
+            reportPreviewPane.setMarkdown(singleRes.reportMarkdown());
             return;
         }
 

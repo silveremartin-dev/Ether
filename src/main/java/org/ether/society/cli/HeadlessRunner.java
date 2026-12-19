@@ -315,6 +315,20 @@ public class HeadlessRunner {
                         .append("![Simulation Variable Evolution](").append(svgFile.getName()).append(")\n\n");
             }
             java.nio.file.Files.writeString(outFile, fullReport.toString(), java.nio.charset.StandardCharsets.UTF_8);
+            // Also persist report.md + report_evolution.svg directly inside the save directory when saved
+            if (saveTarget != null && !saveTarget.isBlank()) {
+                java.nio.file.Path saveDir = new org.ether.society.persistence.SimulationPersistenceService()
+                        .getSaveDirectory().resolve(saveTarget);
+                if (java.nio.file.Files.isDirectory(saveDir)) {
+                    java.nio.file.Files.writeString(saveDir.resolve("report.md"), fullReport.toString(),
+                            java.nio.charset.StandardCharsets.UTF_8);
+                    java.nio.file.Path srcSvg = reportsDir.resolve("headless_report_" + safeFile + "_evolution.svg");
+                    if (java.nio.file.Files.exists(srcSvg)) {
+                        java.nio.file.Files.copy(srcSvg, saveDir.resolve("report_evolution.svg"),
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    }
+                }
+            }
             System.out.println("Headless comparative report written to: " + outFile.toAbsolutePath());
         } catch (Exception e) {
             logger.warn("Could not generate headless comparative report: {}", e.getMessage());

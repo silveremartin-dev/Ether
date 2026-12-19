@@ -354,6 +354,23 @@ Execution is orchestrated via Maven profiles (`-Pfast`, `-Pbenchmarks`, `-Pdata-
 - **Sachs's Counter-Critique**: Pathogen load (falciparum malaria, tsetse fly) directly depresses childhood cognitive development and labor productivity, preventing the accumulation of human capital required to build inclusive institutions in the first place.
 - **Ether Synthesis Verdict**: *Physical geography acts as an initial filter and constraint; institutions determine long-run technological divergence and adaptive capacity.*
 
+#### 5.4 Empirical $H_0$ vs. $H_1$ Planetary Counterfactual: 1492 Columbian Contact vs. Isolated Americas (Colab Res-3 / Res-5)
+To falsify the biogeographical/microbial shock hypothesis directly against an unperturbed counterfactual under identical universal physics (`RUST_NATIVE`, $O(1)$ `informationBitsLog`, continuous blue-water navigation, and always-on `telemetry_full.csv.gz`), we compare two full headless runs:
+- **$H_0$ (Historical Transatlantic Contact — `earth_+1492_columbian_contact`, Global H3 Res-3, 41,162 cells, 1492–1650 CE, 1,923 ticks)**: Blue-water caravels bridge the Atlantic along ERA5 prevailing winds, activating Old World pathogen shock, livestock/crop transfer, and extractive colonial institutions.
+- **$H_1$ (Counterfactual Isolated Americas — `earth_+1492_whatif_americas_no_contact`, Regional H3 Res-5, 254,914 cells, 1492–1850 CE, 4,358 ticks)**: Identical pre-Columbian initial conditions with zero Old World contact, zero Old World zoonotic shock, and indigenous trajectories evolving autonomously.
+
+| Observable | $H_0$: 1492 Columbian Contact (Global, 1492–1650) | $H_1$: 1492 What-If Isolated Americas (1492–1850) | Empirical Ground Truth (Americas, 1492–1850) | Mechanistic Interpretation |
+| :--- | :---: | :---: | :---: | :--- |
+| **Population Trajectory** | **515.3 M** global mean (`6.2%` MAPE vs 508.5 M, $r=+0.742$, `ns`) | **54.21 ± 5.79 M** regional mean (peak `+557.7%` vs post-contact 1560 CE; 39.85 M in 1849) | 20.32 M mean (post-collapse) | Without Old World zoonotic shock, indigenous Americas sustain ~2.7× higher population across 1492–1850. |
+| **Life Expectancy at Birth ($e_0$)** | **35.48 yr** (`3.6%` MAPE, $r=+0.977$) | **39.97 yr** | 36.97 yr | Absence of repeated virgin-soil epidemic waves raises mean $e_0$ by +3.0 yr. |
+| **Urbanization Rate** | **4.60%** ($r=+0.981$) | **4.41%** | 2.59% | Mesoamerican and Andean urban hierarchies persist rather than collapsing post-1521. |
+| **Social Cohesion (`Asabiyyah`) / Instability** | `0.67` / `22.00` | **`0.83`** / **`6.57`** | `0.61` / `49.58` | Zero colonial conquest shock preserves high indigenous institutional cohesion. |
+| **Atmospheric $\text{CO}_2$** | **280.44 ppm** (`0.38%` MAPE) | **281.09 ppm** (`0.64%` MAPE) | 280.69 ppm | Absence of massive demographic collapse eliminates the 1610 *Orbis Spike* reforestation drawdown. |
+| **Information Speed & Metallurgy** | `70.81` ($r=+0.960$) / `1.85` ($r=+0.970$) | **`74.52`** / **`2.20`** | `244.83` / `6.86` | Without Eurasian horses, printing, and iron smelting transfer, the Americas remain on an autonomous pre-industrial ceiling. |
+| **2D Spatial Raster Fidelity** | **$r=+0.920$, SSIM $=0.913$, Dice $=97.6\%$** (1650 CE) | **$r=+0.786$, SSIM $=0.785$, Dice $=93.1\%$** (1850 CE) | `earth_1650` / `earth_1850` | $H_0$ tracks the historical Atlantic shift; $H_1$ retains Mesoamerican/Andean demographic centers of gravity. |
+
+*Epistemic Note*: Because $H_1$ is a counterfactual, it must be evaluated against $H_0$ (and against pre-contact structural invariants) rather than penalized for diverging from post-contact historical ground truth — confirming that Ether's coupled navigation, pathogen, and `informationBitsLog` laws cleanly separate contact-driven collapse from autonomous regional evolution.
+
 ---
 
 ### DEBATE 6: James C. Scott Coercive State Cages vs. Mancur Olson Stationary Bandit Defense
