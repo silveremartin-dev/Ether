@@ -80,8 +80,12 @@ pub struct WorldBufferRaw {
     // Per-cell exact geodesic spherical area in km^2 (offset 320; Contract 3 LIM-04 closure)
     pub cell_area_km2: *mut c_float,
 
-    // Canonical O(1) log-space non-rival information L_i = ln(1 + I_i / I_0) [nats] (offset 328, total 336 bytes)
+    // Canonical O(1) log-space non-rival information L_i = ln(1 + I_i / I_0) [nats] (offset 328)
     pub information_bits_log: *mut c_float,
+
+    // Anisotropic transport conductance G_ij (6 * capacity floats, offset 336) & adult human capital h_i [yr] (offset 344, total 352 bytes)
+    pub edge_conductance: *mut c_float,
+    pub human_capital: *mut c_float,
 }
 
 /// Ether v2 Extended Physical State Buffer (C-ABI aligned, passed alongside `WorldBufferRaw`).

@@ -212,6 +212,7 @@ pub unsafe fn process_demographics_full(
         &mut []
     };
     let fert_ptr = world.fertility as usize;
+    let human_cap_ptr = world.human_capital as usize;
     let info_bits_arr = if !world.information_bits.is_null() {
         std::slice::from_raw_parts(world.information_bits, w_cap)
     } else {
@@ -562,9 +563,13 @@ pub unsafe fn process_demographics_full(
             let imr_lag_ratio = (perceived_imr / q0.max(0.005)).clamp(0.5, 2.5);
             let perceived_mu_child = mu_child * imr_lag_ratio;
             let perceived_adult_surv = ((1.0 - perceived_imr) * (alpha0 / (alpha0 + perceived_mu_child)) * (alpha1 / (alpha1 + mu1))).max(0.20);
-            // Becker (1960) / Caldwell (1976) / Galor & Weil (2000) Quantity-Quality Trade-off (synchronized with Java)
-            let est_human_cap_yr = (log10_pi_info - 1.5).max(0.0) * 3.8;
-            let quantity_quality_atten = 1.0 - 0.30 * sigmoid(est_human_cap_yr, 9.5, 2.0);
+            // Becker (1960) / Caldwell (1976) / Galor & Weil (2000) Quantity-Quality Trade-off (100% exact Java-Rust parity)
+            let human_cap_yr = if human_cap_ptr != 0 {
+                (unsafe { *(human_cap_ptr as *const f32).add(h) } as f64).max(0.0)
+            } else {
+                (log10_pi_info - 1.5).max(0.0) * 3.8
+            };
+            let quantity_quality_atten = 1.0 - 0.30 * sigmoid(human_cap_yr, 9.5, 2.0);
             let desired_surv_children = (2.02 + 0.10 * (perceived_imr / 0.25).min(1.0)) * quantity_quality_atten;
             let agrarian_tfr = (desired_surv_children / perceived_adult_surv).clamp(1.15, 8.0);
             let forager_tfr = (2.35 / perceived_adult_surv).clamp(3.8, 6.2);

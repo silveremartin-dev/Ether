@@ -159,13 +159,12 @@ pub unsafe fn process_urban(world: &mut WorldBufferRaw, dt_years: f32) {
             let req_tonnes = net_added_kg * 1.0e-3;
             let wood_avail = if wood_ptr != 0 { (*((wood_ptr as *const f32).add(i)) as f64).max(0.0) } else { 0.0 };
             let clay_avail = if clay_ptr != 0 { (*((clay_ptr as *const f32).add(i)) as f64).max(0.0) } else { 0.0 };
+            let metal_avail = if metal_ptr != 0 { (*((metal_ptr as *const f32).add(i)) as f64).max(0.0) } else { 0.0 };
             let wood_sat = if req_tonnes * 0.07 > 1e-9 { ((wood_avail * 0.05 * dt_clamped) / (req_tonnes * 0.07)).min(1.0) } else { 1.0 };
             let clay_sat = if req_tonnes * 0.10 > 1e-9 { ((clay_avail * 0.05 * dt_clamped) / (req_tonnes * 0.10)).min(1.0) } else { 1.0 };
-            let material_scale = if wood_avail <= 1e-6 && clay_avail <= 1e-6 {
-                0.0
-            } else {
-                (0.78 + 0.22 * wood_sat.min(clay_sat)).clamp(0.0, 1.0)
-            };
+            let metal_sat = if req_tonnes * 0.05 > 1e-9 { ((metal_avail * 0.05 * dt_clamped) / (req_tonnes * 0.05)).min(1.0) } else { 1.0 };
+            let metal_weight = sigmoid(pi_k_star, 2.5, 0.8);
+            let material_scale = (wood_sat.min(clay_sat) * (1.0 - metal_weight + metal_weight * metal_sat)).clamp(0.0, 1.0);
             let realized_added_kg = net_added_kg * material_scale;
             let consumed_tonnes = realized_added_kg * 1.0e-3;
             if metal_ptr != 0 {

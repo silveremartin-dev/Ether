@@ -74,7 +74,7 @@ public final class TelemetryAstCompiler {
         reg("asabiyyah", MASK_POP_FOOD_WATER | MASK_ENERGY_CAPITAL | MASK_POLITIES, "avgTechLevel");
         reg("asabiyyahSocialCohesion", 0, "asabiyyah");
         reg("currencyDebasement", 0, "avgTechLevel", "asabiyyah");
-        reg("eliteOverproduction", MASK_POLITIES, "avgTechLevel", "asabiyyah");
+        reg("eliteOverproduction", MASK_POLITIES | MASK_STAT_GINI, "avgTechLevel", "asabiyyah");
         reg("realUnskilledWage", 0, "avgTechLevel");
         reg("politicalStressIndex", 0, "avgTechLevel", "asabiyyah");
         reg("sociopoliticalInstability", MASK_POLITIES, "avgTechLevel", "asabiyyah");

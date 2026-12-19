@@ -148,6 +148,10 @@ public class WorldBuffer {
     private double globalGreenhouseDeltaTC = 0.0;
     /** Active global Milankovitch orbital temperature anomaly (\(\Delta T_{\text{orb}}\) in \(^\circ\text{C}\)). */
     private double globalOrbitalDeltaTC = 0.0;
+    /** Active North Atlantic AMOC cooling/warming anomaly (\(\Delta T_{\text{AMOC,N}}\) in \(^\circ\text{C}\)). */
+    private double globalAmocNorthShiftC = 0.0;
+    /** Active Southern Ocean AMOC bipolar seesaw anomaly (\(\Delta T_{\text{AMOC,S}}\) in \(^\circ\text{C}\)). */
+    private double globalAmocSouthShiftC = 0.0;
     /** Dynamic eustatic sea level relative to modern MSL (\(\text{m}\)). */
     private double dynamicSeaLevelM = 0.0;
     /** Global background climatic volatility index from ice-core forcing. */
@@ -797,6 +801,14 @@ public class WorldBuffer {
     public double getGlobalOrbitalDeltaTC() { return globalOrbitalDeltaTC; }
     /** @param deltaTC global orbital temperature anomaly in \(^\circ\text{C}\) */
     public void setGlobalOrbitalDeltaTC(double deltaTC) { this.globalOrbitalDeltaTC = Math.clamp(deltaTC, -15.0, 15.0); }
+    /** @return active North Atlantic AMOC temperature shift in \(^\circ\text{C}\) */
+    public double getGlobalAmocNorthShiftC() { return globalAmocNorthShiftC; }
+    /** @param shiftC North Atlantic AMOC temperature shift in \(^\circ\text{C}\) */
+    public void setGlobalAmocNorthShiftC(double shiftC) { this.globalAmocNorthShiftC = Math.clamp(shiftC, -12.0, 6.0); }
+    /** @return active Southern Ocean AMOC temperature shift in \(^\circ\text{C}\) */
+    public double getGlobalAmocSouthShiftC() { return globalAmocSouthShiftC; }
+    /** @param shiftC Southern Ocean AMOC temperature shift in \(^\circ\text{C}\) */
+    public void setGlobalAmocSouthShiftC(double shiftC) { this.globalAmocSouthShiftC = Math.clamp(shiftC, -6.0, 6.0); }
     public double getDynamicSeaLevelM() { return dynamicSeaLevelM; }
     public void setDynamicSeaLevelM(double dynamicSeaLevelM) { this.dynamicSeaLevelM = Math.clamp(dynamicSeaLevelM, -150.0, 80.0); }
     public double getGlobalClimaticVolatility() { return globalClimaticVolatility; }

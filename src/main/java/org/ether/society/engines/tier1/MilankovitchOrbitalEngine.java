@@ -74,8 +74,8 @@ public class MilankovitchOrbitalEngine extends AbstractSimulationEngine {
         double e = 0.0267 - 0.0100 * Math.cos(2.0 * Math.PI * (t - 2000.0) / ECCENTRICITY_PERIOD_YEARS);
         e = Math.clamp(e, 0.005, 0.060);
 
-        // Obliquity eps(t) in degrees anchored to Early Holocene maximum (-8700 BP: ~24.23 deg -> J2000: ~23.44 deg)
-        double eps = 23.32 + 0.91 * Math.cos(2.0 * Math.PI * (t - (-8700.0)) / OBLIQUITY_PERIOD_YEARS);
+        // Obliquity eps(t) in degrees anchored to Early Holocene maximum (-8700 BP = -6700 BCE: ~24.23 deg -> J2000: ~23.44 deg)
+        double eps = 23.32 + 0.91 * Math.cos(2.0 * Math.PI * (t - (-6700.0)) / OBLIQUITY_PERIOD_YEARS);
 
         // Geocentric solar ecliptic longitude of perihelion anchored to J2000 (\varpi_0 = 282.93 deg = 102.93 + 180 deg)
         double varpi = Math.toRadians(282.93) + (2.0 * Math.PI * (t - 2000.0) / PRECESSION_PERIOD_YEARS);
@@ -151,35 +151,9 @@ public class MilankovitchOrbitalEngine extends AbstractSimulationEngine {
         double curInsolation65N = calculateDailyInsolation(65.0, 172, params);
         double anomalyW_M2 = curInsolation65N - refInsolation65N;
 
-        // Radiative forcing scaling: ~0.08 C per W/m^2 of 65 N summer insolation anomaly
+        // Radiative forcing scaling: ~0.08 C per W/m^2 of 65 N summer insolation anomaly.
+        // Published to WorldBuffer so the unified surface temperature integrator (AlbedoClimateEngine) sums all forcings without overwriting.
         double globalTempShiftC = anomalyW_M2 * 0.08;
         buffer.setGlobalOrbitalDeltaTC(globalTempShiftC);
-        double ghgShiftC = buffer.getGlobalGreenhouseDeltaTC();
-        double dtSafe = Math.max(0.0001, deltaYears);
-        double thermalRelaxationFactor = 1.0 - Math.exp(-dtSafe / 2.0);
-
-        float[] tempArr = buffer.getTemperature();
-        float[] baseTempArr = buffer.getBaselineTemperature();
-        float[] latArr = buffer.getLatitudes();
-        long[] h3Arr = buffer.getH3Indexes();
-        int n = buffer.getCapacity();
-
-        for (int i = 0; i < n; i++) {
-            double curTemp = tempArr[i];
-            if (Float.isNaN(baseTempArr[i])) {
-                baseTempArr[i] = (float) curTemp;
-            }
-            double baselineTemp = baseTempArr[i];
-            double lat = 0.0;
-            if (h3Arr != null && h3Arr[i] != 0L) {
-                float cachedLat = latArr[i];
-                lat = !Float.isNaN(cachedLat) ? cachedLat : buffer.getLatitude(i);
-            }
-            double latFactor = Math.cos(Math.toRadians(lat));
-            // Polar amplification: higher latitudes experience greater orbital temperature shifts relative to baseline climate
-            double localShift = globalTempShiftC * (0.5 + 1.0 * (1.0 - latFactor));
-            double targetTemp = baselineTemp + ghgShiftC + localShift;
-            tempArr[i] = (float) (curTemp + (targetTemp - curTemp) * thermalRelaxationFactor);
-        }
     }
 }

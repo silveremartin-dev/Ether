@@ -207,7 +207,8 @@ public class CultureKernel {
             if (neighbors != null && nbBase + 6 <= neighbors.length) {
                 for (int j = 0; j < 6; j++) {
                     int nHex = neighbors[nbBase + j];
-                    if (nHex >= 0 && nHex < worldCapacity) {
+                    // Strictly diffuse only between populated cells (eliminates hidden terrain-anchor glue from uninhabited neighbors)
+                    if (nHex >= 0 && nHex < worldCapacity && cachedHexAgentCount[nHex] > 0) {
                         // Weight cultural diffusion by anisotropic transport conductance G_ij (mountains/deserts/oceans segment cultures!)
                         float g = (edgeCond != null && nbBase + j < edgeCond.length)
                                 ? Math.clamp(edgeCond[nbBase + j], 0.0f, 3.0f) : 1.0f;

@@ -146,14 +146,13 @@ public class UrbanKernel {
                 double reqTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(netAddedKg);
                 double woodAvail = (woodArr != null && i < woodArr.length) ? Math.max(0.0, woodArr[i]) : 0.0;
                 double clayAvail = (clayArr != null && i < clayArr.length) ? Math.max(0.0, clayArr[i]) : 0.0;
+                double metalAvail = (metalArr != null && i < metalArr.length) ? Math.max(0.0, metalArr[i]) : 0.0;
                 double woodSat = (reqTonnes * 0.07 > 1e-9) ? Math.min(1.0, (woodAvail * 0.05 * dtClamped) / (reqTonnes * 0.07)) : 1.0;
                 double claySat = (reqTonnes * 0.10 > 1e-9) ? Math.min(1.0, (clayAvail * 0.05 * dtClamped) / (reqTonnes * 0.10)) : 1.0;
-                double materialScale = Math.clamp(0.78 + 0.22 * Math.min(woodSat, claySat), 0.0, 1.0);
-                // If both timber and clay are completely exhausted, forbid ex-nihilo material creation
-                if (woodAvail <= 1e-6 && clayAvail <= 1e-6) {
-                    materialScale = 0.0;
-                }
-                double realizedAddedKg = netAddedKg * materialScale;
+                double metalSat = (reqTonnes * 0.05 > 1e-9) ? Math.min(1.0, (metalAvail * 0.05 * dtClamped) / (reqTonnes * 0.05)) : 1.0;
+                double metalWeight = SmoothMath.sigmoid(piKStar, 2.5, 0.8);
+                double materialScale = Math.min(woodSat, claySat) * (1.0 - metalWeight + metalWeight * metalSat);
+                double realizedAddedKg = netAddedKg * Math.clamp(materialScale, 0.0, 1.0);
                 double consumedTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(realizedAddedKg);
                 if (metalArr != null && i < metalArr.length && metalArr[i] > 0.0f) {
                     metalArr[i] = (float) Math.max(0.0, metalArr[i] - Math.min(metalArr[i] * 0.05 * dtClamped, consumedTonnes * 0.05));

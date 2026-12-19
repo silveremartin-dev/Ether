@@ -106,7 +106,7 @@ public class NetworkFlowKernel {
         }
 
         // 0. Propagate physical blue-water maritime reach across ocean cells along ERA5 prevailing winds
-        propagateBlueWaterMaritimeReach(world, cap);
+        propagateBlueWaterMaritimeReach(world, cap, dtYears);
 
         // 1. Update anisotropic edge conductance G_ij from terrain, rivers, sea level, winds & infrastructure
         updateAnisotropicConductance(world, cap);
@@ -149,7 +149,7 @@ public class NetworkFlowKernel {
      * classical galleys (\(L_{\text{nav}} \approx 350\,\text{km}\)) bridge enclosed seas; caravels and steamships
      * (\(L_{\text{nav}} \ge 8\,000\,\text{km}\)) bridge the Atlantic and Pacific along ERA5 winds.</p>
      */
-    private void propagateBlueWaterMaritimeReach(WorldBuffer world, int cap) {
+    private void propagateBlueWaterMaritimeReach(WorldBuffer world, int cap, double dtYears) {
         int[] nbrs = world.getNeighborIndexes();
         if (nbrs == null) {
             return;
@@ -163,7 +163,7 @@ public class NetworkFlowKernel {
         double seaLevelM = world.getDynamicSeaLevelM();
         double basalInfo = Math.max(1.0, world.getOrganismProfile().basalInformationBitsPerIndividual());
         double planetRadiusKm = Math.max(100.0, world.getPlanetRadiusKm());
-        double dtSafeYears = Math.max(1.0e-4, world.getLastTickDtYears());
+        double dtSafeYears = Math.max(1.0e-4, dtYears);
         float reachDecay = (float) Math.exp(-1.8 * dtSafeYears);
         float psiDecay = (float) Math.exp(-1.2 * dtSafeYears);
 
@@ -319,6 +319,10 @@ public class NetworkFlowKernel {
         double contactTimeScale = 1.0 - Math.exp(-0.25 * dtYears);
 
         java.util.Arrays.fill(deltaBuf, 0, cap, 0.0f);
+        // Per-port migration budget (<= 5% of port population per tick) guarantees strict population conservation across all destinations
+        for (int pIdx = 0; pIdx < cap; pIdx++) {
+            snapPop[pIdx] = pop[pIdx] > 20.0f ? pop[pIdx] * 0.05f : 0.0f;
+        }
 
         for (int i = 0; i < cap; i++) {
             if (elev[i] <= seaLevelM) {
@@ -363,12 +367,14 @@ public class NetworkFlowKernel {
                 info[i] = (float) org.ether.society.model.PhysicalUnitsHelper.informationLogNatsToBits(newL, basalInfoPort);
             }
 
-            // 2. Strictly conservative overseas/strait migration (frontier settlement up net welfare gradient)
+            // 2. Strictly conservative overseas/strait migration (budget-bounded per port so pop[bestPort] never clips at 0)
             double wDiff = welfarePot[i] - welfarePot[bestPort];
-            if (wDiff > -0.25 && pop[bestPort] > 20.0f) {
+            if (wDiff > -0.25 && snapPop[bestPort] > 0.01f) {
                 double mig = Math.min(pop[bestPort] * 0.003 * dtYears,
                         pop[bestPort] * 0.0015 * contactStrength * Math.max(0.05, Math.tanh(wDiff + 0.30)));
+                mig = Math.min(mig, snapPop[bestPort]);
                 if (mig > 0.01) {
+                    snapPop[bestPort] -= (float) mig;
                     deltaBuf[bestPort] -= (float) mig;
                     deltaBuf[i] += (float) mig;
                 }

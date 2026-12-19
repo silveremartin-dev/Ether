@@ -23,10 +23,10 @@ public class NativeWorldArena implements AutoCloseable {
         private final MemorySegment foodResourceSeg, waterResourceSeg, woodResourceSeg, metalResourceSeg, clayResourceSeg;
         private final MemorySegment humanPopulationSeg, biomassLivestockSeg, biomassFishSeg, biomassAgricultureSeg, biomassNaturalSeg;
         private final MemorySegment energyWindSeg, energySolarSeg, energyFireSeg, energyFoodConsumedSeg;
-        private final MemorySegment lifespanSeg, giniIndexSeg, informationBitsSeg, informationBitsLogSeg, resourceCapitalSeg;
+        private final MemorySegment lifespanSeg, fertilitySeg, giniIndexSeg, informationBitsSeg, informationBitsLogSeg, resourceCapitalSeg;
         private final MemorySegment localPriceSeg, institutionalComplexitySeg;
         private final MemorySegment resourceCoalSeg, resourceOilSeg, resourceGasSeg;
-        private final MemorySegment commercialFluxVolumeSeg;
+        private final MemorySegment commercialFluxVolumeSeg, edgeConductanceSeg, humanCapitalSeg;
         private final MemorySegment organismProfileSeg, cellAreaKm2Seg, metalExtractionFluxSeg, pollutionLevelSeg;
         private final MemorySegment hexIdsSeg, agentH3Seg, massSeg, energySeg, sigmaCostSeg, perceivedImrSeg;
         private final MemorySegment ageSeg, birthsSeg, deathsSeg, genCountSeg, geneticsSeg, cultureSeg;
@@ -56,30 +56,32 @@ public class NativeWorldArena implements AutoCloseable {
             this.biomassLivestockSeg = allocF(cap); this.biomassFishSeg = allocF(cap); this.biomassAgricultureSeg = allocF(cap);
             this.biomassNaturalSeg = allocF(cap); this.energyWindSeg = allocF(cap); this.energySolarSeg = allocF(cap);
             this.energyFireSeg = allocF(cap); this.energyFoodConsumedSeg = allocF(cap);
-            this.lifespanSeg = allocF(cap); this.giniIndexSeg = allocF(cap);
+            this.lifespanSeg = allocF(cap); this.fertilitySeg = allocF(cap); this.giniIndexSeg = allocF(cap);
             this.informationBitsSeg = allocF(cap); this.informationBitsLogSeg = allocF(cap); this.resourceCapitalSeg = allocF(cap);
             this.localPriceSeg = allocF(cap); this.institutionalComplexitySeg = allocF(cap);
             this.resourceCoalSeg = allocF(cap); this.resourceOilSeg = allocF(cap); this.resourceGasSeg = allocF(cap);
             this.commercialFluxVolumeSeg = allocF(cap); this.cellAreaKm2Seg = allocF(cap);
+            this.edgeConductanceSeg = allocF(cap * 6); this.humanCapitalSeg = allocF(cap);
             this.metalExtractionFluxSeg = allocF(cap); this.pollutionLevelSeg = allocF(cap);
             this.s2StructSeg = arena.allocate(72, 8);
             s2StructSeg.set(ValueLayout.ADDRESS, 0, informationBitsSeg);
             s2StructSeg.set(ValueLayout.ADDRESS, 8, metalExtractionFluxSeg);
             s2StructSeg.set(ValueLayout.ADDRESS, 16, pollutionLevelSeg);
 
-            // Populate WorldBufferRaw struct in native memory (336 bytes)
-            this.worldStructSeg = arena.allocate(336, 8);
+            // Populate WorldBufferRaw struct in native memory (352 bytes)
+            this.worldStructSeg = arena.allocate(352, 8);
             worldStructSeg.set(ValueLayout.JAVA_LONG, 0, cap);
             MemorySegment[] worldPtrs = {
                 h3IndexesSeg, neighborIndexesSeg, elevationSeg, temperatureSeg, rainfallSeg, biomesSeg,
                 foodResourceSeg, waterResourceSeg, woodResourceSeg, metalResourceSeg, clayResourceSeg, humanPopulationSeg,
                 biomassLivestockSeg, biomassFishSeg, biomassAgricultureSeg, biomassNaturalSeg,
                 energyWindSeg, energySolarSeg, energyFireSeg, MemorySegment.NULL, energyFoodConsumedSeg,
-                lifespanSeg, MemorySegment.NULL, giniIndexSeg, informationBitsSeg, resourceCapitalSeg,
+                lifespanSeg, fertilitySeg, giniIndexSeg, informationBitsSeg, resourceCapitalSeg,
                 MemorySegment.NULL, localPriceSeg, MemorySegment.NULL, institutionalComplexitySeg,
                 resourceCoalSeg, resourceOilSeg, resourceGasSeg, MemorySegment.NULL,
                 MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, commercialFluxVolumeSeg,
-                organismProfileSeg, cellAreaKm2Seg, informationBitsLogSeg
+                organismProfileSeg, cellAreaKm2Seg, informationBitsLogSeg,
+                edgeConductanceSeg, humanCapitalSeg
             };
             for (int k = 0; k < worldPtrs.length; k++) {
                 worldStructSeg.set(ValueLayout.ADDRESS, 8L + (long) k * 8L, worldPtrs[k]);
@@ -187,6 +189,9 @@ public class NativeWorldArena implements AutoCloseable {
             copyIn(wb.getResourceOil(), resourceOilSeg, count);
             copyIn(wb.getResourceGas(), resourceGasSeg, count);
             copyIn(wb.getCommercialFluxVolume(), commercialFluxVolumeSeg, count);
+            copyIn(wb.getEdgeConductance(), edgeConductanceSeg, count * 6);
+            copyIn(wb.getHumanCapital(), humanCapitalSeg, count);
+            copyIn(wb.getFertility(), fertilitySeg, count);
 
             if (ab != null && agentStructSeg != null) {
                 int aCount = Math.min(agentCapacity, ab.getActiveSlotLimit());
@@ -253,6 +258,7 @@ public class NativeWorldArena implements AutoCloseable {
             copyOut(energyFoodConsumedSeg, wb.getEnergyFoodConsumed(), count);
             copyOut(commercialFluxVolumeSeg, wb.getCommercialFluxVolume(), count);
             copyOut(lifespanSeg, wb.getLifespan(), count);
+            copyOut(fertilitySeg, wb.getFertility(), count);
 
             if (ab != null && agentStructSeg != null) {
                 int prevLimit = Math.min(agentCapacity, ab.getActiveSlotLimit());

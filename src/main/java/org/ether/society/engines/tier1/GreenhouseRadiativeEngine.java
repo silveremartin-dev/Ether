@@ -115,7 +115,8 @@ public class GreenhouseRadiativeEngine extends AbstractSimulationEngine {
      */
     public static double calculateStefanBoltzmannEquilibriumTempK(double albedo, double greenhouseForcingWpm2) {
         double absorbedSolarFlux = (SOLAR_CONSTANT_TOA / 4.0) * (1.0 - Math.clamp(albedo, 0.05, 0.95));
-        double totalDownwardFlux = absorbedSolarFlux + SmoothMath.softplus(greenhouseForcingWpm2, 2.0);
+        // Baseline pre-industrial atmospheric greenhouse back-radiation (~148 W/m^2 yields ~288 K at alpha=0.30) + anomaly
+        double totalDownwardFlux = Math.max(10.0, absorbedSolarFlux + 148.0 + greenhouseForcingWpm2);
         double radiativeDenominator = EMISSIVITY_EPSILON * STEFAN_BOLTZMANN_SIGMA;
         return Math.pow(totalDownwardFlux / radiativeDenominator, 0.25);
     }
@@ -176,18 +177,10 @@ public class GreenhouseRadiativeEngine extends AbstractSimulationEngine {
         }
 
         buf.setGlobalGreenhouseDeltaTC(this.surfaceTempAnomalyC);
-        // Smooth thermosteric sea-level expansion (~0.30 m/C) tracked in dynamicSeaLevelM (never instant terrain erasure)
+        // Smooth thermosteric sea-level expansion (~0.30 m/C) published to WorldBuffer (never instant terrain erasure)
         this.seaLevelDeltaMeters = this.surfaceTempAnomalyC * 0.30;
-
-        double incrementalDeltaT = this.surfaceTempAnomalyC - previousAppliedDeltaT;
+        buf.setDynamicSeaLevelM(this.seaLevelDeltaMeters);
         this.previousAppliedDeltaT = this.surfaceTempAnomalyC;
-        if (Math.abs(incrementalDeltaT) < 1.0e-5) return;
-
-        int n = buf.getCapacity();
-        float[] tempArr = buf.getTemperature();
-        for (int i = 0; i < n; i++) {
-            tempArr[i] = (float) Math.clamp(tempArr[i] + incrementalDeltaT, -250.0, 600.0);
-        }
     }
 
     /** @return current atmospheric $\text{CO}_2$ concentration in ppm */

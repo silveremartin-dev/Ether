@@ -279,7 +279,12 @@ pub unsafe fn process_culture_full(
             }
         }
 
-        // Step 2: Precompute neighbor mean sum & valid neighbor count once per active cell (reusing scratch)
+        // Step 2: Precompute anisotropic conductance-weighted neighbor mean sum (populated neighbors only; exact Java parity)
+        let edge_cond: &[f32] = if !world.edge_conductance.is_null() {
+            unsafe { std::slice::from_raw_parts(world.edge_conductance, w_cap * 6) }
+        } else {
+            &[]
+        };
         let diff_coeff = ((diffusion_rate / 6.0) * dt).min(0.14);
         let force_coeff = (forcing_rate * dt).min(0.80);
         for &u in active_hexes.iter() {
@@ -293,9 +298,19 @@ pub unsafe fn process_culture_full(
                     let n_idx = neighbors[base_idx + j];
                     if n_idx >= 0 && (n_idx as usize) < w_cap {
                         let nu = n_idx as usize;
-                        v_cnt += 1.0;
-                        for d in 0..dims {
-                            nb_mean_sum[d * w_cap + u] += hex_culture_mean[d * w_cap + nu];
+                        if hex_agent_count[nu] == 0 {
+                            continue;
+                        }
+                        let g = if !edge_cond.is_empty() && base_idx + j < edge_cond.len() {
+                            edge_cond[base_idx + j].clamp(0.0, 3.0)
+                        } else {
+                            1.0
+                        };
+                        if g > 0.01 {
+                            v_cnt += g;
+                            for d in 0..dims {
+                                nb_mean_sum[d * w_cap + u] += hex_culture_mean[d * w_cap + nu] * g;
+                            }
                         }
                     }
                 }

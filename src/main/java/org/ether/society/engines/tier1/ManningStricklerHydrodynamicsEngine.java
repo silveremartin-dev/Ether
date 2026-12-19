@@ -73,9 +73,30 @@ public class ManningStricklerHydrodynamicsEngine extends AbstractSimulationEngin
         int[] nbrs = buf.getNeighborIndexes();
         float[] riverDischArr = buf.getRiverDischarge();
         float[] socArr = buf.getSoilOrganicCarbon();
+        float[] triArr = buf.getTerrainRuggedness();
+        double dtSafe = Math.max(1.0e-4, dtYears);
+        double waterRelax = 1.0 - Math.exp(-0.8 * dtSafe);
 
-        // Local H3 downhill watershed routing: each cell receives runoff strictly from higher-elevation Ring-1 neighbors
-        // (eliminates non-local planetary runoff teleportation across continents/deserts).
+        // Precompute number of strictly lower land neighbors per cell so downhill runoff is strictly conserved (sum of shares <= 1)
+        int[] lowerCount = new int[n];
+        if (nbrs != null) {
+            for (int j = 0; j < n; j++) {
+                byte bj = biomes[j];
+                if (bj == oceanOrd || bj == deepOceanOrd || elevArr[j] < 0.0f) continue;
+                int jb = j * 6;
+                if (jb + 6 > nbrs.length) continue;
+                int cnt = 0;
+                for (int d = 0; d < 6; d++) {
+                    int nb = nbrs[jb + d];
+                    if (nb >= 0 && nb < n && elevArr[nb] < elevArr[j] && biomes[nb] != oceanOrd && biomes[nb] != deepOceanOrd) {
+                        cnt++;
+                    }
+                }
+                lowerCount[j] = cnt;
+            }
+        }
+
+        // Local H3 conservative downhill watershed routing
         for (int i = 0; i < n; i++) {
             byte b = biomes[i];
             if (b == oceanOrd || b == deepOceanOrd) continue;
@@ -84,20 +105,26 @@ public class ManningStricklerHydrodynamicsEngine extends AbstractSimulationEngin
 
             double rainfall = Math.max(0.0, rainArr[i]);
             double upstreamRunoffMm = 0.0;
+            double maxElevDropM = 0.0;
             int nbBase = i * 6;
             if (nbrs != null && nbBase + 6 <= nbrs.length) {
                 for (int d = 0; d < 6; d++) {
                     int j = nbrs[nbBase + d];
                     if (j >= 0 && j < n && elevArr[j] > elev && biomes[j] != oceanOrd && biomes[j] != deepOceanOrd) {
-                        double dropWeight = SmoothMath.sigmoid(elevArr[j] - elev, 20.0, 15.0);
-                        upstreamRunoffMm += Math.max(0.0, rainArr[j]) * 0.35 * dropWeight;
+                        double dropM = elevArr[j] - elev;
+                        if (dropM > maxElevDropM) maxElevDropM = dropM;
+                        double dropWeight = SmoothMath.sigmoid(dropM, 20.0, 15.0);
+                        int split = Math.max(1, lowerCount[j]);
+                        upstreamRunoffMm += (Math.max(0.0, rainArr[j]) * 0.35 * dropWeight) / split;
                     }
                 }
             }
             double staticRiverQ = (riverDischArr != null && i < riverDischArr.length) ? Math.max(0.0, riverDischArr[i]) : 0.0;
             double lowlandFactor = 1.0 - SmoothMath.sigmoid(elev, 120.0, 40.0);
             double effectiveFlowRainfall = rainfall + upstreamRunoffMm;
-            double slope = 0.0004 + 0.025 * Math.tanh(Math.max(0.0, elev) / 1800.0);
+            double cellDistM = Math.max(1000.0, Math.sqrt(Math.max(1.0, buf.getCellAreaKm2(i))) * 1000.0);
+            double localTriSlope = (triArr != null && i < triArr.length && triArr[i] > 0.0f) ? (triArr[i] / 5000.0) : 0.0;
+            double slope = Math.clamp(Math.max(0.0004, Math.max(maxElevDropM / cellDistM, localTriSlope)), 0.0004, 0.05);
             double estimatedDepth = SmoothMath.softmax(0.5, (effectiveFlowRainfall / 1000.0) * 3.0, 4.0);
             double estimatedWidth = SmoothMath.softmax(10.0, Math.sqrt(Math.max(0.0, effectiveFlowRainfall)) * 2.5, 0.5);
             double dischargeQ = Math.max(staticRiverQ, calculateDischarge(estimatedWidth, estimatedDepth, slope));
@@ -105,11 +132,13 @@ public class ManningStricklerHydrodynamicsEngine extends AbstractSimulationEngin
             if (overbankGate > 0.01) {
                 double areaScale = Math.max(1e-5, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(buf, i));
                 if (socArr != null && i < socArr.length) {
-                    double socDeposit = 2.0 * Math.tanh(dischargeQ * 0.002 * dtYears) * overbankGate;
+                    double socDeposit = 2.0 * Math.tanh(dischargeQ * 0.002 * dtSafe) * overbankGate;
                     socArr[i] = (float) Math.min(120.0, socArr[i] + socDeposit);
                 }
                 double alluvialWater = SmoothMath.softmin(1000.0 * areaScale, dischargeQ * 2.5 * areaScale * overbankGate, 0.02);
-                waterArr[i] = (float) Math.max(waterArr[i], alluvialWater);
+                if (alluvialWater > waterArr[i]) {
+                    waterArr[i] = (float) (waterArr[i] + (alluvialWater - waterArr[i]) * waterRelax);
+                }
             }
         }
     }

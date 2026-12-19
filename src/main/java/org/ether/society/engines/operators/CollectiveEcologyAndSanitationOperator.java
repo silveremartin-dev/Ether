@@ -90,9 +90,9 @@ public class CollectiveEcologyAndSanitationOperator extends AbstractSimulationEn
 
         // 1. Wiener (1948) cybernetic negative-feedback pollution abatement in high-information societies
         double pollution = Math.max(0.0, buffer.getPollutionLevel()[i]);
-        if (pollution > 1.0 && buffer.getInformationBits() != null) {
-            double piI = Math.max(0.0, buffer.getInformationBits()[i]) / Math.max(1.0, organism.basalInformationBitsPerIndividual());
-            double regulatoryCapacity = SmoothMath.sigmoid(Math.log1p(piI), 5.0, 1.0) * SmoothMath.sigmoid(piK, 15.0, 5.0);
+        if (pollution > 1.0) {
+            double logPiI = buffer.resolveInformationLogNats(i);
+            double regulatoryCapacity = SmoothMath.sigmoid(logPiI, 5.0, 1.0) * SmoothMath.sigmoid(piK, 15.0, 5.0);
             if (regulatoryCapacity > 0.01) {
                 double abatement = pollution * (1.0 - Math.exp(-0.08 * regulatoryCapacity * dtYears));
                 acc.dPollutionLevel -= (float) abatement;
