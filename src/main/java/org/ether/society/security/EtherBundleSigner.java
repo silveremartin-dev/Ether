@@ -123,7 +123,7 @@ public class EtherBundleSigner {
         }
 
         String resolvedAuthor = (bundle.author() != null && !bundle.author().isBlank()) ? bundle.author() : "Ether System";
-        String expectedSignature = generateSignature(bundle.checksumSha256(), resolvedAuthor);
+        String expectedSignature = generateSignature(expectedChecksum, resolvedAuthor);
         if (!MessageDigest.isEqual(
                 expectedSignature.getBytes(StandardCharsets.UTF_8),
                 bundle.signature().getBytes(StandardCharsets.UTF_8))) {

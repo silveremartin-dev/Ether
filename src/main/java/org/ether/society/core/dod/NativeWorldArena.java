@@ -256,7 +256,6 @@ public class NativeWorldArena implements AutoCloseable {
             copyOut(resourceCapitalSeg, wb.getResourceCapital(), count);
             copyOut(biomassNaturalSeg, wb.getBiomassNatural(), count);
             copyOut(biomassAgricultureSeg, wb.getBiomassAgriculture(), count);
-            copyOut(resourceCapitalSeg, wb.getResourceCapital(), count);
             copyOut(institutionalComplexitySeg, wb.getInstitutionalComplexity(), count);
             copyOut(localPriceSeg, wb.getLocalPrice(), count);
             copyOut(energyFoodConsumedSeg, wb.getEnergyFoodConsumed(), count);

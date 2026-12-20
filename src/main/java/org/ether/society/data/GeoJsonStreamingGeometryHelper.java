@@ -48,8 +48,8 @@ public final class GeoJsonStreamingGeometryHelper {
                 if (geomType != null) {
                     parseCoordinatesToPaths(parser, geomType, imgW, imgH, paths);
                 } else {
-                    // Valid RFC 8259 GeoJSON where "coordinates" precedes "type"
-                    deferredCoords = parser.readValueAsTree();
+                    // Valid RFC 8259 GeoJSON where "coordinates" precedes "type" (safe on codec-less JsonFactory)
+                    deferredCoords = org.ether.society.persistence.EtherJsonHelper.getMapper().readTree(parser);
                 }
             } else {
                 parser.nextToken();
@@ -57,7 +57,7 @@ public final class GeoJsonStreamingGeometryHelper {
             }
         }
         if (deferredCoords != null && geomType != null) {
-            try (JsonParser p2 = deferredCoords.traverse(parser.getCodec())) {
+            try (JsonParser p2 = deferredCoords.traverse(org.ether.society.persistence.EtherJsonHelper.getMapper())) {
                 p2.nextToken();
                 parseCoordinatesToPaths(p2, geomType, imgW, imgH, paths);
             }

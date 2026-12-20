@@ -81,12 +81,12 @@ public final class ClusterNodeSessionHandler {
                 ClusterWireCodec.writeEncryptedFrame(out, "REJECT:INVALID_WORKER_ID", securityManager);
                 return;
             }
-            registeredWorkerId = parts[1].trim();
-            if (workerSocketsOut.containsKey(registeredWorkerId)) {
+            String candidateId = parts[1].trim();
+            if (workerSocketsOut.putIfAbsent(candidateId, out) != null) {
                 ClusterWireCodec.writeEncryptedFrame(out, "REJECT:DUPLICATE_WORKER_ID", securityManager);
-                registeredWorkerId = null;
                 return;
             }
+            registeredWorkerId = candidateId;
             String capacity = parts.length > 2 ? parts[2] : "Worker Node CPU";
 
             ClusterNodeRecord record = new ClusterNodeRecord(
@@ -102,7 +102,6 @@ public final class ClusterNodeSessionHandler {
             synchronized (out) {
                 ClusterWireCodec.writeEncryptedFrame(out, ackMessage, securityManager);
             }
-            workerSocketsOut.put(registeredWorkerId, out);
 
             while (running.get() && !socket.isClosed()) {
                 String decrypted = ClusterWireCodec.readEncryptedFrame(in, securityManager);
@@ -126,6 +125,18 @@ public final class ClusterNodeSessionHandler {
                         WorldBuffer worldBuffer = worldBufferGetter.get();
                         if (worldBuffer != null && resStart >= assignedStart && resCount > 0
                                 && (long) resStart + resCount - 1L <= assignedEnd) {
+                            byte[] rawPayload = java.util.Base64.getDecoder().decode(base64Payload);
+                            if (rawPayload.length >= 21) {
+                                java.nio.ByteBuffer hdr = java.nio.ByteBuffer.wrap(rawPayload);
+                                int binStart = hdr.getInt(13);
+                                int binCount = hdr.getInt(17);
+                                if (binStart < assignedStart || binCount <= 0 || (long) binStart + binCount - 1L > assignedEnd) {
+                                    logger.warn("Rejected CHUNK_RESULT from worker {}: inner binary bounds [{}..{}] outside assigned [{}..{}]",
+                                            wId, binStart, (long) binStart + binCount - 1L, assignedStart, assignedEnd);
+                                    clockBarrier.acknowledgeWorkerTick(wId, tickId);
+                                    continue;
+                                }
+                            }
                             synchronized (worldBuffer) {
                                 // Preserve master-owned global planetary scalars across worker chunk merge
                                 double gCo2 = worldBuffer.getGlobalCo2Ppm();

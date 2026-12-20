@@ -268,7 +268,7 @@ final class ScenarioCulturalStateIOHelper {
      */
     static void loadCustomCultureLayer(Window window, String layerName, Consumer<Image> onLoaded) {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle(I18n.getOrDefault("scenario.dialog.import_layer_title", "Import layer ") + layerName + " (PNG/GeoJSON/JPG)");
+        chooser.setTitle(I18n.getOrDefault("scenario.dialog.import_layer_title", "Import layer ") + layerName + " (PNG/JPG)");
         chooser.getExtensionFilters().addAll(
                 new FileChooser.ExtensionFilter("Images Raster (PNG/JPG)", "*.png", "*.jpg", "*.jpeg")
         );
