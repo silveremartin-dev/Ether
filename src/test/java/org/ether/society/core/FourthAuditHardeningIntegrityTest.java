@@ -8,6 +8,7 @@ import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.core.engine.AbstractSimulationEngine;
 import org.ether.society.core.engine.DerivativeAccumulator;
 import org.ether.society.data.TemporalRasterInterpolator;
+import org.ether.society.data.sync.GitHubContentSyncService;
 import org.ether.society.database.Polity;
 import org.ether.society.engines.compiler.DynamicEngineCompiler;
 import org.ether.society.engines.tier1.MetallurgyEnthalpyEngine;
@@ -290,5 +291,24 @@ class FourthAuditHardeningIntegrityTest {
                 "syncBufferIndices must preserve DoD slots when H3Cell territory set is empty");
         assertEquals(5, endo.getCapitalBufferIndex(),
                 "syncBufferIndices must preserve DoD capitalBufferIndex on endogenous polities");
+
+        // 3. Pass-8 DynamicEngineCompiler blocks reflection, static import, and Thread subclass bypasses
+        assertNotNull(DynamicEngineCompiler.validateSourceCodeSecurity(
+                "public class Evil { void f() throws Exception { var c = Class.class.getMethod(\"forName\", String.class).invoke(null, \"x\"); } }"),
+                "Reflective getMethod/invoke bypass must be blocked");
+        assertNotNull(DynamicEngineCompiler.validateSourceCodeSecurity(
+                "import static java.lang.System.*; public class Evil { void f() { exit(0); } }"),
+                "import static java.lang.System bypass must be blocked");
+        assertNotNull(DynamicEngineCompiler.validateSourceCodeSecurity(
+                "public class Evil extends Thread { public void run() {} }"),
+                "extends Thread bypass must be blocked");
+
+        // 4. Pass-8 GitHubContentSyncService rejects path traversal segments
+        assertFalse(GitHubContentSyncService.isAuthorizedSyncPath("data/presets/../../evil.txt"),
+                "Path traversal in data/presets must be rejected");
+        assertFalse(GitHubContentSyncService.isAuthorizedSyncPath("saves/run-1/..\\..\\evil.txt"),
+                "Backslash path traversal in saves must be rejected");
+        assertTrue(GitHubContentSyncService.isAuthorizedSyncPath("data/presets/earth_1492.json"),
+                "Canonical relative preset path must remain authorized");
     }
 }

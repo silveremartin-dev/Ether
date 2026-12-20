@@ -228,10 +228,18 @@ public final class GitHubContentSyncService {
     }
 
     /**
-     * Validates whether a relative path falls within official sync categories.
+     * Validates whether a relative path falls within official sync categories
+     * and contains no directory traversal or absolute path components.
      */
     public static boolean isAuthorizedSyncPath(String relPath) {
-        String p = relPath.replace('\\', '/').toLowerCase();
+        if (relPath == null || relPath.isBlank() || relPath.indexOf('\0') >= 0) {
+            return false;
+        }
+        String p = relPath.replace('\\', '/').toLowerCase(java.util.Locale.ROOT);
+        if (p.startsWith("/") || p.contains(":") || p.equals("..")
+                || p.startsWith("../") || p.contains("/../") || p.endsWith("/..")) {
+            return false;
+        }
         return p.startsWith("data/presets/")
                 || p.startsWith("data/events/")
                 || p.startsWith("data/history/")
@@ -267,7 +275,16 @@ public final class GitHubContentSyncService {
 
             try (InputStream is = response.body()) {
                 if (response.statusCode() == 200) {
-                    Path targetPath = Paths.get(relPath);
+                    if (!isAuthorizedSyncPath(relPath)) {
+                        logger.warn("Rejected unauthorized sync target path '{}'", relPath);
+                        return false;
+                    }
+                    Path baseDir = Paths.get("").toAbsolutePath().normalize();
+                    Path targetPath = baseDir.resolve(relPath).normalize();
+                    if (!targetPath.startsWith(baseDir.resolve("data")) && !targetPath.startsWith(baseDir.resolve("saves"))) {
+                        logger.warn("Rejected path-traversal sync target '{}'", relPath);
+                        return false;
+                    }
                     if (targetPath.getParent() != null && !Files.exists(targetPath.getParent())) {
                         Files.createDirectories(targetPath.getParent());
                     }

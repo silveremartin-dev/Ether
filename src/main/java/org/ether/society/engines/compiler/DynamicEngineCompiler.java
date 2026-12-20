@@ -84,7 +84,23 @@ public class DynamicEngineCompiler {
             "FileChannel",
             "VarHandle",
             "ExecutorService",
-            "new Thread"
+            "new Thread",
+            "extends Thread",
+            "ForkJoinPool",
+            "CompletableFuture",
+            "import static",
+            "java.lang.System",
+            "getMethod",
+            "getDeclaredMethod",
+            "getMethods",
+            "getDeclaredMethods",
+            "getConstructor",
+            "getDeclaredConstructor",
+            "getField",
+            "getDeclaredField",
+            "setAccessible",
+            ".invoke(",
+            "getClassLoader"
     );
 
     private static final java.util.List<URLClassLoader> activePluginLoaders = new java.util.concurrent.CopyOnWriteArrayList<>();
