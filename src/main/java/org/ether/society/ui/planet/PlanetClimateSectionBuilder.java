@@ -78,7 +78,7 @@ public class PlanetClimateSectionBuilder {
         oxygenSlider = createSlider(0, 50, 21);
         co2Slider = createSlider(0, 1_000_000, 420);
         albedoSlider = createSlider(0.0, 1.0, 0.30);
-        atmoPressureSlider = createSlider(0.0, 10.0, 1.0);
+        atmoPressureSlider = createSlider(0.0, 100.0, 1.0);
 
         albedoSlider.valueProperty().addListener((obs, old, val) -> context.calculateStellarIrradiance());
         atmoPressureSlider.valueProperty().addListener((obs, old, val) -> context.calculateStellarIrradiance());
@@ -98,6 +98,8 @@ public class PlanetClimateSectionBuilder {
                         "Taux d'oxygène atmosphérique O₂ — 21% pour Terre ; < 10% = hypoxie ; > 35% = risque incendie"),
                 createControlRow(co2RowLabel, co2Slider, "%.0f ppm",
                         "CO₂ atmosphérique (ppm). Terre actuelle: 420 ppm. Crétacé: ~1000-2000 ppm. Vénus: ~960 000 ppm"),
+                createControlRow(albedoRowLabel, albedoSlider, "%.2f",
+                        "Albédo planétaire de Bond (0.0 = corps noir, 0.30 = Terre, 0.76 = Vénus)"),
                 createControlRow(atmoPressureRowLabel, atmoPressureSlider, "%.2f atm",
                         "Pression atmosphérique au sol. Terre = 1.0 atm. Mars ≈ 0.006 atm. Vénus ≈ 92 atm")
         );

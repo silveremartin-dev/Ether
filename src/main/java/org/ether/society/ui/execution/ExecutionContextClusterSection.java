@@ -170,6 +170,11 @@ public class ExecutionContextClusterSection extends VBox {
         clusterForm.addRow(2, lblPort, portField);
         clusterForm.addRow(3, lblSplitStrategy, partitionStrategyCombo);
         clusterForm.addRow(4, lblSyncInterval, syncIntervalCombo);
+        if (secretField != null) {
+            Label lblSecret = new Label(I18n.getOrDefault("exec.cluster.secret", "Cluster Auth Token:"));
+            lblSecret.getStyleClass().add("control-label");
+            clusterForm.addRow(5, lblSecret, secretField);
+        }
 
         getChildren().addAll(clusterHeaderLabel, clusterForm, clusterActions, clusterStatusLabel, nodeTable);
     }
@@ -261,6 +266,11 @@ public class ExecutionContextClusterSection extends VBox {
             int port = Integer.parseInt(pStr);
             if (clusterManager != null) {
                 clusterManager.stop();
+                isMasterRunning = false;
+                if (startMasterBtn != null) {
+                    startMasterBtn.setText(I18n.getOrDefault("exec.cluster.start_master", " Start Master Server"));
+                    startMasterBtn.setStyle("");
+                }
             }
             clusterManager = new ClusterCoordinator(ClusterCoordinator.ClusterRole.WORKER, host, port, secret);
             clusterManager.start();
@@ -290,14 +300,33 @@ public class ExecutionContextClusterSection extends VBox {
     }
 
     public void testConnection() {
-        logger.info("Testing cluster connectivity...");
-        clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.status.test_ok", " Cluster connection established — Network latency: 1.2 ms | Throughput: 10 Gbps"));
-        clusterStatusLabel.setStyle("-fx-font-weight: bold;");
+        String host = (hostField != null && hostField.getText() != null && !hostField.getText().isBlank()) ? hostField.getText().trim() : "127.0.0.1";
+        String pStr = (portField != null && portField.getText() != null && !portField.getText().isBlank()) ? portField.getText().trim() : "9090";
+        clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.status.testing", "⏳ Testing TCP connectivity to ") + host + ":" + pStr + "...");
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            long t0 = System.nanoTime();
+            try (java.net.Socket s = new java.net.Socket()) {
+                int port = Integer.parseInt(pStr);
+                s.connect(new java.net.InetSocketAddress(host, port), 2000);
+                double latencyMs = (System.nanoTime() - t0) / 1.0e6;
+                javafx.application.Platform.runLater(() -> {
+                    clusterStatusLabel.setText(String.format(java.util.Locale.ROOT,
+                            "✅ TCP reachable (%s:%d) — RTT: %.2f ms", host, port, latencyMs));
+                    clusterStatusLabel.setStyle("-fx-font-weight: bold;");
+                });
+            } catch (Exception ex) {
+                javafx.application.Platform.runLater(() -> {
+                    clusterStatusLabel.setText(String.format(java.util.Locale.ROOT,
+                            "❌ Unreachable (%s:%s): %s", host, pStr, ex.getMessage()));
+                    clusterStatusLabel.setStyle("-fx-font-weight: bold;");
+                });
+            }
+        });
     }
 
     public void refreshNodes() {
         logger.info("Refreshing cluster nodes...");
-        if (clusterManager != null && isMasterRunning) {
+        if (clusterManager != null && (isMasterRunning || isConnectedCluster)) {
             nodeList.clear();
             for (var rec : clusterManager.getNodeRegistry().values()) {
                 String id = rec.getId();
@@ -311,14 +340,7 @@ public class ExecutionContextClusterSection extends VBox {
             clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.nodes_synced_prefix", " Cluster nodes synchronized live (") + nodeList.size() + I18n.getOrDefault("exec.cluster.nodes_synced_suffix", " registered nodes)."));
         } else {
             populateInitialClusterNodes();
-            if (isMasterRunning || isConnectedCluster) {
-                int cores = Runtime.getRuntime().availableProcessors();
-                String randomWorkerId = "node-0" + (nodeList.size() + 1) + "-worker";
-                nodeList.add(new ClusterNode(randomWorkerId, "192.168.1." + (100 + nodeList.size() + 1) + ":9090", I18n.getOrDefault("exec.cluster.role_worker", "Worker"), " " + I18n.getOrDefault("exec.cluster.connected", "Connected"), cores + " Cores | Sub-Mesh GPU Active", "H3 Zone Dynamic"));
-                clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.remote_worker_prefix", " Remote worker node detected and synchronized (") + nodeList.size() + I18n.getOrDefault("exec.cluster.remote_worker_suffix", " total nodes)."));
-            } else {
-                clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.no_workers", "ℹ️ No remote worker nodes connected (Standalone Mode — 1 Local Node)."));
-            }
+            clusterStatusLabel.setText(I18n.getOrDefault("exec.cluster.no_workers", "ℹ️ No remote worker nodes connected (Standalone Mode — 1 Local Node)."));
         }
         if (onClusterStateChanged != null) onClusterStateChanged.run();
     }

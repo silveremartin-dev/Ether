@@ -100,8 +100,9 @@ public class SaveEncryptionVault {
      * Decrypts encrypted bytes using AES-256 GCM.
      */
     public static byte[] decrypt(byte[] encryptedData, String password) throws Exception {
-        if (encryptedData == null || !isEncrypted(encryptedData)) {
-            throw new IllegalArgumentException("Data is not a valid encrypted Ether snapshot");
+        int minLength = MAGIC_BYTES.length + SALT_LENGTH + IV_LENGTH + (GCM_TAG_LENGTH / 8);
+        if (encryptedData == null || !isEncrypted(encryptedData) || encryptedData.length < minLength) {
+            throw new IllegalArgumentException("Data is not a valid encrypted Ether snapshot (truncated or invalid header)");
         }
         String pass = (password != null && !password.isBlank()) ? password : DEFAULT_APP_SECRET;
 
@@ -137,9 +138,13 @@ public class SaveEncryptionVault {
     }
 
     private static SecretKey deriveKey(String password, byte[] salt) throws Exception {
-        KeySpec spec = new PBEKeySpec(password.toCharArray(), salt, ITERATION_COUNT, KEY_LENGTH);
-        SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
-        byte[] keyBytes = factory.generateSecret(spec).getEncoded();
-        return new SecretKeySpec(keyBytes, "AES");
+        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, ITERATION_COUNT, KEY_LENGTH);
+        try {
+            SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            byte[] keyBytes = factory.generateSecret(spec).getEncoded();
+            return new SecretKeySpec(keyBytes, "AES");
+        } finally {
+            spec.clearPassword();
+        }
     }
 }

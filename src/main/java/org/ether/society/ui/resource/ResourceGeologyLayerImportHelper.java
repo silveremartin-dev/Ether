@@ -233,13 +233,12 @@ final class ResourceGeologyLayerImportHelper {
         combo.setValue(combo.getItems().size() > 1 ? combo.getItems().get(1) : combo.getItems().get(0));
         combo.setOnAction(e -> {
             String val = combo.getValue();
+            int selIdx = combo.getSelectionModel().getSelectedIndex();
             if (val != null) {
-                if (val.contains("USGS") || val.contains("BGR") || val.contains("IEA") || val.contains("IAEA")
-                        || val.contains("BGS") || val.contains("IHFC") || val.contains("UNESCO")
-                        || val.contains("Terre") || val.contains("Mars") || val.contains("Lune")) {
-                    if (b.geologyImportRadios.containsKey(index)) b.geologyImportRadios.get(index).setSelected(true);
-                } else if (val.contains("Procédural")) {
+                if (selIdx == 0 || val.contains("Procédural") || val.contains("Procedural")) {
                     if (b.geologyProcRadios.containsKey(index)) b.geologyProcRadios.get(index).setSelected(true);
+                } else {
+                    if (b.geologyImportRadios.containsKey(index)) b.geologyImportRadios.get(index).setSelected(true);
                 }
                 b.host.selectViewMode(b.host.getGeologyViewComboIndex(index));
                 if (!b.host.isUpdatingFromPreset()) b.host.notifyParamChange();

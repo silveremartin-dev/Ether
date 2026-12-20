@@ -226,7 +226,7 @@ public final class AdaptiveTimeStepController {
         }
 
         // 3. Scheduled-event pre-braking: avoid overshooting an upcoming dated scenario event at coarse rungs
-        double currentDtYr = QUANTIZED_RUNGS_DAYS[currentRungIndex] / 365.25;
+        double currentDtYr = QUANTIZED_RUNGS_DAYS[currentRungIndex] / org.ether.society.model.PhysicalConstants.DAYS_PER_JULIAN_YEAR;
         if (Double.isFinite(yearsToNextMajorEvent) && yearsToNextMajorEvent > 0.0
                 && currentDtYr > 0.5 * yearsToNextMajorEvent && currentRungIndex > minRungIndex) {
             currentRungIndex--;
@@ -251,7 +251,7 @@ public final class AdaptiveTimeStepController {
         // 6. Gradual step-up when dynamics remain calm for >= 6 consecutive ticks
         //    and stepping up will not immediately overshoot an upcoming scheduled event
         if (currentRungIndex < maxRungIndex) {
-            double nextDtYr = QUANTIZED_RUNGS_DAYS[currentRungIndex + 1] / 365.25;
+            double nextDtYr = QUANTIZED_RUNGS_DAYS[currentRungIndex + 1] / org.ether.society.model.PhysicalConstants.DAYS_PER_JULIAN_YEAR;
             boolean safeFromEvent = !Double.isFinite(yearsToNextMajorEvent)
                     || yearsToNextMajorEvent <= 0.0
                     || nextDtYr <= 0.5 * yearsToNextMajorEvent;
@@ -266,5 +266,14 @@ public final class AdaptiveTimeStepController {
             }
         }
         return getCurrentTimeStep();
+    }
+
+    /**
+     * Resets adaptive step hysteresis state for clean inter-scenario isolation.
+     */
+    public void reset() {
+        this.currentRungIndex = Math.clamp(this.minRungIndex, 0, QUANTIZED_RUNGS_DAYS.length - 1);
+        this.calmTicksSinceStepUp = 0;
+        this.holdTicksRemaining = 0;
     }
 }

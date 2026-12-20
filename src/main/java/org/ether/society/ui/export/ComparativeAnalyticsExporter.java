@@ -216,34 +216,51 @@ public final class ComparativeAnalyticsExporter {
         final Path targetZip = selectedFile.toPath();
         final String savedFileName = selectedFile.getName();
 
+        // Snapshot JavaFX Images to AWT BufferedImages on the FX thread BEFORE entering background worker
+        final BufferedImage bufA = imgA != null ? javafx.embed.swing.SwingFXUtils.fromFXImage(imgA, null) : null;
+        final BufferedImage bufB = imgB != null ? javafx.embed.swing.SwingFXUtils.fromFXImage(imgB, null) : null;
+        final BufferedImage bufDiff = imgDiff != null ? javafx.embed.swing.SwingFXUtils.fromFXImage(imgDiff, null) : null;
+        // Take a thread-safe snapshot of the access-ordered LRU rasterImageCache
+        final Map<String, BufferedImage> cacheSnapshot;
+        if (rasterImageCache != null) {
+            synchronized (rasterImageCache) {
+                cacheSnapshot = new java.util.LinkedHashMap<>(rasterImageCache);
+            }
+        } else {
+            cacheSnapshot = java.util.Collections.emptyMap();
+        }
+
         if (export2DZipBtn != null) {
             export2DZipBtn.setDisable(true);
             export2DZipBtn.setText(I18n.getOrDefault("analytics.export.zip_progress", "⏳ Compression ZIP..."));
         }
 
         CompletableFuture.runAsync(() -> {
-            try (ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(targetZip)))) {
-                zos.setLevel(Deflater.BEST_SPEED);
-
-                // 1. Add spatial report text file
-                zos.putNextEntry(new ZipEntry("spatial_metrics_report.txt"));
-                zos.write((spatialReportText != null ? spatialReportText : "").getBytes(StandardCharsets.UTF_8));
-                zos.closeEntry();
-
-                // 2. Export currently displayed maps
-                if (imgA != null) {
-                    addFxImageToZip(zos, imgA, "Map_A_" + sanitizeFileName(finalA.getName()) + "_" + targetYear + "_" + channelKey + ".png");
+            try {
+                if (targetZip.getParent() != null) {
+                    Files.createDirectories(targetZip.getParent());
                 }
-                if (imgB != null) {
-                    addFxImageToZip(zos, imgB, "Map_B_" + sanitizeFileName(finalB.getName()) + "_" + targetYear + "_" + channelKey + ".png");
-                }
-                if (imgDiff != null) {
-                    addFxImageToZip(zos, imgDiff, "Delta_A_minus_B_" + targetYear + "_" + channelKey + ".png");
-                }
+                try (ZipOutputStream zos = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(targetZip)))) {
+                    zos.setLevel(Deflater.BEST_SPEED);
 
-                // 3. Export all available cached channels
-                if (rasterImageCache != null) {
-                    for (Map.Entry<String, BufferedImage> entry : rasterImageCache.entrySet()) {
+                    // 1. Add spatial report text file
+                    zos.putNextEntry(new ZipEntry("spatial_metrics_report.txt"));
+                    zos.write((spatialReportText != null ? spatialReportText : "").getBytes(StandardCharsets.UTF_8));
+                    zos.closeEntry();
+
+                    // 2. Export currently displayed maps (already converted on FX thread)
+                    if (bufA != null) {
+                        addBufferedImageToZip(zos, bufA, "Map_A_" + sanitizeFileName(finalA.getName()) + "_" + targetYear + "_" + channelKey + ".png");
+                    }
+                    if (bufB != null) {
+                        addBufferedImageToZip(zos, bufB, "Map_B_" + sanitizeFileName(finalB.getName()) + "_" + targetYear + "_" + channelKey + ".png");
+                    }
+                    if (bufDiff != null) {
+                        addBufferedImageToZip(zos, bufDiff, "Delta_A_minus_B_" + targetYear + "_" + channelKey + ".png");
+                    }
+
+                    // 3. Export all available cached channels from thread-safe snapshot
+                    for (Map.Entry<String, BufferedImage> entry : cacheSnapshot.entrySet()) {
                         String key = entry.getKey();
                         if (key == null || key.startsWith("FILE_") || key.contains("null")) continue;
                         BufferedImage img = entry.getValue();

@@ -87,7 +87,14 @@ public class EtherSecurityService {
      * @return the resulting computation or state reference
      */
     public String decrypt(String cipherTextBase64) throws Exception {
+        if (cipherTextBase64 == null || cipherTextBase64.isBlank()) {
+            throw new IllegalArgumentException("Ciphertext cannot be null or blank");
+        }
         byte[] combined = Base64.getDecoder().decode(cipherTextBase64);
+        int minLength = IV_LENGTH_BYTES + (GCM_TAG_LENGTH / 8);
+        if (combined.length < minLength) {
+            throw new IllegalArgumentException("Truncated AES-GCM payload: " + combined.length + " bytes (min " + minLength + ")");
+        }
 
         byte[] iv = new byte[IV_LENGTH_BYTES];
         System.arraycopy(combined, 0, iv, 0, IV_LENGTH_BYTES);

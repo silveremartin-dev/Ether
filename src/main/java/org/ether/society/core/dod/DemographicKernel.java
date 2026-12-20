@@ -59,6 +59,7 @@ public class DemographicKernel {
      */
     public void resetState() {
         this.baseSeed = 42L;
+        this.nextFreeSlotHint = 0;
     }
 
     private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(DemographicKernel.class);
@@ -111,7 +112,7 @@ public class DemographicKernel {
         processMetabolism(world, agents, dtYears);
         double lifespanScale = world.getOrganismProfile().referenceLifespanYears()
                 / OrganismBiophysicalProfile.HOMO_SAPIENS.referenceLifespanYears();
-        nextFreeSlotHint = CohortMitosisProcessor.processMitosis(agents, targetCohortSize, baseSeed, nextFreeSlotHint, lifespanScale);
+        nextFreeSlotHint = CohortMitosisProcessor.processMitosis(agents, targetCohortSize, baseSeed, 0, lifespanScale);
     }
 
     /**
@@ -476,12 +477,13 @@ public class DemographicKernel {
                 age[i] = (float) ((7.5 * nf0 + 29.5 * nf1 + 54.5 * nf2 + 74.0 * nf3) * lifespanScale);
             }
 
-            humanPopulation[hIdx] += mass[i];
             if (mass[i] < minMassThreshold) {
                 hexIds[i] = -1;
                 mass[i] = 0.0f;
                 births[i] = 0.0f;
                 deaths[i] = 0.0f;
+            } else {
+                humanPopulation[hIdx] += mass[i];
             }
         }
 

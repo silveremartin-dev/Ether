@@ -87,45 +87,55 @@ public final class ResourceSimulationCoupler {
         PlanetPreset planet = params.planet() != null ? params.planet() : PlanetPreset.EARTH_LIKE;
         double cellScale = 1.0 / Math.max(1, activeCells.size());
 
+        // Convert global totals from Gt / Mt to canonical SI metric tonnes (AGENTS.md Contract 2)
+        final double totalBiomassTonnes = params.totalBiomass() * 1.0e9;
+        final double totalSoilCarbonTonnes = params.totalSoilCarbon() * 1.0e9;
+        final double totalFaunaTonnes = params.totalFaunaBiomass() * 1.0e9;
+        final double totalAquaticTonnes = params.totalAquaticBiomass() * 1.0e9;
+        final double totalMetalsTonnes = params.totalMetals() * 1.0e9;
+        final double totalPreciousTonnes = params.totalPrecious() * 1.0e6;
+
         activeCells.parallelStream().forEach(cell -> {
             Biome b = cell.getBiome();
             if (b == null) return;
 
-            // Distribute global metrics to individual cell attributes (in tonnes & kg)
+            double rainMm = cell.getRainfall() != null ? cell.getRainfall() : 500.0;
+            double latVal = cell.getLatitude() != null ? cell.getLatitude() : 0.0;
+            double lonVal = cell.getLongitude() != null ? cell.getLongitude() : 0.0;
+
+            // Distribute global metrics to individual cell attributes (in canonical SI metric tonnes & GJ)
             cell.setMantleHeatFlow(params.heatFlow());
-            double baseAquifer = params.totalAquifer() * cellScale * (cell.getRainfall() / 1000.0);
+            double baseAquifer = params.totalAquifer() * cellScale * (rainMm / 1000.0);
             cell.setFreshwaterAquifer(baseAquifer);
 
             // Compute accessible groundwater table factor
-            var point = generator.getPlanetPoint(cell.getLatitude(), cell.getLongitude(), planet);
+            var point = generator.getPlanetPoint(latVal, lonVal, planet);
             cell.setAccessibleAquifer(baseAquifer * (0.2 + 0.8 * point.accessibleAquifer()));
 
             switch (b) {
                 case FOREST, JUNGLE -> {
-                    cell.setBiomassNatural(params.totalBiomass() * cellScale * 3.0);
-                    cell.setWoodResource(params.totalBiomass() * cellScale * 2500.0);
+                    cell.setBiomassNatural(totalBiomassTonnes * cellScale * 3.0);
+                    cell.setWoodResource(totalBiomassTonnes * cellScale * 0.25);
                 }
                 case PLAINS -> {
                     cell.setSoilOrganicCarbon(params.totalSoilCarbon() * cellScale * 2.0);
-                    cell.setFoodResource(params.totalSoilCarbon() * cellScale * 1000.0);
-                    cell.setBiomassLivestock(params.totalFaunaBiomass() * cellScale * 2.0);
+                    cell.setFoodResource(totalSoilCarbonTonnes * cellScale * 0.001);
+                    cell.setBiomassLivestock(totalFaunaTonnes * cellScale * 2.0);
                 }
                 case MOUNTAINS -> {
-                    cell.setResourceMetal(params.totalMetals() * cellScale * 4.0);
-                    cell.setResourcePreciousMetal(params.totalPrecious() * cellScale * 5.0);
+                    cell.setResourceMetal(totalMetalsTonnes * cellScale * 4.0);
+                    cell.setResourcePreciousMetal(totalPreciousTonnes * cellScale * 5.0);
                 }
                 case OCEAN, DEEP_OCEAN -> {
-                    cell.setBiomassFish(params.totalAquaticBiomass() * cellScale * 5.0);
-                    cell.setFoodResource(params.totalAquaticBiomass() * cellScale * 500.0);
+                    cell.setBiomassFish(totalAquaticTonnes * cellScale * 5.0);
+                    cell.setFoodResource(totalAquaticTonnes * cellScale * 0.0005);
                 }
                 default -> {
-                    cell.setBiomassNatural(params.totalBiomass() * cellScale * 0.5);
+                    cell.setBiomassNatural(totalBiomassTonnes * cellScale * 0.5);
                 }
             }
 
             // Distribute 10 physical geological and energy tensors (Coal, Oil, Gas, Uranium, Iron/Copper, Precious, REE, Geothermal, Aquifer, Clay)
-            double latVal = cell.getLatitude() != null ? cell.getLatitude() : 0.0;
-            double lonVal = cell.getLongitude() != null ? cell.getLongitude() : 0.0;
 
             double coalDensity = sampler != null ? sampler.sample(0, lonVal, latVal, planet) : 0.0;
             double oilDensity = sampler != null ? sampler.sample(1, lonVal, latVal, planet) : 0.0;
@@ -159,7 +169,8 @@ public final class ResourceSimulationCoupler {
 
         // Apply custom map images ONLY if import modes are selected
         if (params.customBiomeImage() != null || params.customResourceImage() != null) {
-            mapLoader.mapImagesToCells(activeCells, null, params.customBiomeImage(), params.customResourceImage(), -11000, 8848);
+            mapLoader.mapImagesToCells(activeCells, null, params.customBiomeImage(), params.customResourceImage(),
+                    planet.minAltitudeMeters(), planet.maxAltitudeMeters());
         }
 
         logger.info("Applied scientific ecological resource distribution to {} cells", activeCells.size());

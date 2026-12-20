@@ -68,8 +68,8 @@ public class ClusterCoordinator {
     private final ConcurrentHashMap<String, ClusterNodeRecord> nodeRegistry = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, DataOutputStream> workerSocketsOut = new ConcurrentHashMap<>();
     private final AtomicBoolean running = new AtomicBoolean(false);
-    private ServerSocket masterServerSocket;
-    private Socket workerClientSocket;
+    private volatile ServerSocket masterServerSocket;
+    private volatile Socket workerClientSocket;
     private final ScheduledExecutorService heartbeatScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "ClusterCoordinator-Heartbeat");
         t.setDaemon(true);
@@ -86,23 +86,23 @@ public class ClusterCoordinator {
     /** Internal state: total grid cell count (int). */
     private int totalGridCellCount = 0;
     private Scenario currentActiveScenario;
-    private WorldBuffer currentWorldBuffer;
-    private Consumer<WorldBuffer> workerComputeDelegate;
+    private volatile WorldBuffer currentWorldBuffer;
+    private volatile Consumer<WorldBuffer> workerComputeDelegate;
 
     // Configurable Multi-Node & Optimization Parameters
-    private PartitionStrategy partitionStrategy = PartitionStrategy.HILBERT;
+    private volatile PartitionStrategy partitionStrategy = PartitionStrategy.HILBERT;
     /** Internal state: custom worker id (String). */
     private String customWorkerId = null;
     /** Internal state: custom worker capacity (String). */
     private String customWorkerCapacity = "Compute Core Worker";
     /** Internal state: barrier timeout ms (long). */
-    private long barrierTimeoutMs = 3000;
+    private volatile long barrierTimeoutMs = 3000;
     /** Internal state: sync interval (int). */
-    private int syncInterval = 5;
+    private volatile int syncInterval = 5;
     /** Internal state: heartbeat interval sec (int). */
-    private int heartbeatIntervalSec = 2;
+    private volatile int heartbeatIntervalSec = 2;
     /** Internal state: heartbeat timeout sec (int). */
-    private int heartbeatTimeoutSec = 8;
+    private volatile int heartbeatTimeoutSec = 8;
     /** Internal state: halo exchange enabled (boolean). */
     private boolean haloExchangeEnabled = false;
     private org.ether.society.network.cluster.ClusterSnapshotService snapshotManager = null;
@@ -124,13 +124,12 @@ public class ClusterCoordinator {
         this.secretToken = secretToken != null && !secretToken.isEmpty() ? secretToken : "default-cluster-token";
 
         try {
-            byte[] keyBytes = new byte[32];
-            byte[] tokenBytes = this.secretToken.getBytes("UTF-8");
-            System.arraycopy(tokenBytes, 0, keyBytes, 0, Math.min(tokenBytes.length, 32));
+            // Domain-separated SHA-256 key derivation (full 256-bit entropy regardless of token length)
+            java.security.MessageDigest sha256 = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] keyBytes = sha256.digest(("ETHER_CLUSTER_AES256::" + this.secretToken).getBytes(java.nio.charset.StandardCharsets.UTF_8));
             this.securityManager = new EtherSecurityService(keyBytes);
         } catch (Exception e) {
-            logger.warn("Security manager initialization fallback: {}", e.getMessage());
-            this.securityManager = new EtherSecurityService();
+            throw new IllegalStateException("Failed to initialize cluster AES-256 security manager", e);
         }
     }
 
@@ -259,7 +258,12 @@ public class ClusterCoordinator {
             final DataOutputStream out = workerSocketsOut.get(w.getId());
             if (out != null) {
                 int start = w.getAssignedChunkStart();
-                int count = Math.max(1, w.getAssignedChunkEnd() - start + 1);
+                int end = w.getAssignedChunkEnd();
+                if (start < 0 || end < start) {
+                    clockBarrier.acknowledgeWorkerTick(w.getId(), tickId);
+                    continue;
+                }
+                int count = end - start + 1;
                 final String cmd;
                 try {
                     String payload = WorldBufferWireCodec.encodeAndEncryptChunk(buffer, start, count, tickId, null);
@@ -319,12 +323,16 @@ public class ClusterCoordinator {
             partitions = H3SpatialPartitioner.partition(totalGridCellCount, activeNodes.size());
         }
 
-        for (int i = 0; i < activeNodes.size() && i < partitions.size(); i++) {
+        for (int i = 0; i < activeNodes.size(); i++) {
             ClusterNodeRecord node = activeNodes.get(i);
-            H3SpatialPartitioner.SpatialPartition part = partitions.get(i);
-            node.setAssignedChunks(part.getStartIndex(), part.getEndIndex());
-            logger.info("Reassigned Spatial Partition [{}] for {}: cells {}..{} (total {})",
-                    partitionStrategy, node.getId(), part.getStartIndex(), part.getEndIndex(), part.getCellCount());
+            if (i < partitions.size()) {
+                H3SpatialPartitioner.SpatialPartition part = partitions.get(i);
+                node.setAssignedChunks(part.getStartIndex(), part.getEndIndex());
+                logger.info("Reassigned Spatial Partition [{}] for {}: cells {}..{} (total {})",
+                        partitionStrategy, node.getId(), part.getStartIndex(), part.getEndIndex(), part.getCellCount());
+            } else {
+                node.setAssignedChunks(-1, -1);
+            }
         }
     }
 
@@ -338,7 +346,11 @@ public class ClusterCoordinator {
                 if (now - node.getLastHeartbeatNanos() > timeoutNanos) {
                     logger.warn("⚠️ Cluster Node [{}] heartbeat timeout! Marking DISCONNECTED.", node.getId());
                     node.setStatus(NodeStatus.DISCONNECTED);
-                    workerSocketsOut.remove(node.getId());
+                    DataOutputStream staleOut = workerSocketsOut.remove(node.getId());
+                    if (staleOut != null) {
+                        try { staleOut.close(); } catch (IOException ignored) { /* best-effort socket stream close */ }
+                    }
+                    clockBarrier.acknowledgeWorkerTick(node.getId(), clockBarrier.getCurrentTickId());
                     changed = true;
                 }
             }

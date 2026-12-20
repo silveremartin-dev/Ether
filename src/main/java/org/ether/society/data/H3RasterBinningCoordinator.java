@@ -329,12 +329,15 @@ public final class H3RasterBinningCoordinator {
                     }
                     if (rainBuf != null) {
                         int argb = sampleNormalized(rainBuf, uNorm, vNorm);
-                        wRain[workerId][pos] += (argbToMaxChannelNorm(argb) * 3000.0) * areaSub;
+                        double rNorm = argbToMaxChannelNorm(argb);
+                        // Exact inverse of PaleoClimateMapRasterizer sqrt(precipMm / 4000.0) encoding
+                        wRain[workerId][pos] += (rNorm * rNorm * 4000.0) * areaSub;
                         aRain[workerId][pos] += areaSub;
                     }
                     if (seasonBuf != null) {
                         int argb = sampleNormalized(seasonBuf, uNorm, vNorm);
-                        wSeas[workerId][pos] += (argbToMaxChannelNorm(argb) * 50.0) * areaSub;
+                        // Exact inverse of PaleoClimateMapRasterizer (S - 1.0) / 60.0 encoding
+                        wSeas[workerId][pos] += (1.0 + argbToMaxChannelNorm(argb) * 60.0) * areaSub;
                         aSeas[workerId][pos] += areaSub;
                     }
                 }

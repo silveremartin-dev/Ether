@@ -253,6 +253,7 @@ public class NativeWorldArena implements AutoCloseable {
             copyOut(resourceGasSeg, wb.getResourceGas(), count);
             copyOut(freshwaterAquiferSeg, wb.getFreshwaterAquifer(), count);
             copyOut(humanPopulationSeg, wb.getHumanPopulation(), count);
+            copyOut(resourceCapitalSeg, wb.getResourceCapital(), count);
             copyOut(biomassNaturalSeg, wb.getBiomassNatural(), count);
             copyOut(biomassAgricultureSeg, wb.getBiomassAgriculture(), count);
             copyOut(resourceCapitalSeg, wb.getResourceCapital(), count);
@@ -417,6 +418,8 @@ public class NativeWorldArena implements AutoCloseable {
             copyIn(wb.getHumanPopulation(), humanPopulationSeg, count);
             copyIn(wb.getResourceCapital(), resourceCapitalSeg, count);
             copyIn(wb.getInformationBitsLog(), informationBitsLogSeg, count);
+            copyIn(wb.getInformationBits(), informationBitsSeg, count);
+            copyIn(wb.getCommercialFluxVolume(), commercialFluxVolumeSeg, count);
             copyIn(wb.getElevation(), elevationSeg, count);
             copyIn(wb.getTemperature(), temperatureSeg, count);
             copyIn(wb.getRainfall(), rainfallSeg, count);
@@ -443,6 +446,7 @@ public class NativeWorldArena implements AutoCloseable {
             copyOut(waterResourceSeg, wb.getWaterResource(), count);
             copyOut(freshwaterAquiferSeg, wb.getFreshwaterAquifer(), count);
             copyOut(humanPopulationSeg, wb.getHumanPopulation(), count);
+            copyOut(resourceCapitalSeg, wb.getResourceCapital(), count);
         }
 
         @Override

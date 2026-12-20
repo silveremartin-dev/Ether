@@ -89,7 +89,20 @@ public final class UsgsMineralsSummaryIngestor {
                 String country = tokens.get(3).trim();
                 String stats = tokens.get(4).trim();
                 String unit = tokens.get(6).trim();
+                String yearCol = tokens.size() > 7 ? tokens.get(7).trim() : "";
                 String valStr = tokens.get(8).trim().replace(",", "");
+
+                // Exclude aggregate "World total" rows from per-country map sums to avoid 2x double-counting
+                if (country.toLowerCase(Locale.ROOT).startsWith("world total")) {
+                    continue;
+                }
+                // Keep canonical 2024 actuals when year column is present (avoid mixing 2025 estimates)
+                if (!yearCol.isBlank() && !yearCol.equals("2024")) {
+                    continue;
+                }
+                if (valStr.startsWith(">") || valStr.startsWith("<")) {
+                    valStr = valStr.substring(1).trim();
+                }
 
                 if (valStr.isBlank() || valStr.equalsIgnoreCase("N/A") || valStr.equalsIgnoreCase("W")) {
                     continue;
@@ -103,11 +116,14 @@ public final class UsgsMineralsSummaryIngestor {
                 }
 
                 // Normalization to metric tons
+                String unitLower = unit.toLowerCase(Locale.ROOT);
                 double multiplier = 1.0;
-                if (unit.toLowerCase(Locale.ROOT).contains("thousand metric ton") || unit.toLowerCase(Locale.ROOT).contains("thousand tons")) {
+                if (unitLower.contains("thousand metric ton") || unitLower.contains("thousand tons")) {
                     multiplier = 1000.0;
-                } else if (unit.toLowerCase(Locale.ROOT).contains("million metric ton")) {
+                } else if (unitLower.contains("million metric ton") || unitLower.contains("million tons")) {
                     multiplier = 1_000_000.0;
+                } else if (unitLower.contains("kilogram")) {
+                    multiplier = 1.0e-3;
                 }
 
                 val *= multiplier;

@@ -124,8 +124,11 @@ public class ClusterSnapshotService {
         try {
             String scenarioName = optionalScenario != null ? optionalScenario.getName() : "Cluster Simulation";
             long startYear = optionalScenario != null ? optionalScenario.getStartDateYear() : -100000L;
-            long currentYear = startYear + (tickId / 12L);
-            int currentMonth = (int) (tickId % 12L) + 1;
+            double exactYear = buffer != null && Double.isFinite(buffer.getCurrentYear())
+                    ? buffer.getCurrentYear()
+                    : (startYear + (tickId / 12.0));
+            long currentYear = (long) Math.floor(exactYear);
+            int currentMonth = Math.clamp((int) Math.floor((exactYear - currentYear) * 12.0) + 1, 1, 12);
 
             SaveMetadata meta = new SaveMetadata(
                     snapshotDir.getFileName().toString(),

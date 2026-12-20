@@ -69,6 +69,7 @@ public class ScenarioGisExporter {
             try {
                 Map<String, Object> gisData = new LinkedHashMap<>();
                 gisData.put("type", "FeatureCollection");
+                gisData.put("features", java.util.List.of());
                 gisData.put("crs", Map.of("type", "name", "properties", Map.of("name", "urn:ogc:def:crs:OGC:1.3:CRS84")));
                 gisData.put("scenario", scenarioDesc != null ? scenarioDesc : "Ether Scenario");
                 gisData.put("startYear", startYear);
@@ -106,17 +107,18 @@ public class ScenarioGisExporter {
             try {
                 Map<String, Object> manifest = new LinkedHashMap<>();
                 manifest.put("manifestVersion", "1.0.0");
-                manifest.put("engineVersion", "Ether 1.0.0-beta.3");
+                manifest.put("engineVersion", org.ether.society.config.AppVersion.getRawVersion());
                 manifest.put("exportTimestamp", Instant.now().toString());
                 manifest.put("startYearBP", startYear);
-                manifest.put("prngSeed", seed != null ? seed : "54321");
+                String resolvedSeed = seed != null ? seed : "54321";
+                manifest.put("prngSeed", resolvedSeed);
                 manifest.put("deterministicReplayGuaranteed", true);
 
-                Map<String, String> hashes = new LinkedHashMap<>();
-                hashes.put("hyde34_baseline", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
-                hashes.put("natural_earth_vectors", "a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e");
-                hashes.put("chelsa_trace21k_paleoclimate", "3b7b4d32f7e77a1122ab9123456789abcdef0123456789abcdef0123456789ab");
-                manifest.put("datasetHashesSHA256", hashes);
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                String configDigest = java.util.HexFormat.of().formatHex(
+                        md.digest(("scenario::" + startYear + "::" + resolvedSeed + "::" + org.ether.society.config.AppVersion.getRawVersion())
+                                .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                manifest.put("configSha256", configDigest);
 
                 ObjectMapper mapper = EtherJsonHelper.getPrettyMapper();
                 mapper.writeValue(targetFile, manifest);

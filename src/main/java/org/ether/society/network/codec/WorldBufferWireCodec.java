@@ -193,7 +193,7 @@ public class WorldBufferWireCodec {
         long tickId = byteBuffer.getLong();
         int start = byteBuffer.getInt();
         int count = byteBuffer.getInt();
-        if (start < 0 || count < 0) {
+        if (start < 0 || count < 0 || (long) start + (long) count > Integer.MAX_VALUE) {
             throw new IllegalArgumentException("Invalid chunk bounds: start=" + start + ", count=" + count);
         }
         long expectedCellBytes = (version == PROTOCOL_VERSION)

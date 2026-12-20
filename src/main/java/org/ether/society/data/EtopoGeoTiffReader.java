@@ -42,7 +42,7 @@ public final class EtopoGeoTiffReader {
             }
             if (!etopoFile.exists()) {
                 logger.warn("NOAA ETOPO 2022 GeoTIFF file not found in data/sources/usgs/ or data/maps/usgs/.");
-                return new float[targetH][targetW];
+                return null;
             }
 
             long t0 = System.currentTimeMillis();
@@ -129,62 +129,66 @@ public final class EtopoGeoTiffReader {
                 ConservativeRasterResampler.IntensiveStreamingAccumulator accum =
                         new ConservativeRasterResampler.IntensiveStreamingAccumulator(imgW, imgH, targetW, targetH);
 
-                for (int ty = 0; ty < numTilesY; ty++) {
-                    for (int tx = 0; tx < numTilesX; tx++) {
-                        int tileIdx = ty * numTilesX + tx;
-                        long offset = tileOffsets[tileIdx];
-                        int byteCount = (int) tileByteCounts[tileIdx];
+                try {
+                    for (int ty = 0; ty < numTilesY; ty++) {
+                        for (int tx = 0; tx < numTilesX; tx++) {
+                            int tileIdx = ty * numTilesX + tx;
+                            long offset = tileOffsets[tileIdx];
+                            int byteCount = (int) tileByteCounts[tileIdx];
 
-                        raf.seek(offset);
-                        raf.readFully(compBuffer, 0, byteCount);
+                            raf.seek(offset);
+                            raf.readFully(compBuffer, 0, byteCount);
 
-                        int decompSize = tileW * tileH * 4;
-                        if (compression == 8) {
-                            inflater.reset();
-                            inflater.setInput(compBuffer, 0, byteCount);
-                            inflater.inflate(decompBuffer, 0, decompSize);
-                        } else {
-                            System.arraycopy(compBuffer, 0, decompBuffer, 0, byteCount);
-                        }
+                            int decompSize = tileW * tileH * 4;
+                            if (compression == 8 || compression == 32946) {
+                                inflater.reset();
+                                inflater.setInput(compBuffer, 0, byteCount);
+                                inflater.inflate(decompBuffer, 0, decompSize);
+                            } else {
+                                System.arraycopy(compBuffer, 0, decompBuffer, 0, byteCount);
+                            }
 
-                        for (int row = 0; row < tileH; row++) {
-                            int rowOffset = row * bytesPerRow;
-                            if (predictor == 3) {
-                                for (int p = 0; p < 4; p++) {
-                                    int planeOffset = rowOffset + p * tileW;
-                                    for (int col = 1; col < tileW; col++) {
-                                        decompBuffer[planeOffset + col] = (byte) ((decompBuffer[planeOffset + col] & 0xFF) + (decompBuffer[planeOffset + col - 1] & 0xFF));
+                            for (int row = 0; row < tileH; row++) {
+                                int rowOffset = row * bytesPerRow;
+                                if (predictor == 3) {
+                                    for (int p = 0; p < 4; p++) {
+                                        int planeOffset = rowOffset + p * tileW;
+                                        for (int col = 1; col < tileW; col++) {
+                                            decompBuffer[planeOffset + col] = (byte) ((decompBuffer[planeOffset + col] & 0xFF) + (decompBuffer[planeOffset + col - 1] & 0xFF));
+                                        }
+                                    }
+                                    for (int col = 0; col < tileW; col++) {
+                                        byte b0 = decompBuffer[rowOffset + 0 * tileW + col];
+                                        byte b1 = decompBuffer[rowOffset + 1 * tileW + col];
+                                        byte b2 = decompBuffer[rowOffset + 2 * tileW + col];
+                                        byte b3 = decompBuffer[rowOffset + 3 * tileW + col];
+                                        int bits = ((b0 & 0xFF) << 24) | ((b1 & 0xFF) << 16) | ((b2 & 0xFF) << 8) | (b3 & 0xFF);
+                                        tileFloats[row * tileW + col] = Float.intBitsToFloat(bits);
+                                    }
+                                } else {
+                                    for (int col = 0; col < tileW; col++) {
+                                        int idx = rowOffset + col * 4;
+                                        byte b0 = decompBuffer[idx];
+                                        byte b1 = decompBuffer[idx + 1];
+                                        byte b2 = decompBuffer[idx + 2];
+                                        byte b3 = decompBuffer[idx + 3];
+                                        int bits = isLittleEndian
+                                                ? ((b0 & 0xFF) | ((b1 & 0xFF) << 8) | ((b2 & 0xFF) << 16) | ((b3 & 0xFF) << 24))
+                                                : (((b0 & 0xFF) << 24) | ((b1 & 0xFF) << 16) | ((b2 & 0xFF) << 8) | (b3 & 0xFF));
+                                        tileFloats[row * tileW + col] = Float.intBitsToFloat(bits);
                                     }
                                 }
-                                for (int col = 0; col < tileW; col++) {
-                                    byte b0 = decompBuffer[rowOffset + 0 * tileW + col];
-                                    byte b1 = decompBuffer[rowOffset + 1 * tileW + col];
-                                    byte b2 = decompBuffer[rowOffset + 2 * tileW + col];
-                                    byte b3 = decompBuffer[rowOffset + 3 * tileW + col];
-                                    int bits = ((b0 & 0xFF) << 24) | ((b1 & 0xFF) << 16) | ((b2 & 0xFF) << 8) | (b3 & 0xFF);
-                                    tileFloats[row * tileW + col] = Float.intBitsToFloat(bits);
-                                }
-                            } else {
-                                for (int col = 0; col < tileW; col++) {
-                                    int idx = rowOffset + col * 4;
-                                    byte b0 = decompBuffer[idx];
-                                    byte b1 = decompBuffer[idx + 1];
-                                    byte b2 = decompBuffer[idx + 2];
-                                    byte b3 = decompBuffer[idx + 3];
-                                    int bits = isLittleEndian
-                                            ? ((b0 & 0xFF) | ((b1 & 0xFF) << 8) | ((b2 & 0xFF) << 16) | ((b3 & 0xFF) << 24))
-                                            : (((b0 & 0xFF) << 24) | ((b1 & 0xFF) << 16) | ((b2 & 0xFF) << 8) | (b3 & 0xFF));
-                                    tileFloats[row * tileW + col] = Float.intBitsToFloat(bits);
-                                }
                             }
-                        }
 
-                        int minX = tx * tileW;
-                        int minY = ty * tileH;
-                        int maxX = Math.min(minX + tileW, imgW);
-                        int maxY = Math.min(minY + tileH, imgH);
-                        accum.addTile(tileFloats, minX, minY, maxX, maxY, tileW);
+                            int minX = tx * tileW;
+                            int minY = ty * tileH;
+                            int maxX = Math.min(minX + tileW, imgW);
+                            int maxY = Math.min(minY + tileH, imgH);
+                            accum.addTile(tileFloats, minX, minY, maxX, maxY, tileW);
+                        }
                     }
+                } finally {
+                    inflater.end();
                 }
 
                 grid = accum.toGrid();
@@ -197,7 +201,7 @@ public final class EtopoGeoTiffReader {
                 return grid;
             } catch (Exception e) {
                 logger.error("Error reading NOAA ETOPO 2022 GeoTIFF: {}", e.getMessage(), e);
-                return grid;
+                return null;
             }
         }
     }

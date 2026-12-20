@@ -191,6 +191,37 @@ public final class PresetStorageService {
         return new ArrayList<>(result);
     }
 
+    /**
+     * Persists a custom {@link EcologyPreset} to {@code data/presets/ecology/} and invalidates the cache.
+     *
+     * @param preset ecology preset to save
+     * @throws IOException if the JSON file cannot be written
+     */
+    public static synchronized void saveEcologyPreset(EcologyPreset preset) throws IOException {
+        if (preset == null || preset.name() == null || preset.name().isBlank()) return;
+        Path ecoDir = EtherPaths.getPresetsEcologyDir();
+        Files.createDirectories(ecoDir);
+        Path target = EtherPaths.resolveSafeChildPath(ecoDir, slugify(preset.name()) + ".json");
+        EtherJsonHelper.writePrettyAtomic(target, preset);
+        cachedEcologyPresets = null;
+    }
+
+    /**
+     * Deletes a custom {@link EcologyPreset} JSON file from {@code data/presets/ecology/} and invalidates the cache.
+     *
+     * @param preset ecology preset to delete
+     * @return {@code true} if a backing file was deleted
+     * @throws IOException if the file deletion fails
+     */
+    public static synchronized boolean deleteEcologyPreset(EcologyPreset preset) throws IOException {
+        if (preset == null || preset.name() == null || preset.name().isBlank()) return false;
+        Path ecoDir = EtherPaths.getPresetsEcologyDir();
+        Path target = EtherPaths.resolveSafeChildPath(ecoDir, slugify(preset.name()) + ".json");
+        boolean deleted = Files.deleteIfExists(target);
+        cachedEcologyPresets = null;
+        return deleted;
+    }
+
     // a”€a”€ Scenario Presets a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€a”€
 
     /**

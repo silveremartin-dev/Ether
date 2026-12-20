@@ -265,29 +265,30 @@ public final class GitHubContentSyncService {
 
             HttpResponse<InputStream> response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
 
-            if (response.statusCode() == 200) {
-                Path targetPath = Paths.get(relPath);
-                if (targetPath.getParent() != null && !Files.exists(targetPath.getParent())) {
-                    Files.createDirectories(targetPath.getParent());
-                }
-
-                try (InputStream is = response.body();
-                     OutputStream os = new java.io.BufferedOutputStream(Files.newOutputStream(targetPath), 65536)) {
-                    byte[] buffer = new byte[65536];
-                    int read;
-                    while ((read = is.read(buffer)) != -1) {
-                        os.write(buffer, 0, read);
+            try (InputStream is = response.body()) {
+                if (response.statusCode() == 200) {
+                    Path targetPath = Paths.get(relPath);
+                    if (targetPath.getParent() != null && !Files.exists(targetPath.getParent())) {
+                        Files.createDirectories(targetPath.getParent());
                     }
-                }
 
-                String newHash = computeSha256(targetPath);
-                manifest.put(relPath, new ManifestEntry(newHash, candidate.sha(), Instant.now().toString(), targetPath.toFile().length()));
-                logger.debug("Successfully downloaded official asset '{}' (SHA: {}).", relPath, newHash);
-                return true;
-            } else if (response.statusCode() == 404) {
-                logger.debug("Remote asset '{}' not found on GitHub (HTTP 404).", relPath);
-            } else {
-                logger.warn("Failed to download '{}': HTTP status code {}", relPath, response.statusCode());
+                    try (OutputStream os = new java.io.BufferedOutputStream(Files.newOutputStream(targetPath), 65536)) {
+                        byte[] buffer = new byte[65536];
+                        int read;
+                        while ((read = is.read(buffer)) != -1) {
+                            os.write(buffer, 0, read);
+                        }
+                    }
+
+                    String newHash = computeSha256(targetPath);
+                    manifest.put(relPath, new ManifestEntry(newHash, candidate.sha(), Instant.now().toString(), targetPath.toFile().length()));
+                    logger.debug("Successfully downloaded official asset '{}' (SHA: {}).", relPath, newHash);
+                    return true;
+                } else if (response.statusCode() == 404) {
+                    logger.debug("Remote asset '{}' not found on GitHub (HTTP 404).", relPath);
+                } else {
+                    logger.warn("Failed to download '{}': HTTP status code {}", relPath, response.statusCode());
+                }
             }
         } catch (Exception e) {
             logger.warn("Exception downloading remote file '{}': {}", relPath, e.getMessage());

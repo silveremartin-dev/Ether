@@ -157,16 +157,20 @@ pub unsafe fn process_tier1_batch(
         let bio_nat = std::slice::from_raw_parts(world.biomass_natural, n);
         let bio_agri = std::slice::from_raw_parts(world.biomass_agriculture, n);
 
-        // Pass A: parallel stream power incision with deterministic chunk-free sum
-        let (total_eroded, eroding_count) = (0..n)
+        // Pass A: parallel stream power incision with fixed-chunk deterministic reduction (AGENTS.md §6)
+        const CHUNK: usize = 512;
+        let num_chunks = (n + CHUNK - 1) / CHUNK;
+        let chunk_partials: Vec<(f64, usize)> = (0..num_chunks)
             .into_par_iter()
-            .with_min_len(512)
-            .fold(
-                || (0.0_f64, 0_usize),
-                |(mut eroded_acc, mut cnt_acc), i| {
+            .map(|c| {
+                let start = c * CHUNK;
+                let end = (start + CHUNK).min(n);
+                let mut eroded_acc = 0.0_f64;
+                let mut cnt_acc = 0_usize;
+                for i in start..end {
                     let elev = (*(elev_ptr as *const f32).add(i)) as f64;
                     if elev <= 0.0 || (!biomes.is_empty() && biomes[i] <= 1) {
-                        return (eroded_acc, cnt_acc);
+                        continue;
                     }
                     let nat_t = (bio_nat[i] as f64).max(0.0);
                     let agri_t = (bio_agri[i] as f64).max(0.0) * 1.0e-3;
@@ -198,10 +202,16 @@ pub unsafe fn process_tier1_batch(
                             *(soc_ptr as *mut f32).add(i) = (cur_soc - soc_loss).max(2.0) as f32;
                         }
                     }
-                    (eroded_acc, cnt_acc)
-                },
-            )
-            .reduce(|| (0.0_f64, 0_usize), |a, b| (a.0 + b.0, a.1 + b.1));
+                }
+                (eroded_acc, cnt_acc)
+            })
+            .collect();
+        let mut total_eroded = 0.0_f64;
+        let mut eroding_count = 0_usize;
+        for (e, c) in chunk_partials {
+            total_eroded += e;
+            eroding_count += c;
+        }
 
         // Pass B: conserved lowland alluvial silt deposition
         if total_eroded > 0.0 && eroding_count > 0 {

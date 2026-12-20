@@ -332,12 +332,12 @@ public class ControlPanelPlaybackSection {
 
         String timeUnit;
         if (stepDays >= 360.0) {
-            double yearsPerSec = simDaysPerSec / 365.0;
+            double yearsPerSec = simDaysPerSec / org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR;
             timeUnit = Math.abs(yearsPerSec - 1.0) < 0.001
                     ? I18n.getOrDefault("sim.speed.unit.year_singular", "1 an/sec")
                     : String.format(I18n.getOrDefault("sim.speed.unit.year_plural", "%s ans/sec"), formatCompact(yearsPerSec));
         } else if (stepDays >= 28.0) {
-            double monthsPerSec = simDaysPerSec / 30.0;
+            double monthsPerSec = simDaysPerSec / org.ether.society.model.PhysicalConstants.DAYS_PER_SYNODIC_MONTH;
             timeUnit = Math.abs(monthsPerSec - 1.0) < 0.001
                     ? I18n.getOrDefault("sim.speed.unit.month_singular", "1 mois/sec")
                     : String.format(I18n.getOrDefault("sim.speed.unit.month_plural", "%s mois/sec"), formatCompact(monthsPerSec));

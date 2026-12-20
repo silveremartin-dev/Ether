@@ -112,8 +112,9 @@ final class TelemetrySpatialQueryHelper {
             case ECOLOGICAL_FOOTPRINT -> {
                 double pop = cell.getPopulationOr(0);
                 double bioNat = cell.getBiomassNatural() != null ? cell.getBiomassNatural() : 0.0;
-                double bioAgr = cell.getBiomassAgriculture() != null ? cell.getBiomassAgriculture() : 0.0;
-                yield (bioAgr + pop * 0.05) / Math.max(1.0, bioNat + bioAgr + pop * 0.05);
+                double bioAgrTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(
+                        cell.getBiomassAgriculture() != null ? cell.getBiomassAgriculture() : 0.0);
+                yield (bioAgrTonnes + pop * 0.05) / Math.max(1.0, bioNat + bioAgrTonnes + pop * 0.05);
             }
             case FOOD_RESERVES -> cell.getFoodResource() != null ? cell.getFoodResource() : 0.0;
             case WATER_RESERVES -> cell.getWaterResource() != null ? cell.getWaterResource() : 0.0;
@@ -132,8 +133,8 @@ final class TelemetrySpatialQueryHelper {
             case ECOLOGICAL_FOOTPRINT -> {
                 double pop = wb.getHumanPopulation()[i];
                 double nat = wb.getBiomassNatural()[i];
-                double agr = wb.getBiomassAgriculture()[i];
-                yield Math.clamp((agr + pop * 0.05) / Math.max(1.0, nat + agr + pop * 0.05), 0.0, 1.0);
+                double agrTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(wb.getBiomassAgriculture()[i]);
+                yield Math.clamp((agrTonnes + pop * 0.05) / Math.max(1.0, nat + agrTonnes + pop * 0.05), 0.0, 1.0);
             }
             case FOOD_RESERVES -> wb.getFoodResource()[i];
             case WATER_RESERVES -> wb.getWaterResource()[i];

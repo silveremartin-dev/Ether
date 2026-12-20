@@ -52,6 +52,8 @@ public class VectorThermodynamicsKernel {
         double[] updatedTemperatures = new double[size];
         int vectorBound = SPECIES.loopBound(size);
 
+        // L-stable exponential relaxation factor: 1 - exp(-0.5 * dtYears) (AGENTS.md Contract 1)
+        double relaxFactor = 1.0 - Math.exp(-0.5 * Math.max(0.0, dtYears));
         // Vectorized SIMD loop
         for (int i = 0; i < vectorBound; i += SPECIES.length()) {
             DoubleVector vAlbedo = DoubleVector.fromArray(SPECIES, albedos, i);
@@ -68,7 +70,7 @@ public class VectorThermodynamicsKernel {
             DoubleVector vNetFlux = vAbsorbed.mul(vSolar).add(vGHG);
             // Thermal relaxation: dT = (vNetFlux - outgoing) * dtFactor
             DoubleVector vTargetTemp = vNetFlux.mul(0.1).sub(15.0);
-            DoubleVector vDelta = vTargetTemp.sub(vTemp).mul(dtYears * 0.5);
+            DoubleVector vDelta = vTargetTemp.sub(vTemp).mul(relaxFactor);
             DoubleVector vNewTemp = vTemp.add(vDelta);
 
             vNewTemp.intoArray(updatedTemperatures, i);
@@ -79,7 +81,7 @@ public class VectorThermodynamicsKernel {
             double absorbed = 1.0 - albedos[i];
             double netFlux = (absorbed * solarConstant * 0.25) + greenhouseForcing;
             double targetTemp = (netFlux * 0.1) - 15.0;
-            double delta = (targetTemp - temperatures[i]) * dtYears * 0.5;
+            double delta = (targetTemp - temperatures[i]) * relaxFactor;
             updatedTemperatures[i] = temperatures[i] + delta;
         }
 

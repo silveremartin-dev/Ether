@@ -245,7 +245,11 @@ final class TelemetryDagNodeHelper {
                             + 650.0 * SmoothMath.sigmoid(c.meanConverterPsiConv, 75.0, 20.0);
                     double elecFactor = SmoothMath.sigmoid(c.meanConverterPsiConv, 240.0, 45.0)
                             * SmoothMath.sigmoid(fosPct, 45.0, 12.0);
-                    double speedKmDay = courierKmDay * (1.0 - elecFactor) + 2.5e7 * elecFactor;
+                    // Geometric (log-space) transition between physical courier speed and electronic carrier speed:
+                    // avoids linear sigmoid-tail leakage (+3,000 km/day in pre-industrial eras when elecFactor ~ 1e-4).
+                    double speedKmDay = Math.exp(
+                            Math.log(Math.max(5.0, courierKmDay)) * (1.0 - elecFactor)
+                                    + Math.log(2.5e7) * elecFactor);
                     yield Math.clamp(speedKmDay, 5.0, 2.5e7);
                 }
                 yield CliodynamicFormulasRegistry.computeInformationTravelSpeed(c.phiExergy(), fosPct);

@@ -525,6 +525,7 @@
                                 <include>**/AnalyticsAndTelemetryIntegrityTest.java</include>
                                 <include>**/GuiAndRenderingIntegrityTest.java</include>
                                 <include>**/PersistenceCliCompilerIntegrityTest.java</include>
+                                <include>**/ThirdAuditHardeningIntegrityTest.java</include>
                                 <include>**/JavaRustKernelParityTest.java</include>
                                 <include>**/MadagascarFullScaleDiagnosticsTest.java</include>
                             </includes>

@@ -112,19 +112,32 @@ public final class EmpiricalGeospatialFormatReaders {
 
                 try (InputStream is = zip.getInputStream(sstEntry)) {
                     XMLStreamReader reader = factory.createXMLStreamReader(is);
-                    StringBuilder curText = null;
-                    while (reader.hasNext()) {
-                        int event = reader.next();
-                        if (event == XMLStreamConstants.START_ELEMENT) {
-                            if ("t".equals(reader.getLocalName())) curText = new StringBuilder();
-                        } else if (event == XMLStreamConstants.CHARACTERS) {
-                            if (curText != null) curText.append(reader.getText());
-                        } else if (event == XMLStreamConstants.END_ELEMENT) {
-                            if ("t".equals(reader.getLocalName())) {
-                                sharedStrings.add(curText != null ? curText.toString() : "");
-                                curText = null;
+                    try {
+                        StringBuilder siText = null;
+                        boolean inT = false;
+                        while (reader.hasNext()) {
+                            int event = reader.next();
+                            if (event == XMLStreamConstants.START_ELEMENT) {
+                                String local = reader.getLocalName();
+                                if ("si".equals(local)) {
+                                    siText = new StringBuilder();
+                                } else if ("t".equals(local)) {
+                                    inT = true;
+                                }
+                            } else if (event == XMLStreamConstants.CHARACTERS) {
+                                if (inT && siText != null) siText.append(reader.getText());
+                            } else if (event == XMLStreamConstants.END_ELEMENT) {
+                                String local = reader.getLocalName();
+                                if ("t".equals(local)) {
+                                    inT = false;
+                                } else if ("si".equals(local)) {
+                                    sharedStrings.add(siText != null ? siText.toString() : "");
+                                    siText = null;
+                                }
                             }
                         }
+                    } finally {
+                        reader.close();
                     }
                 }
             }
@@ -134,7 +147,9 @@ public final class EmpiricalGeospatialFormatReaders {
                 ZipEntry entry = entries.nextElement();
                 String name = entry.getName();
                 if (name.startsWith("xl/worksheets/sheet") && name.endsWith(".xml")) {
-                    parseWorksheet(zip.getInputStream(entry), sharedStrings, list, filterKeywords);
+                    try (InputStream sheetStream = zip.getInputStream(entry)) {
+                        parseWorksheet(sheetStream, sharedStrings, list, filterKeywords);
+                    }
                 }
             }
             logger.info("Ingested {} points from XLSX '{}' with filters {}", list.size(), xlsxFile.getName(), Arrays.toString(filterKeywords));
@@ -145,15 +160,17 @@ public final class EmpiricalGeospatialFormatReaders {
     }
 
     private static void parseWorksheet(InputStream is, List<String> sst, List<double[]> out, String... filterKeywords) {
+        XMLStreamReader reader = null;
         try {
             XMLInputFactory factory = XMLInputFactory.newInstance();
             factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
             factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
 
-            XMLStreamReader reader = factory.createXMLStreamReader(is);
+            reader = factory.createXMLStreamReader(is);
             int latCol = -1;
             int lonCol = -1;
             int typeCol = -1;
+            int headerRow = -1;
 
             int curRow = 0;
             int curCol = 0;
@@ -190,14 +207,17 @@ public final class EmpiricalGeospatialFormatReaders {
                         rowValues.put(curCol, val);
                         cellVal = null;
                     } else if ("row".equals(elem)) {
-                        if (curRow <= 3) {
+                        if ((latCol == -1 || lonCol == -1) && curRow <= 5) {
                             for (Map.Entry<Integer, String> e : rowValues.entrySet()) {
                                 String h = e.getValue().toLowerCase().replaceAll("[^a-z0-9]", "");
                                 if (latCol == -1 && (h.contains("latitude") || h.equals("lat") || h.equals("y"))) latCol = e.getKey();
                                 if (lonCol == -1 && (h.contains("longitude") || h.equals("lon") || h.equals("lng") || h.equals("x"))) lonCol = e.getKey();
                                 if (typeCol == -1 && (h.contains("fuel") || h.contains("type") || h.contains("subfuel") || h.contains("commodity"))) typeCol = e.getKey();
                             }
-                        } else if (latCol != -1 && lonCol != -1) {
+                            if (latCol != -1 && lonCol != -1) {
+                                headerRow = curRow;
+                            }
+                        } else if (latCol != -1 && lonCol != -1 && curRow > headerRow) {
                             String latStr = rowValues.get(latCol);
                             String lonStr = rowValues.get(lonCol);
                             if (latStr != null && lonStr != null) {
@@ -227,6 +247,10 @@ public final class EmpiricalGeospatialFormatReaders {
             }
         } catch (Exception e) {
             logger.warn("Error streaming worksheet XML: {}", e.getMessage());
+        } finally {
+            if (reader != null) {
+                try { reader.close(); } catch (Exception ignored) { /* best-effort close */ }
+            }
         }
     }
 

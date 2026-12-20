@@ -144,21 +144,13 @@ public final class EnvironmentalMetricsHelper {
 
             // Authentic historical epoch baseline (from ice-core and historical observational records)
             if (preset.co2Ppm() >= 150.0 && preset.co2Ppm() <= 550.0) {
-                double t0Co2 = preset.co2Ppm();
-                long startYear = engine.getCurrentScenario().getStartDateYear();
-                long elapsedYears = Math.max(0L, currentYear - startYear);
-                if (elapsedYears == 0) {
-                    return t0Co2;
+                if (engine.getWorldBuffer() != null) {
+                    double liveCo2 = engine.getWorldBuffer().getGlobalCo2Ppm();
+                    if (Double.isFinite(liveCo2) && liveCo2 > 50.0) {
+                        return Math.clamp(liveCo2, 150.0, 2000.0);
+                    }
                 }
-                // Endogenous annual emission accumulation over simulation ticks driven by physical machinery k_pc
-                long pop = Math.max(1L, engine.getTotalPopulation());
-                double kpc = aggregator.getBuiltCapitalTotal() / pop;
-                if (kpc <= 900.0) {
-                    return t0Co2;
-                }
-                double fossilShare = Math.min(0.85, 0.08 + Math.tanh((kpc - 900.0) / 2500.0) * 0.77);
-                double annualEmissionsPpm = (aggregator.getEnergyCaptured() * 3.15576e-5 * fossilShare * 0.05) / 7.82;
-                return t0Co2 + Math.min(250.0, annualEmissionsPpm * elapsedYears);
+                return preset.co2Ppm();
             }
         }
         long pop = Math.max(1L, engine.getTotalPopulation());

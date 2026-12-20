@@ -48,34 +48,46 @@ public class SimulationInvariantGuard {
                 anomalyCorrections++;
             }
 
-            // 2. Gini Index invariant (0.0 <= Gini <= 1.0)
+            // 2. Gini Index invariant (0.0 <= Gini <= 1.0, finite)
             if (cell.getGiniIndex() != null) {
-                if (cell.getGiniIndex() < 0.0) {
+                double g = cell.getGiniIndex();
+                if (!Double.isFinite(g)) {
+                    cell.setGiniIndex(0.35);
+                    anomalyCorrections++;
+                } else if (g < 0.0) {
                     cell.setGiniIndex(0.0);
                     anomalyCorrections++;
-                } else if (cell.getGiniIndex() > 1.0) {
+                } else if (g > 1.0) {
                     cell.setGiniIndex(1.0);
                     anomalyCorrections++;
                 }
             }
 
-            // 3. Lifespan invariant (10.0 <= Lifespan <= 150.0)
+            // 3. Lifespan invariant (10.0 <= Lifespan <= 150.0, finite)
             if (cell.getLifespan() != null) {
-                if (cell.getLifespan() < 10.0) {
+                double ls = cell.getLifespan();
+                if (!Double.isFinite(ls)) {
+                    cell.setLifespan(35.0);
+                    anomalyCorrections++;
+                } else if (ls < 10.0) {
                     cell.setLifespan(10.0);
                     anomalyCorrections++;
-                } else if (cell.getLifespan() > 150.0) {
+                } else if (ls > 150.0) {
                     cell.setLifespan(150.0);
                     anomalyCorrections++;
                 }
             }
 
-            // 4. Dynamic Albedo invariant (0.01 <= Albedo <= 0.95)
+            // 4. Dynamic Albedo invariant (0.01 <= Albedo <= 0.95, finite)
             if (cell.getDynamicAlbedo() != null) {
-                if (cell.getDynamicAlbedo() < 0.01) {
+                double alb = cell.getDynamicAlbedo();
+                if (!Double.isFinite(alb)) {
+                    cell.setDynamicAlbedo(0.30);
+                    anomalyCorrections++;
+                } else if (alb < 0.01) {
                     cell.setDynamicAlbedo(0.01);
                     anomalyCorrections++;
-                } else if (cell.getDynamicAlbedo() > 0.95) {
+                } else if (alb > 0.95) {
                     cell.setDynamicAlbedo(0.95);
                     anomalyCorrections++;
                 }

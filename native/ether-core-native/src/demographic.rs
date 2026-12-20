@@ -107,6 +107,12 @@ pub unsafe fn process_demographics_full(
         a_cap
     };
     if active_limit == 0 {
+        if !world.human_population.is_null() {
+            std::slice::from_raw_parts_mut(world.human_population, w_cap).fill(0.0);
+        }
+        if !world.energy_food_consumed.is_null() {
+            std::slice::from_raw_parts_mut(world.energy_food_consumed, w_cap).fill(0.0);
+        }
         return;
     }
 
@@ -626,12 +632,13 @@ pub unsafe fn process_demographics_full(
                 *age_i = ((7.5 * (nf0 as f64) + 29.5 * (nf1 as f64) + 54.5 * (nf2 as f64) + 74.0 * (nf3 as f64)) * lifespan_scale) as f32;
             }
 
-            *hp_h += *mass_i;
             if *mass_i < min_mass_threshold {
                 *hex_i = -1;
                 *mass_i = 0.0;
                 *births_i = 0.0;
                 *deaths_i = 0.0;
+            } else {
+                *hp_h += *mass_i;
             }
             }
         });

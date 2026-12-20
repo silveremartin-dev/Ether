@@ -149,8 +149,9 @@ public final class SpatialHeatmapColorPalette {
             case COLLECTIVE_MEMORY -> Math.pow(org.ether.society.database.H3CellPhysicsAndStateHelper.computeEmergentTechnologyDiagnostic(c), 2.0) * 100.0;
             case COLLAPSE_RISK -> {
                 double pop = c.getPopulation() != null ? c.getPopulation() : 0.0;
-                double food = c.getFoodResource() != null ? c.getFoodResource() : 1.0;
-                yield pop > 0 && food < pop ? Math.min(100.0, ((pop - food) / pop) * 100.0) : 5.0;
+                double foodGj = c.getFoodResource() != null ? c.getFoodResource() : 0.0;
+                double demandGj = pop * org.ether.society.model.OrganismBiophysicalProfile.HOMO_SAPIENS.annualBasalMetabolicEnergyGJ();
+                yield pop > 0 && foodGj < demandGj ? Math.min(100.0, ((demandGj - foodGj) / demandGj) * 100.0) : 5.0;
             }
             case HABITAT_INFRASTRUCTURE -> c.getHabitatType() != org.ether.society.model.HabitatType.NONE ? (c.getHabitatIntegrity() != null ? c.getHabitatIntegrity() * 100.0 : 100.0) : 0.0;
         };

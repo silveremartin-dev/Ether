@@ -35,7 +35,10 @@ public class EtherSecurityAuditLogger {
      */
     public static synchronized void logAuditEvent(String eventType, String clientIp, String details) {
         String timestamp = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
-        String logEntry = String.format("[%s] AUDIT [%s] Client: %s | Details: %s", timestamp, eventType, clientIp, details);
+        String safeType = eventType != null ? eventType.replaceAll("[\\r\\n]", " ") : "UNKNOWN";
+        String safeClient = clientIp != null ? clientIp.replaceAll("[\\r\\n]", " ") : "UNKNOWN";
+        String safeDetails = details != null ? details.replaceAll("[\\r\\n]", " ") : "";
+        String logEntry = String.format("[%s] AUDIT [%s] Client: %s | Details: %s", timestamp, safeType, safeClient, safeDetails);
 
         logger.info(logEntry);
 

@@ -73,7 +73,7 @@ public final class TelemetryAstCompiler {
         reg("literacyRate", MASK_POP_FOOD_WATER | MASK_ENERGY_CAPITAL | MASK_URBAN_POP_WEIGHT, "avgTechLevel", "urbanizationRate");
         reg("asabiyyah", MASK_POP_FOOD_WATER | MASK_ENERGY_CAPITAL | MASK_POLITIES, "avgTechLevel");
         reg("asabiyyahSocialCohesion", 0, "asabiyyah");
-        reg("currencyDebasement", 0, "avgTechLevel", "asabiyyah");
+        reg("currencyDebasement", 0, "avgTechLevel", "asabiyyah", "sovereignDebtBurden", "metalSmeltingPerCapita");
         reg("eliteOverproduction", MASK_POLITIES | MASK_STAT_GINI, "avgTechLevel", "asabiyyah");
         reg("realUnskilledWage", 0, "avgTechLevel");
         reg("politicalStressIndex", 0, "avgTechLevel", "asabiyyah");
@@ -83,7 +83,7 @@ public final class TelemetryAstCompiler {
         reg("globalTradeVolume", 0, "avgTechLevel");
         reg("inlandFluvialFreightVolume", 0, "avgTechLevel");
         reg("shippingFreightCostIndex", 0, "avgTechLevel");
-        reg("sovereignDebtBurden", 0, "avgTechLevel", "globalTradeVolume", "literacyRate", "asabiyyah");
+        reg("sovereignDebtBurden", 0, "avgTechLevel", "globalTradeVolume", "literacyRate", "asabiyyah", "urbanizationRate", "metalSmeltingPerCapita");
         reg("zeroContainmentScore", 0, "globalTradeVolume");
 
         reg("fossilSharePrimaryEnergy", MASK_ENERGY_CAPITAL, "avgTechLevel");

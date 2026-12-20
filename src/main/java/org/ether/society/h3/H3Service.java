@@ -259,6 +259,12 @@ public class H3Service {
     public List<H3Cell> generateRegionalMetadata(int res, double minLat, double maxLat, double minLng, double maxLng) {
         List<H3Cell> result = new ArrayList<>();
         try {
+            boolean crossesAntimeridian = minLng > maxLng;
+            double lngSpan = crossesAntimeridian ? (360.0 - minLng + maxLng) : (maxLng - minLng);
+            double centerLng = crossesAntimeridian
+                    ? ((minLng + lngSpan * 0.5 + 180.0) % 360.0) - 180.0
+                    : (minLng + maxLng) / 2.0;
+            boolean polarBox = maxLat > 65.0 || minLat < -65.0;
             List<Long> baseCells = new ArrayList<>(h3.getRes0Cells());
             for (Long base : baseCells) {
                 LatLng baseCoord = h3.cellToLatLng(base);
@@ -267,21 +273,25 @@ public class H3Service {
                     if (baseCoord.lat < minLat - marginLat || baseCoord.lat > maxLat + marginLat) {
                         continue;
                     }
-                    // Bounding longitude check to prune non-regional base cells across Pacific/Americas
-                    double cosLat = Math.max(0.2, Math.cos(Math.toRadians(baseCoord.lat)));
-                    double marginLng = Math.min(60.0, 20.0 / cosLat);
-                    double centerLng = (minLng + maxLng) / 2.0;
-                    double dLng = Math.abs(baseCoord.lng - centerLng);
-                    if (dLng > 180.0) dLng = 360.0 - dLng;
-                    double halfSpan = Math.abs(maxLng - minLng) / 2.0 + marginLng;
-                    if (dLng > halfSpan) {
-                        continue;
+                    // Disable longitude pruning near poles where a single Res-0 cell spans >120 deg longitude
+                    if (!polarBox && Math.abs(baseCoord.lat) <= 65.0) {
+                        double cosLat = Math.max(0.2, Math.cos(Math.toRadians(baseCoord.lat)));
+                        double marginLng = Math.min(60.0, 20.0 / cosLat);
+                        double dLng = Math.abs(baseCoord.lng - centerLng);
+                        if (dLng > 180.0) dLng = 360.0 - dLng;
+                        double halfSpan = lngSpan / 2.0 + marginLng;
+                        if (dLng > halfSpan) {
+                            continue;
+                        }
                     }
                 }
                 List<Long> children = (res == 0) ? List.of(base) : h3.cellToChildren(base, res);
                 for (Long child : children) {
                     LatLng coord = h3.cellToLatLng(child);
-                    if (coord.lat >= minLat && coord.lat <= maxLat && coord.lng >= minLng && coord.lng <= maxLng) {
+                    boolean inLng = crossesAntimeridian
+                            ? (coord.lng >= minLng || coord.lng <= maxLng)
+                            : (coord.lng >= minLng && coord.lng <= maxLng);
+                    if (coord.lat >= minLat && coord.lat <= maxLat && inLng) {
                         result.add(new H3Cell(child, coord.lat, coord.lng));
                     }
                 }

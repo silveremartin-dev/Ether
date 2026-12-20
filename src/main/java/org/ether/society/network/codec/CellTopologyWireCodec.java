@@ -105,6 +105,9 @@ public class CellTopologyWireCodec {
             byte[] langBytes = (lang == null || "Proto-Human".equals(lang))
                     ? PROTO_HUMAN_BYTES
                     : lang.getBytes(StandardCharsets.UTF_8);
+            if (langBytes.length > 65535) {
+                throw new IOException("Language group UTF-8 length exceeds 65535 bytes: " + langBytes.length);
+            }
             dos.writeShort(langBytes.length);
             dos.write(langBytes);
 
@@ -149,9 +152,7 @@ public class CellTopologyWireCodec {
         try (OutputStream fos = new BufferedOutputStream(Files.newOutputStream(targetFile), 65536);
              GZIPOutputStream gzos = new GZIPOutputStream(fos, 65536);
              DataOutputStream dos = new DataOutputStream(new BufferedOutputStream(gzos, 65536))) {
-            if (!validCells.isEmpty()) {
-                writeTopologyTo(dos, validCells);
-            }
+            writeTopologyTo(dos, validCells);
             dos.flush();
             gzos.finish();
         }
@@ -181,8 +182,11 @@ public class CellTopologyWireCodec {
                 throw new IllegalArgumentException("Unsupported topology protocol version: " + version + " (expected " + PROTOCOL_VERSION + ")");
             }
             int cellCount = dis.readInt();
-            if (cellCount < 0 || cellCount > 10_000_000) {
-                throw new IllegalArgumentException("Invalid topology cellCount: " + cellCount);
+            // Minimum fixed record size per cell is ~182 bytes (including 2-byte lang length)
+            int maxPossibleCells = (data.length - 9) / 160;
+            if (cellCount < 0 || cellCount > 10_000_000 || cellCount > maxPossibleCells) {
+                throw new IllegalArgumentException("Invalid topology cellCount: " + cellCount
+                        + " for payload of " + data.length + " bytes");
             }
 
             Biome[] biomeValues = Biome.values();
@@ -215,7 +219,10 @@ public class CellTopologyWireCodec {
                 float work = dis.readFloat();
                 float coastalMarine = dis.readFloat();
 
-                short langLen = dis.readShort();
+                int langLen = dis.readUnsignedShort();
+                if (langLen > 4096) {
+                    throw new IOException("Invalid language group length: " + langLen);
+                }
                 byte[] langBytes = new byte[langLen];
                 dis.readFully(langBytes);
                 String lang = new String(langBytes, StandardCharsets.UTF_8);
@@ -291,7 +298,13 @@ public class CellTopologyWireCodec {
 
             byte[] buffer = new byte[8192];
             int read;
+            long totalRead = 0L;
+            final long maxDecompressedBytes = 512L * 1024L * 1024L; // 512 MB cap against GZIP bombs
             while ((read = gzis.read(buffer)) != -1) {
+                totalRead += read;
+                if (totalRead > maxDecompressedBytes) {
+                    throw new IOException("Topology snapshot exceeds maximum safe decompressed size (512 MB)");
+                }
                 baos.write(buffer, 0, read);
             }
 

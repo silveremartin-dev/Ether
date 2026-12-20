@@ -398,7 +398,7 @@ public final class StaticGeophysicsRasterLoader {
             int w = img.getWidth();
             int h = img.getHeight();
             short[] data = new short[w * h];
-            if (img.getRaster().getDataBuffer() instanceof DataBufferUShort db) {
+            if (img.getRaster().getNumBands() == 1 && img.getRaster().getDataBuffer() instanceof DataBufferUShort db) {
                 System.arraycopy(db.getData(), 0, data, 0, Math.min(data.length, db.getData().length));
             } else {
                 for (int y = 0; y < h; y++) {

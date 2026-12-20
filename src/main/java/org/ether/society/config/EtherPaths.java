@@ -430,7 +430,15 @@ public final class EtherPaths {
      * @return resolved {@link File} handle targeting the file in data/sources/
      */
     public static File resolveSourceFile(String subpath) {
-        return getSourcesDir().resolve(subpath).toFile();
+        if (subpath == null || subpath.isBlank()) {
+            throw new IllegalArgumentException("Source subpath cannot be null or blank");
+        }
+        Path base = getSourcesDir().toAbsolutePath().normalize();
+        Path target = base.resolve(subpath).normalize();
+        if (!target.startsWith(base)) {
+            throw new SecurityException("Path traversal detected in resolveSourceFile: " + subpath);
+        }
+        return target.toFile();
     }
 
     /**
@@ -485,8 +493,12 @@ public final class EtherPaths {
             throw new IllegalArgumentException("Parent directory cannot be null");
         }
         String cleanName = sanitizeFileName(childRelativePath);
-        Path resolved = parentDirectory.resolve(cleanName).normalize();
-        if (!resolved.startsWith(parentDirectory.normalize())) {
+        if (".".equals(cleanName) || "..".equals(cleanName)) {
+            throw new SecurityException("Invalid child path targeting parent directory: " + childRelativePath);
+        }
+        Path normalizedParent = parentDirectory.toAbsolutePath().normalize();
+        Path resolved = normalizedParent.resolve(cleanName).normalize();
+        if (!resolved.startsWith(normalizedParent) || resolved.equals(normalizedParent)) {
             throw new SecurityException("Potential directory traversal attack detected: " + childRelativePath);
         }
         return resolved;

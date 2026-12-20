@@ -104,10 +104,14 @@ public class H3CellJdbcExporter {
      */
     public int exportCells(String runLabel, long tickIndex, List<H3Cell> cells) {
         if (dataSource == null || cells == null || cells.isEmpty()) return 0;
-        String safeRun = (runLabel == null || runLabel.isBlank()) ? "default" : runLabel;
+        String safeRun = normalizeRunLabel(runLabel);
         if (!schemaInitialized) {
-            if (!ensureSchema()) return 0;
-            schemaInitialized = true;
+            synchronized (this) {
+                if (!schemaInitialized) {
+                    if (!ensureSchema()) return 0;
+                    schemaInitialized = true;
+                }
+            }
         }
 
         int exported = 0;
@@ -168,6 +172,7 @@ public class H3CellJdbcExporter {
      */
     public List<H3Cell> loadCells(String runLabel) {
         if (dataSource == null) return Collections.emptyList();
+        String safeRun = normalizeRunLabel(runLabel);
         String sql = "SELECT h3_index, latitude, longitude, elevation, temperature, rainfall, biome, " +
                 "population, human_population, food_resource, water_resource, wood_resource, " +
                 "resource_capital, energy_fire, gini_index FROM ether_h3_cells " +
@@ -175,8 +180,8 @@ public class H3CellJdbcExporter {
         List<H3Cell> result = new ArrayList<>();
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, runLabel);
-            ps.setString(2, runLabel);
+            ps.setString(1, safeRun);
+            ps.setString(2, safeRun);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Biome biome;
@@ -257,6 +262,11 @@ public class H3CellJdbcExporter {
         } catch (SQLException e) {
             logger.error("Failed to clear ether_h3_cells table", e);
         }
+    }
+
+    private static String normalizeRunLabel(String runLabel) {
+        String safe = (runLabel == null || runLabel.isBlank()) ? "default" : runLabel.trim();
+        return safe.length() > 128 ? safe.substring(0, 128) : safe;
     }
 
     private static double safeDouble(Double value) {

@@ -267,6 +267,10 @@ public class PlanetClimateSubBlock {
             customImage = ImageMapLoader.base64PngToImage(base64);
             cachedB64 = base64;
             if (fileLabel != null) fileLabel.setText(I18n.getOrDefault("planet.preset." + mapType, iconPrefix + " Preset"));
+        } else {
+            customImage = null;
+            cachedB64 = null;
+            if (fileLabel != null) fileLabel.setText("—");
         }
         if (sourceCombo != null) {
             if (source != null && !source.isEmpty()) {

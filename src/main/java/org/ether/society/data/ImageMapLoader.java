@@ -222,6 +222,22 @@ public class ImageMapLoader {
      * @return the closest matching Biome
      */
     public static Biome matchBiomeArgb(int argb) {
+        // Exact O(1) match for canonical Ether / PaleoClimateMapRasterizer / WorldClim palette codes
+        int rgb = argb & 0xFFFFFF;
+        switch (rgb) {
+            case WorldClimEmpiricalRasterLoader.BIOME_DEEP_OCEAN, PaleoClimateMapRasterizer.BIOME_DEEP_OCEAN -> { return Biome.DEEP_OCEAN; }
+            case WorldClimEmpiricalRasterLoader.BIOME_OCEAN, PaleoClimateMapRasterizer.BIOME_OCEAN -> { return Biome.OCEAN; }
+            case WorldClimEmpiricalRasterLoader.BIOME_GLACIER -> { return Biome.GLACIER; }
+            case WorldClimEmpiricalRasterLoader.BIOME_SNOW -> { return Biome.SNOW; }
+            case WorldClimEmpiricalRasterLoader.BIOME_TUNDRA -> { return Biome.TUNDRA; }
+            case WorldClimEmpiricalRasterLoader.BIOME_FOREST -> { return Biome.FOREST; }
+            case WorldClimEmpiricalRasterLoader.BIOME_JUNGLE -> { return Biome.JUNGLE; }
+            case WorldClimEmpiricalRasterLoader.BIOME_PLAINS -> { return Biome.PLAINS; }
+            case WorldClimEmpiricalRasterLoader.BIOME_DESERT -> { return Biome.DESERT; }
+            case WorldClimEmpiricalRasterLoader.BIOME_HILLS -> { return Biome.HILLS; }
+            case WorldClimEmpiricalRasterLoader.BIOME_MOUNTAINS -> { return Biome.MOUNTAINS; }
+            default -> { /* fall through to nearest-color matching for custom user maps */ }
+        }
         int r = (argb >> 16) & 0xFF;
         int g = (argb >> 8) & 0xFF;
         int b = argb & 0xFF;

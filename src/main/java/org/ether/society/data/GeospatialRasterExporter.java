@@ -357,7 +357,8 @@ public final class GeospatialRasterExporter {
                 StringBuilder sb = new StringBuilder(width * 8);
                 for (int x = 0; x < width; x++) {
                     if (x > 0) sb.append(' ');
-                    sb.append(String.format(java.util.Locale.US, "%.2f", grid[y][x]));
+                    float val = grid[y][x];
+                    sb.append(String.format(java.util.Locale.US, "%.2f", Float.isFinite(val) ? val : noDataVal));
                 }
                 pw.println(sb);
             }
@@ -373,7 +374,7 @@ public final class GeospatialRasterExporter {
         String worldExt = ".tfw";
         if (baseName.toLowerCase().endsWith(".png")) {
             baseName = baseName.substring(0, baseName.length() - 4);
-            worldExt = ".tfw";
+            worldExt = ".pgw";
         } else if (baseName.toLowerCase().endsWith(".jpg") || baseName.toLowerCase().endsWith(".jpeg")) {
             int dotIdx = baseName.lastIndexOf('.');
             baseName = baseName.substring(0, dotIdx);

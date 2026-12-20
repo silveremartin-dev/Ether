@@ -354,8 +354,8 @@ public final class CompiledTelemetryPlan {
                                 double cellWater = (waterArr != null && i < waterArr.length) ? waterArr[i] : 0.0;
                                 double effMoist = org.ether.society.core.math.SmoothMath.softmax(
                                         cellRain, org.ether.society.core.math.SmoothMath.softmin(1500.0, cellRain + cellWater * 0.8, 0.02), 0.05);
-                                float[] latArr = world.getLatitudes();
-                                double absLat = (latArr != null && i < latArr.length) ? Math.abs(latArr[i]) : 30.0;
+                                double rawLat = world.getLatitude(i);
+                                double absLat = Double.isFinite(rawLat) ? Math.abs(rawLat) : 30.0;
                                 double cellSeason = (cells != null && i < cells.size() && cells.get(i) != null && cells.get(i).getSeasonality() != null)
                                         ? cells.get(i).getSeasonality()
                                         : Math.sin(Math.toRadians(Math.clamp(absLat * 2.0, 0.0, 180.0)));

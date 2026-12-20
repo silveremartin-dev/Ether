@@ -89,7 +89,7 @@ public final class Pages2kClimateProvider {
     // In-memory indexed datasets
     private static final Map<Integer, TemperatureAnomalyRecord> ANOMALY_BY_YEAR = new HashMap<>(2048);
     private static final List<ProxySite> ALL_PROXIES = new ArrayList<>(700);
-    private static boolean initialized = false;
+    private static volatile boolean initialized = false;
 
     private Pages2kClimateProvider() {
         // Utility class
@@ -254,9 +254,11 @@ public final class Pages2kClimateProvider {
         double deltaPhi = Math.toRadians(lat2 - lat1);
         double deltaLambda = Math.toRadians(lon2 - lon1);
 
-        double a = Math.sin(deltaPhi / 2.0) * Math.sin(deltaPhi / 2.0)
-                + Math.cos(phi1) * Math.cos(phi2)
-                * Math.sin(deltaLambda / 2.0) * Math.sin(deltaLambda / 2.0);
+        double a = Math.clamp(
+                Math.sin(deltaPhi / 2.0) * Math.sin(deltaPhi / 2.0)
+                        + Math.cos(phi1) * Math.cos(phi2)
+                        * Math.sin(deltaLambda / 2.0) * Math.sin(deltaLambda / 2.0),
+                0.0, 1.0);
         double c = 2.0 * Math.atan2(Math.sqrt(a), Math.sqrt(1.0 - a));
 
         return EARTH_RADIUS_KM * c;

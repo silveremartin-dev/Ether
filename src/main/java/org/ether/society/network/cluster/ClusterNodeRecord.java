@@ -25,11 +25,11 @@ public class ClusterNodeRecord {
     private final String id;
     private final String host;
     private final int port;
-    private ClusterRole role;
-    private NodeStatus status;
-    private String capacity;
-    private int assignedChunkStart;
-    private int assignedChunkEnd;
+    private volatile ClusterRole role;
+    private volatile NodeStatus status;
+    private volatile String capacity;
+    private volatile int assignedChunkStart;
+    private volatile int assignedChunkEnd;
     private final AtomicLong lastHeartbeatNanos = new AtomicLong(System.nanoTime());
 
     /**
@@ -60,9 +60,9 @@ public class ClusterNodeRecord {
     public void setStatus(NodeStatus status) { this.status = status; }
     public String getCapacity() { return capacity; }
     public void setCapacity(String capacity) { this.capacity = capacity; }
-    public int getAssignedChunkStart() { return assignedChunkStart; }
-    public int getAssignedChunkEnd() { return assignedChunkEnd; }
-    public void setAssignedChunks(int start, int end) {
+    public synchronized int getAssignedChunkStart() { return assignedChunkStart; }
+    public synchronized int getAssignedChunkEnd() { return assignedChunkEnd; }
+    public synchronized void setAssignedChunks(int start, int end) {
         this.assignedChunkStart = start;
         this.assignedChunkEnd = end;
     }

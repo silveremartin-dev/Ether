@@ -85,7 +85,11 @@ public final class DeepTimePaleoEpochGenerator {
             for (String layer : staticLayers) {
                 Path dest = epochDir.resolve("earth_" + epoch + "_" + layer + ".png");
                 if (!Files.exists(dest)) {
-                    Path src = refDir.resolve("earth_-100000_" + layer + ".png");
+                    String refEpochName = refDir.getFileName().toString();
+                    Path src = refDir.resolve("earth_" + refEpochName + "_" + layer + ".png");
+                    if (!Files.exists(src)) {
+                        src = refDir.resolve("earth_2025_" + layer + ".png");
+                    }
                     if (!Files.exists(src)) {
                         src = refDir.resolve("earth_2026_" + layer + ".png");
                     }

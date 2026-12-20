@@ -355,6 +355,9 @@ public final class H3CellPhysicsAndStateHelper {
             cell.setPop50to64(0);
             cell.setPop65to79(0);
             cell.setPop80Plus(0);
+            cell.setPopYouth(0);
+            cell.setPopAdult(0);
+            cell.setPopElderly(0);
             return;
         }
         int cur0 = cell.getPop0to4Or(0);
@@ -379,6 +382,8 @@ public final class H3CellPhysicsAndStateHelper {
         int n65 = (int) Math.round(cur65 * ratio);
         int allocated = n0 + n5 + n15 + n25 + n50 + n65;
         int n80 = Math.max(0, targetPop - allocated);
+        // Set population BEFORE updating cohorts so agePyramidDirty is cleared by the cohort setters
+        cell.setPopulation(targetPop);
         cell.setPop0to4(n0);
         cell.setPop5to14(n5);
         cell.setPop15to24(n15);
@@ -386,6 +391,8 @@ public final class H3CellPhysicsAndStateHelper {
         cell.setPop50to64(n50);
         cell.setPop65to79(n65);
         cell.setPop80Plus(n80);
-        cell.setPopulation(targetPop);
+        cell.setPopYouth(n0 + n5);
+        cell.setPopAdult(n15 + n25 + n50);
+        cell.setPopElderly(n65 + n80);
     }
 }

@@ -71,7 +71,7 @@ public final class StaticGeophysicsRasterGenerator {
         Path maps2025 = root.resolve("data/maps/ether/earth/2025");
         float[][] elevM = loadElevationMeters(maps2025.resolve("earth_2025_elevation.png"));
         float[][] tempC = loadScaledRaster(maps2025.resolve("earth_2025_temperature.png"), -50.0f, 50.0f);
-        float[][] rainMm = loadScaledRaster(maps2025.resolve("earth_2025_precipitation.png"), 0.0f, 5000.0f);
+        float[][] rainMm = loadSqrtPrecipitationRaster(maps2025.resolve("earth_2025_precipitation.png"), 4000.0f);
         float[][] coalNorm = loadNormalizedRaster(maps2025.resolve("earth_2025_coal.png"));
 
         logger.info("Building static geophysical rasters ({}x{}) into {}", WIDTH, HEIGHT, outDir);
@@ -131,7 +131,7 @@ public final class StaticGeophysicsRasterGenerator {
         Files.createDirectories(outDir);
 
         float[][] elevM = loadScaledRaster(epochDir.resolve(planet + "_" + epoch + "_elevation.png"), minAltM, maxAltM);
-        float[][] rainMm = loadScaledRaster(epochDir.resolve(planet + "_" + epoch + "_precipitation.png"), 0.0f, 5000.0f);
+        float[][] rainMm = loadSqrtPrecipitationRaster(epochDir.resolve(planet + "_" + epoch + "_precipitation.png"), 4000.0f);
         float[][] mineralNorm = loadNormalizedRaster(epochDir.resolve(planet + "_" + epoch + "_iron_copper.png"));
 
         float[][] triNorm = computeTerrainRuggedness(elevM, false);
@@ -215,6 +215,17 @@ public final class StaticGeophysicsRasterGenerator {
                         + "Wild flora/fauna rasters are strictly 0.0 (abiotic off-Earth worlds).\n",
                 StandardCharsets.UTF_8);
         logger.info("Generated static geophysics rasters for off-Earth planet '{}' into {}", planet, outDir);
+    }
+
+    private static float[][] loadSqrtPrecipitationRaster(Path path, float maxMmPerYr) throws IOException {
+        float[][] norm = loadNormalizedRaster(path);
+        for (int y = 0; y < HEIGHT; y++) {
+            for (int x = 0; x < WIDTH; x++) {
+                float v = norm[y][x];
+                norm[y][x] = v * v * maxMmPerYr;
+            }
+        }
+        return norm;
     }
 
     private static float[][] loadNormalizedRaster(Path path) throws IOException {

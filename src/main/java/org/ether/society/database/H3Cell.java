@@ -253,7 +253,7 @@ public class H3Cell extends H3CellSocioDemographicBase implements Cloneable {
     public Double getHumanPopulation() { return humanPopulation; }
     public void setHumanPopulation(Double humanPopulation) {
         double next = humanPopulation != null ? humanPopulation : 0.0;
-        int nextInt = (int) Math.round(next);
+        int nextInt = (int) Math.clamp(Math.round(next), 0L, Integer.MAX_VALUE);
         if (this.population != nextInt) {
             this.agePyramidDirty = true;
         }

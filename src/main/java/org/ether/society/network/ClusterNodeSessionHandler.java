@@ -77,7 +77,16 @@ public final class ClusterNodeSessionHandler {
             }
 
             String[] parts = decryptedMsg.split(":");
-            registeredWorkerId = parts[1];
+            if (parts.length < 2 || parts[1].isBlank() || "master-local".equalsIgnoreCase(parts[1].trim())) {
+                ClusterWireCodec.writeEncryptedFrame(out, "REJECT:INVALID_WORKER_ID", securityManager);
+                return;
+            }
+            registeredWorkerId = parts[1].trim();
+            if (workerSocketsOut.containsKey(registeredWorkerId)) {
+                ClusterWireCodec.writeEncryptedFrame(out, "REJECT:DUPLICATE_WORKER_ID", securityManager);
+                registeredWorkerId = null;
+                return;
+            }
             String capacity = parts.length > 2 ? parts[2] : "Worker Node CPU";
 
             ClusterNodeRecord record = new ClusterNodeRecord(
@@ -106,16 +115,39 @@ public final class ClusterNodeSessionHandler {
                 } else if (decrypted.startsWith("CHUNK_RESULT:")) {
                     String[] resParts = decrypted.split(":", 6);
                     if (resParts.length >= 6) {
-                        String wId = resParts[1];
+                        // Bind CHUNK_RESULT strictly to the authenticated session's workerId (prevent spoofing)
+                        String wId = registeredWorkerId;
                         long tickId = Long.parseLong(resParts[2]);
+                        int resStart = Integer.parseInt(resParts[3]);
+                        int resCount = Integer.parseInt(resParts[4]);
                         String base64Payload = resParts[5];
+                        int assignedStart = record.getAssignedChunkStart();
+                        int assignedEnd = record.getAssignedChunkEnd();
                         WorldBuffer worldBuffer = worldBufferGetter.get();
-                        if (worldBuffer != null) {
-                            try {
-                                // Outer readDecryptedFrame already decrypted AES-256-GCM; decode single-pass payload
-                                WorldBufferWireCodec.decryptAndDecodeChunk(base64Payload, worldBuffer, null);
-                            } catch (Exception ex) {
-                                logger.error("Error decoding chunk result from worker {}: {}", wId, ex.getMessage());
+                        if (worldBuffer != null && resStart >= assignedStart && resCount > 0
+                                && (long) resStart + resCount - 1L <= assignedEnd) {
+                            synchronized (worldBuffer) {
+                                // Preserve master-owned global planetary scalars across worker chunk merge
+                                double gCo2 = worldBuffer.getGlobalCo2Ppm();
+                                double gSea = worldBuffer.getDynamicSeaLevelM();
+                                double gRad = worldBuffer.getPlanetRadiusKm();
+                                double gYear = worldBuffer.getCurrentYear();
+                                double gDt = worldBuffer.getLastTickDtYears();
+                                double gSoot = worldBuffer.getStratosphericSootOpticalDepth();
+                                double gAero = worldBuffer.getStratosphericAerosolLoadingTg();
+                                try {
+                                    WorldBufferWireCodec.decryptAndDecodeChunk(base64Payload, worldBuffer, null);
+                                } catch (Exception ex) {
+                                    logger.error("Error decoding chunk result from worker {}: {}", wId, ex.getMessage());
+                                } finally {
+                                    worldBuffer.setGlobalCo2Ppm(gCo2);
+                                    worldBuffer.setDynamicSeaLevelM(gSea);
+                                    worldBuffer.setPlanetRadiusKm(gRad);
+                                    worldBuffer.setCurrentYear(gYear);
+                                    worldBuffer.setLastTickDtYears(gDt);
+                                    worldBuffer.setStratosphericSootOpticalDepth(gSoot);
+                                    worldBuffer.setStratosphericAerosolLoadingTg(gAero);
+                                }
                             }
                         }
                         clockBarrier.acknowledgeWorkerTick(wId, tickId);
@@ -126,6 +158,7 @@ public final class ClusterNodeSessionHandler {
             logger.info("Worker node disconnected from {}: {}", clientAddress, e.getMessage());
         } finally {
             if (registeredWorkerId != null) {
+                clockBarrier.acknowledgeWorkerTick(registeredWorkerId, clockBarrier.getCurrentTickId());
                 if (outRef != null && workerSocketsOut.remove(registeredWorkerId, outRef)) {
                     ClusterNodeRecord rec = nodeRegistry.get(registeredWorkerId);
                     if (rec != null) {
@@ -160,7 +193,8 @@ public final class ClusterNodeSessionHandler {
 
                 String workerId = (manager.getCustomWorkerId() != null && !manager.getCustomWorkerId().isBlank())
                         ? manager.getCustomWorkerId()
-                        : "worker-" + UUID.randomUUID().toString().substring(0, 6);
+                        : String.format(Locale.ROOT, "worker-%06x",
+                                (socket.getLocalAddress().hashCode() ^ socket.getLocalPort()) & 0xFFFFFF);
                 String capacity = (manager.getCustomWorkerCapacity() != null && !manager.getCustomWorkerCapacity().isBlank())
                         ? manager.getCustomWorkerCapacity()
                         : "Compute Core Worker";
@@ -168,6 +202,9 @@ public final class ClusterNodeSessionHandler {
                 ClusterWireCodec.writeEncryptedFrame(out, "REGISTER_WORKER:" + workerId + ":" + capacity, sec);
                 String decryptedResp = ClusterWireCodec.readEncryptedFrame(in, sec);
                 logger.info("Cluster Master Response: {}", decryptedResp);
+                if (decryptedResp == null || !decryptedResp.startsWith("ACK_REGISTER:")) {
+                    throw new IOException("Master rejected worker registration: " + decryptedResp);
+                }
 
                 final int hbSec = manager.getHeartbeatIntervalSec();
                 hbThread = new Thread(() -> {
@@ -191,20 +228,26 @@ public final class ClusterNodeSessionHandler {
                         continue;
                     } else if (decrypted.startsWith("EXECUTE_CHUNK:")) {
                         String[] cmdParts = decrypted.split(":", 6);
+                        if (cmdParts.length < 6) {
+                            logger.warn("Ignoring malformed EXECUTE_CHUNK frame");
+                            continue;
+                        }
                         long tickId = Long.parseLong(cmdParts[1]);
                         int start = Integer.parseInt(cmdParts[2]);
                         int count = Integer.parseInt(cmdParts[3]);
-                        String payload = cmdParts.length >= 6 ? cmdParts[5] : "";
+                        if (start < 0 || count <= 0 || (long) start + count > 10_000_000L) {
+                            throw new IllegalArgumentException("Invalid EXECUTE_CHUNK bounds: start=" + start + ", count=" + count);
+                        }
+                        String payload = cmdParts[5];
 
                         WorldBuffer wb = manager.getCurrentWorldBuffer();
-                        if (wb == null || wb.getCapacity() < (start + count)) {
-                            wb = new WorldBuffer(Math.max(1000, start + count));
+                        int requiredCap = start + count;
+                        if (wb == null || wb.getCapacity() < requiredCap) {
+                            wb = new WorldBuffer(Math.max(1000, requiredCap));
                             manager.setWorldBuffer(wb);
                         }
                         if (!payload.isEmpty()) {
-                            try {
-                                WorldBufferWireCodec.decryptAndDecodeChunk(payload, wb, null);
-                            } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger(ClusterNodeSessionHandler.class).debug("Non-fatal condition in ClusterNodeSessionHandler: {}", ignored.getMessage()); }
+                            WorldBufferWireCodec.decryptAndDecodeChunk(payload, wb, null);
                         }
                         Consumer<WorldBuffer> delegate = manager.getWorkerComputeDelegate();
                         if (delegate != null) {

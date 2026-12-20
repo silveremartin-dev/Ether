@@ -53,8 +53,8 @@ public final class NativeTier1BatchDispatcher {
     public static int nativeBitForEngineId(String engineId) {
         if (engineId == null) return 0;
         return switch (engineId) {
-            case "ManningStricklerHydrodynamicsEngine" -> BIT_MANNING;
             case "StreamPowerErosionEngine" -> BIT_STREAM_POWER;
+            // ManningStricklerHydrodynamicsEngine (H3 Ring-1 downhill watershed routing + riverDischarge + L-stable waterRelax),
             // MaximumEntropyProductionEngine (baselineRainCache), ThermohalineStommelAMOCEngine,
             // and AlbedoClimateEngine run on the unified Java climate/hydrology integrators to
             // guarantee 100% single-writer Java-Rust parity (no Saharan desert flooding in Rust).
@@ -120,8 +120,8 @@ public final class NativeTier1BatchDispatcher {
             this.baseTempSeg = allocF(cap);
             this.socSeg = allocF(cap);
 
-            // Populate WorldBufferRaw (328 bytes) with only the arrays read/written by Tier 1 batch
-            this.worldStructSeg = arena.allocate(328, 8);
+            // Populate WorldBufferRaw (352 bytes = 44 x 8-byte fields matching buffers.rs)
+            this.worldStructSeg = arena.allocate(352, 8);
             worldStructSeg.fill((byte) 0);
             worldStructSeg.set(ValueLayout.JAVA_LONG, 0, cap);
             worldStructSeg.set(ValueLayout.ADDRESS, 8, h3Seg);

@@ -69,9 +69,11 @@ public final class DatabaseConfig {
     }
 
     private static HikariDataSource createDataSource() {
-        String dbUrl = System.getenv().getOrDefault("DB_URL", "jdbc:postgresql://localhost:54320/ether_simulation");
+        String envUrl = System.getenv("DB_URL");
+        String dbUrl = (envUrl != null && !envUrl.isBlank()) ? envUrl : "jdbc:postgresql://localhost:54320/ether_simulation";
         String dbUser = System.getenv().getOrDefault("DB_USER", "ether");
-        String dbPass = System.getenv().getOrDefault("DB_PASSWORD", "dev_password");
+        String envPass = System.getenv("DB_PASSWORD");
+        String dbPass = (envPass != null) ? envPass : (envUrl == null || envUrl.isBlank() ? "dev_password" : "");
 
         HikariConfig config = new HikariConfig();
         config.setJdbcUrl(dbUrl);

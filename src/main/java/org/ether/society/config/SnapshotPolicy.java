@@ -150,7 +150,11 @@ public final class SnapshotPolicy implements Serializable {
         if (totalTicks <= 0L) {
             return switch (mode) {
                 case FIXED_COUNT -> (int) Math.clamp(Math.round(value), 1L, Integer.MAX_VALUE);
-                case PERCENTAGE -> (int) Math.clamp(Math.round(100.0 / Math.clamp(value, 0.01, 100.0)), 2L, Math.min(diskCap, 500L));
+                case PERCENTAGE -> {
+                    long cap = Math.min(diskCap, 500L);
+                    double pct = Math.clamp(value, 0.01, 100.0);
+                    yield (int) Math.clamp(Math.round(cap * (pct / 100.0)), 1L, cap);
+                }
                 case AUTO_SQRT -> (int) Math.min(diskCap, 64L);
             };
         }

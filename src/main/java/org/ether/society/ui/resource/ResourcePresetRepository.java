@@ -130,13 +130,27 @@ public class ResourcePresetRepository {
                         customRainfallB64,
                         customSeasonalityB64
                 );
-                ecologyPresetBar.getPresetCombo().getItems().add(custom);
-                ecologyPresetBar.getPresetCombo().setValue(custom);
+                try {
+                    org.ether.society.persistence.PresetStorageService.saveEcologyPreset(custom);
+                    ecologyPresetBar.getPresetCombo().getItems().add(custom);
+                    ecologyPresetBar.getPresetCombo().setValue(custom);
+                } catch (Exception ex) {
+                    logger.error("Failed to persist ecology preset '{}'", custom.name(), ex);
+                    javafx.scene.control.Alert err = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR, "Failed to save ecology preset: " + ex.getMessage());
+                    err.showAndWait();
+                }
             }
 
             @Override
             public void onDeletePreset(EcologyPreset preset) {
-                ecologyPresetBar.getPresetCombo().getItems().remove(preset);
+                try {
+                    org.ether.society.persistence.PresetStorageService.deleteEcologyPreset(preset);
+                    ecologyPresetBar.getPresetCombo().getItems().remove(preset);
+                } catch (Exception ex) {
+                    logger.error("Failed to delete ecology preset '{}'", preset != null ? preset.name() : "null", ex);
+                    javafx.scene.control.Alert err = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR, "Failed to delete ecology preset: " + ex.getMessage());
+                    err.showAndWait();
+                }
             }
 
             @Override

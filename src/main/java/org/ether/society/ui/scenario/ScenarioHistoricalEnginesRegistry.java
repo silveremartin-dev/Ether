@@ -213,7 +213,7 @@ final class ScenarioHistoricalEnginesRegistry {
             case "LanguageLinguisticEngine", "CulturalSociologyEngine" -> -300000L;
             case "DynamicMaritimeRoutingGraph" -> -60000L;
             case "BoserupAgriculturalIntensificationEngine" -> -8000L;
-            case "AmerindianEcosystemEngine", "ScottAgainstTheGrainEngine" -> -4000L;
+            case "ScottAgainstTheGrainEngine" -> -4000L;
             case "DraftAnimalFodderAllocationEngine", "TradeNetworkRouter", "WarDiplomacyEngine",
                  "WestBettencourtAllometryEngine", "TurchinGoldstoneSDTEngine",
                  "StructuralDemographicBifurcationEngine", "CliodynamicsEngine",
@@ -222,14 +222,10 @@ final class ScenarioHistoricalEnginesRegistry {
                  "FrontierAsabiyyahEngine", "OstromCommonsEngine", "PinkerViolenceDeclineEngine" -> -3000L;
             case "AxialAgeMoralizingGodsEngine", "BarfieldNomadicSteppeEmpireEngine" -> -1000L;
             case "AcemogluRobinsonInstitutionsEngine", "KrugmanCorePeripheryEngine" -> -500L;
-            case "RomanImperialCliodynamicEngine" -> -27L;
-            case "MonasticDemographicBufferEngine" -> 500L;
-            case "CoGovernanceTradeEngine" -> 1000L;
             case "MilitaryTechShockEngine" -> 1200L;
             case "PhysicalMediaPrintingEngine" -> 1450L;
             case "AsymmetricColonialTradeEngine" -> 1492L;
             case "ProtestantWorkEthicEngine" -> 1550L;
-            case "EdoJapanIsolationEngine" -> 1635L;
             case "InnisStaplesThesisEngine" -> 1700L;
             case "PomeranzGreatDivergenceEngine", "RicardoDifferentialLandRentEngine" -> 1750L;
             case "KummelAyresExergyEngine", "PolanyiFictitiousCommoditiesEngine",
@@ -239,15 +235,11 @@ final class ScenarioHistoricalEnginesRegistry {
             case "JevonsParadoxEngine" -> 1865L;
             case "BagehotFractionalReserveEngine" -> 1873L;
             case "PhysicalLeontiefInputOutputEngine" -> 1900L;
-            case "NuclearWarfareClimateEngine" -> 1945L;
             case "NuclearSafetyRadiotoxicityEngine", "World3CouplingEngine",
-                 "World3Engine", "NordhausDiceHybridEngine", "NordhausDiceEngine",
-                 "HandyNasaEngine" -> 1950L;
+                 "World3Engine", "NordhausDiceEngine", "HandyNasaEngine" -> 1950L;
             case "KurzweilAcceleratingReturnsEngine" -> 1990L;
             case "CliodynamicAdvisor" -> 2020L;
-            case "GeoengineeringAlbedoFeedbackEngine" -> 2030L;
             case "IsruAutarkyAndSpaceColonizationEngine" -> 2050L;
-            case "TerraformingEngine" -> 2100L;
             default -> -3000000L;
         };
     }

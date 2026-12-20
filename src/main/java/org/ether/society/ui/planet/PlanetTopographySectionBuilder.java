@@ -392,6 +392,10 @@ public class PlanetTopographySectionBuilder {
             customElevImage = org.ether.society.data.ImageMapLoader.base64PngToImage(p.customElevBase64());
             cachedElevB64 = p.customElevBase64();
             if (elevFileLabel != null) elevFileLabel.setText(I18n.getOrDefault("planet.preset.heightmap", "📷 Preset Heightmap"));
+        } else {
+            customElevImage = null;
+            cachedElevB64 = null;
+            if (elevFileLabel != null) elevFileLabel.setText("—");
         }
 
         if (p.elevationUseImport() || p.customElevBase64() != null) {

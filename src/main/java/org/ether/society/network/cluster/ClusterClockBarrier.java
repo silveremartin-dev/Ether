@@ -49,7 +49,7 @@ public class ClusterClockBarrier {
      * @param workerId the worker id parameter (String)
      * @param tickId the tick id parameter (long)
      */
-    public void acknowledgeWorkerTick(String workerId, long tickId) {
+    public synchronized void acknowledgeWorkerTick(String workerId, long tickId) {
         if (tickId == currentTickId.get()) {
             CountDownLatch latch = currentBarrierLatch;
             if (workerTickAcks.putIfAbsent(workerId, tickId) == null && latch != null) {

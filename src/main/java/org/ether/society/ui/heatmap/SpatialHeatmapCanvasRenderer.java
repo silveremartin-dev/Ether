@@ -161,7 +161,7 @@ public final class SpatialHeatmapCanvasRenderer {
         if (computeMoran && lblMoranI != null) {
             if (primaryScalarMode != null) {
                 final DisplayMode targetMode = primaryScalarMode;
-                final List<H3Cell> cellsSnap = currentCells;
+                final List<H3Cell> cellsSnap = new java.util.ArrayList<>(currentCells);
                 final long reqId = MORAN_SEQ.incrementAndGet();
                 java.util.concurrent.CompletableFuture.supplyAsync(() -> SpatialHeatmapColorPalette.computeMoranI(cellsSnap, targetMode))
                         .thenAccept(moranI -> javafx.application.Platform.runLater(() -> {

@@ -114,13 +114,16 @@ public final class KnmiClimateDataIngestor {
                     int year = Integer.parseInt(parts[0]);
                     double[] monthly = new double[12];
                     for (int m = 0; m < 12; m++) {
-                        monthly[m] = Double.parseDouble(parts[m + 1]);
+                        double v = Double.parseDouble(parts[m + 1]);
+                        monthly[m] = (Double.isFinite(v) && v > -99.0) ? v : Double.NaN;
                     }
 
                     rawMonthly.put(year, monthly);
                     if (year >= PRE_INDUSTRIAL_START_YEAR && year <= PRE_INDUSTRIAL_END_YEAR) {
                         for (double v : monthly) {
-                            preIndustrialValues.add(v);
+                            if (Double.isFinite(v)) {
+                                preIndustrialValues.add(v);
+                            }
                         }
                     }
                 } catch (NumberFormatException ignored) {
@@ -136,7 +139,9 @@ public final class KnmiClimateDataIngestor {
         for (Map.Entry<Integer, double[]> entry : rawMonthly.entrySet()) {
             int year = entry.getKey();
             double[] monthly = entry.getValue();
-            double annualMean = Arrays.stream(monthly).average().orElse(0.0);
+            java.util.OptionalDouble avgOpt = Arrays.stream(monthly).filter(Double::isFinite).average();
+            if (avgOpt.isEmpty()) continue;
+            double annualMean = avgOpt.getAsDouble();
             double anomaly = annualMean - baseline;
             points.put(year, new AnnualClimatePoint(year, monthly, annualMean, anomaly));
         }

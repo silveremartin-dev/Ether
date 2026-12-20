@@ -171,8 +171,9 @@ public class PlanetAstroSectionBuilder {
             double atmoP = context.getAtmosphericPressure();
             double co2Ppm = context.getCo2Ppm();
 
-            // Blackbody equilibrium temperature: T_eq = 278.5 * [(L * (1 - albedo)) / d^2]^(1/4) - 273.15
-            double tEquilibriumC = 278.5 * Math.pow((l * (1.0 - alb)) / (d * d), 0.25) - 273.15;
+            // Blackbody equilibrium temperature: T_eq = 278.5 * [(L * (1 - albedo)) / d^2]^(1/4) (converted K -> C via PhysicalUnitsHelper)
+            double tEquilibriumC = org.ether.society.model.PhysicalUnitsHelper.kelvinToCelsius(
+                    278.5 * Math.pow((l * (1.0 - alb)) / (d * d), 0.25));
 
             double greenhouseBoost = 0.0;
             if (atmoP >= 0.01) {

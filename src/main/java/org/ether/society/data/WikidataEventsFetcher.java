@@ -293,9 +293,14 @@ public class WikidataEventsFetcher {
     private static int parseWikidataYear(String dateStr) {
         if (dateStr == null || dateStr.isBlank()) return 0;
         try {
-            boolean isBce = dateStr.startsWith("-");
-            String cleaned = dateStr.replace("+", "").replace("-", "");
-            int year = Integer.parseInt(cleaned.split("-")[0]);
+            String trimmed = dateStr.trim();
+            boolean isBce = trimmed.startsWith("-");
+            String unsigned = (trimmed.startsWith("+") || trimmed.startsWith("-"))
+                    ? trimmed.substring(1)
+                    : trimmed;
+            int dashIdx = unsigned.indexOf('-');
+            String yearToken = dashIdx > 0 ? unsigned.substring(0, dashIdx) : unsigned;
+            int year = Integer.parseInt(yearToken);
             return isBce ? -year : year;
         } catch (Exception e) {
             return 0;

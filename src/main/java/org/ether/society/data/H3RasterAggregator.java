@@ -375,13 +375,16 @@ public final class H3RasterAggregator {
             }
             if (rainBuf != null) {
                 cell.setRainfall((areaRain != null && areaRain[i] > 0.0) ? (sumRain[i] / areaRain[i])
-                        : evaluateScalarCubature(rainBuf, lat, lng, res, argb -> argbToMaxChannelNorm(argb) * 3000.0));
+                        : evaluateScalarCubature(rainBuf, lat, lng, res, argb -> {
+                            double rNorm = argbToMaxChannelNorm(argb);
+                            return rNorm * rNorm * 4000.0;
+                        }));
             }
             if (seasonBuf != null) {
                 double seasonalDelta = (areaSeas != null && areaSeas[i] > 0.0) ? (sumSeas[i] / areaSeas[i])
-                        : evaluateScalarCubature(seasonBuf, lat, lng, res, argb -> argbToMaxChannelNorm(argb) * 50.0);
-                double baseT = cell.getTemperature() != null ? cell.getTemperature() : 15.0;
-                cell.setTemperature(baseT + (Math.sin(Math.toRadians(lat)) * seasonalDelta * 0.5));
+                        : evaluateScalarCubature(seasonBuf, lat, lng, res, argb -> 1.0 + argbToMaxChannelNorm(argb) * 60.0);
+                // Store normalized seasonality [0, 1] without corrupting mean annual temperature
+                cell.setSeasonality(Math.clamp(seasonalDelta / 60.0, 0.0, 1.0));
             }
         }
     }

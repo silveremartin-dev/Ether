@@ -44,16 +44,27 @@ public class ResourceDepositMapReader {
             double minVal = Double.POSITIVE_INFINITY;
 
             String line;
+            String firstDataLine = null;
             int headerLines = 0;
             while (headerLines < 6 && (line = br.readLine()) != null) {
-                line = line.trim();
-                String[] parts = line.split("\\s+");
-                if (parts.length < 2) continue;
+                String trimmed = line.trim();
+                if (trimmed.isEmpty()) continue;
+                String[] parts = trimmed.split("\\s+");
                 String key = parts[0].toLowerCase();
-                String val = parts[1];
-                if (key.equals("ncols")) ncols = Integer.parseInt(val);
-                else if (key.equals("nrows")) nrows = Integer.parseInt(val);
-                else if (key.equals("nodata_value")) nodataVal = Double.parseDouble(val);
+                if (key.equals("ncols") && parts.length >= 2) {
+                    ncols = Integer.parseInt(parts[1]);
+                } else if (key.equals("nrows") && parts.length >= 2) {
+                    nrows = Integer.parseInt(parts[1]);
+                } else if (key.equals("nodata_value") && parts.length >= 2) {
+                    nodataVal = Double.parseDouble(parts[1]);
+                } else if (key.equals("xllcorner") || key.equals("yllcorner") || key.equals("xllcenter")
+                        || key.equals("yllcenter") || key.equals("cellsize")) {
+                    // Recognized optional Esri ASCII header field
+                } else {
+                    // First numeric data row encountered (optional NODATA_value omitted)
+                    firstDataLine = trimmed;
+                    break;
+                }
                 headerLines++;
             }
 
@@ -64,8 +75,10 @@ public class ResourceDepositMapReader {
 
             double[][] grid = new double[nrows][ncols];
             int r = 0;
-            while ((line = br.readLine()) != null && r < nrows) {
-                line = line.trim();
+            String nextLine = firstDataLine;
+            while (r < nrows && (nextLine != null || (nextLine = br.readLine()) != null)) {
+                line = nextLine.trim();
+                nextLine = null;
                 if (line.isEmpty()) continue;
                 String[] tokens = line.split("\\s+");
                 for (int c = 0; c < Math.min(tokens.length, ncols); c++) {

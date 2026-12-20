@@ -317,7 +317,11 @@ public class Polity {
                 .mapToDouble(c -> c.getFoodResource() != null ? c.getFoodResource() : 0.0)
                 .sum();
 
-        double totalAreaKm2 = territory.size() * org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
+        double totalAreaKm2 = territory.stream()
+                .mapToDouble(c -> c != null && c.getCellAreaKm2() > 0.0
+                        ? c.getCellAreaKm2()
+                        : org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2)
+                .sum();
         applyCliodynamicsEquations(avgGini, totalPop, totalRealCapital, totalFoodOutput, totalAreaKm2, dtYears);
     }
 

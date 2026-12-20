@@ -108,9 +108,8 @@ public class DODDataGenerator {
             buffer.getFluxPressure()[i] = cell.getMovementFriction() != null ? cell.getMovementFriction().floatValue() : 1.0f;
             buffer.getPollutionLevel()[i] = cell.getPollutionLevel() != null ? cell.getPollutionLevel().floatValue() : 0.0f;
             if (buffer.getFossilEnergyFlux() != null) {
-                double popVal = cell.getPopulationOr(0);
-                if (popVal > 0.0 && buffer.getEnergyFoodConsumed()[i] <= 0.0f) {
-                    buffer.getEnergyFoodConsumed()[i] = (float) (popVal * buffer.getOrganismProfile().annualBasalMetabolicEnergyGJ());
+                if (humanPop > 0.0 && buffer.getEnergyFoodConsumed()[i] <= 0.0f) {
+                    buffer.getEnergyFoodConsumed()[i] = (float) (humanPop * buffer.getOrganismProfile().annualBasalMetabolicEnergyGJ());
                 }
             }
         }
@@ -213,6 +212,11 @@ public class DODDataGenerator {
                 totalWorldPop += p;
                 populatedCells++;
             }
+        }
+        if (populatedCells > maxCohorts) {
+            throw new IllegalStateException(String.format(
+                    "AgentBuffer capacity (%d) is smaller than populated H3 cell count (%d); cannot conserve population without truncation.",
+                    maxCohorts, populatedCells));
         }
         double effectiveTarget = Math.max(1.0, targetCohortSize);
         if (populatedCells > 0 && maxCohorts > populatedCells) {

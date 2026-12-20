@@ -51,7 +51,7 @@ public class SimulationTimeCoordinator {
     /** Internal state: total ticks (long). */
     private long totalTicks;
     /** Current canonical simulation time step. */
-    private SimulationTimeStep timeStep = SimulationTimeStep.ofDays(30.0);
+    private SimulationTimeStep timeStep = SimulationTimeStep.ofDays(org.ether.society.model.PhysicalConstants.DAYS_PER_SYNODIC_MONTH);
     /** Quantized multi-scale adaptive time-step controller (opt-in; fixed step remains default fallback). */
     private final AdaptiveTimeStepController adaptiveController = new AdaptiveTimeStepController();
 
@@ -67,6 +67,7 @@ public class SimulationTimeCoordinator {
         this.currentMonth = 0;
         this.currentDay = 1;
         this.totalTicks = 0;
+        this.adaptiveController.reset();
     }
 
     /**
@@ -324,6 +325,7 @@ public class SimulationTimeCoordinator {
         this.currentMonth = 0;
         this.currentDay = 1;
         this.totalTicks = 0;
+        this.adaptiveController.reset();
     }
 }
 

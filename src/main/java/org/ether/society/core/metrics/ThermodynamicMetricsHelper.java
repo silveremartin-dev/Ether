@@ -106,17 +106,25 @@ public final class ThermodynamicMetricsHelper {
      * @return resource depletion percentage
      */
     public double getResourceDepletionRate() {
-        if (engine.getWorldBuffer() == null || engine.getWorldBuffer().getCapacity() == 0) return 0;
-        double maxRes = engine.getWorldBuffer().getCapacity() * 1000.0;
-        double currentRes;
-        if (engine.getLastCacheTick() == engine.getTickCounter() && engine.getCachedResourceCapital() >= 0) {
-            currentRes = engine.getCachedResourceCapital();
-        } else {
-            currentRes = 0;
-            float[] res = engine.getWorldBuffer().getResourceCapital();
-            for (int i = 0; i < engine.getWorldBuffer().getCapacity(); i++) currentRes += res[i];
+        org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
+        if (wb == null || wb.getCapacity() == 0) return 0;
+        int n = wb.getCapacity();
+        float[] metal = wb.getMetalResource();
+        float[] coal = wb.getResourceCoal();
+        float[] oil = wb.getResourceOil();
+        float[] gas = wb.getResourceGas();
+        float[] uranium = wb.getResourceUranium();
+        double remainingNonRenewableTonnes = 0.0;
+        for (int i = 0; i < n; i++) {
+            if (metal != null && Float.isFinite(metal[i])) remainingNonRenewableTonnes += Math.max(0.0, metal[i]);
+            if (coal != null && Float.isFinite(coal[i])) remainingNonRenewableTonnes += Math.max(0.0, coal[i]);
+            if (oil != null && Float.isFinite(oil[i])) remainingNonRenewableTonnes += Math.max(0.0, oil[i]);
+            if (gas != null && Float.isFinite(gas[i])) remainingNonRenewableTonnes += Math.max(0.0, gas[i]);
+            if (uranium != null && Float.isFinite(uranium[i])) remainingNonRenewableTonnes += Math.max(0.0, uranium[i]);
         }
-        return Math.max(0, Math.min(100.0, (1.0 - currentRes / Math.max(1, maxRes)) * 100.0));
+        // Baseline crustal accessible non-renewable reserve stock (~5e6 tonnes per canonical cell)
+        double baselineRes = Math.max(1.0, n * 5_000_000.0);
+        return Math.clamp((1.0 - remainingNonRenewableTonnes / baselineRes) * 100.0, 0.0, 100.0);
     }
 
     /**

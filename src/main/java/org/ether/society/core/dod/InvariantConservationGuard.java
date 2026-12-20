@@ -116,7 +116,9 @@ public class InvariantConservationGuard {
             float bN = bioNat[i];
             float f = food[i];
 
-            if (bH < 0 || bL < 0 || bA < 0 || bN < 0 || f < 0) {
+            if (!Float.isFinite(bH) || !Float.isFinite(bL) || !Float.isFinite(bA)
+                    || !Float.isFinite(bN) || !Float.isFinite(f)
+                    || bH < 0 || bL < 0 || bA < 0 || bN < 0 || f < 0) {
                 boundsOk = false;
             }
             biomass += (bH * bodyMassKg)
@@ -124,16 +126,20 @@ public class InvariantConservationGuard {
                     + bA;
 
             // Homogeneous SI energy aggregation in Gigajoules (GJ)
-            energy += (eSolar[i] + eWind[i] + eFire[i] + eFood[i] + f);
+            float es = eSolar[i], ew = eWind[i], ef = eFire[i], efd = eFood[i];
+            if (!Float.isFinite(es) || !Float.isFinite(ew) || !Float.isFinite(ef) || !Float.isFinite(efd)) {
+                boundsOk = false;
+            }
+            energy += (es + ew + ef + efd + f);
 
             // Capital aggregation
             float c = resCap[i];
-            if (c < 0) boundsOk = false;
+            if (!Float.isFinite(c) || c < 0) boundsOk = false;
             capital += c;
 
             // Gini bounds [0, 1]
             float g = gini[i];
-            if (g < 0.0f || g > 1.0f) {
+            if (!Float.isFinite(g) || g < 0.0f || g > 1.0f) {
                 boundsOk = false;
             }
         }
@@ -165,7 +171,7 @@ public class InvariantConservationGuard {
         double biomassScale = Math.max(1.0, Math.max(Math.abs(expectedBiomass), Math.abs(after.totalBiomass())));
         double relBiomassError = biomassDelta / biomassScale;
 
-        if (relBiomassError > relativeTolerance && before.totalBiomass() > 0) {
+        if ((!Double.isFinite(relBiomassError) || relBiomassError > relativeTolerance) && before.totalBiomass() > 0) {
             recordViolation(String.format("Biomass mass conservation violated: expected=%.4e, actual=%.4e, relError=%.4e (tol=%.4e)",
                     expectedBiomass, after.totalBiomass(), relBiomassError, relativeTolerance));
             return false;
@@ -204,11 +210,29 @@ public class InvariantConservationGuard {
         int n = buffer.getCapacity();
         int clamped = 0;
         clamped += clampNonNegativeFinite(buffer.getHumanPopulation(), n);
+        int capStructClamped = clampNonNegativeFinite(buffer.getCapitalStructural(), n);
+        int capConvClamped = clampNonNegativeFinite(buffer.getCapitalConverter(), n);
+        clamped += capStructClamped + capConvClamped;
+        if (capStructClamped > 0 || capConvClamped > 0) {
+            for (int i = 0; i < n; i++) {
+                buffer.syncTotalCapitalSlot(i);
+            }
+        }
         clamped += clampNonNegativeFinite(buffer.getResourceCapital(), n);
         clamped += clampNonNegativeFinite(buffer.getFoodResource(), n);
         clamped += clampNonNegativeFinite(buffer.getBiomassNatural(), n);
         clamped += clampNonNegativeFinite(buffer.getBiomassAgriculture(), n);
         clamped += clampNonNegativeFinite(buffer.getBiomassLivestock(), n);
+        clamped += clampNonNegativeFinite(buffer.getBiomassFish(), n);
+        clamped += clampNonNegativeFinite(buffer.getWaterResource(), n);
+        clamped += clampNonNegativeFinite(buffer.getWoodResource(), n);
+        clamped += clampNonNegativeFinite(buffer.getMetalResource(), n);
+        clamped += clampNonNegativeFinite(buffer.getClayResource(), n);
+        clamped += clampNonNegativeFinite(buffer.getResourceCoal(), n);
+        clamped += clampNonNegativeFinite(buffer.getResourceOil(), n);
+        clamped += clampNonNegativeFinite(buffer.getResourceGas(), n);
+        clamped += clampNonNegativeFinite(buffer.getResourceUranium(), n);
+        clamped += clampNonNegativeFinite(buffer.getEnergyFire(), n);
         float[] gini = buffer.getGiniIndex();
         if (gini != null) {
             int limit = Math.min(n, gini.length);

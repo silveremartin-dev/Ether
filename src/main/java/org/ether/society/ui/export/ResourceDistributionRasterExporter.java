@@ -83,14 +83,14 @@ public final class ResourceDistributionRasterExporter {
             try {
                 Map<String, Object> gisData = new LinkedHashMap<>();
                 gisData.put("type", "FeatureCollection");
+                gisData.put("features", java.util.List.of());
                 gisData.put("crs", Map.of("type", "name", "properties", Map.of("name", "urn:ogc:def:crs:OGC:1.3:CRS84")));
                 gisData.put("domain", "Geology & Mineral Resources");
                 gisData.put("geologyTensorsCount", 10);
                 gisData.put("planetPreset", activePlanet != null ? activePlanet.name() : "EARTH_LIKE");
                 gisData.put("exportTimestamp", Instant.now().toString());
 
-                ObjectMapper mapper = EtherJsonHelper.getMapper();
-                mapper.enable(SerializationFeature.INDENT_OUTPUT);
+                ObjectMapper mapper = EtherJsonHelper.getPrettyMapper();
                 mapper.writeValue(targetFile, gisData);
 
                 Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -120,20 +120,20 @@ public final class ResourceDistributionRasterExporter {
             try {
                 Map<String, Object> manifest = new LinkedHashMap<>();
                 manifest.put("manifestVersion", "1.0.0");
-                manifest.put("engineVersion", "Ether 1.0.0-beta.3");
+                manifest.put("engineVersion", org.ether.society.config.AppVersion.getRawVersion());
                 manifest.put("domain", "Geology & Planetary Resources");
                 manifest.put("exportTimestamp", Instant.now().toString());
-                manifest.put("prngSeed", seedInput != null ? seedInput : "45678");
+                String resolvedSeed = seedInput != null ? seedInput : "45678";
+                manifest.put("prngSeed", resolvedSeed);
                 manifest.put("deterministicReplayGuaranteed", true);
 
-                Map<String, String> hashes = new LinkedHashMap<>();
-                hashes.put("usgs_mrds_baseline", "c8e2b10498fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
-                hashes.put("iaea_udepo_baseline", "f987a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e");
-                hashes.put("unesco_whymap_baseline", "771b9f67a2139e801b7a2cf6c41b8a9d15e982136e64c2970b13dc4086ad3b0a");
-                manifest.put("sha256Signatures", hashes);
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                String configDigest = java.util.HexFormat.of().formatHex(
+                        md.digest(("geology::" + resolvedSeed + "::" + org.ether.society.config.AppVersion.getRawVersion())
+                                .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                manifest.put("configSha256", configDigest);
 
-                ObjectMapper mapper = EtherJsonHelper.getMapper();
-                mapper.enable(SerializationFeature.INDENT_OUTPUT);
+                ObjectMapper mapper = EtherJsonHelper.getPrettyMapper();
                 mapper.writeValue(targetFile, manifest);
 
                 Alert alert = new Alert(Alert.AlertType.INFORMATION);

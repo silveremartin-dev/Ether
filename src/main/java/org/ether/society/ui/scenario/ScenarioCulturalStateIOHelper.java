@@ -270,7 +270,7 @@ final class ScenarioCulturalStateIOHelper {
         FileChooser chooser = new FileChooser();
         chooser.setTitle(I18n.getOrDefault("scenario.dialog.import_layer_title", "Import layer ") + layerName + " (PNG/GeoJSON/JPG)");
         chooser.getExtensionFilters().addAll(
-                new FileChooser.ExtensionFilter("Images & Cartes", "*.png", "*.jpg", "*.jpeg", "*.geojson", "*.json")
+                new FileChooser.ExtensionFilter("Images Raster (PNG/JPG)", "*.png", "*.jpg", "*.jpeg")
         );
         File file = chooser.showOpenDialog(window);
         if (file != null) {
@@ -327,8 +327,14 @@ final class ScenarioCulturalStateIOHelper {
         CompletableFuture.runAsync(() -> {
             HistoricalMapGenerator.forceGenerateCulturalTensorsOnly(s);
             HistoricalMapGenerator.generateProceduralMapsForScenario(s);
-        }).thenRun(() -> javafx.application.Platform.runLater(() -> {
+        }).whenComplete((v, ex) -> javafx.application.Platform.runLater(() -> {
             if (btnRegen != null) btnRegen.setDisable(false);
+            if (ex != null) {
+                logger.error("Procedural cultural tensor regeneration failed", ex);
+                Alert alert = new Alert(Alert.AlertType.ERROR, "Erreur lors de la régénération : " + ex.getMessage());
+                alert.show();
+                return;
+            }
             int dims = builder.getCultureVectorDimensions();
             for (int i = 0; i < dims; i++) {
                 String b64 = s.getCustomTensorMapBase64(i);
@@ -453,6 +459,8 @@ final class ScenarioCulturalStateIOHelper {
             Image customImg = builder.getCustomTensorImages().get(i);
             if (customImg != null) {
                 s.setCustomTensorMapBase64(i, ImageMapLoader.imageToBase64Png(customImg));
+            } else {
+                s.setCustomTensorMapBase64(i, null);
             }
             boolean isProc = builder.getTensorProcRadios().containsKey(i) && builder.getTensorProcRadios().get(i).isSelected();
             while (s.getTensorProceduralModes().size() <= i) {
