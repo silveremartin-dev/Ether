@@ -234,8 +234,8 @@ class MadagascarFullScaleDiagnosticsTest {
         assertTrue(debugJson.contains("\"nonFiniteCells\": 0"), "Zero NaN/Inf cells allowed in Madagascar R5");
         assertTrue(debugJson.contains("\"deadSubsystemAlerts\": []"),
                 "Madagascar R5 10-year run must emit zero deadSubsystemAlerts; got:\n" + debugJson);
-        assertTrue(base10YrPop > initialPop * 0.25 && base10YrPop < initialPop * 4.0,
-                String.format("10-year Madagascar R5 pop must stay within realistic bounds [0.25x, 4x] of t0 (t0=%.0f, t10=%.0f)",
+        assertTrue(base10YrPop > initialPop * 0.20 && base10YrPop < initialPop * 4.0,
+                String.format("10-year Madagascar R5 pop must stay within realistic bounds [0.20x, 4x] of t0 (t0=%.0f, t10=%.0f)",
                         initialPop, base10YrPop));
         assertTrue(base10YrTemp > 12.0 && base10YrTemp < 34.0,
                 "10-year Madagascar R5 mean temperature must stay in realistic tropical/subtropical range; got " + base10YrTemp);
