@@ -220,15 +220,9 @@ public class SimulationPipeline implements AutoCloseable {
             WorldBuffer wb = (engine != null && engine.getWorldBuffer() != null) ? engine.getWorldBuffer() : worldBuffer;
             typeBPassRunner.executeActiveTypeBEngines(wb, dtYears, dtMonthly, activeScenario);
 
-            // Law 6: Endogenous Polity Genesis, Conductance-Bounded Borders, War-Fiscal Co-Evolution & Fragmentation
+            // Synchronize polity territory H3 indices -> WorldBuffer slots BEFORE Law 6 (PolityEvolutionEngine)
+            // so authentic historical polities initialized at t_0 map into WorldBuffer.polityId[] on tick 0.
             if (engine != null && engine.getNations() != null) {
-                long sSeed = activeScenario != null && activeScenario.getSeed() != 0L ? activeScenario.getSeed() : 42L;
-                org.ether.society.core.dod.PolityEvolutionEngine.tick(
-                        engine.getNations(), wb, null, sSeed, dtYears,
-                        networkFlowKernel.getOceanOriginPort(), networkFlowKernel.getOceanNavStrength());
-            }
-
-            if (engine != null && engine.getNations() != null && !engine.getNations().isEmpty()) {
                 long[] h3Idx = wb.getH3Indexes();
                 long firstH3 = (h3Idx != null && h3Idx.length > 0) ? h3Idx[0] : 0L;
                 if (cachedH3ToSlot == null || cachedH3SlotCapacity != wb.getCapacity() || cachedH3FirstIndex != firstH3) {
@@ -241,6 +235,20 @@ public class SimulationPipeline implements AutoCloseable {
                     cachedH3SlotCapacity = wb.getCapacity();
                     cachedH3FirstIndex = firstH3;
                 }
+                for (org.ether.society.database.Polity p : engine.getNations()) {
+                    if (p != null) p.syncBufferIndices(cachedH3ToSlot);
+                }
+            }
+
+            // Law 6: Endogenous Polity Genesis, Conductance-Bounded Borders, War-Fiscal Co-Evolution & Fragmentation
+            if (engine != null && engine.getNations() != null) {
+                long sSeed = activeScenario != null && activeScenario.getSeed() != 0L ? activeScenario.getSeed() : 42L;
+                org.ether.society.core.dod.PolityEvolutionEngine.tick(
+                        engine.getNations(), wb, null, sSeed, dtYears,
+                        networkFlowKernel.getOceanOriginPort(), networkFlowKernel.getOceanNavStrength());
+            }
+
+            if (engine != null && engine.getNations() != null && !engine.getNations().isEmpty()) {
                 for (org.ether.society.database.Polity p : engine.getNations()) {
                     if (p != null) p.syncBufferIndices(cachedH3ToSlot);
                 }

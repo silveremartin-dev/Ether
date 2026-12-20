@@ -176,7 +176,7 @@ public final class DebugDiagnosticsWriter {
                 sumTemp += temp;
                 sumFert += fert;
                 if (info > maxInfoLog) maxInfoLog = info;
-                if (polityArr != null && polityArr[i] > 0) {
+                if (polityArr != null && polityArr[i] >= 0) {
                     distinctPolities.add(polityArr[i]);
                 }
             }

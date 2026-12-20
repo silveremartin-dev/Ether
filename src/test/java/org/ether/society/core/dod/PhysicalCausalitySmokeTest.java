@@ -297,10 +297,15 @@ public class PhysicalCausalitySmokeTest {
 
         double pop60 = 0.0;
         double maxNileSoc = 0.0;
+        java.util.Set<Integer> activePolityIds = new java.util.HashSet<>();
+        int[] polIds = wb.getPolityId();
         for (int i = 0; i < wb.getCapacity(); i++) {
             pop60 += Math.max(0.0, wb.getHumanPopulation()[i]);
             if (wb.getRiverDischarge()[i] > 500.0f) {
                 maxNileSoc = Math.max(maxNileSoc, wb.getSoilOrganicCarbon()[i]);
+            }
+            if (polIds != null && polIds[i] >= 0) {
+                activePolityIds.add(polIds[i]);
             }
         }
         assertTrue(pop60 >= pop0 * 0.90,
@@ -308,5 +313,7 @@ public class PhysicalCausalitySmokeTest {
                         + Math.round(pop0) + ", pop60=" + Math.round(pop60) + ")");
         assertTrue(maxNileSoc >= 28.0,
                 "Alluvial Nile floodplain must maintain fertile SOC >= 28 under CENTURY+alluvial silt; got " + maxNileSoc);
+        assertFalse(activePolityIds.isEmpty(),
+                "Historical polities initialized at -3000 BCE must be synchronized into WorldBuffer.polityId[] (>= 0)");
     }
 }
