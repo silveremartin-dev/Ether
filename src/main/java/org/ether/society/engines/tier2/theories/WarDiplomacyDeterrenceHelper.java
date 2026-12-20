@@ -132,15 +132,19 @@ public final class WarDiplomacyDeterrenceHelper {
      * @return dimensionless deterrence margin
      */
     public static double computePolityDeterrence(Polity polity, WorldBuffer wb, Map<Long, Integer> h3ToSlot) {
-        if (polity == null || polity.getTerritory() == null || polity.getTerritory().isEmpty()) {
+        if (polity == null) {
+            return 0.0;
+        }
+        int[] slots = polity.getTerritoryBufferIndices();
+        boolean hasSlots = wb != null && slots != null && slots.length > 0;
+        if (!hasSlots && (polity.getTerritory() == null || polity.getTerritory().isEmpty())) {
             return 0.0;
         }
         double totalUranium = 0.0;
         double weightedPiP = 0.0;
         double totalPop = 0.0;
         OrganismBiophysicalProfile organism = wb != null ? wb.getOrganismProfile() : OrganismBiophysicalProfile.HOMO_SAPIENS;
-        int[] slots = polity.getTerritoryBufferIndices();
-        if (wb != null && slots != null && slots.length > 0) {
+        if (hasSlots) {
             float[] uranArr = wb.getResourceUranium();
             float[] popArr = wb.getHumanPopulation();
             int cap = wb.getCapacity();

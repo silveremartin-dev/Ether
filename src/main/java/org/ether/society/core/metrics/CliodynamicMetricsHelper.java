@@ -113,7 +113,10 @@ public final class CliodynamicMetricsHelper {
             return 0;
         }
         if (engine.getNations() != null && !engine.getNations().isEmpty()) {
-            return (int) engine.getNations().stream().filter(p -> p.getTerritory() != null && !p.getTerritory().isEmpty()).count();
+            return (int) engine.getNations().stream()
+                    .filter(p -> p != null && ((p.getTerritory() != null && !p.getTerritory().isEmpty())
+                            || (p.getTerritoryBufferIndices() != null && p.getTerritoryBufferIndices().length > 0)))
+                    .count();
         }
         long popCells = engine.getPopulatedCellCount();
         return (int) Math.min(80, Math.max(1, popCells / 350));

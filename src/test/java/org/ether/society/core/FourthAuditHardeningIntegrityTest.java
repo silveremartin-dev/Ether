@@ -17,6 +17,7 @@ import org.ether.society.engines.tier2.theories.BagehotFractionalReserveEngine;
 import org.ether.society.engines.tier2.theories.IsruAutarkyAndSpaceColonizationEngine;
 import org.ether.society.engines.tier2.theories.JevonsParadoxEngine;
 import org.ether.society.engines.tier2.theories.KummelAyresExergyEngine;
+import org.ether.society.engines.tier2.theories.WarDiplomacyDeterrenceHelper;
 import org.ether.society.events.ActiveEvent;
 import org.ether.society.events.EventSystem;
 import org.ether.society.model.Scenario;
@@ -310,5 +311,15 @@ class FourthAuditHardeningIntegrityTest {
                 "Backslash path traversal in saves must be rejected");
         assertTrue(GitHubContentSyncService.isAuthorizedSyncPath("data/presets/earth_1492.json"),
                 "Canonical relative preset path must remain authorized");
+
+        // 5. Pass-8 WarDiplomacyDeterrenceHelper evaluates nuclear/exosomatic deterrence on pure-DoD endogenous polities
+        WorldBuffer detBuf = new WorldBuffer(1);
+        detBuf.getHumanPopulation()[0] = 1000.0f;
+        detBuf.getEnergyFire()[0] = 500_000.0f; // high exosomatic power per capita -> Pi_P >> 5.2
+        detBuf.getResourceUranium()[0] = 50.0f;
+        Polity endoNuc = new Polity("EndoNuclear", 0xFFFF0000, null);
+        endoNuc.setTerritoryBufferIndicesFromWorld(new int[]{0}, 0);
+        double det = WarDiplomacyDeterrenceHelper.computePolityDeterrence(endoNuc, detBuf, null);
+        assertTrue(det > 0.5, "Endogenous Law 6 polity with uranium & high Pi_P must yield positive deterrence; got " + det);
     }
 }
