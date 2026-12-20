@@ -129,7 +129,8 @@ public class BarfieldNomadicSteppeEmpireEngine extends AbstractSimulationEngine 
         double livestock = buffer.getBiomassLivestock() != null ? buffer.getBiomassLivestock()[i] : 0.0;
         double agri = buffer.getBiomassAgriculture() != null ? buffer.getBiomassAgriculture()[i] : 0.0;
 
-        double livestockRatio = livestock / Math.max(1.0, agri + 1.0);
+        double agriTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(agri);
+        double livestockRatio = livestock / Math.max(1.0, agriTonnes + 1.0);
         double isPastoral = (livestockRatio / (livestockRatio + 1.2))
                 * (NOMADIC_PASTORAL_KPC_CEILING / (kpc + NOMADIC_PASTORAL_KPC_CEILING));
 

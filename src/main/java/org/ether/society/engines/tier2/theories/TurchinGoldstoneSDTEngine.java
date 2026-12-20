@@ -117,18 +117,19 @@ public class TurchinGoldstoneSDTEngine extends AbstractSimulationEngine {
 
         double psiSq = psi * psi;
         double psiStress = psiSq / (25.0 + psiSq);
-        double unrestDamage = Math.min(Math.max(0.0, capital - 5.0), capital * 0.08 * psiStress * dtYears);
+        double unrestFrac = 1.0 - Math.exp(-0.08 * psiStress * dtYears);
+        double unrestDamage = Math.min(Math.max(0.0, capital - 5.0), capital * unrestFrac);
         acc.dResourceCapital -= (float) unrestDamage;
         // Goldstone (1991) / Turchin (2016): smooth C^infty elite-leveling purge above baseline egalitarian floor 0.25
         double excessGini = org.ether.society.core.math.SmoothMath.softplus(gini - 0.25, 25.0);
         if (excessGini > 1e-4) {
             double psi3 = psiSq * psi;
             double purgeIntensity = psi3 / (200.0 + psi3);
-            acc.dGiniIndex -= (float) Math.min(Math.max(0.0, gini - 0.25), 0.04 * purgeIntensity * excessGini * dtYears);
+            acc.dGiniIndex -= (float) Math.min(Math.max(0.0, gini - 0.25), excessGini * (1.0 - Math.exp(-0.04 * purgeIntensity * dtYears)));
         }
         if (buffer.getInstitutionalComplexity() != null) {
             float comp = buffer.getInstitutionalComplexity()[i];
-            acc.dInstitutionalComplexity -= (float) (comp * 0.05 * psiStress * dtYears);
+            acc.dInstitutionalComplexity -= (float) (comp * (1.0 - Math.exp(-0.05 * psiStress * dtYears)));
         }
     }
 
@@ -172,17 +173,18 @@ public class TurchinGoldstoneSDTEngine extends AbstractSimulationEngine {
 
             double psiSq = psi * psi;
             double psiStress = psiSq / (25.0 + psiSq);
-            double unrestDamage = capital * 0.08 * psiStress * deltaYears;
+            double unrestDamage = capital * (1.0 - Math.exp(-0.08 * psiStress * deltaYears));
             if (capArr != null) {
-                capArr[i] = (float) Math.max(5.0, capital - unrestDamage);
+                double newCap = Math.max(5.0, capital - unrestDamage);
+                buffer.adjustCapitalMass(i, newCap - capital);
             }
             if (giniArr != null) {
                 double psi3 = psiSq * psi;
                 double purgeIntensity = psi3 / (200.0 + psi3);
-                giniArr[i] = (float) Math.max(0.25, gini - (0.04 * purgeIntensity * (gini - 0.25) * deltaYears));
+                giniArr[i] = (float) Math.max(0.25, gini - ((gini - 0.25) * (1.0 - Math.exp(-0.04 * purgeIntensity * deltaYears))));
             }
             if (compArr != null) {
-                compArr[i] = (float) Math.max(0.0, compArr[i] * (1.0 - 0.05 * psiStress * deltaYears));
+                compArr[i] = (float) Math.max(0.0, compArr[i] * Math.exp(-0.05 * psiStress * deltaYears));
             }
         }
     }

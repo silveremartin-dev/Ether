@@ -309,17 +309,17 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
         double aggressorPower = (aggressorForce * (0.5 + aggressor.getStateCapacity()) * aggArmamentFactor * aggLogisticsFactor * aggBullionFactor) / effectiveFriction;
         double defenderPower = defenderForce * (0.5 + defender.getStateCapacity()) * defArmamentFactor * defLogisticsFactor * defBullionFactor * crestDefenseBonus;
 
-        double aggCostFraction = Math.clamp(0.04 + (0.04 * (borderFriction / 4.0)) + (0.02 * Math.log1p(aggressorForce / 2000.0)), 0.04, 0.35) * dtYears;
-        double defCostFraction = Math.clamp(0.03 + (0.02 * (defenderForce / Math.max(1.0, aggressorForce + defenderForce))), 0.02, 0.20) * dtYears;
+        double aggAnnualCost = Math.clamp(0.04 + (0.04 * (borderFriction / 4.0)) + (0.02 * Math.log1p(aggressorForce / 2000.0)), 0.04, 0.35);
+        double defAnnualCost = Math.clamp(0.03 + (0.02 * (defenderForce / Math.max(1.0, aggressorForce + defenderForce))), 0.02, 0.20);
 
-        aggressor.setTreasuryBullion(Math.max(0.0, aggressor.getTreasuryBullion() * (1.0 - aggCostFraction)));
-        defender.setTreasuryBullion(Math.max(0.0, defender.getTreasuryBullion() * (1.0 - defCostFraction)));
+        aggressor.setTreasuryBullion(Math.max(0.0, aggressor.getTreasuryBullion() * Math.exp(-aggAnnualCost * Math.max(0.0, dtYears))));
+        defender.setTreasuryBullion(Math.max(0.0, defender.getTreasuryBullion() * Math.exp(-defAnnualCost * Math.max(0.0, dtYears))));
 
         // Battlefield capital attrition applies strictly to the contested frontline cell (line 500+),
         // while interior cities pay war costs via sovereign treasury bullion rather than physical demolition.
         H3Cell frontline = contact.contestedCell();
         int frontSlot = contact.contestedSlot();
-        double skirmishWear = 0.04 * dtYears;
+        double skirmishWear = 1.0 - Math.exp(-0.04 * Math.max(0.0, dtYears));
         if (wb != null && frontSlot >= 0 && frontSlot < wb.getCapacity()) {
             wb.adjustCapitalMass(frontSlot, -wb.getResourceCapital()[frontSlot] * skirmishWear);
         } else if (frontline != null) {
@@ -430,7 +430,7 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                         + conqueredCell.getPop15to24Or(0) + conqueredCell.getPop25to49Or(0)
                         + conqueredCell.getPop50to64Or(0) + conqueredCell.getPop65to79Or(0)
                         + conqueredCell.getPop80PlusOr(0);
-                conqueredCell.setPopulation(Math.max(10, newTotal));
+                conqueredCell.setPopulation(Math.max(0, newTotal));
 
                 // Male reproductive cohort decimation dampens fertility, inducing a historical wartime birth deficit
                 double curFertility = conqueredCell.getFertilityOr(4.0);
@@ -457,7 +457,7 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
 
                 // Collateral infrastructure & capital destruction on the battlefield cell
                 if (conqSlot != null && conqSlot >= 0 && conqSlot < wb.getCapacity()) {
-                    wb.getHumanPopulation()[conqSlot] = (float) conqueredCell.getPopulationOr(10);
+                    wb.getHumanPopulation()[conqSlot] = (float) conqueredCell.getPopulationOr(0);
                     wb.adjustCapitalMass(conqSlot, -wb.getResourceCapital()[conqSlot] * (0.25 * casualtyRate));
                     if (conqueredCell.getFertility() != null) {
                         wb.getFertility()[conqSlot] = conqueredCell.getFertility().floatValue();

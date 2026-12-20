@@ -228,7 +228,7 @@ public final class CompiledTelemetryPlan {
 
         double cellAreaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveMeanCellAreaKm2(world);
 
-        if (n > 0 && (needPopFoodWater || fertArr != null || lifeArr != null)) {
+        if (n > 0 && (needPopFoodWater || needEnergyCap || needEnvSoil || fertArr != null || lifeArr != null)) {
             boolean needEdibleCaloric = needPopFoodWater || (inputMask & MASK_STAT_LIFE_EXP) != 0;
             for (int i = 0; i < n; i++) {
                 float p = (humanPopulation != null) ? humanPopulation[i] : 0.0f;

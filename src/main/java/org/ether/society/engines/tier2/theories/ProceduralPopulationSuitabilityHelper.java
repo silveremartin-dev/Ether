@@ -216,7 +216,8 @@ final class ProceduralPopulationSuitabilityHelper {
             double solarConstant = 1361.0;
             double distSq = Math.max(0.1, semiMajorAxisAU * semiMajorAxisAU);
             double orbitalCorrection = 1.0 / Math.sqrt(Math.max(0.01, 1.0 - eccentricity * eccentricity));
-            double declination = Math.toRadians(obliquityDeg) * Math.sin(2.0 * Math.PI * (startYearBP % 365) / 365.0);
+            // Summer solstice reference day 172 matching Earth Milankovitch convention (AGENTS.md Contract 1)
+            double declination = Math.toRadians(obliquityDeg) * Math.sin(2.0 * Math.PI * (172.0 / org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR));
             double latRad = Math.toRadians(lat);
             double cosZenith = Math.max(0.0, Math.sin(latRad) * Math.sin(declination) + Math.cos(latRad) * Math.cos(declination));
             return (solarConstant / distSq) * orbitalCorrection * cosZenith;

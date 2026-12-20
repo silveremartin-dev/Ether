@@ -145,7 +145,7 @@ public class NuclearSafetyRadiotoxicityEngine extends AbstractSimulationEngine {
 
     @Override
     public void tick(WorldBuffer buf, double dtYears, double dtMonthly) {
-        processNuclearEnergySafety(buf, 0L, dtYears);
+        processNuclearEnergySafety(buf, buf != null ? buf.getSimulationTick() : 0L, dtYears);
     }
 
     @Override

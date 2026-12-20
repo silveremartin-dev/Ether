@@ -76,7 +76,9 @@ public class TasmanianCulturalRegressionEngine extends AbstractSimulationEngine 
         }
         double logPoolDeficit = Math.log(isolationPopulationThreshold / Math.max(1.0, effectivePool));
         double smoothDeficit = SmoothMath.softplus(logPoolDeficit, 0.0, 20.0);
-        currentLossRate = Math.min(0.25, HENRICH_DISPERSION_BETA_PER_YR * smoothDeficit) * dtYears;
+        double annualLossRate = Math.min(0.25, HENRICH_DISPERSION_BETA_PER_YR * smoothDeficit);
+        // L-stable exponential decay fraction (prevents >100% wipeout on 25-yr adaptive rungs)
+        currentLossRate = 1.0 - Math.exp(-annualLossRate * Math.max(0.0, dtYears));
     }
 
     @Override

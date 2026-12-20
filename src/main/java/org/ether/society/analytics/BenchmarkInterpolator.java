@@ -74,6 +74,9 @@ public final class BenchmarkInterpolator {
      */
     public static double pchipInterpolate(Map<Integer, Double> dataset, List<Integer> x, double targetX) {
         int n = x.size();
+        if (n <= 2) {
+            return linearInterpolate(dataset, x, targetX);
+        }
         double[] h = new double[n - 1];
         double[] delta = new double[n - 1];
         double[] y = new double[n];
@@ -100,7 +103,7 @@ public final class BenchmarkInterpolator {
         }
 
         d[0] = pchipEndDerivative(h[0], h[1], delta[0], delta[1]);
-        d[n - 1] = pchipEndDerivative(h[n - 2], (n >= 4 ? h[n - 3] : h[n - 2]), delta[n - 2], (n >= 3 ? delta[n - 3] : delta[n - 2]));
+        d[n - 1] = pchipEndDerivative(h[n - 2], (n >= 3 ? h[n - 3] : h[n - 2]), delta[n - 2], (n >= 3 ? delta[n - 3] : delta[n - 2]));
 
         int k = 0;
         for (int i = 0; i < n - 1; i++) {

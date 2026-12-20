@@ -113,8 +113,9 @@ public final class GodModeInterventionCoordinator {
         }
 
         boolean executeNow = immediate
-                || (targetYear == currentYear && targetMonth == currentMonth && targetDay <= currentDay)
-                || targetYear < currentYear;
+                || targetYear < currentYear
+                || (targetYear == currentYear && (targetMonth < currentMonth
+                        || (targetMonth == currentMonth && targetDay <= currentDay)));
 
         if (executeNow) {
             if (engine != null) {
@@ -269,8 +270,9 @@ public final class GodModeInterventionCoordinator {
         int currentMonth = engine != null && engine.getTimeManager() != null ? engine.getTimeManager().getCurrentMonth() : 0;
         int currentDay = engine != null && engine.getTimeManager() != null ? engine.getTimeManager().getCurrentDay() : 1;
 
-        if (engine != null && engine.getWorldBuffer() != null && engine.getCells() != null) {
-            DODDataGenerator.populateWorldBuffer(engine.getCells(), engine.getWorldBuffer());
+        if (engine != null && engine.getWorldBuffer() != null) {
+            // Contract 4: WorldBuffer is authoritative; project live buffer -> H3Cell read-only view
+            engine.syncBufferToCells();
         }
         if (engine != null && engine.getHistoryManager() != null) {
             engine.getHistoryManager().captureSnapshot(engine);

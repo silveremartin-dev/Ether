@@ -339,7 +339,9 @@ public class HeadlessRunner {
                 java.nio.file.Path saveDir = new org.ether.society.persistence.SimulationPersistenceService()
                         .getSaveDirectory().resolve(saveTarget);
                 if (java.nio.file.Files.isDirectory(saveDir)) {
-                    java.nio.file.Files.writeString(saveDir.resolve("report.md"), fullReport.toString(),
+                    String saveReport = fullReport.toString().replace(
+                            "headless_report_" + safeFile + "_evolution.svg", "report_evolution.svg");
+                    java.nio.file.Files.writeString(saveDir.resolve("report.md"), saveReport,
                             java.nio.charset.StandardCharsets.UTF_8);
                     java.nio.file.Path srcSvg = reportsDir.resolve("headless_report_" + safeFile + "_evolution.svg");
                     if (java.nio.file.Files.exists(srcSvg)) {

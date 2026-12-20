@@ -105,7 +105,7 @@ public final class NativeTier1BatchDispatcher {
 
         Tier1AuxArena(int cap) {
             this.capacity = cap;
-            this.arena = Arena.ofConfined();
+            this.arena = Arena.ofAuto();
             this.h3Seg = arena.allocate((long) cap * Long.BYTES, 64);
             this.biomesSeg = arena.allocate((long) cap * Byte.BYTES, 64);
             this.cellAreaSeg = allocF(cap);
@@ -214,7 +214,7 @@ public final class NativeTier1BatchDispatcher {
 
         @Override
         public void close() {
-            arena.close();
+            // Arena.ofAuto() is GC-managed to prevent off-heap leaks on short-lived threads
         }
     }
 }

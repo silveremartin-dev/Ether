@@ -121,7 +121,7 @@ public final class AdaptiveTimeStepController {
         double mag = event.getMagnitude();
 
         // Non-catastrophic chronicle, achievement, and routine leader/ecological notes never force zoom-in
-        if (type.contains("ACHIEVEMENT") || type.contains("CHRONICLE") || type.equals("GENERIC")) {
+        if (type.contains("ACHIEVEMENT") || type.contains("CHRONICLE") || type.contains("HISTORICAL") || type.equals("GENERIC")) {
             return ShockSeverity.NONE;
         }
         if (type.contains("NUCLEAR") || type.contains("METEOR") || type.contains("ASTEROID")

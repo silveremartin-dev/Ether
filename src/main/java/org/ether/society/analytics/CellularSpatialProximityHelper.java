@@ -213,21 +213,21 @@ final class CellularSpatialProximityHelper {
                 double kpc = (c.getResourceCapital() != null && pop > 0) ? (c.getResourceCapital() / pop) : 0.0;
                 yield (Math.log10(Math.max(1.0, pop)) / 6.0) * 0.6 + (Math.min(1.0, kpc / 1500.0) * 0.4);
             }
-            case "ecology", "anthrome", "footprint", "carrying_capacity" -> {
-                double bioAgr = c.getBiomassAgricultureOr(0.0);
+            case "ecology", "ecological", "anthrome", "footprint", "carrying_capacity" -> {
+                double bioAgrTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(c.getBiomassAgricultureOr(0.0));
                 double bioLiv = c.getBiomassLivestock() != null ? c.getBiomassLivestock() : 0.0;
                 double bioNat = c.getBiomassNaturalOr(0.0);
-                double clearanceRatio = (bioAgr + bioLiv) / (bioAgr + bioLiv + bioNat + 100.0);
+                double clearanceRatio = (bioAgrTonnes + bioLiv) / (bioAgrTonnes + bioLiv + bioNat + 100.0);
                 double area = Math.max(1.0, c.getCellAreaKm2());
                 double densityStrain = pop > 0 ? Math.min(1.0, Math.log1p((double) pop / area) / 6.0) : 0.0;
                 yield Math.clamp(0.75 * clearanceRatio + 0.25 * densityStrain, 0.0, 1.0);
             }
-            case "pathogens", "sanitary", "epidemic" -> {
+            case "pathogens", "pathogen", "sanitary", "epidemic" -> {
                 double area = Math.max(1.0, c.getCellAreaKm2());
                 double endemicUrbanLoad = pop > 0 ? Math.log10(1.0 + ((double) pop / area)) * 0.35 : 0.0;
                 yield (double) c.getEpidemicRecoveredOr(0) + (double) c.getEpidemicInfectedOr(0) + endemicUrbanLoad;
             }
-            case "trade", "market", "trade_network" -> {
+            case "trade", "market", "trade_network", "tradenetwork" -> {
                 double area = Math.max(1.0, c.getCellAreaKm2());
                 double explicitTrade = c.getTradeNetworkOr(0.0) + c.getChokePointScoreOr(0.0);
                 double settlementMarket = pop > 0 ? Math.log10(1.0 + ((double) pop / area)) * 0.45 : 0.0;

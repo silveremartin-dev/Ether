@@ -395,7 +395,7 @@ public class ComparativeReportGenerator {
 
                     sb.append(String.format(java.util.Locale.US, "%s,\"%s\",%d",
                         run.getRunId(),
-                        run.getScenarioName(),
+                        run.getScenarioName() != null ? run.getScenarioName().replace("\"", "\"\"") : "",
                         year));
 
                     for (CsvIndicatorColumn col : CSV_COLUMNS) {

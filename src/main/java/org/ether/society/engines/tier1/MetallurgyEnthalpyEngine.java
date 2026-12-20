@@ -92,13 +92,21 @@ public class MetallurgyEnthalpyEngine extends AbstractSimulationEngine {
                 double oreConsumed = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(refinedKg);
                 acc.dMetalResource -= (float) oreConsumed;
                 acc.dResourceCapital += (float) (refinedKg * 0.01);
+                // Scale fuel debits strictly by enthalpy actually required (zero unscaled forest/coal destruction)
+                double totalAvailMJ = woodSmeltingEnergyMJ + coalSmeltingEnergyMJ;
+                double fuelUseFrac = Math.clamp((refinedKg * enthalpyMJPerKg) / Math.max(1.0e-9, totalAvailMJ), 0.0, 1.0);
                 if (woodSmeltingEnergyMJ > 0.0) {
-                    acc.dWoodResource -= (float) Math.min(buffer.getWoodResource()[i],
-                            org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(maxWoodHarvestKg));
+                    double woodNeededT = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(maxWoodHarvestKg * fuelUseFrac);
+                    double woodFromStock = Math.min(Math.max(0.0, buffer.getWoodResource()[i]), woodNeededT);
+                    acc.dWoodResource -= (float) woodFromStock;
+                    double woodRemainderT = woodNeededT - woodFromStock;
+                    if (woodRemainderT > 1.0e-6) {
+                        acc.dBiomassNatural -= (float) Math.min(Math.max(0.0, buffer.getBiomassNatural()[i]), woodRemainderT);
+                    }
                 }
                 if (coalSmeltingEnergyMJ > 0.0) {
                     acc.dResourceCoal -= (float) Math.min(coalReserve,
-                            org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(maxCoalHarvestKg));
+                            org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(maxCoalHarvestKg * fuelUseFrac));
                 }
             }
         }

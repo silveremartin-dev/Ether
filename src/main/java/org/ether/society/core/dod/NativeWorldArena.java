@@ -253,7 +253,18 @@ public class NativeWorldArena implements AutoCloseable {
             copyOut(resourceGasSeg, wb.getResourceGas(), count);
             copyOut(freshwaterAquiferSeg, wb.getFreshwaterAquifer(), count);
             copyOut(humanPopulationSeg, wb.getHumanPopulation(), count);
-            copyOut(resourceCapitalSeg, wb.getResourceCapital(), count);
+            // Reconcile Rust IPCC coastal inundation capital losses into bi-class capitalStructural/capitalConverter
+            float[] capBefore = wb.getResourceCapital();
+            if (capBefore != null) {
+                float[] capAfter = new float[count];
+                copyOut(resourceCapitalSeg, capAfter, count);
+                for (int i = 0; i < count; i++) {
+                    double delta = capAfter[i] - capBefore[i];
+                    if (Math.abs(delta) > 1.0e-6) {
+                        wb.adjustCapitalMass(i, delta);
+                    }
+                }
+            }
             copyOut(biomassNaturalSeg, wb.getBiomassNatural(), count);
             copyOut(biomassAgricultureSeg, wb.getBiomassAgriculture(), count);
             copyOut(institutionalComplexitySeg, wb.getInstitutionalComplexity(), count);
@@ -445,7 +456,18 @@ public class NativeWorldArena implements AutoCloseable {
             copyOut(waterResourceSeg, wb.getWaterResource(), count);
             copyOut(freshwaterAquiferSeg, wb.getFreshwaterAquifer(), count);
             copyOut(humanPopulationSeg, wb.getHumanPopulation(), count);
-            copyOut(resourceCapitalSeg, wb.getResourceCapital(), count);
+            // Reconcile Rust IPCC coastal inundation capital losses into bi-class capitalStructural/capitalConverter
+            float[] capBefore = wb.getResourceCapital();
+            if (capBefore != null) {
+                float[] capAfter = new float[count];
+                copyOut(resourceCapitalSeg, capAfter, count);
+                for (int i = 0; i < count; i++) {
+                    double delta = capAfter[i] - capBefore[i];
+                    if (Math.abs(delta) > 1.0e-6) {
+                        wb.adjustCapitalMass(i, delta);
+                    }
+                }
+            }
         }
 
         @Override

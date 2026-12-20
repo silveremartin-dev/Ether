@@ -100,19 +100,22 @@ public class BagehotFractionalReserveEngine extends AbstractSimulationEngine {
             double systemicStress = Math.max(0.0, 1.0 - (foodPerCapita / 1.10));
 
             if (systemicStress > 0.25) {
-                double creditFreezeLoss = 0.06 * bankingActivation * systemicStress * dtYears;
-                double metalReserves = buffer.getMetalResource() != null ? buffer.getMetalResource()[i] : 0.0;
-                boolean hasLenderOfLastResort = (metalReserves / pop) >= 15.0;
+                // L-stable exponential loss fraction (prevents >100% wipeout on 25-yr adaptive rungs)
+                double creditFreezeLoss = 1.0 - Math.exp(-0.06 * bankingActivation * systemicStress * dtYears);
+                double metalReservesTonnes = buffer.getMetalResource() != null ? buffer.getMetalResource()[i] : 0.0;
+                double metalKgPerCap = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(metalReservesTonnes) / pop;
+                boolean hasLenderOfLastResort = metalKgPerCap >= 15.0;
 
                 if (hasLenderOfLastResort) {
-                    double liquidityInjected = Math.min(metalReserves * 0.10, cap * creditFreezeLoss);
-                    acc.dMetalResource -= (float) liquidityInjected;
+                    double neededMetalTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(cap * creditFreezeLoss);
+                    double liquidityInjectedTonnes = Math.min(metalReservesTonnes * 0.10, neededMetalTonnes);
+                    acc.dMetalResource -= (float) liquidityInjectedTonnes;
                 } else {
                     acc.dResourceCapital -= (float) (cap * creditFreezeLoss);
-                    acc.dInstitutionalComplexity -= (float) (0.04 * bankingActivation * systemicStress * dtYears);
+                    acc.dInstitutionalComplexity -= (float) (1.0 - Math.exp(-0.04 * bankingActivation * systemicStress * dtYears));
                 }
             } else {
-                double creditExpansion = 0.02 * bankingActivation * dtYears;
+                double creditExpansion = Math.min(0.50, 0.02 * bankingActivation * dtYears);
                 acc.dResourceCapital += (float) (cap * creditExpansion);
             }
         }

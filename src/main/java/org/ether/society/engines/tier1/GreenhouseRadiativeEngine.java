@@ -163,7 +163,7 @@ public class GreenhouseRadiativeEngine extends AbstractSimulationEngine {
             return;
         }
 
-        double dtSafe = Math.clamp(dtYears, 1.0e-4, 10.0);
+        double dtSafe = Math.clamp(dtYears, 1.0e-4, 50.0);
         double lambdaInv = 1.0 / (CLIMATE_SENSITIVITY_LAMBDA * glacialAlbedoBoost);
         // Sub-step explicit Euler with dt <= 0.5 yr for unconditional stability of C_m = 7.3 W*yr/(m^2*K)
         int subSteps = Math.max(1, (int) Math.ceil(dtSafe / 0.5));

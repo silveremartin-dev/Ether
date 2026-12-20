@@ -172,6 +172,7 @@ public class EventSystem {
         activeEvents.add(event);
         eventQueue.add(event.getFullMessage());
         recentEventsHistory.add(event);
+        totalSpatialEventsRecorded++;
         chronicleHistory.add(event);
         while (recentEventsHistory.size() > 100) {
             recentEventsHistory.remove(0);
@@ -303,7 +304,7 @@ public class EventSystem {
                         hi.getId(),
                         tagPrefix + " [Mag. " + String.format(Locale.ROOT, "%.1f", hi.getMagnitude()) + "] : " + hi.getName() + " (" + hi.getArchetype().getDisplayName() + ")",
                         "LEADER",
-                        sLat, sLng, year, month, day, hi.getRadiusKm(), hi.getMagnitude()
+                        sLat, sLng, year, month, day, 30.0, hi.getMagnitude()
                     );
                     recordSpatialEvent(ae);
                 }
@@ -324,7 +325,7 @@ public class EventSystem {
                     procLeader.getId(),
                     tagPrefix + " [Mag. " + String.format(Locale.ROOT, "%.1f", procLeader.getMagnitude()) + "] : " + procLeader.getName() + " (" + procLeader.getArchetype().getDisplayName() + ")",
                     "LEADER",
-                    procLeader.getLatitude(), procLeader.getLongitude(), year, month, day, procLeader.getRadiusKm(), procLeader.getMagnitude()
+                    procLeader.getLatitude(), procLeader.getLongitude(), year, month, day, 30.0, procLeader.getMagnitude()
                 );
                 recordSpatialEvent(ae);
             }
@@ -468,26 +469,31 @@ public class EventSystem {
         return eventQueue.size();
     }
 
+    /** Monotonic total count of spatial events recorded (never saturates at 100-item ring cap). */
+    private int totalSpatialEventsRecorded = 0;
+
     /**
-     * Returns the current number of recorded spatial events in {@code recentEventsHistory}.
+     * Returns the monotonic total count of spatial events recorded so far.
      *
-     * @return recorded spatial event count
+     * @return monotonic spatial event count
      */
     public int getRecentSpatialEventCount() {
-        return recentEventsHistory.size();
+        return totalSpatialEventsRecorded;
     }
 
     /**
-     * Returns spatial events recorded since {@code fromIndex} (inclusive) without copying older history.
+     * Returns spatial events recorded since {@code fromCount} (inclusive) even after the 100-item ring buffer wraps.
      *
-     * @param fromIndex starting index in {@code recentEventsHistory}
+     * @param fromCount previous value returned by {@link #getRecentSpatialEventCount()}
      * @return list of newly fired {@link ActiveEvent} instances
      */
-    public List<ActiveEvent> getRecentSpatialEventsSince(int fromIndex) {
+    public List<ActiveEvent> getRecentSpatialEventsSince(int fromCount) {
+        int delta = totalSpatialEventsRecorded - fromCount;
         int size = recentEventsHistory.size();
-        if (fromIndex < 0 || fromIndex >= size) {
+        if (delta <= 0 || size == 0) {
             return java.util.Collections.emptyList();
         }
-        return new ArrayList<>(recentEventsHistory.subList(fromIndex, size));
+        int take = Math.min(size, delta);
+        return new ArrayList<>(recentEventsHistory.subList(size - take, size));
     }
 }

@@ -219,7 +219,9 @@ public class DODDataGenerator {
                     maxCohorts, populatedCells));
         }
         double effectiveTarget = Math.max(1.0, targetCohortSize);
-        if (populatedCells > 0 && maxCohorts > populatedCells) {
+        if (populatedCells > 0 && maxCohorts == populatedCells) {
+            effectiveTarget = Double.POSITIVE_INFINITY; // Force 1 cohort per populated cell to avoid tail truncation
+        } else if (populatedCells > 0 && maxCohorts > populatedCells) {
             double minTargetForCapacity = Math.ceil(totalWorldPop / (double) (maxCohorts - populatedCells));
             if (minTargetForCapacity > effectiveTarget) {
                 logger.warn("OOM/capacity safety floor engaged: raising cohort size from {} to {} hab/cohort to conserve full population ({}) within {} AgentBuffer slots. Increase targetCohortSize in scenario setup to avoid safety clamping.",

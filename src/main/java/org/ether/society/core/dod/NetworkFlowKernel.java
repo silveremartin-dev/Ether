@@ -120,23 +120,24 @@ public class NetworkFlowKernel {
                 commFlux[i] *= retain;
             }
         }
-        diffuseCommodityConservative(world, world.getFoodResource(), 1.0, tradeRate, dtYears, commFlux);
-        diffuseCommodityConservative(world, world.getWoodResource(), 15.0, tradeRate * 0.45, dtYears, commFlux);
-        diffuseCommodityConservative(world, world.getMetalResource(), 20.0, tradeRate * 0.55, dtYears, commFlux);
-        // Only trade extracted coal & oil when fossil energy production is actually active (never diffuse unmined geological seams!)
-        boolean hasActiveFossilExtraction = false;
+        diffuseCommodityConservative(world, world.getFoodResource(), 1.0, tradeRate, dtYears, commFlux, null, 1.0);
+        diffuseCommodityConservative(world, world.getWoodResource(), 15.0, tradeRate * 0.45, dtYears, commFlux, null, 1.0);
+        // Never diffuse unmined crustal ore/coal/oil seams: cap tradable flow to actually extracted/produced flux per cell
+        diffuseCommodityConservative(world, world.getMetalResource(), 20.0, tradeRate * 0.55, dtYears, commFlux,
+                world.getMetalExtractionFlux(), 1.0);
         float[] fossilFlux = world.getFossilEnergyFlux();
         if (fossilFlux != null) {
+            boolean hasActiveFossilExtraction = false;
             for (int i = 0; i < cap; i++) {
                 if (fossilFlux[i] > 1.0f) {
                     hasActiveFossilExtraction = true;
                     break;
                 }
             }
-        }
-        if (hasActiveFossilExtraction) {
-            diffuseCommodityConservative(world, world.getResourceCoal(), 24.0, tradeRate * 0.15, dtYears, commFlux);
-            diffuseCommodityConservative(world, world.getResourceOil(), 42.0, tradeRate * 0.20, dtYears, commFlux);
+            if (hasActiveFossilExtraction) {
+                diffuseCommodityConservative(world, world.getResourceCoal(), 24.0, tradeRate * 0.15, dtYears, commFlux, fossilFlux, 1.0 / 24.0);
+                diffuseCommodityConservative(world, world.getResourceOil(), 42.0, tradeRate * 0.20, dtYears, commFlux, fossilFlux, 1.0 / 42.0);
+            }
         }
 
         // 2b. Fisher-KPP (1937) / Diamond (1997) East-West Axis conservative domesticated livestock diffusion
@@ -538,7 +539,8 @@ public class NetworkFlowKernel {
     }
 
     private void diffuseCommodityConservative(WorldBuffer world, float[] stock, double fluxWeight,
-                                              double rate, double dtYears, float[] commFlux) {
+                                              double rate, double dtYears, float[] commFlux,
+                                              float[] tradableAnnualFluxCap, double fluxCapScale) {
         if (stock == null || rate <= 0.0) {
             return;
         }
@@ -561,12 +563,20 @@ public class NetworkFlowKernel {
             if (base + 6 > nbrs.length) {
                 continue;
             }
-            float sA = stock[i];
             float pA = pop[i];
-            double concA = sA / (pA + 10.0);
+            float sA = stock[i];
+            double tradableA = (tradableAnnualFluxCap != null && i < tradableAnnualFluxCap.length)
+                    ? Math.min(sA, Math.max(0.0, tradableAnnualFluxCap[i]) * fluxCapScale * dtYears)
+                    : sA;
+            double concA = tradableA / (pA + 10.0);
             for (int d = 0; d < 6; d++) {
                 int j = nbrs[base + d];
                 if (j < 0 || j >= cap || i >= j || elev[j] <= seaLevelM) {
+                    continue;
+                }
+                float pB = pop[j];
+                // Trade only occurs when at least one endpoint is inhabited
+                if (pA <= 0.001f && pB <= 0.001f) {
                     continue;
                 }
                 float g = cond[base + d];
@@ -574,22 +584,25 @@ public class NetworkFlowKernel {
                     continue;
                 }
                 float sB = stock[j];
-                float pB = pop[j];
-                double concB = sB / (pB + 10.0);
+                double tradableB = (tradableAnnualFluxCap != null && j < tradableAnnualFluxCap.length)
+                        ? Math.min(sB, Math.max(0.0, tradableAnnualFluxCap[j]) * fluxCapScale * dtYears)
+                        : sB;
+                double concB = tradableB / (pB + 10.0);
                 double grad = concA - concB;
                 if (Math.abs(grad) < 1.0e-5) {
                     continue;
                 }
                 double raw = grad * Math.min(pA + 10.0, pB + 10.0) * Math.min(0.14, 0.04 * g * rate);
-                double maxOutA = sA * 0.15;
-                double maxOutB = sB * 0.15;
+                double maxOutA = tradableA * 0.15;
+                double maxOutB = tradableB * 0.15;
                 double flux = Math.clamp(raw, -maxOutB, maxOutA);
                 deltaBuf[i] -= (float) flux;
                 deltaBuf[j] += (float) flux;
                 if (commFlux != null && Math.abs(flux) > 1.0e-5) {
-                    float cf = (float) ((Math.abs(flux) * fluxWeight) / Math.max(0.01, dtYears));
-                    commFlux[i] += cf;
-                    commFlux[j] += cf;
+                    // Split edge flux 50/50 across endpoints so global sum equals exact total edge flux (no 2x double-counting)
+                    float halfCf = (float) (0.5 * (Math.abs(flux) * fluxWeight) / Math.max(0.01, dtYears));
+                    commFlux[i] += halfCf;
+                    commFlux[j] += halfCf;
                 }
             }
         }

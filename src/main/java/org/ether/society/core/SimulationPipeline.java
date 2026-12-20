@@ -168,6 +168,10 @@ public class SimulationPipeline implements AutoCloseable {
                         cSeed, tickCount);
                 cachedNativeArena.syncToJavaBuffers(worldBuffer, agentBuffer);
 
+                // Snapshot living human population BEFORE Law 5 (NetworkFlowKernel) so human migration &
+                // transoceanic port colonization are reconciled onto AgentBuffer.mass (never erased next tick)
+                snapshotPopBeforeEngines(worldBuffer, agentBuffer);
+
                 // Run Law 3 (Pure-Flux Bi-Class Capital) & Law 5 (Anisotropic G_ij Trade/Migration/Knowledge)
                 thermodynamicCapitalKernel.tick(worldBuffer, timeStep);
                 networkFlowKernel.tick(worldBuffer, timeStep);
@@ -184,6 +188,7 @@ public class SimulationPipeline implements AutoCloseable {
             if (agentBuffer != null) {
                 demographicKernel.tick(worldBuffer, agentBuffer, timeStep);
             }
+            snapshotPopBeforeEngines(worldBuffer, agentBuffer);
             thermodynamicCapitalKernel.tick(worldBuffer, timeStep);
             networkFlowKernel.tick(worldBuffer, timeStep);
             if (agentBuffer != null) {
@@ -193,15 +198,7 @@ public class SimulationPipeline implements AutoCloseable {
 
         profiler.endPhase("3_DemographicsAndCulture");
 
-        // Snapshot living human population prior to Tier 1 & Tier 2 passes so any exogenous/cliodynamic
-        // demographic changes (SEIR epidemics, wet-bulb lethality, warfare, SDT crises) are closed onto AgentBuffer.mass
         int wbCap = worldBuffer.getCapacity();
-        if (agentBuffer != null && worldBuffer.getHumanPopulation() != null) {
-            if (cachedPopBeforeEngines == null || cachedPopBeforeEngines.length < wbCap) {
-                cachedPopBeforeEngines = new float[wbCap];
-            }
-            System.arraycopy(worldBuffer.getHumanPopulation(), 0, cachedPopBeforeEngines, 0, wbCap);
-        }
 
         worldBuffer.captureInitialBiomassNaturalIfUnset();
 
@@ -278,5 +275,15 @@ public class SimulationPipeline implements AutoCloseable {
         org.ether.society.core.dod.InvariantConservationGuard.enforcePositivityAndBounds(worldBuffer);
 
         profiler.endPhase("4_ProceduralEngines");
+    }
+
+    private void snapshotPopBeforeEngines(WorldBuffer worldBuffer, AgentBuffer agentBuffer) {
+        if (agentBuffer != null && worldBuffer != null && worldBuffer.getHumanPopulation() != null) {
+            int wbCap = worldBuffer.getCapacity();
+            if (cachedPopBeforeEngines == null || cachedPopBeforeEngines.length < wbCap) {
+                cachedPopBeforeEngines = new float[wbCap];
+            }
+            System.arraycopy(worldBuffer.getHumanPopulation(), 0, cachedPopBeforeEngines, 0, wbCap);
+        }
     }
 }

@@ -249,7 +249,7 @@ public class GodModePanel extends VBox {
         injectPopBtn = styledBtn("#059669", "6 10", 4, e -> handlePopulationInjection());
         injectFoodBtn = styledBtn("#0284c7", "6 10", 4, e -> {
             GodModeDisasterExecutor.injectGlobalFood(engine, 1000.0);
-            recordIntervention("FOOD_INJECT", I18n.getOrDefault("godmode.spawner.food_title", "🌾 Global Food Supply (+1000 t)"),
+            recordIntervention("FOOD_INJECT", I18n.getOrDefault("godmode.spawner.food_title", "🌾 Global Food Supply (+1000 GJ)"),
                     I18n.getOrDefault("godmode.spawner.food_details", "Replenishing global grain silos and food reserves"), 0.0, 0.0, 1000.0, 365);
         });
         massExtinctionBtn = styledBtn("#991b1b", "6 10", 4, e -> handleMassExtinctionConfirmation());

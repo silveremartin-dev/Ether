@@ -196,11 +196,15 @@ public final class SpatialTensorDiffEngine {
                 // Direct cell-to-cell comparison between two simulations
                 metrics = MapComparisonMetrics.compareCellsToCells(snapshotCellsA, snapshotCellsB, channelKey);
             } else if (snapshotCellsA != null && !snapshotCellsA.isEmpty() && bufB != null) {
-                // Direct channel-aware cell-to-raster sampling (Simulation A vs Ground-Truth Raster B)
-                metrics = MapComparisonMetrics.compareCellsToChannelRaster(snapshotCellsA, bufB, channelKey, -90.0, 90.0, -180.0, 180.0, false);
+                boolean isDensity = channelKey == null || channelKey.isBlank() || "density".equalsIgnoreCase(channelKey);
+                metrics = isDensity
+                        ? MapComparisonMetrics.compareCellsToRaster(snapshotCellsA, bufB, -90.0, 90.0, -180.0, 180.0, false)
+                        : MapComparisonMetrics.compareCellsToChannelRaster(snapshotCellsA, bufB, channelKey, -90.0, 90.0, -180.0, 180.0, false);
             } else if (snapshotCellsB != null && !snapshotCellsB.isEmpty() && bufA != null) {
-                // Direct channel-aware cell-to-raster sampling (Simulation B vs Ground-Truth Raster A)
-                metrics = MapComparisonMetrics.compareCellsToChannelRaster(snapshotCellsB, bufA, channelKey, -90.0, 90.0, -180.0, 180.0, false);
+                boolean isDensity = channelKey == null || channelKey.isBlank() || "density".equalsIgnoreCase(channelKey);
+                metrics = isDensity
+                        ? MapComparisonMetrics.compareCellsToRaster(snapshotCellsB, bufA, -90.0, 90.0, -180.0, 180.0, false)
+                        : MapComparisonMetrics.compareCellsToChannelRaster(snapshotCellsB, bufA, channelKey, -90.0, 90.0, -180.0, 180.0, false);
             } else if (bufA != null && bufB != null) {
                 // Fallback for pre-rendered raster comparison
                 metrics = MapComparisonMetrics.compareImages(bufA, bufB);

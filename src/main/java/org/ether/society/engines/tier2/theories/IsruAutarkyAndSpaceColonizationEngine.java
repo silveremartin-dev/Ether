@@ -55,6 +55,8 @@ public class IsruAutarkyAndSpaceColonizationEngine extends AbstractSimulationEng
         double regolithBoundedT = availRegolithT * 0.05;
         double extractedMetalT = Math.min(targetMetalT, Math.min(energyBoundedT, regolithBoundedT));
         if (extractedMetalT > 0.0) {
+            // Lavoisier closure: debit planetary regolith/clay feedstock directly alongside extracted metal
+            buffer.getClayResource()[i] = (float) Math.max(0.0, availRegolithT - extractedMetalT);
             acc.dMetalResource += (float) extractedMetalT;
             acc.dResourceCapital += (float) (pop * 2.0 * isruEfficiency * dt);
         }

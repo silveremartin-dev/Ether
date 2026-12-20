@@ -341,13 +341,13 @@ public abstract class AbstractScenarioTensorAndEngineConfig implements Serializa
             String k1 = idA.toLowerCase(Locale.ROOT) + ":" + idB.toLowerCase(Locale.ROOT);
             Double val = culturalAffinityMatrix.get(k1);
             if (val != null) {
-                return val <= 1.0 ? val * 100.0 : val;
+                return Math.clamp(val, 0.0, 100.0);
             }
             // Fallback for legacy symmetric scenarios where only reverse key was persisted:
             String k2 = idB.toLowerCase(Locale.ROOT) + ":" + idA.toLowerCase(Locale.ROOT);
             val = culturalAffinityMatrix.get(k2);
             if (val != null) {
-                return val <= 1.0 ? val * 100.0 : val;
+                return Math.clamp(val, 0.0, 100.0);
             }
         }
         return 50.0;

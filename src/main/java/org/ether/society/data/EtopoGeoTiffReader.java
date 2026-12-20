@@ -151,11 +151,9 @@ public final class EtopoGeoTiffReader {
                             for (int row = 0; row < tileH; row++) {
                                 int rowOffset = row * bytesPerRow;
                                 if (predictor == 3) {
-                                    for (int p = 0; p < 4; p++) {
-                                        int planeOffset = rowOffset + p * tileW;
-                                        for (int col = 1; col < tileW; col++) {
-                                            decompBuffer[planeOffset + col] = (byte) ((decompBuffer[planeOffset + col] & 0xFF) + (decompBuffer[planeOffset + col - 1] & 0xFF));
-                                        }
+                                    // Adobe TIFF Tech Note 3 / libtiff fpAcc: continuous horizontal differencing across full row
+                                    for (int bi = 1; bi < bytesPerRow; bi++) {
+                                        decompBuffer[rowOffset + bi] = (byte) ((decompBuffer[rowOffset + bi] & 0xFF) + (decompBuffer[rowOffset + bi - 1] & 0xFF));
                                     }
                                     for (int col = 0; col < tileW; col++) {
                                         byte b0 = decompBuffer[rowOffset + 0 * tileW + col];

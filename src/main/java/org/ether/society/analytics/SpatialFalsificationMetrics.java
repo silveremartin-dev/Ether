@@ -185,24 +185,7 @@ public final class SpatialFalsificationMetrics {
      * @return cloned scenario
      */
     public static Scenario cloneScenario(Scenario s) {
-        if (s == null) return null;
-        Scenario copy = new Scenario();
-        copy.setName(s.getName());
-        copy.setStartDateYear(s.getStartDateYear());
-        copy.setEndDateYear(s.getEndDateYear());
-        copy.setInitialHumanCount(s.getInitialHumanCount());
-        copy.setH3Resolution(s.getH3Resolution());
-        copy.setTemporalResolutionDays(s.getTemporalResolutionDays());
-        copy.setSeed(s.getSeed());
-        copy.setClippingEnabled(s.isClippingEnabled());
-        copy.setMinLat(s.getMinLat());
-        copy.setMaxLat(s.getMaxLat());
-        copy.setMinLng(s.getMinLng());
-        copy.setMaxLng(s.getMaxLng());
-        copy.setBoundaryMode(s.getBoundaryMode());
-        copy.setPlanetPreset(s.getPlanetPreset());
-        copy.setEcologyPreset(s.getEcologyPreset());
-        return copy;
+        return s == null ? null : s.copy();
     }
 
     /**

@@ -62,7 +62,7 @@ public final class TemporalRasterInterpolator {
         if (base.startsWith("/")) base = base.substring(1);
         if (base.contains("/")) base = base.substring(base.lastIndexOf('/') + 1);
         if (base.endsWith(".png")) base = base.substring(0, base.length() - 4);
-        for (String prefix : List.of("earth_", "mars_", "moon_", "venus_", "mercury_", "terre_", "lune_", "mercure_")) {
+        for (String prefix : List.of("earth_", "mars_", "moon_", "venus_", "mercury_", "titan_", "terre_", "lune_", "mercure_")) {
             if (base.startsWith(prefix)) {
                 base = base.substring(prefix.length());
                 break;

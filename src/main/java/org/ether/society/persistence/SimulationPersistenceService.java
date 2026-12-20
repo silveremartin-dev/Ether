@@ -262,15 +262,15 @@ public class SimulationPersistenceService {
                 if (saveId.contains("..")) {
                     throw new SecurityException("Path traversal rejected in loadSimulation: " + saveId);
                 }
-                savePath = getSaveDirectory().resolve(saveId).normalize();
+                Path baseSaveDir = getSaveDirectory().toAbsolutePath().normalize();
+                savePath = baseSaveDir.resolve(saveId).normalize();
+                if (!savePath.startsWith(baseSaveDir)) {
+                    throw new SecurityException("Path traversal outside save directory rejected in loadSimulation: " + saveId);
+                }
             }
 
             if (!Files.exists(savePath)) {
-                // Check if saveId is an absolute or relative directory path directly
-                Path directPath = Paths.get(saveId);
-                if (Files.exists(directPath)) {
-                    savePath = directPath;
-                } else {
+                {
                     // Fallback: search save directories where directory name or metadata id matches
                     Path resolvedFallback = null;
                     try (Stream<Path> s = Files.list(getSaveDirectory())) {

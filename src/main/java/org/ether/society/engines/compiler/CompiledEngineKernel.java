@@ -77,7 +77,11 @@ public class CompiledEngineKernel {
             double coeff = capExpr.getCoefficient();
             double offset = capExpr.getOffset() * dt;
             for (int i = 0; i < capacity; i++) {
-                cap[i] = (float) Math.max(0.0, coeff * cap[i] + offset);
+                double newCap = Math.max(0.0, coeff * cap[i] + offset);
+                double delta = newCap - cap[i];
+                if (Math.abs(delta) > 1.0e-6) {
+                    worldBuffer.adjustCapitalMass(i, delta);
+                }
             }
         }
     }

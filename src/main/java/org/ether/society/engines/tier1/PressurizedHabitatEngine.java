@@ -61,7 +61,7 @@ public class PressurizedHabitatEngine extends AbstractSimulationEngine {
     }
 
     private static void processPressurizedHabitatsOnHostileBuffer(WorldBuffer buffer, double deltaYears) {
-        double dt = Math.max(0.001, Math.min(1.0, deltaYears));
+        double dt = Math.max(0.001, deltaYears);
         float[] bioHuman = buffer.getHumanPopulation();
         float[] capArr = buffer.getResourceCapital();
         float[] metalArr = buffer.getMetalResource();

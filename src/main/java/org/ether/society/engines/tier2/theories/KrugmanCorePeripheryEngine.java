@@ -231,7 +231,8 @@ public class KrugmanCorePeripheryEngine extends AbstractSimulationEngine {
         if (replicatorSignal > 0.0) {
             acc.dFluxPressure -= (float) Math.min(0.04 * dtYears, 0.08 * replicatorSignal * dtYears);
         }
-        double netAgglomerationRate = Math.clamp(REPLICATOR_ADJUSTMENT_RATE * replicatorSignal * dtYears, -0.05 * dtYears, 0.08 * dtYears);
+        double annualRate = Math.clamp(REPLICATOR_ADJUSTMENT_RATE * replicatorSignal, -0.05, 0.08);
+        double netAgglomerationRate = Math.exp(annualRate * Math.max(0.0, dtYears)) - 1.0;
         acc.dResourceCapital += (float) (capI * netAgglomerationRate);
     }
 

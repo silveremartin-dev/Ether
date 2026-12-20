@@ -80,7 +80,8 @@ public final class ProceduralPlanetRasterSynthesizer {
                 int tU16 = (int) Math.clamp(Math.round(tNorm * 65535.0), 0L, 65535L);
                 tempData[rowOff + x] = (short) (tU16 & 0xFFFF);
 
-                double rNorm = Math.clamp(p.rainfall(), 0.0, 1.0);
+                // Match canonical sqrt(precipMm / 4000.0) encoding expected by H3RasterAggregator/BinningCoordinator
+                double rNorm = Math.clamp(Math.sqrt((Math.clamp(p.rainfall(), 0.0, 1.0) * 3000.0) / 4000.0), 0.0, 1.0);
                 int rU16 = (int) Math.clamp(Math.round(rNorm * 65535.0), 0L, 65535L);
                 rainData[rowOff + x] = (short) (rU16 & 0xFFFF);
 

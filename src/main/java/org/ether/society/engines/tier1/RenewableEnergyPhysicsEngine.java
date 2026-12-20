@@ -152,7 +152,11 @@ public class RenewableEnergyPhysicsEngine extends AbstractSimulationEngine {
             double latDeg = (h3Arr != null && h3Arr[i] != 0L) ? buffer.getLatitude(i) : 0.0;
             if (Double.isNaN(latDeg)) latDeg = 0.0;
             double solarIrradianceWM2 = calculateSurfaceSolarIrradianceWattsPerM2(latDeg);
-            double capturedSolarCellWatts = pop * computeCapturedSolarWattsPerCapita(solarIrradianceWM2, kpc);
+            // First-Law areal cap: captured solar power cannot exceed incident sunlight * max PV efficiency (0.30) on the H3 hexagon
+            double cellAreaM2 = SpatialSurfaceHelper.resolveCellAreaKm2(buffer, i) * 1.0e6;
+            double maxArealSolarWatts = cellAreaM2 * solarIrradianceWM2 * 0.30;
+            double capturedSolarCellWatts = Math.min(maxArealSolarWatts,
+                    pop * computeCapturedSolarWattsPerCapita(solarIrradianceWM2, kpc));
             solarArr[i] = (float) PhysicalUnitsHelper.wattsToGjPerYear(capturedSolarCellWatts);
         };
         if (n >= 1024) {

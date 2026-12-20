@@ -274,10 +274,15 @@ public final class H3BufferSyncHelper {
             }
         }
         int freeSearchStart = 0;
+        boolean spawnedAny = false;
         long[] worldH3 = worldBuffer.getH3Indexes();
         long[] agentH3 = agentBuffer.getH3Indexes();
         float[] agentEnergy = agentBuffer.getEnergy();
         float[] agentAge = agentBuffer.getAge();
+        float[] s0 = agentBuffer.getAgeStage0_14();
+        float[] s1 = agentBuffer.getAgeStage15_44();
+        float[] s2 = agentBuffer.getAgeStage45_64();
+        float[] s3 = agentBuffer.getAgeStage65Plus();
         for (int h = 0; h < limit; h++) {
             if (cellPopModified[h] && currentCohortSum[h] <= 0.001f && pop[h] > 0.001f) {
                 while (freeSearchStart < agentCap && hexIds[freeSearchStart] != -1) {
@@ -292,10 +297,18 @@ public final class H3BufferSyncHelper {
                     mass[freeSearchStart] = pop[h];
                     agentEnergy[freeSearchStart] = 85.0f;
                     agentAge[freeSearchStart] = 24.5f;
+                    if (s0 != null) s0[freeSearchStart] = 0.35f;
+                    if (s1 != null) s1[freeSearchStart] = 0.45f;
+                    if (s2 != null) s2[freeSearchStart] = 0.15f;
+                    if (s3 != null) s3[freeSearchStart] = 0.05f;
                     currentCohortSum[h] = pop[h];
                     freeSearchStart++;
+                    spawnedAny = true;
                 }
             }
+        }
+        if (spawnedAny) {
+            agentBuffer.markFullNativeStateDirty();
         }
     }
 
@@ -397,10 +410,15 @@ public final class H3BufferSyncHelper {
             }
         }
         int freeSearchStart = 0;
+        boolean spawnedAny = false;
         long[] worldH3 = worldBuffer.getH3Indexes();
         long[] agentH3 = agentBuffer.getH3Indexes();
         float[] agentEnergy = agentBuffer.getEnergy();
         float[] agentAge = agentBuffer.getAge();
+        float[] s0 = agentBuffer.getAgeStage0_14();
+        float[] s1 = agentBuffer.getAgeStage15_44();
+        float[] s2 = agentBuffer.getAgeStage45_64();
+        float[] s3 = agentBuffer.getAgeStage65Plus();
         for (int h = 0; h < n; h++) {
             if (modified[h] && currentCohortSum[h] <= 0.001f && popAfter[h] > 0.001f) {
                 while (freeSearchStart < agentCap && hexIds[freeSearchStart] != -1) {
@@ -415,10 +433,18 @@ public final class H3BufferSyncHelper {
                     mass[freeSearchStart] = popAfter[h];
                     agentEnergy[freeSearchStart] = 85.0f;
                     agentAge[freeSearchStart] = 24.5f;
+                    if (s0 != null) s0[freeSearchStart] = 0.35f;
+                    if (s1 != null) s1[freeSearchStart] = 0.45f;
+                    if (s2 != null) s2[freeSearchStart] = 0.15f;
+                    if (s3 != null) s3[freeSearchStart] = 0.05f;
                     currentCohortSum[h] = popAfter[h];
                     freeSearchStart++;
+                    spawnedAny = true;
                 }
             }
+        }
+        if (spawnedAny) {
+            agentBuffer.markFullNativeStateDirty();
         }
     }
 

@@ -45,7 +45,7 @@ public class Polity {
     @JsonIgnore
     private H3Cell capital;
     @JsonIgnore
-    private final Set<H3Cell> territory = new HashSet<>();
+    private final Set<H3Cell> territory = new java.util.LinkedHashSet<>();
     /** Contiguous {@link org.ether.society.core.dod.WorldBuffer} slot indices for Data-Oriented polity kernels. */
     @JsonIgnore
     private int[] territoryBufferIndices = new int[0];
@@ -378,6 +378,7 @@ public class Polity {
                 }
             }
         }
+        Arrays.sort(buf, 0, count);
         this.territoryBufferIndices = (count == buf.length) ? buf : Arrays.copyOf(buf, count);
         this.capitalBufferIndex = (capital != null && capital.getH3Index() != null)
                 ? h3ToSlot.getOrDefault(capital.getH3Index(), -1)

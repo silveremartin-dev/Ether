@@ -143,7 +143,7 @@ public final class DemographicMetricsHelper {
     public double getCarryingCapacity() {
         double totalFood = engine.getTotalFood();
         double annualMetabolicNeed = org.ether.society.model.PhysicalConstants.HUMAN_ANNUAL_METABOLIC_ENERGY_GJ;
-        return Math.max(100.0, (totalFood * 17.5) / annualMetabolicNeed);
+        return Math.max(100.0, totalFood / annualMetabolicNeed);
     }
 
     /**

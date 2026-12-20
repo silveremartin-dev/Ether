@@ -127,7 +127,7 @@ public final class ClusterNodeSessionHandler {
                                 && (long) resStart + resCount - 1L <= assignedEnd) {
                             byte[] rawPayload = java.util.Base64.getDecoder().decode(base64Payload);
                             if (rawPayload.length >= 21) {
-                                java.nio.ByteBuffer hdr = java.nio.ByteBuffer.wrap(rawPayload);
+                                java.nio.ByteBuffer hdr = java.nio.ByteBuffer.wrap(rawPayload).order(java.nio.ByteOrder.LITTLE_ENDIAN);
                                 int binStart = hdr.getInt(13);
                                 int binCount = hdr.getInt(17);
                                 if (binStart < assignedStart || binCount <= 0 || (long) binStart + binCount - 1L > assignedEnd) {

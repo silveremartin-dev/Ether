@@ -111,7 +111,14 @@ public final class SimulationSaveIOHelper {
             }
 
             byte[] rawState = readGzipBytes(snapPath);
-            WorldBufferWireCodec.decodeChunkInto(rawState, engine.getWorldBuffer());
+            org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
+            float[] prePop = (wb != null && wb.getHumanPopulation() != null) ? wb.getHumanPopulation().clone() : null;
+            WorldBufferWireCodec.decodeChunkInto(rawState, wb);
+            if (wb != null && engine.getAgentBuffer() != null && prePop != null) {
+                org.ether.society.core.H3BufferSyncHelper.reconcileEngineDemographicDeltas(
+                        wb, engine.getAgentBuffer(), prePop, wb.getCapacity(), 0.0, null, null);
+            }
+            engine.restoreTickCounter((int) targetTick);
             engine.syncBufferToCells();
             return true;
         } catch (Exception ex) {

@@ -63,22 +63,24 @@ public class JevonsParadoxEngine extends AbstractSimulationEngine {
                 // or timber (15 GJ/t) stocks — zero ex-nihilo thermal energy when no combustible fuel exists.
                 float coalStock = buffer.getResourceCoal() != null ? Math.max(0.0f, buffer.getResourceCoal()[i]) : 0.0f;
                 float woodStock = buffer.getWoodResource() != null ? Math.max(0.0f, buffer.getWoodResource()[i]) : 0.0f;
+                double dtSafe = Math.max(1.0e-4, dtYears);
                 if (coalStock > 0.0f) {
                     double coalTonnesNeeded = reboundFireGJ / 24.0;
-                    double actualCoalTonnes = Math.min(coalStock * 0.05 * dtYears, coalTonnesNeeded);
+                    double actualCoalTonnes = Math.min(coalStock * (1.0 - Math.exp(-0.05 * dtSafe)), coalTonnesNeeded);
                     acc.dResourceCoal -= (float) actualCoalTonnes;
-                    acc.dEnergyFire += (float) (actualCoalTonnes * 24.0);
+                    // energyFire is power flux in GJ/yr: divide combusted GJ by dtYears
+                    acc.dEnergyFire += (float) ((actualCoalTonnes * 24.0) / dtSafe);
                 } else if (woodStock > 0.0f) {
                     double woodTonnesNeeded = reboundFireGJ / 15.0;
-                    double actualWoodTonnes = Math.min(woodStock * 0.02 * dtYears, woodTonnesNeeded);
+                    double actualWoodTonnes = Math.min(woodStock * (1.0 - Math.exp(-0.02 * dtSafe)), woodTonnesNeeded);
                     acc.dWoodResource -= (float) actualWoodTonnes;
-                    acc.dEnergyFire += (float) (actualWoodTonnes * 15.0);
+                    acc.dEnergyFire += (float) ((actualWoodTonnes * 15.0) / dtSafe);
                 }
                 float foodStock = buffer.getFoodResource() != null ? Math.max(0.0f, buffer.getFoodResource()[i]) : 0.0f;
                 if (foodStock > 0.0f) {
-                    double actualFoodRebound = Math.min(foodStock * 0.02 * dtYears, reboundDemand);
+                    double actualFoodRebound = Math.min(foodStock * (1.0 - Math.exp(-0.02 * dtSafe)), reboundDemand);
                     acc.dFoodResource -= (float) actualFoodRebound;
-                    acc.dEnergyFoodConsumed += (float) actualFoodRebound;
+                    acc.dEnergyFoodConsumed += (float) (actualFoodRebound / dtSafe);
                 }
             }
         }

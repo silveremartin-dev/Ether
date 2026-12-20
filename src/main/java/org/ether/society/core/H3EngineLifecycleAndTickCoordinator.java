@@ -254,6 +254,8 @@ final class H3EngineLifecycleAndTickCoordinator {
                         engine, engine.worldBuffer, engine.agentBuffer,
                         engine.profiler, engine.performanceConfig, Math.round(dtSlowSeconds)
                 );
+                // Invalidate pre-tick scalar cache so telemetry, adaptive dt & logs read fresh post-tick values
+                engine.lastCacheTick = -1;
 
                 // 5. Statistics, Telemetry & History Snapshots (Zero-cost when unsubscribed or skipped by subsampling)
                 TelemetrySubscription activeSub = engine.getTelemetrySubscription();
@@ -288,6 +290,8 @@ final class H3EngineLifecycleAndTickCoordinator {
                 engine.eventSystem.checkPhaseTransitions(
                         engine.timeManager.getCurrentYear(), engine.timeManager.getCurrentMonth(),
                         engine.worldBuffer, engine.nations, engine.currentScenario);
+                engine.lastCacheTick = -1;
+                tickTotalPop = engine.getTotalPopulation();
                 int eventCountAfter = engine.eventSystem.getEventQueueSize();
 
                 // Quantized adaptive multi-scale time-step update with severity-aware zoom-in & event pre-braking

@@ -1,0 +1,141 @@
+package org.ether.society.core;
+
+import org.ether.society.analytics.BenchmarkInterpolator;
+import org.ether.society.analytics.SpatialFalsificationMetrics;
+import org.ether.society.core.dod.NetworkFlowKernel;
+import org.ether.society.core.dod.WorldBuffer;
+import org.ether.society.core.engine.DerivativeAccumulator;
+import org.ether.society.data.TemporalRasterInterpolator;
+import org.ether.society.engines.tier1.MetallurgyEnthalpyEngine;
+import org.ether.society.engines.tier2.theories.BagehotFractionalReserveEngine;
+import org.ether.society.engines.tier2.theories.IsruAutarkyAndSpaceColonizationEngine;
+import org.ether.society.engines.tier2.theories.JevonsParadoxEngine;
+import org.ether.society.events.ActiveEvent;
+import org.ether.society.events.EventSystem;
+import org.ether.society.model.Scenario;
+import org.ether.society.persistence.SimulationPersistenceService;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Guardrail suite locking down critical bugs remediated in Audit Pass 4 (Lots 13-16):
+ * unmined ore trade saturation, EventSystem 100-event ring wrap, Metallurgy/ISRU/Jevons/Bagehot
+ * conservation & large-dt stability, cultural affinity 100x inversion, PCHIP n<=3, and path containment.
+ */
+class FourthAuditHardeningIntegrityTest {
+
+    @Test
+    void testLot13NetworkFlowDoesNotDiffuseUnminedOreAndEventRingWrapsCleanly() {
+        // 1. Unmined geological ore/coal/oil on uninhabited cells must produce ZERO commercial flux
+        WorldBuffer wb = new WorldBuffer(2);
+        wb.getElevation()[0] = 100.0f;
+        wb.getElevation()[1] = 100.0f;
+        wb.getNeighborIndexes()[0] = 1;
+        wb.getNeighborIndexes()[6] = 0;
+        wb.getMetalResource()[0] = 1.0e8f;
+        wb.getMetalResource()[1] = 0.0f;
+        wb.getResourceCoal()[0] = 1.0e8f;
+        wb.getHumanPopulation()[0] = 0.0f;
+        wb.getHumanPopulation()[1] = 0.0f;
+        NetworkFlowKernel nfk = new NetworkFlowKernel();
+        nfk.tick(wb, SimulationTimeStep.ofDays(30.4375));
+        assertEquals(0.0f, wb.getCommercialFluxVolume()[0], 1e-6f,
+                "Unmined crustal ore on empty cells must not generate commercial trade flux");
+        assertEquals(1.0e8f, wb.getMetalResource()[0], 1.0f,
+                "Unmined crustal ore must not smear across empty cells");
+
+        // 2. EventSystem monotonic counter continues returning new events after > 100 recorded
+        EventSystem es = new EventSystem();
+        for (int i = 0; i < 105; i++) {
+            es.recordSpatialEvent(new ActiveEvent("E_" + i, "Event " + i, "VOLCANO", 0.0, 0.0, 1500, 1, 1, 30.0, 7.5));
+        }
+        int mark = es.getRecentSpatialEventCount();
+        es.recordSpatialEvent(new ActiveEvent("E_NEW", "Major Plagues", "PANDEMIC", 45.0, 2.0, 1501, 1, 1, 30.0, 8.5));
+        List<ActiveEvent> recent = es.getRecentSpatialEventsSince(mark);
+        assertEquals(1, recent.size(), "getRecentSpatialEventsSince must still return newly fired events after 100-item ring cap");
+        assertEquals("E_NEW", recent.get(0).getId());
+    }
+
+    @Test
+    void testLot14EngineConservationAndLargeDtStability() {
+        // 1. JevonsParadoxEngine at dtYears=25.0 must never exceed available coal stock
+        WorldBuffer wb = new WorldBuffer(1);
+        wb.getHumanPopulation()[0] = 5000.0f;
+        wb.getResourceCapital()[0] = 5.0e6f;
+        wb.getResourceCoal()[0] = 100.0f;
+        DerivativeAccumulator acc = new DerivativeAccumulator();
+        new JevonsParadoxEngine().accumulateCellularDerivatives(wb, 0, 25.0, 300.0, acc);
+        assertTrue(-acc.dResourceCoal <= 100.0f + 1e-4f,
+                "Jevons coal debit at dtYears=25 must never exceed available coal stock");
+
+        // 2. ISRU must debit clay/regolith when extracting metal on hostile worlds
+        WorldBuffer mars = new WorldBuffer(1);
+        mars.setHostileEnvironment(true);
+        mars.getHumanPopulation()[0] = 1000.0f;
+        mars.getResourceCapital()[0] = 500_000.0f;
+        mars.getEnergySolar()[0] = 10_000.0f;
+        mars.getClayResource()[0] = 500.0f;
+        DerivativeAccumulator isruAcc = new DerivativeAccumulator();
+        new IsruAutarkyAndSpaceColonizationEngine().accumulateCellularDerivatives(mars, 0, 1.0, 12.0, isruAcc);
+        assertTrue(isruAcc.dMetalResource > 0.0f, "ISRU should extract metal");
+        assertTrue(mars.getClayResource()[0] < 500.0f, "ISRU must debit regolith/clay feedstock");
+
+        // 3. MetallurgyEnthalpyEngine must scale fuel debit proportionally (not wipe 40% of forest for tiny ore)
+        WorldBuffer met = new WorldBuffer(1);
+        met.getHumanPopulation()[0] = 1000.0f;
+        met.getResourceCapital()[0] = 200_000.0f;
+        met.getMetalResource()[0] = 10.0f; // small ore stock -> max 0.5 t refined
+        met.getWoodResource()[0] = 100_000.0f;
+        met.getBiomassNatural()[0] = 100_000.0f;
+        DerivativeAccumulator metAcc = new DerivativeAccumulator();
+        new MetallurgyEnthalpyEngine().accumulateCellularDerivatives(met, 0, 1.0, 12.0, metAcc);
+        assertTrue(-metAcc.dWoodResource < 1000.0f,
+                "Metallurgy must not destroy 40% of 100,000 t wood to smelt <= 0.5 t of ore");
+
+        // 4. BagehotFractionalReserveEngine at dtYears=25 must not wipe > 100% of capital
+        WorldBuffer bag = new WorldBuffer(1);
+        bag.getHumanPopulation()[0] = 10_000.0f;
+        bag.getResourceCapital()[0] = 10_000_000.0f;
+        bag.getCommercialFluxVolume()[0] = 5000.0f;
+        bag.getFoodResource()[0] = 100.0f;
+        DerivativeAccumulator bagAcc = new DerivativeAccumulator();
+        new BagehotFractionalReserveEngine().accumulateCellularDerivatives(bag, 0, 25.0, 300.0, bagAcc);
+        assertTrue(-bagAcc.dResourceCapital < 10_000_000.0f,
+                "Bagehot liquidity crisis at dtYears=25 must stay L-stable (< 100% capital loss)");
+    }
+
+    @Test
+    void testLot15And16AffinityClonePchipAndSecurity() {
+        // 1. Cultural affinity at 0.5% hostility must NOT flip to 50% alliance on read
+        Scenario s = new Scenario();
+        s.setName("Affinity Test");
+        s.setUseRealEarthData(true);
+        s.adjustPairwiseAffinity("Rome", "Carthage", -49.5); // 50.0 -> 0.5
+        assertEquals(0.5, s.getPairwiseAffinity("Rome", "Carthage"), 1e-6,
+                "Hostility 0.5% must not be multiplied by 100 into 50% alliance");
+
+        // 2. SpatialFalsificationMetrics.cloneScenario must preserve useRealEarthData
+        Scenario cloned = SpatialFalsificationMetrics.cloneScenario(s);
+        assertTrue(cloned.isUseRealEarthData(), "cloneScenario must preserve useRealEarthData");
+
+        // 3. BenchmarkInterpolator.pchipInterpolate must work for n = 2 and n = 3 without crashing
+        Map<Integer, Double> pts2 = Map.of(1000, 10.0, 2000, 20.0);
+        assertEquals(15.0, BenchmarkInterpolator.pchipInterpolate(pts2, List.of(1000, 2000), 1500.0), 1e-6);
+        Map<Integer, Double> pts3 = Map.of(1000, 10.0, 1500, 15.0, 2000, 20.0);
+        assertEquals(17.5, BenchmarkInterpolator.pchipInterpolate(pts3, List.of(1000, 1500, 2000), 1750.0), 1e-6);
+
+        // 4. TemporalRasterInterpolator strips titan_ prefix
+        assertEquals("elevation", TemporalRasterInterpolator.canonicalLayerTag("titan_elevation.png"));
+
+        // 5. SimulationPersistenceService rejects absolute path outside saves dir
+        SimulationPersistenceService svc = new SimulationPersistenceService();
+        RuntimeException loadEx = assertThrows(RuntimeException.class,
+                () -> svc.loadSimulation(java.nio.file.Paths.get(System.getProperty("java.io.tmpdir")).toAbsolutePath().toString(), null));
+        assertTrue(loadEx instanceof SecurityException || loadEx.getCause() instanceof SecurityException,
+                "Path traversal must throw SecurityException (directly or as cause)");
+    }
+}

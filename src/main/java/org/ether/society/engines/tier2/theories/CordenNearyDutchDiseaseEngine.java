@@ -90,8 +90,10 @@ public class CordenNearyDutchDiseaseEngine extends AbstractSimulationEngine {
         double coal = buffer.getResourceCoal() != null ? buffer.getResourceCoal()[i] : 0.0;
         double oil = buffer.getResourceOil() != null ? buffer.getResourceOil()[i] : 0.0;
 
+        // Homogeneous SI units [kg]: convert extractive stocks [t] -> [kg] before comparing with built capital [kg]
         double extractiveSurplus = metal + (coal * 0.5) + (oil * 0.8);
-        double rentRatio = extractiveSurplus / Math.max(100.0, cap + extractiveSurplus);
+        double extractiveSurplusKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(extractiveSurplus);
+        double rentRatio = extractiveSurplusKg / Math.max(100.0, cap + extractiveSurplusKg);
         double dutchDiseaseIntensity = SmoothMath.sigmoid(rentRatio, EXTRACTIVE_RENT_THRESHOLD, 0.08);
 
         if (dutchDiseaseIntensity > 0.05) {

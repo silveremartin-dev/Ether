@@ -55,9 +55,9 @@ public class StructuredDataExporter {
         sb.append("  \"expression\": \"").append(escapeJson(series.getExpression())).append("\",\n");
         sb.append("  \"unit\": \"").append(escapeJson(series.getUnit())).append("\",\n");
         sb.append("  \"summary\": {\n");
-        sb.append(String.format(Locale.US, "    \"min\": %.6f,\n", series.getMin()));
-        sb.append(String.format(Locale.US, "    \"max\": %.6f,\n", series.getMax()));
-        sb.append(String.format(Locale.US, "    \"mean\": %.6f\n", series.getMean()));
+        sb.append("    \"min\": ").append(formatJsonNumber(series.getMin())).append(",\n");
+        sb.append("    \"max\": ").append(formatJsonNumber(series.getMax())).append(",\n");
+        sb.append("    \"mean\": ").append(formatJsonNumber(series.getMean())).append("\n");
         sb.append("  },\n");
         sb.append("  \"data\": [\n");
 
@@ -65,8 +65,9 @@ public class StructuredDataExporter {
         List<Double> vals = series.getValues();
         // Temporal integration loop: Advance simulation timeline step-by-step
         for (int i = 0; i < ticks.size(); i++) {
-            sb.append(String.format(Locale.US, "    {\"tick\": %d, \"value\": %.6f}%s\n",
-                    ticks.get(i), vals.get(i), (i < ticks.size() - 1 ? "," : "")));
+            sb.append("    {\"tick\": ").append(ticks.get(i))
+                    .append(", \"value\": ").append(formatJsonNumber(vals.get(i)))
+                    .append("}").append(i < ticks.size() - 1 ? ",\n" : "\n");
         }
         sb.append("  ]\n");
         sb.append("}\n");
@@ -78,11 +79,16 @@ public class StructuredDataExporter {
         List<Long> ticks = series.getTicks();
         List<Double> vals = series.getValues();
         for (int i = 0; i < ticks.size(); i++) {
-            String line = String.format(Locale.US,
-                    "{\"id\":\"%s\",\"tick\":%d,\"value\":%.6f,\"unit\":\"%s\"}\n",
-                    escapeJson(series.getFormulaId()), ticks.get(i), vals.get(i), escapeJson(series.getUnit()));
+            String line = "{\"id\":\"" + escapeJson(series.getFormulaId())
+                    + "\",\"tick\":" + ticks.get(i)
+                    + ",\"value\":" + formatJsonNumber(vals.get(i))
+                    + ",\"unit\":\"" + escapeJson(series.getUnit()) + "\"}\n";
             writer.write(line);
         }
+    }
+
+    private static String formatJsonNumber(Double val) {
+        return (val != null && Double.isFinite(val)) ? String.format(Locale.US, "%.6f", val) : "null";
     }
 
     private static void exportAsDelimiter(StatisticalReplayEngine.ReconstitutedSeries series, Writer writer, String sep) throws IOException {
