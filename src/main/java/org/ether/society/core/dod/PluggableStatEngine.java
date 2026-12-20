@@ -68,9 +68,9 @@ public class PluggableStatEngine {
                 "custom_food_per_capita",
                 "Mean Food per Capita",
                 "Energy & Matter",
-                "SUM(food) / COUNT(population)",
+                "SUM(food) / SUM(population)",
                 "GJ/cap",
-                "Total food reserves divided by the active cell/population count",
+                "Total food reserves divided by total population",
                 true
         ));
 

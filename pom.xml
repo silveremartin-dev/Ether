@@ -521,6 +521,7 @@
                                 <include>**/PhysicalCausalitySmokeTest.java</include>
                                 <include>**/EventSystemIntegrityAndCausalityTest.java</include>
                                 <include>**/ProceduralGenerationIntegrityTest.java</include>
+                                <include>**/AnalyticsAndTelemetryIntegrityTest.java</include>
                                 <include>**/JavaRustKernelParityTest.java</include>
                                 <include>**/MadagascarFullScaleDiagnosticsTest.java</include>
                             </includes>

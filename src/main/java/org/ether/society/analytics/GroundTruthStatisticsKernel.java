@@ -103,8 +103,16 @@ public final class GroundTruthStatisticsKernel {
             String label, String benchKey, double sumAbsError, int count, Integer driftYear,
             int peakYear, double maxError, List<Double> errorList, List<Double> obsList, List<Double> simList) {
 
-        double mape = sumAbsError / count;
         boolean isTier1 = isTier1BiophysicalVariable(benchKey);
+        if (count <= 0 || simList == null || simList.isEmpty() || obsList == null || obsList.isEmpty()) {
+            return new GroundTruthAuditGenerator.VariableDriftAnalysis(
+                    label, 0.0, "NO_DATA", "—", "—", "—",
+                    GroundTruthAuditGenerator.getEngineModuleForVariable(label),
+                    0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "ns",
+                    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, isTier1);
+        }
+
+        double mape = sumAbsError / count;
 
         String onsetStr = driftYear != null ? (driftYear < 0 ? String.format("%d BCE", -driftYear) : String.format("%d CE", driftYear)) : "—";
         String peakStr = peakYear < 0

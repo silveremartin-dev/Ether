@@ -147,36 +147,86 @@ public final class FormulaHelper {
                 || u.equals("SKEWNESS") || u.equals("KURTOSIS");
     }
 
+    private float[] resolveCellArrayOrExpression(String argExpr, VariableResolver arrayResolver) {
+        if (argExpr == null || argExpr.isBlank()) return new float[0];
+        String trimmed = argExpr.trim();
+        boolean isCompound = trimmed.indexOf('*') >= 0 || trimmed.indexOf('/') >= 0
+                || trimmed.indexOf('+') >= 0 || trimmed.indexOf('-') >= 0
+                || trimmed.indexOf('(') >= 0;
+        if (!isCompound) {
+            return arrayResolver.resolveArray(trimmed);
+        }
+        // Extract unique variable identifiers in compound cell expression and evaluate elementwise
+        java.util.List<String> varNames = new java.util.ArrayList<>();
+        java.util.Map<String, float[]> arrays = new java.util.LinkedHashMap<>();
+        int len = trimmed.length();
+        int idx = 0;
+        while (idx < len) {
+            char ch = trimmed.charAt(idx);
+            if (Character.isLetter(ch) || ch == '_') {
+                int s = idx;
+                while (idx < len && (Character.isLetterOrDigit(trimmed.charAt(idx)) || trimmed.charAt(idx) == '_')) idx++;
+                String id = trimmed.substring(s, idx);
+                if (!arrays.containsKey(id)) {
+                    float[] arr = arrayResolver.resolveArray(id);
+                    if (arr != null && arr.length > 0) {
+                        varNames.add(id);
+                        arrays.put(id, arr);
+                    }
+                }
+            } else {
+                idx++;
+            }
+        }
+        if (arrays.isEmpty()) return new float[0];
+        int n = arrays.values().iterator().next().length;
+        float[] out = new float[n];
+        for (int i = 0; i < n; i++) {
+            final int cellIdx = i;
+            double val = parseAndEvaluateMath(trimmed, id -> {
+                float[] arr = arrays.get(id);
+                if (arr != null && cellIdx < arr.length) {
+                    float v = arr[cellIdx];
+                    return Float.isFinite(v) ? v : 0.0;
+                }
+                return 0.0;
+            });
+            out[i] = Double.isFinite(val) ? (float) val : 0.0f;
+        }
+        return out;
+    }
+
     private double computeStatFunction(String funcName, String varName, VariableResolver arrayResolver) {
-        // High-performance contiguous memory pass: Cache-aligned array streaming
-        // Vectorized SIMD / analytical state updates with zero heap allocation
         if (arrayResolver == null) return 0.0;
-        float[] data = arrayResolver.resolveArray(varName);
+        float[] data = resolveCellArrayOrExpression(varName, arrayResolver);
         if (data == null || data.length == 0) return 0.0;
 
         String fn = funcName.toUpperCase(Locale.ROOT);
         switch (fn) {
             case "SUM": {
                 double s = 0;
-                for (float v : data) s += v;
+                for (float v : data) if (Float.isFinite(v)) s += v;
                 return s;
             }
             case "AVG":
             case "MEAN": {
                 double s = 0;
-                for (float v : data) s += v;
-                return s / data.length;
+                int valid = 0;
+                for (float v : data) {
+                    if (Float.isFinite(v)) { s += v; valid++; }
+                }
+                return valid > 0 ? s / valid : 0.0;
             }
             case "COUNT":
                 return data.length;
             case "MIN": {
                 float min = Float.MAX_VALUE;
-                for (float v : data) if (v < min) min = v;
+                for (float v : data) if (Float.isFinite(v) && v < min) min = v;
                 return min == Float.MAX_VALUE ? 0.0 : min;
             }
             case "MAX": {
                 float max = -Float.MAX_VALUE;
-                for (float v : data) if (v > max) max = v;
+                for (float v : data) if (Float.isFinite(v) && v > max) max = v;
                 return max == -Float.MAX_VALUE ? 0.0 : max;
             }
             case "RANGE": {

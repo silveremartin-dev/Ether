@@ -67,23 +67,38 @@ public final class BenchmarkStatisticalHelper {
             return 0.0;
         }
 
-        double meanObserved = benchmarkData.values().stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
-        double ssTot = 0.0;
-        double ssRes = 0.0;
-        int count = 0;
+        List<Double> obsList = new ArrayList<>();
+        List<Double> simList = new ArrayList<>();
 
         for (Map.Entry<Integer, Double> entry : benchmarkData.entrySet()) {
             int year = entry.getKey();
             if (simulatedData.containsKey(year)) {
-                double observed = entry.getValue();
-                double simulated = simulatedData.get(year);
-                ssTot += Math.pow(observed - meanObserved, 2.0);
-                ssRes += Math.pow(observed - simulated, 2.0);
-                count++;
+                Double obsObj = entry.getValue();
+                Double simObj = simulatedData.get(year);
+                if (obsObj != null && simObj != null && Double.isFinite(obsObj) && Double.isFinite(simObj)) {
+                    obsList.add(obsObj);
+                    simList.add(simObj);
+                }
             }
         }
 
-        if (count == 0 || ssTot == 0.0) return 1.0;
+        int count = obsList.size();
+        if (count == 0) return 0.0;
+
+        double meanObserved = 0.0;
+        for (double o : obsList) meanObserved += o;
+        meanObserved /= count;
+
+        double ssTot = 0.0;
+        double ssRes = 0.0;
+        for (int i = 0; i < count; i++) {
+            double observed = obsList.get(i);
+            double simulated = simList.get(i);
+            ssTot += (observed - meanObserved) * (observed - meanObserved);
+            ssRes += (observed - simulated) * (observed - simulated);
+        }
+
+        if (ssTot <= 1e-12) return (ssRes <= 1e-12) ? 1.0 : 0.0;
         return Math.max(0.0, 1.0 - (ssRes / ssTot));
     }
 
@@ -101,8 +116,12 @@ public final class BenchmarkStatisticalHelper {
         for (Map.Entry<Integer, Double> entry : benchmarkData.entrySet()) {
             int year = entry.getKey();
             if (simulatedData.containsKey(year)) {
-                x.add(simulatedData.get(year));
-                y.add(entry.getValue());
+                Double simObj = simulatedData.get(year);
+                Double obsObj = entry.getValue();
+                if (simObj != null && obsObj != null && Double.isFinite(simObj) && Double.isFinite(obsObj)) {
+                    x.add(simObj);
+                    y.add(obsObj);
+                }
             }
         }
         int n = x.size();
@@ -118,7 +137,7 @@ public final class BenchmarkStatisticalHelper {
             denY += dy * dy;
         }
         if (denX <= 0.0 || denY <= 0.0) return 0.0;
-        return num / Math.sqrt(denX * denY);
+        return Math.clamp(num / Math.sqrt(denX * denY), -1.0, 1.0);
     }
 }
 

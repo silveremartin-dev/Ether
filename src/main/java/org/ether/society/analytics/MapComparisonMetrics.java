@@ -152,6 +152,9 @@ public class MapComparisonMetrics {
     public static MapComparisonResult compareGridsWindowed(
             double[] gridA, double[] gridB, int[] catA, int[] catB,
             int subW, int subH, int minX, int minY, int fullW, int fullH) {
+        if (subW <= 0 || subH <= 0 || fullW <= 0 || fullH <= 0 || gridA == null || gridB == null) {
+            return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, "Empty Grid");
+        }
         int n = subW * subH;
         if (gridA.length < n || gridB.length < n) {
             throw new IllegalArgumentException("Grid array dimensions smaller than subW * subH.");
@@ -196,7 +199,14 @@ public class MapComparisonMetrics {
             denB += dB * dB;
         }
 
-        double pearsonR = (denA > 0 && denB > 0) ? (num / (Math.sqrt(denA) * Math.sqrt(denB))) : 1.0;
+        double pearsonR;
+        if (denA > 1e-12 && denB > 1e-12) {
+            pearsonR = Math.clamp(num / (Math.sqrt(denA) * Math.sqrt(denB)), -1.0, 1.0);
+        } else if (denA <= 1e-12 && denB <= 1e-12 && Math.abs(meanA - meanB) < 1e-9) {
+            pearsonR = 1.0;
+        } else {
+            pearsonR = 0.0;
+        }
 
         // 3. Structural Similarity Index (SSIM)
         double varA = denA / n;

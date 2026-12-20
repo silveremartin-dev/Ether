@@ -150,7 +150,7 @@ public final class SnapshotTelemetryExtractor {
             return timeline;
         }
 
-        double tpy = Math.max(1.0, ticksPerYear);
+        double tpy = ticksPerYear > 0.0 ? ticksPerYear : 1.0;
         int count = historyManager.getSnapshotCount();
         long initialPop = -1L;
         WorldBuffer reusableWb = null;

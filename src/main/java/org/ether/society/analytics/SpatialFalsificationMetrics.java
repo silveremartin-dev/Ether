@@ -46,7 +46,7 @@ public final class SpatialFalsificationMetrics {
     public static double computeSpatialPearsonCorrelation(Map<Long, Double> mapA, Map<Long, Double> mapB) {
         Set<Long> commonKeys = new HashSet<>(mapA.keySet());
         commonKeys.retainAll(mapB.keySet());
-        if (commonKeys.size() < 2) return 1.0;
+        if (commonKeys.size() < 2) return 0.0;
 
         double sumA = 0.0, sumB = 0.0;
         for (Long k : commonKeys) { sumA += mapA.get(k); sumB += mapB.get(k); }
@@ -60,7 +60,10 @@ public final class SpatialFalsificationMetrics {
             denB += diffB * diffB;
         }
         double denom = Math.sqrt(denA * denB);
-        return (denom > 1e-9) ? (num / denom) : 1.0;
+        if (denom > 1e-9) {
+            return Math.clamp(num / denom, -1.0, 1.0);
+        }
+        return (denA <= 1e-12 && denB <= 1e-12 && Math.abs(meanA - meanB) < 1e-9) ? 1.0 : 0.0;
     }
 
     /**
@@ -168,9 +171,9 @@ public final class SpatialFalsificationMetrics {
     public static double calculateHaversineDistance(double lat1, double lon1, double lat2, double lon2, double radiusKm) {
         double dLat = Math.toRadians(lat2 - lat1);
         double dLon = Math.toRadians(lon2 - lon1);
-        double a = Math.sin(dLat / 2.0) * Math.sin(dLat / 2.0) +
+        double a = Math.clamp(Math.sin(dLat / 2.0) * Math.sin(dLat / 2.0) +
                    Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) *
-                   Math.sin(dLon / 2.0) * Math.sin(dLon / 2.0);
+                   Math.sin(dLon / 2.0) * Math.sin(dLon / 2.0), 0.0, 1.0);
         double c = 2.0 * Math.atan2(Math.sqrt(a), Math.sqrt(1.0 - a));
         return radiusKm * c;
     }

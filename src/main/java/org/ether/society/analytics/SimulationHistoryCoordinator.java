@@ -443,6 +443,14 @@ public class SimulationHistoryCoordinator {
                 logger.debug("Failed deleting snapshot file {}", p, e);
             }
         }
+        Path wbPath = diskWorldBufferSnapshotIndex.remove(tick);
+        if (wbPath != null) {
+            try {
+                Files.deleteIfExists(wbPath);
+            } catch (Exception e) {
+                logger.debug("Failed deleting world-buffer snapshot file {}", wbPath, e);
+            }
+        }
     }
 
     NavigableMap<Long, Path> getDiskSnapshotIndex() {

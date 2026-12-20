@@ -214,17 +214,17 @@ public final class ComparativeTimeSeriesChartCoordinator {
                 int groundTruthMin = Math.max(-100000, minYear);
                 int groundTruthMax = Math.min(2026, maxYear);
 
-                if (groundTruthMin <= groundTruthMax) {
+                if (benchKey != null && groundTruthMin <= groundTruthMax) {
                     int step = Math.max(1, (groundTruthMax - groundTruthMin) / 100);
                     for (int yr = groundTruthMin; yr <= groundTruthMax; yr += step) {
                         double val = HistoricalValidationKernel.getInterpolatedBenchmarkValue(benchKey, yr, interpMethod);
                         double scaledVal = scaleBenchmarkValue(benchKey, metric, val);
-                        addChartDataPoint(series, yr, scaledVal, unitStr);
+                        if (Double.isFinite(scaledVal)) addChartDataPoint(series, yr, scaledVal, unitStr);
                     }
                     if ((groundTruthMax - groundTruthMin) % step != 0) {
                         double valEnd = HistoricalValidationKernel.getInterpolatedBenchmarkValue(benchKey, groundTruthMax, interpMethod);
                         double scaledValEnd = scaleBenchmarkValue(benchKey, metric, valEnd);
-                        addChartDataPoint(series, groundTruthMax, scaledValEnd, unitStr);
+                        if (Double.isFinite(scaledValEnd)) addChartDataPoint(series, groundTruthMax, scaledValEnd, unitStr);
                     }
                 }
             } else if (item.getRunId() != null && item.getRunId().startsWith("PREDICTIVE_")) {
@@ -232,17 +232,17 @@ public final class ComparativeTimeSeriesChartCoordinator {
                 int predMin = Math.max(2026, minYear);
                 int predMax = Math.min(2100, maxYear);
 
-                if (predMin <= predMax) {
+                if (benchKey != null && predMin <= predMax) {
                     int step = Math.max(1, (predMax - predMin) / 50);
                     for (int yr = predMin; yr <= predMax; yr += step) {
                         double val = HistoricalValidationKernel.getPredictiveBenchmarkValue(item.getRunId(), benchKey, yr, interpMethod);
                         double scaledVal = scaleBenchmarkValue(benchKey, metric, val);
-                        addChartDataPoint(series, yr, scaledVal, unitStr);
+                        if (Double.isFinite(scaledVal)) addChartDataPoint(series, yr, scaledVal, unitStr);
                     }
                     if ((predMax - predMin) % step != 0) {
                         double valEnd = HistoricalValidationKernel.getPredictiveBenchmarkValue(item.getRunId(), benchKey, predMax, interpMethod);
                         double scaledValEnd = scaleBenchmarkValue(benchKey, metric, valEnd);
-                        addChartDataPoint(series, predMax, scaledValEnd, unitStr);
+                        if (Double.isFinite(scaledValEnd)) addChartDataPoint(series, predMax, scaledValEnd, unitStr);
                     }
                 }
             } else {
@@ -254,7 +254,8 @@ public final class ComparativeTimeSeriesChartCoordinator {
 
                     for (int year : sortedYears) {
                         if (year >= minYear && year <= maxYear) {
-                            addChartDataPoint(series, year, GroundTruthAuditGenerator.extractValue(dataMap.get(year), metric, year), unitStr);
+                            double val = GroundTruthAuditGenerator.extractValue(dataMap.get(year), metric, year);
+                            if (Double.isFinite(val)) addChartDataPoint(series, year, val, unitStr);
                         }
                     }
                 }
@@ -340,7 +341,8 @@ public final class ComparativeTimeSeriesChartCoordinator {
         if (resolved != null && HistoricalValidationKernel.getAllBenchmarkKeys().contains(resolved)) {
             return resolved;
         }
-        return "worldPopulation";
+        // Return null when no empirical benchmark exists for this metric (never silently overlay World Population!)
+        return null;
     }
 }
 

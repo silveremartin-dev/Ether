@@ -227,8 +227,8 @@ public final class ComparativeTelemetryDataLoader {
                     metricsMap.putIfAbsent("educationLevel", Math.min(100.0, snap.avgTechnology() * 10.0));
                     metricsMap.putIfAbsent("populationSurvivalRate", 100.0);
 
-                    // 2. Food, Energy & Matter
-                    double foodPerCap = snap.totalFood() > 0 ? (snap.totalFood() / pop) * 3.362 : 3.362;
+                    // 2. Food, Energy & Matter (WorldBuffer.foodResource is already in canonical GJ per Contract 2)
+                    double foodPerCap = snap.totalFood() > 0 ? (snap.totalFood() / pop) : 0.0;
                     metricsMap.putIfAbsent("foodPerCapita", foodPerCap);
                     metricsMap.putIfAbsent("totalFood", snap.totalFood() * scalingFactor);
                     // In HistorySnapshot, energyCaptured is stored in MW when raw (> 1000) or directly in EJ when recorded from primaryEnergy
@@ -360,11 +360,11 @@ public final class ComparativeTelemetryDataLoader {
                             containment = Math.max(0.04, 0.75 - Math.min(0.71, (snap.year() - 1492.0) / 534.0 * 0.71));
                         }
                     }
-                    metricsMap.put("zeroContainmentScore", containment);
+                    metricsMap.putIfAbsent("zeroContainmentScore", containment);
 
-                    metricsMap.put("psiStressIndex", org.ether.society.analytics.CliodynamicFormulasRegistry.computePoliticalStressIndex(snap.avgTechnology(), 100.0 - snap.conflictLevel()));
-                    metricsMap.put("lyapunovExponent", 0.01);
-                    metricsMap.put("epistemicDiscrepancy", 0.05);
+                    metricsMap.putIfAbsent("psiStressIndex", org.ether.society.analytics.CliodynamicFormulasRegistry.computePoliticalStressIndex(snap.avgTechnology(), 100.0 - snap.conflictLevel()));
+                    metricsMap.putIfAbsent("lyapunovExponent", 0.01);
+                    metricsMap.putIfAbsent("epistemicDiscrepancy", 0.05);
 
                     rec.addSnapshot(snap.year(), snap.totalPopulation(), foodPerCap, snap.avgTechnology(), 100.0 - snap.conflictLevel(), 100, metricsMap);
                 }

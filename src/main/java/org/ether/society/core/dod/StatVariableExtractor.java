@@ -51,6 +51,9 @@ public final class StatVariableExtractor {
                 case "foodresource":
                     return buffer.getFoodResource() != null ? buffer.getFoodResource() : buffer.getBiomassNatural();
                 case "water":
+                case "waterresource":
+                    if (buffer.getWaterResource() != null) return buffer.getWaterResource();
+                    break;
                 case "rainfall":
                 case "rain":
                     return buffer.getRainfall();
@@ -61,7 +64,18 @@ public final class StatVariableExtractor {
                 case "alt":
                     return buffer.getElevation();
                 case "age":
-                    return buffer.getHumanPopulation();
+                case "lifespan":
+                    if (buffer.getLifespan() != null) return buffer.getLifespan();
+                    break;
+                case "asabiyyah": {
+                    float[] gini = buffer.getGiniIndex();
+                    float[] out = new float[cap];
+                    for (int i = 0; i < cap; i++) {
+                        float g = (gini != null && Float.isFinite(gini[i])) ? gini[i] : 0.35f;
+                        out[i] = Math.clamp(1.0f - g, 0.0f, 1.0f);
+                    }
+                    return out;
+                }
                 case "tech":
                 case "technology":
                 case "technologylevel": {
@@ -78,9 +92,6 @@ public final class StatVariableExtractor {
                 case "aquifer":
                 case "freshwateraquifer":
                     if (buffer.getFreshwaterAquifer() != null) return buffer.getFreshwaterAquifer();
-                    break;
-                case "waterresource":
-                    if (buffer.getWaterResource() != null) return buffer.getWaterResource();
                     break;
                 case "wood":
                 case "woodresource":
@@ -123,9 +134,6 @@ public final class StatVariableExtractor {
                 case "uranium":
                 case "resourceuranium":
                     if (buffer.getResourceUranium() != null) return buffer.getResourceUranium();
-                    break;
-                case "lifespan":
-                    if (buffer.getLifespan() != null) return buffer.getLifespan();
                     break;
                 case "fertility":
                     if (buffer.getFertility() != null) return buffer.getFertility();
