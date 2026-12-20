@@ -448,7 +448,11 @@ final class PreComputeClimateAndResourceHelper {
     }
 
     /**
-     * Injects canonical empirical historical disasters into the scenario if not already present.
+     * Injects canonical empirical historical disasters from {@code historical_events_catalog.json}
+     * (plus built-in core fallbacks if the catalog file is absent) into the scenario when enabled.
+     * Respects {@link Scenario#isHistoricalNaturalEventsEnabled()} and
+     * {@link Scenario#isHistoricalAnthropicEventsEnabled()} so counterfactual What-If scenarios
+     * remain strictly isolated from historical shocks.
      *
      * @param scenario scenario to inspect and populate
      */
@@ -459,8 +463,14 @@ final class PreComputeClimateAndResourceHelper {
                 || "earth".equalsIgnoreCase(scenario.getPlanetPreset().elevationMapSource());
         if (!isEarth) return;
 
+        boolean includeNatural = scenario.isHistoricalNaturalEventsEnabled();
+        boolean includeAnthropic = scenario.isHistoricalAnthropicEventsEnabled();
+        if (!includeNatural && !includeAnthropic) {
+            return;
+        }
+
         long startYear = scenario.getStartDateYear();
-        long endYear = scenario.getEndDateYear() > 0 ? scenario.getEndDateYear() : startYear + 1000;
+        long endYear = scenario.getEndDateYear() > startYear ? scenario.getEndDateYear() : startYear + 1000;
 
         List<ClimateEvent> events = scenario.getClimateEvents();
         if (events == null) {
@@ -468,26 +478,58 @@ final class PreComputeClimateAndResourceHelper {
             scenario.setClimateEvents(events);
         }
 
-        addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Minoan Eruption of Thera (Santorini)", -1610, 5, 15, 36.40, 25.40, 10.0, 9.5, 365));
-        addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Eruption of Mount Vesuvius (Pompeii & Herculaneum)", 79, 10, 24, 40.82, 14.43, 8.0, 8.5, 180));
-        addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "PANDEMIC", "Antonine Plague (Smallpox in the Roman Empire)", 165, 4, 15, 41.90, 12.50, 0.0, 8.5, 730));
-        addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Late Antique Little Ice Age Volcanic Veil (536 CE)", 536, 3, 1, 64.00, -18.00, 10.0, 9.0, 540));
-        addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "PANDEMIC", "Plague of Justinian (Yersinia pestis)", 541, 7, 15, 31.05, 32.55, 0.0, 9.0, 730));
-        addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Samalas Super-Eruption (Lombok, Indonesia)", 1257, 6, 1, -8.41, 116.47, 12.0, 9.8, 730));
-        addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "PANDEMIC", "Black Death Pandemic — Messina Introduction (Yersinia pestis)", 1347, 10, 1, 38.19, 15.55, 0.0, 9.8, 730));
-        addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "PANDEMIC", "Pestis Secunda — Steppe Reservoir Reintroduction (Yersinia pestis)", 1361, 6, 1, 45.03, 35.38, 0.0, 7.8, 540));
-        addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Laki Fissure Eruption (Iceland)", 1783, 6, 8, 64.06, -18.23, 8.0, 8.8, 240));
-        addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Mount Tambora Eruption (Year Without a Summer)", 1815, 4, 10, -8.25, 118.00, 10.0, 9.5, 730));
-        addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Krakatoa Caldera Explosion (Sunda Strait)", 1883, 8, 27, -6.10, 105.42, 10.0, 9.0, 365));
-        addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "PANDEMIC", "1918 Influenza Pandemic (H1N1)", 1918, 3, 4, 39.10, -96.77, 0.0, 7.5, 730));
+        // 1. Load physical events from authoritative historical_events_catalog.json within [startYear, endYear]
+        int catalogAdded = 0;
+        try {
+            List<ClimateEvent> catalogEvents = org.ether.society.data.WikidataEventsFetcher.loadPhysicalEvents(
+                    (int) startYear, includeNatural, includeAnthropic);
+            for (ClimateEvent ev : catalogEvents) {
+                if (ev != null && addEventIfInRange(events, startYear, endYear, ev)) {
+                    catalogAdded++;
+                }
+            }
+        } catch (Exception ex) {
+            logger.warn("Could not load historical_events_catalog.json for scenario '{}': {}", scenario.getName(), ex.getMessage());
+        }
+
+        // 2. Built-in canonical natural cataclysm fallbacks (deduplicated by year + shock type + proximity)
+        if (includeNatural) {
+            addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Minoan Eruption of Thera (Santorini)", -1610, 5, 15, 36.40, 25.40, 10.0, 9.5, 365));
+            addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Eruption of Mount Vesuvius (Pompeii & Herculaneum)", 79, 10, 24, 40.82, 14.43, 8.0, 8.5, 180));
+            addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "PANDEMIC", "Antonine Plague (Smallpox in the Roman Empire)", 165, 4, 15, 41.90, 12.50, 0.0, 8.5, 730));
+            addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Late Antique Little Ice Age Volcanic Veil (536 CE)", 536, 3, 1, 64.00, -18.00, 10.0, 9.0, 540));
+            addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "PANDEMIC", "Plague of Justinian (Yersinia pestis)", 541, 7, 15, 31.05, 32.55, 0.0, 9.0, 730));
+            addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Samalas Super-Eruption (Lombok, Indonesia)", 1257, 6, 1, -8.41, 116.47, 12.0, 9.8, 730));
+            addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "PANDEMIC", "Black Death Pandemic — Messina Introduction (Yersinia pestis)", 1347, 10, 1, 38.19, 15.55, 0.0, 9.8, 730));
+            addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "PANDEMIC", "Pestis Secunda — Steppe Reservoir Reintroduction (Yersinia pestis)", 1361, 6, 1, 45.03, 35.38, 0.0, 7.8, 540));
+            addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Laki Fissure Eruption (Iceland)", 1783, 6, 8, 64.06, -18.23, 8.0, 8.8, 240));
+            addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Mount Tambora Eruption (Year Without a Summer)", 1815, 4, 10, -8.25, 118.00, 10.0, 9.5, 730));
+            addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "VOLCANO", "Krakatoa Caldera Explosion (Sunda Strait)", 1883, 8, 27, -6.10, 105.42, 10.0, 9.0, 365));
+            addEventIfInRange(events, startYear, endYear, new ClimateEvent(org.ether.society.model.EventCategory.NATURAL, "PANDEMIC", "1918 Influenza Pandemic (H1N1)", 1918, 3, 4, 39.10, -96.77, 0.0, 7.5, 730));
+        }
+
+        if (catalogAdded > 0) {
+            logger.info("Scheduled {} physical catalog events for scenario '{}' ({}..{}, total active: {}).",
+                    catalogAdded, scenario.getName(), startYear, endYear, events.size());
+        }
     }
 
-    private static void addEventIfInRange(List<ClimateEvent> events, long startYear, long endYear, ClimateEvent ev) {
+    private static boolean addEventIfInRange(List<ClimateEvent> events, long startYear, long endYear, ClimateEvent ev) {
         if (ev.getYear() >= startYear && ev.getYear() <= endYear) {
-            boolean exists = events.stream().anyMatch(e -> e.getName().equalsIgnoreCase(ev.getName()) && e.getYear() == ev.getYear());
+            org.ether.society.model.PhysicalShockType evShock = org.ether.society.model.PhysicalShockType.fromString(ev.getType());
+            boolean exists = events.stream().anyMatch(e -> {
+                if (e == null || e.getYear() != ev.getYear()) return false;
+                if (e.getName().equalsIgnoreCase(ev.getName())) return true;
+                org.ether.society.model.PhysicalShockType eShock = org.ether.society.model.PhysicalShockType.fromString(e.getType());
+                return eShock == evShock
+                        && Math.abs(e.getLatitude() - ev.getLatitude()) < 5.0
+                        && Math.abs(e.getLongitude() - ev.getLongitude()) < 5.0;
+            });
             if (!exists) {
                 events.add(ev);
+                return true;
             }
         }
+        return false;
     }
 }

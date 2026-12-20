@@ -519,6 +519,7 @@
                             <includes>
                                 <include>**/ArchitectureIntegrityAuditTest.java</include>
                                 <include>**/PhysicalCausalitySmokeTest.java</include>
+                                <include>**/EventSystemIntegrityAndCausalityTest.java</include>
                                 <include>**/JavaRustKernelParityTest.java</include>
                                 <include>**/MadagascarFullScaleDiagnosticsTest.java</include>
                             </includes>

@@ -197,6 +197,8 @@
   "seed" : 12345,
   "culturalSeed" : 54321,
   "randomEventsEnabled" : false,
+  "historicalNaturalEventsEnabled" : false,
+  "historicalAnthropicEventsEnabled" : false,
   "earthHistoricalLeadersEnabled" : false,
   "proceduralLeadersEnabled" : false,
   "chronicleSingularityObserverEnabled" : false,

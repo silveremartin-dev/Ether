@@ -46,8 +46,11 @@ public final class EventCellularShockHelper {
                     || lowerName.contains("grippe") || lowerName.contains("sars") || lowerName.contains("covid");
             return isRespiratory ? 2200.0 : 1200.0;
         }
-        if (upperType.contains("VOLCANO") || upperType.contains("NUCLEAR")) {
+        if (upperType.contains("VOLCANO") || upperType.contains("VOLCANIC") || upperType.contains("NUCLEAR")) {
             return Math.max(250.0, mag * 200.0);
+        }
+        if (upperType.contains("CLIMATE") || upperType.contains("ICE_AGE") || upperType.contains("DROUGHT")) {
+            return Math.max(400.0, mag * 250.0);
         }
         if (upperType.contains("LOCUST") || upperType.contains("CROP_BLIGHT") || upperType.contains("BLIGHT")) {
             return Math.max(200.0, mag * 160.0);
@@ -243,9 +246,23 @@ public final class EventCellularShockHelper {
                 if (food != null) food[i] = (float) Math.max(0.0, food[i] * Math.exp(-2.2 * blast));
                 if (elev != null) elev[i] = (float) Math.max(-500.0, elev[i] - 150.0 * blast);
             }
-            case SOLAR_EMP, CYBER_ATTACK, ECONOMIC_CRASH -> {
+            case SOLAR_EMP, SOLAR_STORM, CYBER_ATTACK, ECONOMIC_CRASH -> {
                 double s = (mag / 10.0) * attenuation;
                 if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * (1.0 - 0.40 * s));
+            }
+            case CLIMATE_ANOMALY, ICE_AGE -> {
+                double s = (mag / 10.0) * attenuation;
+                if (temp != null) temp[i] = (float) Math.max(-50.0, temp[i] - 1.8 * s);
+                if (rain != null) rain[i] = (float) Math.max(20.0, rain[i] * (1.0 - 0.25 * s));
+                if (food != null) food[i] = (float) Math.max(0.0, food[i] * (1.0 - 0.45 * s));
+                if (bioAgr != null) bioAgr[i] = (float) Math.max(0.0, bioAgr[i] * (1.0 - 0.35 * s));
+            }
+            case BIODIVERSITY_COLLAPSE -> {
+                double s = (mag / 10.0) * attenuation;
+                if (bioNat != null) bioNat[i] = (float) Math.max(0.0, bioNat[i] * (1.0 - 0.55 * s));
+                if (bioFish != null) bioFish[i] = (float) Math.max(0.0, bioFish[i] * (1.0 - 0.65 * s));
+                if (aq != null) aq[i] = (float) Math.max(0.0, aq[i] * (1.0 - 0.50 * s));
+                if (food != null) food[i] = (float) Math.max(0.0, food[i] * (1.0 - 0.25 * s));
             }
             case INDUSTRIAL_ACCIDENT, DAM_FAILURE, URBAN_FIRE -> {
                 double s = (mag / 10.0) * attenuation;

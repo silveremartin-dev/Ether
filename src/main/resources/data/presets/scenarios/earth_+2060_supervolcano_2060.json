@@ -63,7 +63,19 @@
     "World3Engine" : false
   },
   "typeBEngineParameters" : { },
-  "climateEvents" : [ ],
+  "climateEvents" : [ {
+    "category" : "NATURAL",
+    "type" : "VOLCANO",
+    "name" : "Yellowstone Caldera VEI-8 Super-Eruption (2060)",
+    "year" : 2060,
+    "month" : 6,
+    "day" : 15,
+    "latitude" : 44.43,
+    "longitude" : -110.59,
+    "depth" : 8.0,
+    "magnitude" : 9.8,
+    "durationDays" : 1825
+  } ],
   "clippingEnabled" : false,
   "minLat" : -90.0,
   "maxLat" : 90.0,

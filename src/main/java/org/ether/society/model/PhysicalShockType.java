@@ -107,6 +107,15 @@ public enum PhysicalShockType {
         if (clean.equals("FOREST_FIRE") || clean.equals("BUSHFIRE")) {
             return WILDFIRE;
         }
+        if (clean.equals("VOLCANIC_ERUPTION") || clean.equals("SUPERVOLCANO") || clean.equals("ERUPTION")) {
+            return VOLCANO;
+        }
+        if (clean.equals("MEGADROUGHT") || clean.equals("MEGA_DROUGHT")) {
+            return DROUGHT;
+        }
+        if (clean.equals("CLIMATE") || clean.equals("CLIMATE_SHOCK") || clean.equals("LITTLE_ICE_AGE")) {
+            return CLIMATE_ANOMALY;
+        }
         try {
             return PhysicalShockType.valueOf(clean);
         } catch (IllegalArgumentException ex) {

@@ -183,7 +183,7 @@
   "techPreset" : "AUTO_FROM_YEAR",
   "initialHumanCount" : 60000000,
   "initialTechLevel" : 2.85,
-  "initialCapitalPerCapita" : 250.0,
+  "initialCapitalPerCapita" : 720.0,
   "initialEnergyPerCapita" : 160.0,
   "initialFoodReserveMonths" : 5.0,
   "initialInformationPerCapita" : 300.0,

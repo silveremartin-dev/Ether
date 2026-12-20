@@ -109,13 +109,14 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
                 DEFAULT_WANING_PER_YEAR, DEFAULT_MORBIDITY_BURDEN, 0.12);
 
         /**
-         * Resolves the published epidemiological profile from an event name or pathogen tag.
+         * Resolves the published epidemiological profile from an event name or pathogen tag (case-insensitive).
          *
-         * @param lowerName lowercase event name or pathogen identifier
+         * @param name event name or pathogen identifier
          * @return matching {@link PathogenProfile}
          */
-        public static PathogenProfile resolve(String lowerName) {
-            if (lowerName == null || lowerName.isEmpty()) return DEFAULT;
+        public static PathogenProfile resolve(String name) {
+            if (name == null || name.isEmpty()) return DEFAULT;
+            String lowerName = name.toLowerCase(java.util.Locale.ROOT);
             if (lowerName.contains("cocoliztli") || lowerName.contains("paratyphi")) return COCOLIZTLI;
             if (lowerName.contains("measles") || lowerName.contains("rougeole")) return MEASLES;
             if (lowerName.contains("typhus") || lowerName.contains("rickettsia")) return TYPHUS;
