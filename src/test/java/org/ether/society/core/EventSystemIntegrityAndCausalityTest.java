@@ -10,9 +10,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.ether.society.core.dod.AgentBuffer;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.data.WikidataEventsFetcher;
+import org.ether.society.database.Polity;
 import org.ether.society.engines.tier1.AlbedoClimateEngine;
 import org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine;
 import org.ether.society.events.EventSystem;
+import org.ether.society.events.HistoricalIntervention;
+import org.ether.society.events.HistoricalInterventionRegistry;
+import org.ether.society.events.LeaderArchetype;
 import org.ether.society.model.Biome;
 import org.ether.society.model.ClimateEvent;
 import org.ether.society.model.EventCategory;
@@ -55,7 +59,11 @@ public class EventSystemIntegrityAndCausalityTest {
         Arrays.fill(wb.getBiomes(), (byte) Biome.PLAINS.ordinal());
         Arrays.fill(wb.getCellAreaKm2Array(), 1770.49f);
         Arrays.fill(wb.getHumanPopulation(), 100_000.0f);
-        Arrays.fill(wb.getResourceCapital(), 50_000_000.0f);
+        Arrays.fill(wb.getCapitalStructural(), 40_000_000.0f);
+        Arrays.fill(wb.getCapitalConverter(), 10_000_000.0f);
+        for (int i = 0; i < capacity; i++) wb.syncTotalCapitalSlot(i);
+        Arrays.fill(wb.getMetalResource(), 50_000.0f);
+        Arrays.fill(wb.getFluxPressure(), 1.0f);
         Arrays.fill(wb.getFoodResource(), 500_000.0f);
         Arrays.fill(wb.getBiomassAgriculture(), 200_000.0f);
         Arrays.fill(wb.getBiomassNatural(), 50_000.0f);
@@ -289,9 +297,11 @@ public class EventSystemIntegrityAndCausalityTest {
                     noOpTypes.add(shock.name());
                 }
 
-                // Positivity & finiteness invariants
+                // Positivity, finiteness & Law-3 bi-class capital closure invariants
                 assertTrue(Float.isFinite(wb.getHumanPopulation()[0]) && wb.getHumanPopulation()[0] >= 0.0f, shock + ": invalid pop");
                 assertTrue(Float.isFinite(wb.getResourceCapital()[0]) && wb.getResourceCapital()[0] >= 0.0f, shock + ": invalid cap");
+                assertEquals(wb.getCapitalStructural()[0] + wb.getCapitalConverter()[0], wb.getResourceCapital()[0], 10.0f,
+                        shock + ": Law-3 bi-class capital (K_struct + K_conv) must stay synchronized with resourceCapital");
                 assertTrue(Float.isFinite(wb.getFoodResource()[0]) && wb.getFoodResource()[0] >= 0.0f, shock + ": invalid food");
                 assertTrue(Float.isFinite(wb.getTemperature()[0]), shock + ": NaN temp");
                 assertTrue(Float.isFinite(ab.getMass()[0]) && ab.getMass()[0] >= 0.0f, shock + ": invalid agent mass");
@@ -500,5 +510,134 @@ public class EventSystemIntegrityAndCausalityTest {
         } finally {
             AlbedoClimateEngine.setGlobalSootOpticalDepth(savedSoot);
         }
+    }
+
+    @Test
+    @DisplayName("8. Historical Leaders (Great Man Counterfactual): JSON schema, Lavoisier capital closure & Polity effects")
+    void testHistoricalLeadersCatalogTriggeringAndGreatManCausality() {
+        List<HistoricalIntervention> leaders = HistoricalInterventionRegistry.getInstance().getInterventions();
+        assertTrue(leaders.size() >= 50,
+                "earth_historical_leaders.json must contain >= 50 historical leaders; got " + leaders.size());
+
+        Set<LeaderArchetype> archetypesSeen = new HashSet<>();
+        for (HistoricalIntervention hi : leaders) {
+            assertNotNull(hi.getId());
+            assertFalse(hi.getId().isBlank());
+            assertNotNull(hi.getName());
+            assertFalse(hi.getName().isBlank());
+            assertNotNull(hi.getArchetype());
+            assertTrue(hi.getDurationYears() > 0, hi.getId() + ": durationYears must be > 0");
+            assertTrue(hi.getRadiusKm() > 0.0, hi.getId() + ": radiusKm must be > 0");
+            assertTrue(hi.getMagnitude() > 0.0, hi.getId() + ": magnitude must be > 0");
+            assertTrue(hi.getLatitude() >= -90.0 && hi.getLatitude() <= 90.0, hi.getId() + ": invalid lat");
+            assertTrue(hi.getLongitude() >= -180.0 && hi.getLongitude() <= 180.0, hi.getId() + ": invalid lng");
+            archetypesSeen.add(hi.getArchetype());
+        }
+        assertEquals(LeaderArchetype.values().length, archetypesSeen.size(),
+                "earth_historical_leaders.json must cover all LeaderArchetype categories");
+
+        // Verify disabled by default
+        EventSystem disabledEs = new EventSystem();
+        assertFalse(disabledEs.isEnableEarthHistoricalLeaders(),
+                "Earth historical leaders must remain disabled by default (epiphenomenon counterfactual toggle)");
+
+        // Enable Great Man counterfactual around Augustus (-27 BCE, Rome 41.90, 12.49)
+        Scenario romeScenario = new Scenario();
+        romeScenario.setName("Great Man Counterfactual Test");
+        romeScenario.setStartDateYear(-50);
+        romeScenario.setEndDateYear(50);
+
+        EventSystem es = new EventSystem();
+        es.setScenario(romeScenario);
+        es.setEnableHistoricalMilestones(false);
+        es.setEnableRandomEvents(false);
+        es.setEnableEarthHistoricalLeaders(true);
+
+        WorldBuffer wb = createTemperateCoastalBuffer(1);
+        wb.getLatitudes()[0] = 41.90f;
+        wb.getLongitudes()[0] = 12.49f;
+        wb.setLastTickDtYears(1.0);
+        float capBefore = wb.getResourceCapital()[0];
+        float metalBefore = wb.getMetalResource()[0];
+        float woodBefore = wb.getWoodResource()[0];
+        float fluxBefore = wb.getFluxPressure()[0];
+
+        org.ether.society.database.H3Cell romeCell = new org.ether.society.database.H3Cell();
+        romeCell.setH3Index(1L);
+        Polity rome = new Polity("Roman Empire", 0xAA0000, romeCell);
+        rome.setStateCapacity(0.50);
+        rome.setAsabiyyah(0.50);
+        rome.syncBufferIndices(java.util.Map.of(1L, 0));
+        List<Polity> nations = List.of(rome);
+
+        es.checkEvents(-27, 0, 15, 100_000L, 500_000.0, wb, null, nations);
+
+        assertFalse(es.getActiveInterventions().isEmpty(),
+                "Enabling earthHistoricalLeaders must trigger Augustus at -27 BCE");
+        assertTrue(es.getChronicleHistory().stream().anyMatch(e -> "LEADER".equals(e.getType())),
+                "Triggered leader must be recorded in EventSystem chronicle");
+
+        // Verify Law-3 bi-class capital persistence, Lavoisier debit, and/or institutional impact
+        boolean anyPhysicalOrInstitutionalChange =
+                wb.getResourceCapital()[0] != capBefore
+                        || wb.getFluxPressure()[0] < fluxBefore
+                        || rome.getStateCapacity() != 0.50
+                        || rome.getAsabiyyah() != 0.50;
+        assertTrue(anyPhysicalOrInstitutionalChange,
+                "Active leader intervention must apply measurable physical or institutional deltas");
+        assertEquals(wb.getCapitalStructural()[0] + wb.getCapitalConverter()[0], wb.getResourceCapital()[0], 10.0f,
+                "Leader capital bonus must stay synchronized with Law-3 bi-class capital");
+        if (wb.getResourceCapital()[0] > capBefore) {
+            assertTrue(wb.getMetalResource()[0] < metalBefore && wb.getWoodResource()[0] < woodBefore,
+                    "Positive leader capital formation must obey Lavoisier metal & wood debit");
+        }
+    }
+
+    @Test
+    @DisplayName("9. Chronicle Singularity Observer: strict read-only bifurcation detection (zero WorldBuffer mutation)")
+    void testChronicleSingularityObserverReadOnlyDetection() {
+        EventSystem es = new EventSystem();
+        assertFalse(es.isEnableChronicleSingularityObserver(),
+                "Chronicle singularity observer must default to false (opt-in diagnostic)");
+        es.setEnableChronicleSingularityObserver(true);
+
+        Scenario sc = new Scenario();
+        sc.setName("Singularity Observer Test");
+        sc.setStartDateYear(1000);
+        sc.setEndDateYear(1100);
+
+        WorldBuffer wb = createTemperateCoastalBuffer(1);
+        wb.getHumanPopulation()[0] = 30_000.0f; // Crosses 25,000 Bronze-Age/city tier
+
+        // Snapshot physical arrays BEFORE observation (Year 1000)
+        float[] popSnap1 = wb.getHumanPopulation().clone();
+        float[] kStructSnap1 = wb.getCapitalStructural().clone();
+        float[] kConvSnap1 = wb.getCapitalConverter().clone();
+        float[] capSnap1 = wb.getResourceCapital().clone();
+        float[] foodSnap1 = wb.getFoodResource().clone();
+        float[] tempSnap1 = wb.getTemperature().clone();
+
+        es.checkPhaseTransitions(1000, 0, wb, List.of(), sc);
+
+        // Strict read-only check
+        assertArrayEquals(popSnap1, wb.getHumanPopulation(), "Singularity observer MUST NOT mutate humanPopulation");
+        assertArrayEquals(kStructSnap1, wb.getCapitalStructural(), "Singularity observer MUST NOT mutate capitalStructural");
+        assertArrayEquals(kConvSnap1, wb.getCapitalConverter(), "Singularity observer MUST NOT mutate capitalConverter");
+        assertArrayEquals(capSnap1, wb.getResourceCapital(), "Singularity observer MUST NOT mutate resourceCapital");
+        assertArrayEquals(foodSnap1, wb.getFoodResource(), "Singularity observer MUST NOT mutate foodResource");
+        assertArrayEquals(tempSnap1, wb.getTemperature(), "Singularity observer MUST NOT mutate temperature");
+
+        int eventsYear1 = es.getChronicleHistory().size();
+        assertTrue(eventsYear1 >= 1,
+                "Singularity observer must detect urban agglomeration tier crossing (>= 25,000) in chronicle");
+
+        // Year 1001: simulate acute demographic collapse (-67%) and verify observer detects bifurcation read-only
+        wb.getHumanPopulation()[0] = 10_000.0f;
+        float[] popSnap2 = wb.getHumanPopulation().clone();
+        es.checkPhaseTransitions(1001, 0, wb, List.of(), sc);
+
+        assertArrayEquals(popSnap2, wb.getHumanPopulation(), "Singularity observer MUST remain read-only during collapse detection");
+        assertTrue(es.getChronicleHistory().size() > eventsYear1,
+                "Singularity observer must detect -67% demographic collapse bifurcation");
     }
 }

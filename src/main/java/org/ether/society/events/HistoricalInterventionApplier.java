@@ -79,7 +79,17 @@ final class HistoricalInterventionApplier {
                             metalArr[i] = (float) Math.max(0.0, availMetalT - metalNeededT * matRatio);
                             woodArr[i] = (float) Math.max(0.0, availWoodT - woodNeededT * matRatio);
                         }
-                        capArr[i] = (float) Math.max(0.0, capArr[i] + deltaCap);
+                        float[] kStruct = worldBuffer.getCapitalStructural();
+                        float[] kConv = worldBuffer.getCapitalConverter();
+                        if (kStruct != null) {
+                            if (kStruct[i] <= 0.0f && (kConv == null || kConv[i] <= 0.0f) && capArr[i] > 0.0f) {
+                                kStruct[i] = capArr[i];
+                            }
+                            kStruct[i] = (float) Math.max(0.0, kStruct[i] + deltaCap);
+                            worldBuffer.syncTotalCapitalSlot(i);
+                        } else {
+                            capArr[i] = (float) Math.max(0.0, capArr[i] + deltaCap);
+                        }
                     }
                 }
                 if (hi.getCarryingCapacityMultiplier() > 1.0 && popArr != null && socArr != null) {

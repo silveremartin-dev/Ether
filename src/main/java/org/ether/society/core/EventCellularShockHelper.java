@@ -102,6 +102,45 @@ public final class EventCellularShockHelper {
     }
 
     /**
+     * Scales Law-3 bi-class physical capital ({@code capitalStructural} and {@code capitalConverter})
+     * and synchronizes {@code resourceCapital} so capital destruction persists across {@code ThermodynamicCapitalKernel} ticks.
+     */
+    private static void scaleCellCapital(WorldBuffer wb, int i, double factor) {
+        double safeFactor = Math.max(0.0, factor);
+        float[] kStruct = wb.getCapitalStructural();
+        float[] kConv = wb.getCapitalConverter();
+        float[] cap = wb.getResourceCapital();
+        if (kStruct != null && kConv != null) {
+            if (kStruct[i] <= 0.0f && kConv[i] <= 0.0f && cap != null && cap[i] > 0.0f) {
+                kStruct[i] = cap[i];
+            }
+            kStruct[i] = (float) Math.max(0.0, kStruct[i] * safeFactor);
+            kConv[i] = (float) Math.max(0.0, kConv[i] * safeFactor);
+            wb.syncTotalCapitalSlot(i);
+        } else if (cap != null) {
+            cap[i] = (float) Math.max(0.0, cap[i] * safeFactor);
+        }
+    }
+
+    /**
+     * Adds structural physical capital and synchronizes {@code resourceCapital}.
+     */
+    private static void addCellStructuralCapital(WorldBuffer wb, int i, double deltaKg) {
+        float[] kStruct = wb.getCapitalStructural();
+        float[] kConv = wb.getCapitalConverter();
+        float[] cap = wb.getResourceCapital();
+        if (kStruct != null) {
+            if (kStruct[i] <= 0.0f && (kConv == null || kConv[i] <= 0.0f) && cap != null && cap[i] > 0.0f) {
+                kStruct[i] = cap[i];
+            }
+            kStruct[i] = (float) Math.max(0.0, kStruct[i] + deltaKg);
+            wb.syncTotalCapitalSlot(i);
+        } else if (cap != null) {
+            cap[i] = (float) Math.max(0.0, cap[i] + deltaKg);
+        }
+    }
+
+    /**
      * Applies localized cellular shock directly to slot {@code i} of {@link WorldBuffer} and returns lost population headcount.
      */
     public static int applyCellularShock(
@@ -134,14 +173,14 @@ public final class EventCellularShockHelper {
                 double s = (mag / 10.0) * attenuation;
                 if (temp != null) temp[i] = (float) Math.max(-50.0, temp[i] - 0.85 * s);
                 if (food != null) food[i] = (float) Math.max(0.0, food[i] * Math.exp(-0.45 * s));
-                if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-0.08 * s));
+                scaleCellCapital(wb, i, Math.exp(-0.08 * s));
                 if (prevPop > 0 && attenuation > 0.7) {
                     lostPop = (int) Math.round(prevPop * (1.0 - Math.exp(-0.05 * s)));
                 }
             }
             case EARTHQUAKE -> {
                 double s = (mag / 10.0) * attenuation;
-                if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-0.25 * s));
+                scaleCellCapital(wb, i, Math.exp(-0.25 * s));
                 if (prevPop > 0) lostPop = (int) Math.round(prevPop * (1.0 - Math.exp(-0.08 * s)));
             }
             case TSUNAMI -> {
@@ -150,7 +189,7 @@ public final class EventCellularShockHelper {
                         || (elev != null && elev[i] <= 25.0f);
                 if (isCoastalOrLow) {
                     double s = (mag / 10.0) * attenuation;
-                    if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-0.40 * s));
+                    scaleCellCapital(wb, i, Math.exp(-0.40 * s));
                     if (food != null) food[i] = (float) Math.max(0.0, food[i] * Math.exp(-0.60 * s));
                     if (prevPop > 0) lostPop = (int) Math.round(prevPop * (1.0 - Math.exp(-0.15 * s)));
                 }
@@ -158,7 +197,7 @@ public final class EventCellularShockHelper {
             case FLOOD -> {
                 double s = (mag / 10.0) * attenuation;
                 if (food != null) food[i] = (float) Math.max(0.0, food[i] * (1.0 - 0.45 * s));
-                if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-0.10 * s));
+                scaleCellCapital(wb, i, Math.exp(-0.10 * s));
                 if (prevPop > 0) lostPop = (int) Math.round(prevPop * (1.0 - Math.exp(-0.03 * s)));
             }
             case DROUGHT, HEATWAVE, FAMINE -> {
@@ -200,7 +239,7 @@ public final class EventCellularShockHelper {
             }
             case TROPICAL_CYCLONE -> {
                 double s = (mag / 10.0) * attenuation;
-                if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-0.35 * s));
+                scaleCellCapital(wb, i, Math.exp(-0.35 * s));
                 if (food != null) food[i] = (float) Math.max(0.0, food[i] * (1.0 - 0.50 * s));
                 if (prevPop > 0 && attenuation > 0.7) lostPop = (int) Math.round(prevPop * (1.0 - Math.exp(-0.04 * s)));
             }
@@ -208,7 +247,7 @@ public final class EventCellularShockHelper {
                 double s = (mag / 10.0) * attenuation;
                 if (bioNat != null) bioNat[i] = (float) Math.max(0.0, bioNat[i] * (1.0 - 0.70 * s));
                 if (wood != null) wood[i] = (float) Math.max(0.0, wood[i] * (1.0 - 0.80 * s));
-                if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-0.15 * s));
+                scaleCellCapital(wb, i, Math.exp(-0.15 * s));
                 if (prevPop > 0 && attenuation > 0.8) lostPop = (int) Math.round(prevPop * (1.0 - Math.exp(-0.015 * s)));
             }
             case PANDEMIC -> {
@@ -224,17 +263,17 @@ public final class EventCellularShockHelper {
                         seirEngine.seedInfection(i, (float) Math.min(prevPop - lostPop, activeInfectedSeed), profile);
                     }
                 }
-                if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-0.04 * attenuation * Math.min(1.0, virulence * 3.0)));
+                scaleCellCapital(wb, i, Math.exp(-0.04 * attenuation * Math.min(1.0, virulence * 3.0)));
             }
             case WAR -> {
                 double s = (mag / 10.0) * attenuation;
-                if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-0.25 * s));
+                scaleCellCapital(wb, i, Math.exp(-0.25 * s));
                 if (prevPop > 0) lostPop = (int) Math.round(prevPop * (1.0 - Math.exp(-0.08 * s)));
             }
             case NUCLEAR_STRIKE, NUCLEAR_WINTER -> {
                 double blast = (mag / 10.0) * attenuation;
                 if (prevPop > 0) lostPop = (int) Math.round(prevPop * Math.min(0.98, 0.90 * blast));
-                if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-1.5 * blast));
+                scaleCellCapital(wb, i, Math.exp(-1.5 * blast));
                 if (food != null) food[i] = (float) Math.max(0.0, food[i] * Math.exp(-1.8 * blast));
                 if (pol != null) pol[i] = (float) (pol[i] + 12000.0 * blast);
                 if (temp != null) temp[i] = (float) Math.max(-50.0, temp[i] - 1.5 * blast);
@@ -242,13 +281,13 @@ public final class EventCellularShockHelper {
             case METEOR -> {
                 double blast = (mag / 10.0) * attenuation;
                 if (prevPop > 0) lostPop = (int) Math.round(prevPop * Math.min(0.99, 0.95 * blast));
-                if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-2.0 * blast));
+                scaleCellCapital(wb, i, Math.exp(-2.0 * blast));
                 if (food != null) food[i] = (float) Math.max(0.0, food[i] * Math.exp(-2.2 * blast));
                 if (elev != null) elev[i] = (float) Math.max(-500.0, elev[i] - 150.0 * blast);
             }
             case SOLAR_EMP, SOLAR_STORM, CYBER_ATTACK, ECONOMIC_CRASH -> {
                 double s = (mag / 10.0) * attenuation;
-                if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * (1.0 - 0.40 * s));
+                scaleCellCapital(wb, i, Math.max(0.0, 1.0 - 0.40 * s));
             }
             case CLIMATE_ANOMALY, ICE_AGE -> {
                 double s = (mag / 10.0) * attenuation;
@@ -266,7 +305,7 @@ public final class EventCellularShockHelper {
             }
             case INDUSTRIAL_ACCIDENT, DAM_FAILURE, URBAN_FIRE -> {
                 double s = (mag / 10.0) * attenuation;
-                if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-0.85 * s));
+                scaleCellCapital(wb, i, Math.exp(-0.85 * s));
                 if (shockType == PhysicalShockType.DAM_FAILURE && food != null) {
                     food[i] = (float) Math.max(0.0, food[i] * (1.0 - 0.70 * s));
                 }
@@ -280,7 +319,8 @@ public final class EventCellularShockHelper {
             }
             case ALIEN_CONTACT -> {
                 double s = (mag / 10.0) * attenuation;
-                if (cap != null) cap[i] = (float) ((cap[i] > 0.0f ? cap[i] : 1000.0) * (1.0 + 1.2 * s));
+                double baseCap = (cap != null && cap[i] > 0.0f) ? cap[i] : 1000.0;
+                addCellStructuralCapital(wb, i, baseCap * 1.2 * s);
                 if (pol != null) pol[i] = 0.0f;
             }
             case DOME_BREACH -> {
@@ -313,10 +353,7 @@ public final class EventCellularShockHelper {
         switch (type) {
             case "LEADER_MILITARY_CONQUEROR" -> owner.setAsabiyyah(Math.min(1.0, owner.getAsabiyyah() + 0.15 * effect));
             case "LEADER_INFRASTRUCTURE_BUILDER" -> {
-                if (wb.getResourceCapital() != null) {
-                    float cur = wb.getResourceCapital()[i];
-                    wb.getResourceCapital()[i] = (float) ((cur > 0.0f ? cur : 100.0) + 1500.0 * effect);
-                }
+                addCellStructuralCapital(wb, i, 1500.0 * effect);
                 if (wb.getFluxPressure() != null) {
                     float fric = wb.getFluxPressure()[i];
                     wb.getFluxPressure()[i] = (float) Math.max(0.2, (fric > 0.0f ? fric : 1.0) * (1.0 - 0.25 * effect));
