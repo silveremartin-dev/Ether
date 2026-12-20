@@ -104,7 +104,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         public static PathogenProfile resolve(String lowerName) {
             if (lowerName == null || lowerName.isEmpty()) return DEFAULT;
             if (lowerName.contains("cocoliztli") || lowerName.contains("virgin soil") || lowerName.contains("virgin_soil")
-                    || lowerName.contains("grand mourir") || lowerName.contains("nouveau monde")
+                    || lowerName.contains("nouveau monde") || lowerName.contains("amériques")
                     || lowerName.contains("columbian") || lowerName.contains("amerindian")
                     || lowerName.contains("aztec") || lowerName.contains("inca")) {
                 return VIRGIN_SOIL;
