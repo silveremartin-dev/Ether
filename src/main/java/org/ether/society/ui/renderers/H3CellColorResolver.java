@@ -326,18 +326,26 @@ public class H3CellColorResolver {
             Integer idx = h3ToBufferIndexMap.get(cell.getH3Index());
             if (idx != null && idx >= 0 && idx < worldBuffer.getCapacity()) {
                 int index = idx;
-                return switch (mode) {
-                    case POPULATION -> worldBuffer.getHumanPopulation()[index];
-                    case FOOD -> worldBuffer.getFoodResource()[index];
-                    case TEMPERATURE -> worldBuffer.getTemperature()[index];
-                    case PRECIPITATION -> worldBuffer.getRainfall()[index];
-                    case TECHNOLOGY -> worldBuffer.computeEmergentTechnologyDiagnostic(index);
-                    case WATER -> worldBuffer.getWaterResource()[index];
-                    case WOOD -> worldBuffer.getWoodResource()[index];
-                    case INEQUALITY -> worldBuffer.getGiniIndex()[index];
-                    case FLUX -> worldBuffer.getLocalPrice()[index];
-                    default -> cell.getElevation() != null ? cell.getElevation() : 0.0;
+                Double liveVal = switch (mode) {
+                    case POPULATION -> (double) worldBuffer.getHumanPopulation()[index];
+                    case FOOD -> (double) worldBuffer.getFoodResource()[index];
+                    case TEMPERATURE -> (double) worldBuffer.getTemperature()[index];
+                    case PRECIPITATION -> (double) worldBuffer.getRainfall()[index];
+                    case TECHNOLOGY -> (double) worldBuffer.computeEmergentTechnologyDiagnostic(index);
+                    case WATER -> (double) worldBuffer.getWaterResource()[index];
+                    case WOOD -> (double) worldBuffer.getWoodResource()[index];
+                    case INEQUALITY -> (double) worldBuffer.getGiniIndex()[index];
+                    case FLUX -> (double) worldBuffer.getFluxPressure()[index];
+                    case MINERAL_RESOURCES -> (double) worldBuffer.getMetalResource()[index];
+                    case MINING_EXPLOITATION -> (double) worldBuffer.getResourceCapital()[index];
+                    case ENERGY_CAPACITY -> (double) (worldBuffer.getEnergySolar()[index] + worldBuffer.getEnergyWind()[index] + worldBuffer.getEnergyFire()[index]);
+                    case COLLECTIVE_MEMORY -> worldBuffer.getInformationBitsLog() != null ? (double) worldBuffer.getInformationBitsLog()[index] : null;
+                    case SOIL_QUALITY -> worldBuffer.getSoilOrganicCarbon() != null ? (double) worldBuffer.getSoilOrganicCarbon()[index] : null;
+                    case BIODIVERSITY -> worldBuffer.getBiomassNatural() != null ? (double) worldBuffer.getBiomassNatural()[index] : null;
+                    case FRICTION -> worldBuffer.getFluxPressure() != null ? (double) worldBuffer.getFluxPressure()[index] : null;
+                    default -> null;
                 };
+                if (liveVal != null) return liveVal;
             }
         }
         if (cell == null) return 0.0;

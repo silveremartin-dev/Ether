@@ -166,6 +166,26 @@ public class ScenarioConfigSyncHandler {
         if (panel.scenarioDescriptionArea != null) {
             s.setDescription(panel.scenarioDescriptionArea.getText());
         }
+        // 1. Apply Planet & Ecology presets BEFORE demographic export so non-Earth scenarios resolve isEarth accurately
+        s.setEcologyPreset(panel.ecologyPresetCombo != null ? panel.ecologyPresetCombo.getValue() : null);
+        if (panel.ecologyPresetCombo != null && panel.ecologyPresetCombo.getValue() != null) {
+            s.setEcologyPresetName(panel.ecologyPresetCombo.getValue().name());
+        }
+        org.ether.society.generation.PlanetPreset chosenPlanet = panel.activePlanetPreset != null
+                ? panel.activePlanetPreset
+                : (panel.planetPresetCombo != null ? panel.planetPresetCombo.getValue() : null);
+        s.setPlanetPreset(chosenPlanet);
+        boolean isEarthPlanet = chosenPlanet == null
+                || "earth".equalsIgnoreCase(chosenPlanet.getCanonicalPlanet())
+                || "earth".equalsIgnoreCase(chosenPlanet.elevationMapSource());
+        s.setUseRealEarthData(isEarthPlanet);
+
+        Scenario loadedRef = (panel.scenarioPresetBar != null && panel.scenarioPresetBar.getPresetCombo() != null)
+                ? panel.scenarioPresetBar.getPresetCombo().getValue() : null;
+        if (loadedRef != null && loadedRef.getPresetKey() != null && !loadedRef.getPresetKey().isBlank()) {
+            s.setPresetKey(loadedRef.getPresetKey());
+        }
+
         panel.spatiotemporalSectionBuilder.exportToScenario(s);
         panel.demographicSectionBuilder.exportToScenario(s);
         panel.culturalSectionBuilder.exportToScenario(s);
@@ -174,27 +194,33 @@ public class ScenarioConfigSyncHandler {
             panel.engineConfigSectionBuilder.exportToScenario(s);
         }
 
-        s.setEcologyPreset(panel.ecologyPresetCombo != null ? panel.ecologyPresetCombo.getValue() : null);
-        if (panel.ecologyPresetCombo != null && panel.ecologyPresetCombo.getValue() != null) {
-            s.setEcologyPresetName(panel.ecologyPresetCombo.getValue().name());
-        }
-        s.setPlanetPreset(panel.activePlanetPreset != null ? panel.activePlanetPreset : (panel.planetPresetCombo != null ? panel.planetPresetCombo.getValue() : null));
-
-        long seedVal = 12345L;
+        long seedVal = (loadedRef != null && loadedRef.getSeed() != 0L) ? loadedRef.getSeed() : 12345L;
         try {
-            if (panel.demoSeedField != null) seedVal = Long.parseLong(panel.demoSeedField.getText());
+            if (panel.demoSeedField != null && !panel.demoSeedField.getText().isBlank()) {
+                seedVal = Long.parseLong(panel.demoSeedField.getText().trim());
+            }
         } catch (NumberFormatException ignored) { org.slf4j.LoggerFactory.getLogger(ScenarioConfigSyncHandler.class).debug("Non-fatal condition in ScenarioConfigSyncHandler: {}", ignored.getMessage()); }
         s.setSeed(seedVal);
 
-        long cultSeedVal = 54321L;
+        long cultSeedVal = (loadedRef != null && loadedRef.getCulturalSeed() != 0L) ? loadedRef.getCulturalSeed() : 54321L;
         try {
-            if (panel.cultSeedField != null) cultSeedVal = Long.parseLong(panel.cultSeedField.getText());
+            if (panel.cultSeedField != null && !panel.cultSeedField.getText().isBlank()) {
+                cultSeedVal = Long.parseLong(panel.cultSeedField.getText().trim());
+            }
         } catch (NumberFormatException ignored) { org.slf4j.LoggerFactory.getLogger(ScenarioConfigSyncHandler.class).debug("Non-fatal condition in ScenarioConfigSyncHandler: {}", ignored.getMessage()); }
         s.setCulturalSeed(cultSeedVal);
-        s.setRandomEventsEnabled(panel.randomEventsCheckBox == null || panel.randomEventsCheckBox.isSelected());
-        s.setEarthHistoricalLeadersEnabled(panel.earthLeadersCheckBox != null && panel.earthLeadersCheckBox.isSelected());
-        s.setProceduralLeadersEnabled(panel.proceduralLeadersCheckBox != null && panel.proceduralLeadersCheckBox.isSelected());
-        s.setChronicleSingularityObserverEnabled(panel.chronicleObserverCheckBox != null && panel.chronicleObserverCheckBox.isSelected());
+
+        boolean defaultRandom = loadedRef == null || loadedRef.isRandomEventsEnabled();
+        s.setRandomEventsEnabled(panel.randomEventsCheckBox != null ? panel.randomEventsCheckBox.isSelected() : defaultRandom);
+        s.setEarthHistoricalLeadersEnabled(panel.earthLeadersCheckBox != null
+                ? panel.earthLeadersCheckBox.isSelected()
+                : (loadedRef != null && loadedRef.isEarthHistoricalLeadersEnabled()));
+        s.setProceduralLeadersEnabled(panel.proceduralLeadersCheckBox != null
+                ? panel.proceduralLeadersCheckBox.isSelected()
+                : (loadedRef != null && loadedRef.isProceduralLeadersEnabled()));
+        s.setChronicleSingularityObserverEnabled(panel.chronicleObserverCheckBox != null
+                ? panel.chronicleObserverCheckBox.isSelected()
+                : (loadedRef != null && loadedRef.isChronicleSingularityObserverEnabled()));
         s.setHistoricalNaturalEventsEnabled(panel.eventsSectionBuilder == null || panel.eventsSectionBuilder.getHistoricalNaturalCheckBox() == null || panel.eventsSectionBuilder.getHistoricalNaturalCheckBox().isSelected());
         s.setHistoricalAnthropicEventsEnabled(panel.eventsSectionBuilder == null || panel.eventsSectionBuilder.getHistoricalAnthropicCheckBox() == null || panel.eventsSectionBuilder.getHistoricalAnthropicCheckBox().isSelected());
 

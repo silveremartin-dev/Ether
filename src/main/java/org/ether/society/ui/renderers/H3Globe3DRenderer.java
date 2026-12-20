@@ -320,7 +320,11 @@ public class H3Globe3DRenderer {
         if (smoothImg == null || radius < 5) return;
 
         int rInt = (int) Math.ceil(radius);
-        int diam = rInt * 2;
+        int rawDiam = rInt * 2;
+        // Cap offscreen raster diameter to <= 1600 px to prevent multi-GB OOM & Prism texture overflow at high zoom
+        final int MAX_GLOBE_TEX_DIAM = 1600;
+        int diam = Math.min(rawDiam, MAX_GLOBE_TEX_DIAM);
+        double renderRadius = diam * 0.5;
         int imgW = (int) smoothImg.getWidth();
         int imgH = (int) smoothImg.getHeight();
 
@@ -353,10 +357,8 @@ public class H3Globe3DRenderer {
         double sinR = Math.sin(radRotationY);
         double cosT = Math.cos(radTilt);
         double sinT = Math.sin(radTilt);
-        double solarLngRad = Math.toRadians(-centerLng);
-        double sinSol = Math.sin(solarLngRad);
-        double cosSol = Math.cos(solarLngRad);
-        double invRadius = 1.0 / radius;
+        double invRadius = 1.0 / renderRadius;
+        double halfDiam = renderRadius;
 
         double spanLng = maxLng - minLng;
         double spanLat = maxLat - minLat;
@@ -367,22 +369,23 @@ public class H3Globe3DRenderer {
         final double radToDeg = 180.0 / Math.PI;
 
         for (int py = 0; py < diam; py++) {
-            double dy = (rInt - py) * invRadius;
+            double dy = (halfDiam - py) * invRadius;
             double dy2 = dy * dy;
             if (dy2 >= 1.0) continue;
             double dxMax = Math.sqrt(Math.max(0.0, 1.0 - dy2));
-            int minPx = Math.max(0, (int) Math.floor(rInt - dxMax * radius));
-            int maxPx = Math.min(diam - 1, (int) Math.ceil(rInt + dxMax * radius));
+            int minPx = Math.max(0, (int) Math.floor(halfDiam - dxMax * renderRadius));
+            int maxPx = Math.min(diam - 1, (int) Math.ceil(halfDiam + dxMax * renderRadius));
 
             for (int px = minPx; px <= maxPx; px++) {
-                double dx = (px - rInt) * invRadius;
+                double dx = (px - halfDiam) * invRadius;
                 double r2 = dx * dx + dy2;
                 if (r2 >= 1.0) continue;
 
                 double zr = Math.sqrt(Math.max(0.0, 1.0 - r2));
 
-                double yrt = dy * cosT - zr * sinT;
-                double zrt = dy * sinT + zr * cosT;
+                // Exact inverse transpose of forward tilt (y_rot = y*cosT - z*sinT, z_rot = y*sinT + z*cosT)
+                double yrt = dy * cosT + zr * sinT;
+                double zrt = -dy * sinT + zr * cosT;
                 double xr = dx * cosR - zrt * sinR;
                 double zr_orig = dx * sinR + zrt * cosR;
 
@@ -398,12 +401,8 @@ public class H3Globe3DRenderer {
                 int g = (srcColor >> 8) & 0xff;
                 int b = srcColor & 0xff;
 
+                // Limb shading only (solar terminator is already applied once in H3SmoothMapRasterizer)
                 double light = 0.40 + 0.60 * zr;
-                if (showSolarTerminator) {
-                    double cosZenith = xr * sinSol + zr_orig * cosSol;
-                    double termFactor = (cosZenith < -0.08) ? 0.35 : (cosZenith > 0.08 ? 1.0 : (0.35 + (cosZenith + 0.08) / 0.16 * 0.65));
-                    light *= termFactor;
-                }
 
                 int nr = (int) Math.clamp(r * light, 0, 255);
                 int ng = (int) Math.clamp(g * light, 0, 255);
@@ -414,7 +413,7 @@ public class H3Globe3DRenderer {
         }
 
         pw.setPixels(0, 0, diam, diam, PixelFormat.getIntArgbInstance(), globePixels, 0, diam);
-        gc.drawImage(globeImg, cx - rInt, cy - rInt);
+        gc.drawImage(globeImg, cx - radius, cy - radius, radius * 2.0, radius * 2.0);
     }
 
     /**

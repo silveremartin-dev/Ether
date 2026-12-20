@@ -522,6 +522,7 @@
                                 <include>**/EventSystemIntegrityAndCausalityTest.java</include>
                                 <include>**/ProceduralGenerationIntegrityTest.java</include>
                                 <include>**/AnalyticsAndTelemetryIntegrityTest.java</include>
+                                <include>**/GuiAndRenderingIntegrityTest.java</include>
                                 <include>**/JavaRustKernelParityTest.java</include>
                                 <include>**/MadagascarFullScaleDiagnosticsTest.java</include>
                             </includes>

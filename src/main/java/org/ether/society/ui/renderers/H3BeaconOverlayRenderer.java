@@ -211,8 +211,9 @@ public class H3BeaconOverlayRenderer {
                 double y3d = -radius * Math.sin(radLat);
 
                 double radTilt = Math.toRadians(centerLat);
-                double yRotated = y3d * Math.cos(radTilt) - z3d * Math.sin(radTilt);
-                double zRotated = y3d * Math.sin(radTilt) + z3d * Math.cos(radTilt);
+                // Screen-Y inverted (y3d = -R*sin(lat)): tilt north pole toward camera when centerLat > 0
+                double yRotated = y3d * Math.cos(radTilt) + z3d * Math.sin(radTilt);
+                double zRotated = -y3d * Math.sin(radTilt) + z3d * Math.cos(radTilt);
 
                 if (zRotated < -radius * 0.1) continue;
 

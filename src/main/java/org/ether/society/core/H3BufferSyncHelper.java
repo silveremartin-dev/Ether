@@ -29,7 +29,7 @@ import java.util.stream.IntStream;
  * @version 1.0.0-beta.3
  * @see H3BufferAndEventCoordinator
  */
-final class H3BufferSyncHelper {
+public final class H3BufferSyncHelper {
 
     private H3BufferSyncHelper() {
         // Static package-private helper
@@ -310,7 +310,7 @@ final class H3BufferSyncHelper {
      * @param popBeforeEngines snapshot of {@code humanPopulation} prior to Tier 1/2 engine execution
      * @param limit            number of active cell slots
      */
-    static void reconcileEngineDemographicDeltas(
+    public static void reconcileEngineDemographicDeltas(
             WorldBuffer worldBuffer,
             AgentBuffer agentBuffer,
             float[] popBeforeEngines,

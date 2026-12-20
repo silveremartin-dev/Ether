@@ -76,14 +76,28 @@ public final class GodModeDisasterExecutor {
     }
 
     /**
-     * Applies demographic injection at epicenter coordinates.
+     * Applies demographic injection at epicenter coordinates, reconciling both {@code WorldBuffer}
+     * and {@code AgentBuffer} (Contract 4) so the change persists across {@code DemographicKernel} ticks.
      */
     public static H3Cell injectPopulationAtEpicenter(H3SimulationEngine engine, double lat, double lng, int popCount) {
         H3Cell nearest = findNearestCell(engine, lat, lng);
         if (nearest != null) {
-            nearest.setPopulation(nearest.getPopulationOr(0) + popCount);
+            int newPop = Math.max(0, nearest.getPopulationOr(0) + popCount);
+            nearest.setPopulation(newPop);
+            nearest.setHumanPopulation((double) newPop);
             if (engine.getWorldBuffer() != null && engine.getCells() != null) {
-                DODDataGenerator.populateWorldBuffer(engine.getCells(), engine.getWorldBuffer());
+                int idx = engine.getCells().indexOf(nearest);
+                if (idx >= 0 && idx < engine.getWorldBuffer().getCapacity()) {
+                    float[] popArr = engine.getWorldBuffer().getHumanPopulation();
+                    float[] preSnap = popArr.clone();
+                    popArr[idx] = (float) newPop;
+                    if (engine.getAgentBuffer() != null) {
+                        int cap = engine.getWorldBuffer().getCapacity();
+                        double dtYr = engine.getWorldBuffer().getLastTickDtYears() > 0.0 ? engine.getWorldBuffer().getLastTickDtYears() : (1.0 / 12.0);
+                        org.ether.society.core.H3BufferSyncHelper.reconcileEngineDemographicDeltas(
+                                engine.getWorldBuffer(), engine.getAgentBuffer(), preSnap, cap, dtYr, new boolean[cap], new float[cap]);
+                    }
+                }
             }
         }
         return nearest;
@@ -93,28 +107,43 @@ public final class GodModeDisasterExecutor {
      * Injects global agricultural food stocks into all simulation cells.
      */
     public static void injectGlobalFood(H3SimulationEngine engine, double amount) {
-        if (engine != null && engine.getCells() != null) {
+        if (engine != null && engine.getWorldBuffer() != null && engine.getWorldBuffer().getFoodResource() != null) {
+            float[] food = engine.getWorldBuffer().getFoodResource();
+            for (int i = 0; i < engine.getWorldBuffer().getCapacity(); i++) {
+                food[i] = (float) Math.max(0.0, food[i] + amount);
+            }
+            engine.syncBufferToCells();
+        } else if (engine != null && engine.getCells() != null) {
             for (H3Cell c : engine.getCells()) {
                 if (c == null) continue;
                 c.setFoodResource((c.getFoodResource() != null ? c.getFoodResource() : 0.0) + amount);
-            }
-            if (engine.getWorldBuffer() != null) {
-                DODDataGenerator.populateWorldBuffer(engine.getCells(), engine.getWorldBuffer());
             }
         }
     }
 
     /**
-     * Executes cataclysmic mass extinction cutting world population by percentage.
+     * Executes cataclysmic mass extinction cutting world population by percentage,
+     * reconciling {@code WorldBuffer} and {@code AgentBuffer} (Contract 4).
      */
     public static void triggerMassExtinction(H3SimulationEngine engine, double fractionRemaining) {
-        if (engine != null && engine.getCells() != null) {
+        double safeFrac = Math.clamp(fractionRemaining, 0.0, 1.0);
+        if (engine != null && engine.getWorldBuffer() != null && engine.getWorldBuffer().getHumanPopulation() != null) {
+            float[] popArr = engine.getWorldBuffer().getHumanPopulation();
+            float[] preSnap = popArr.clone();
+            int cap = engine.getWorldBuffer().getCapacity();
+            for (int i = 0; i < cap; i++) {
+                popArr[i] = (float) Math.max(0.0, popArr[i] * safeFrac);
+            }
+            if (engine.getAgentBuffer() != null) {
+                double dtYr = engine.getWorldBuffer().getLastTickDtYears() > 0.0 ? engine.getWorldBuffer().getLastTickDtYears() : (1.0 / 12.0);
+                org.ether.society.core.H3BufferSyncHelper.reconcileEngineDemographicDeltas(
+                        engine.getWorldBuffer(), engine.getAgentBuffer(), preSnap, cap, dtYr, new boolean[cap], new float[cap]);
+            }
+            engine.syncBufferToCells();
+        } else if (engine != null && engine.getCells() != null) {
             for (H3Cell c : engine.getCells()) {
                 if (c == null) continue;
-                c.setPopulation((int) (c.getPopulationOr(0) * fractionRemaining));
-            }
-            if (engine.getWorldBuffer() != null) {
-                DODDataGenerator.populateWorldBuffer(engine.getCells(), engine.getWorldBuffer());
+                c.setPopulation((int) (c.getPopulationOr(0) * safeFrac));
             }
         }
     }

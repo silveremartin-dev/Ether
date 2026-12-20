@@ -215,8 +215,9 @@ public class H3MapInteractionHandler {
             double cosT = Math.cos(radTilt), sinT = Math.sin(radTilt);
             double cosR = Math.cos(radRotationY), sinR = Math.sin(radRotationY);
 
-            double yrt = dy * cosT - zr * sinT;
-            double zrt = dy * sinT + zr * cosT;
+            // Exact inverse transpose of forward 3D globe tilt (aligns mouse picking with hex grid at any centerLat)
+            double yrt = dy * cosT + zr * sinT;
+            double zrt = -dy * sinT + zr * cosT;
             double xr = dx * cosR - zrt * sinR;
             double zrOrig = dx * sinR + zrt * cosR;
 

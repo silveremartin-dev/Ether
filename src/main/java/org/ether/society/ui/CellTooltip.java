@@ -224,9 +224,11 @@ public class CellTooltip extends VBox {
             food = cell.getFoodResource() != null ? cell.getFoodResource() : 0.0;
             water = cell.getWaterResource() != null ? cell.getWaterResource() : 0.0;
         }
-        foodLabel.setText(String.format("%-14s %.1f t", "Alimentation :", food));
+        foodLabel.setText(String.format("%-14s %.1f GJ", "Alimentation :", food));
 
-        double aquifer = cell != null && cell.getFreshwaterAquifer() != null ? cell.getFreshwaterAquifer() : 0.0;
+        double aquifer = (world != null && bufferIndex != null && bufferIndex >= 0 && bufferIndex < world.getCapacity() && world.getFreshwaterAquifer() != null)
+                ? world.getFreshwaterAquifer()[bufferIndex]
+                : (cell != null && cell.getFreshwaterAquifer() != null ? cell.getFreshwaterAquifer() : 0.0);
         waterLabel.setText(String.format("%-14s %.1f m³ (Aquifère: %.0f)", I18n.getOrDefault("tooltip.water_aquifer", "Eau / Aquifère:"), water, aquifer));
 
         // Tech Level (Emergent A Posteriori Diagnostic)
@@ -238,9 +240,12 @@ public class CellTooltip extends VBox {
         }
         techLabel.setText(String.format("%-14s Niv. %.2f", "Technologie :", tech));
 
-        // Wealth
-        double wealth = cell != null && cell.getResourceCapital() != null ? (cell.getResourceCapital() / 3.5) : (currentPop * tech * 15.0);
-        wealthVarianceLabel.setText(String.format("%-14s G$ %,.0f", I18n.getOrDefault("tooltip.mesh_wealth", "Richesse PIB :"), wealth));
+        // Physical Capital Stock (Contract 2: stored in kg, displayed in metric tonnes)
+        double capitalKg = (world != null && bufferIndex != null && bufferIndex >= 0 && bufferIndex < world.getCapacity() && world.getResourceCapital() != null)
+                ? world.getResourceCapital()[bufferIndex]
+                : (cell != null && cell.getResourceCapital() != null ? cell.getResourceCapital() : 0.0);
+        double capitalTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(capitalKg);
+        wealthVarianceLabel.setText(String.format("%-14s %,.1f t", I18n.getOrDefault("tooltip.mesh_wealth", "Capital K :"), capitalTonnes));
 
         // Carrying Capacity (K) & Malthusian Ratio
         double capK = computeCarryingCapacity(biome, elev, water, aquifer, tech);

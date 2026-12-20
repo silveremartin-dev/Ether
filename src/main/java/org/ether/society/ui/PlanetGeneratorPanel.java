@@ -236,11 +236,17 @@ public class PlanetGeneratorPanel extends BorderPane {
                 customBiomeImage = ImageMapLoader.base64PngToImage(p.customBiomeBase64());
                 cachedBiomeB64 = p.customBiomeBase64();
                 if (biomeFileLabel != null) biomeFileLabel.setText(I18n.getOrDefault("planet.preset.biomes", "🌿 Preset Biomes"));
+            } else {
+                customBiomeImage = null;
+                cachedBiomeB64 = null;
             }
             if (p.customResourceBase64() != null) {
                 customResourceImage = ImageMapLoader.base64PngToImage(p.customResourceBase64());
                 cachedResourceB64 = p.customResourceBase64();
                 if (resourceFileLabel != null) resourceFileLabel.setText(I18n.getOrDefault("planet.preset.resources", " Preset Resources"));
+            } else {
+                customResourceImage = null;
+                cachedResourceB64 = null;
             }
 
             String elevSrc = p.elevationMapSource();
@@ -255,9 +261,9 @@ public class PlanetGeneratorPanel extends BorderPane {
             }
 
             if (presetBar != null) presetBar.markClean(p);
-            isUpdatingFromPreset = false;
             updatePreview();
         } finally {
+            isUpdatingFromPreset = false;
             WindowHelper.setBusyCursor(this, false);
         }
     }

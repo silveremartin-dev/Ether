@@ -184,9 +184,12 @@ public class SimulationTimelineCoordinator {
 
     public void seekTimelapse(int year) {
         if (engine == null) return;
-        long startYear = engine.getCurrentScenario() != null ? engine.getCurrentScenario().getStartDateYear() : -20000;
-        long targetTicks = Math.max(0, (year - startYear) * 12);
+        org.ether.society.model.Scenario sc = engine.getCurrentScenario();
+        long startYear = sc != null ? sc.getStartDateYear() : -20000;
+        double dtDays = (sc != null && sc.getTemporalResolutionDays() > 0.0) ? sc.getTemporalResolutionDays() : 30.4375;
+        double ticksPerYear = org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR / dtDays;
+        long targetTicks = Math.max(0L, Math.round((year - startYear) * ticksPerYear));
         applySeekToTick(targetTicks);
-        logger.info("Timelapse seek to year: {} (tick {})", year, targetTicks);
+        logger.info("Timelapse seek to year: {} (tick {}, dt={}d)", year, targetTicks, dtDays);
     }
 }
