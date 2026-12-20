@@ -1,10 +1,11 @@
 # ⚡ Ether Empirical Engine Benchmark Report (6-Axis Scientific Ground Truth)
 
-**Updated:** 2026-12-06 (`v1.0.0-beta.8` — Post-Optimization Audits #1–#4: Unified `NativeWorldArena`, CSR-Bucketed Rayon Parallel `demographic.rs`, Parallel `TypeBEnginePassRunner`, Flat `neighborIndexes`, Cached `WorldBuffer` Lat/Lng, Pure JDBC)  
+**Updated:** 2026-12-20 (`v1.0.0-beta.12` — Post-Audits #1–#8 Hardening & Ether v2 Six-Law Core: Law-3 `ThermodynamicCapitalKernel`, `NetworkFlowKernel`, Pure-DoD Endogenous Polities, L-Stable `AquiferDepletionEngine` / `SpatialMetapopulationSEIREngine`, `InvariantConservationGuard`, Hardened `DynamicEngineCompiler` & Cluster Wire Codecs)  
 **Determinism Protocol:** Strict IEEE-754 Bit-Level Determinism (`strictDeterminism = true`). Zero spatial subsampling (100% full planetary hexagonal grid).  
 **Hardware Platforms Evaluated:**
-- 💻 **Local Workstation**: AMD/Intel Core (4 vCPUs / 4 Threads), 32 GB RAM, 8 GB JVM Heap, OpenJDK / Oracle HotSpot JVM 25.
-- ⚡ **Native Rust Multi-Platform Core**: `ether_core_native.dll` (AVX-512 / Rayon multithread bound via Panama FFM).
+- 💻 **Local Workstation (`v1.0.0-beta.12`)**: Intel Core i3-1005G1 (2 physical cores / 4 logical threads), 20 GB RAM, 8 GB JVM Heap, Windows 11, Oracle HotSpot JVM 25.
+- ☁️ **Cloud Production Node (`v1.0.0-beta.8` Reference)**: Google Cloud VM (`c2d-standard-8` / `c2-standard-8`, 8 vCPUs, 32 GB RAM, 24 GB Heap, Debian 12, AVX-512).
+- ⚡ **Native Rust Multi-Platform Core**: `ether_core_native.dll` v1.0.0-beta.12 (AVX-512 / Rayon multithread bound via Panama FFM).
 - 🔄 **Single-Pass Tier 2 Kernel Fusion**: Unified derivative accumulation on `WorldBuffer` across all active cliodynamic engines.
 
 ---
@@ -14,7 +15,7 @@
 Ether is an **epistemic falsification laboratory** for coupled Earth-system and civilizational history. To maintain scientific integrity, all metrics presented in this report represent **100% genuine wall-clock empirical measurements**, capturing:
 1. All **25 cartographic raster layers** (NOAA ETOPO elevation/bathymetry, climate, hydrography, soils, geology).
 2. **Tier 1 Invariant Biophysical Conservation PDEs** (Farquhar FvCB photosynthesis, Liebig N-P-K soil dynamics, 2D Darcy lateral aquifer diffusion, Budyko-Sellers radiation energy balance, megafauna trophic cascades, deforestation root cohesion).
-3. **Data-Oriented Design (DOD) vectorized kernels** (`EnvironmentalKernel`, `DemographicKernel`, `UrbanKernel`, `CultureKernel`).
+3. **Data-Oriented Design (DOD) vectorized kernels** (`EnvironmentalKernel`, `DemographicKernel`, `ThermodynamicCapitalKernel`, `NetworkFlowKernel`, `CultureKernel`).
 4. **Tier 2 Cliodynamic & Macroeconomic Theories** (Turchin Structural-Demographic Theory, Tainter Institutional Entropy, World3 Capital-Resource Feedback, Acemoglu Institutional Drift, Dynamic Trade Networks, War & Diplomacy).
 5. **Analytical Metrics & Aggregates** (single-pass fused global telemetry, exact analytical Gini index $O(m \log m)$ on populated cells).
 6. **Non-blocking Asynchronous Snapshot Persistence** (in-memory rolling buffer + dedicated worker thread `Ether-Snapshot-Writer`).
@@ -32,6 +33,27 @@ With the unification of Tier 2 engines on `WorldBuffer` and the introduction of 
 | **Res 3 Global Weekly TPS** | 20.07 TPS (49.8 ms/tick) | **24.13 TPS (41.4 ms/tick)** | **+20.2% throughput increase** |
 | **Single-Cell Latency (Res 3 Baseline)** | 1.69 μs / cell | **1.01 μs / cell** | **-40.2% per-cell latency** |
 | **Pure Micro-Kernel Rust Core Throughput** | ~70 TPS (10k grid) | **76.72 TPS** (13.03 ms/tick) | **1.92x speedup vs single-thread** |
+
+### Post-Audits #1–#8 & Ether v2 Six-Law Core Verification (`v1.0.0-beta.12`, 2026-12-20, Local 2C/4T Workstation)
+
+Measured via `RustVsJavaPerformanceBenchmarkTest` and `ComprehensiveRealEngineBenchmarkTest` on Intel Core i3-1005G1 (2 physical cores / 4 logical threads, 8 GB JVM Heap, Oracle JDK 25, `ether_core_native.dll` v1.0.0-beta.12) following the Ether v2 Six-Law replacement (`ThermodynamicCapitalKernel`, `NetworkFlowKernel`, pure-DoD endogenous polities) and the 8-pass forensic hardening campaign (`AquiferDepletionEngine` double-buffered Jacobi, `SpatialMetapopulationSEIREngine` L-stable waning, `InvariantConservationGuard`, `H3BufferSyncHelper` reconciliation):
+
+| Axis & Configuration | Previous `v1.0.0-beta.8` (2026-12-06, 4T) | Current `v1.0.0-beta.12` (2026-12-20, 2C/4T) | Delta / Physical Root Cause |
+| :--- | :---: | :---: | :--- |
+| **Micro-Kernel Rust (10,000 h3)** | 37.88 TPS (26.40 ms, 2.50× vs Java) | **50.85 TPS (19.66 ms, 6.06× vs Java)** | **+34.2% faster Rust** (-25.5% latency) |
+| **Micro-Kernel Rust (41,162 h3 / Res 3)** | 16.59 TPS (60.28 ms, 1.22× vs Java) | **28.74 TPS (34.80 ms, 7.05× vs Java)** | **+73.2% faster Rust** (-42.3% latency) |
+| **Micro-Kernel Rust (288,122 h3 / Res 4)** | 2.45 TPS (408.16 ms, 1.22× vs Java) | **3.26 TPS (306.79 ms, 3.28× vs Java)** | **+33.1% faster Rust** (-24.8% latency) |
+| **Axis 1 — Res 4 Canonical Planetary (288,122 cells)** | 0.46 TPS (2,173.7 ms / 7.54 μs/cell) | **0.23 TPS (4,272.1 ms / 14.83 μs/cell)** | Full v2 Six-Law + Audits #1–#8 conservation guards active |
+| **Axis 1 — Res 6 Regional Window (30,060 cells)** | 2.39 TPS (418.6 ms / 13.93 μs/cell) | **1.33 TPS (754.2 ms / 25.09 μs/cell)** | Full Tier 1 double-buffered Jacobi + DoD polity sync |
+| **Axis 1 — Res 3 Global Baseline (41,162 cells)** | 1.78 TPS (562.8 ms / 13.67 μs/cell) | **0.69 TPS (1,439.6 ms / 34.97 μs/cell)** | Full v2 Six-Law + full geological & audit guards |
+| **Axis 3 — Full Tick Backends (Res 3, 2C/4T)** | Rust 1.89 > SIMD 1.65 > JIT 1C 1.18 TPS | **JIT 1C 1.76 TPS (569.4 ms)** > **SIMD 4T 1.49 TPS (671.5 ms)** > **Rust 4T 1.17 TPS (854.3 ms)** | On 2 physical cores, full-tick FFM marshaling & thread contention exceed Phase-1 gain; isolated Phase-1 Rust is **7.05× faster** |
+| **Axis 4 — Tier 2 Coupling Overhead (Res 3)** | -4.8% (2.32 vs 2.21 TPS) | **+13.2% (1.27 vs 1.44 TPS)** | Low overhead with full pure-DoD endogenous polities |
+| **Axis 5 — Classical Antiquity (500 BCE, 150M pop)** | 0.06 TPS (17,976.4 ms) | **0.61 TPS (1,650.4 ms)** | **10.9× faster (-90.8% latency)** |
+| **Axis 5 — Industrial Revolution (1800 CE, 1B pop)** | 0.01 TPS (73,016.2 ms) | **0.60 TPS (1,679.4 ms)** | **43.5× faster (-97.7% latency)** |
+| **Axis 5 — Modern Anthropocene (2026 CE, 8B pop)** | 0.05 TPS (20,446.7 ms, pop crash 656M) | **0.51 TPS (1,958.3 ms, stable 7.77B pop)** | **10.4× faster & demographic collapse eliminated** |
+| **Axis 6 — Cohort Granularity (25 → 50k, 100M pop)** | 5.32× (150→10k), $\pm 0.0097\%$ pop delta | **2.36× (150→10k: 0.53 → 1.24 TPS), $< 0.0022\%$ pop delta** | **4.4× tighter demographic invariance** |
+
+---
 
 ### Post-Audit #5 Refactor & Optimization Verification (`v1.0.0-beta.7`, 2026-12-06, Local 4-vCPU Workstation)
 
@@ -101,16 +123,16 @@ An exhaustive audit of all benchmark classes in the Ether repository reveals the
 
 Empirically evaluated on full planetary Earth grids (`strictDeterminism = true`):
 
-| Scenario & Grid Level | H3 Resolution | Total Hexagons | Cell Spacing | Architectural Status | 💻 Workstation (4 Cores, 8 GB Heap) | ☁️ GCP VM (`c2d-standard-8`, 24 GB Heap) | Single-Cell Latency (GCP) | 10,000 Ticks Wall-Clock Duration | Snapshot Footprint (24x Cadence) |
+| Scenario & Grid Level | H3 Resolution | Total Hexagons | Cell Spacing | Architectural Status | 💻 Workstation `beta.12` (2C/4T, 8 GB Heap) | ☁️ GCP VM `beta.8` (`c2d-standard-8`, 24 GB Heap) | Single-Cell Latency (GCP) | 10,000 Ticks Wall-Clock (GCP) | Snapshot Footprint (24x Cadence) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Canonical Planetary Standard** | **Res 4** | **288,122** | ~16 km | ⭐ **CANONICAL STANDARD** *(Official simulations)* | **0.46 TPS** (2,173.7 ms) | **1.56 TPS** (640.1 ms) | 2.22 μs / cell | **1.8h (106 min)** | **580.3 MB** (24.2 MB / snap) |
-| **Regional Windowed Cradle** | **Res 6** | **~28,000** | ~2.3 km | 🎯 **WINDOWED STANDARD** *(High-resolution regional)* | **2.39 TPS** (418.1 ms) | **14.28 TPS** (70.0 ms) | 2.50 μs / cell | **11.6 minutes** | **56.0 MB** (2.3 MB / snap) |
-| **Minimum Viable Baseline** | **Res 3** | **41,162** | ~42 km | ⚠️ **Minimum Viable** *(CI & fast smoke tests)* | **2.18 TPS** (458.1 ms) | **9.69 TPS** (103.2 ms) | 2.51 μs / cell | **17.2 minutes** | **82.9 MB** (3.5 MB / snap) |
-| **Coarse Global Macro** | **Res 2** | **5,882** | ~110 km | 🚫 **PROHIBITED** *(Unacceptable spatial aliasing)* | **5.80 TPS** (172.5 ms) | **21.49 TPS** (46.5 ms) | 7.91 μs / cell | **7.8 minutes** | **11.8 MB** (0.5 MB / snap) |
+| **Canonical Planetary Standard** | **Res 4** | **288,122** | ~16 km | ⭐ **CANONICAL STANDARD** *(Official simulations)* | **0.23 TPS** (4,272.1 ms) | **1.56 TPS** (640.1 ms) | 2.22 μs / cell | **1.8h (106 min)** | **580.3 MB** (24.2 MB / snap) |
+| **Regional Windowed Cradle** | **Res 6** | **30,060** | ~2.3 km | 🎯 **WINDOWED STANDARD** *(High-resolution regional)* | **1.33 TPS** (754.2 ms) | **14.28 TPS** (70.0 ms) | 2.50 μs / cell | **11.6 minutes** | **60.5 MB** (2.5 MB / snap) |
+| **Minimum Viable Baseline** | **Res 3** | **41,162** | ~42 km | ⚠️ **Minimum Viable** *(CI & fast smoke tests)* | **0.69 TPS** (1,439.6 ms) | **9.69 TPS** (103.2 ms) | 2.51 μs / cell | **17.2 minutes** | **82.9 MB** (3.5 MB / snap) |
+| **Coarse Global Macro** | **Res 2** | **5,882** | ~110 km | 🚫 **PROHIBITED** *(Unacceptable spatial aliasing)* | **3.55 TPS** (281.6 ms) | **21.49 TPS** (46.5 ms) | 7.91 μs / cell | **7.8 minutes** | **11.8 MB** (0.5 MB / snap) |
 
 ### 🔬 Architectural Boundary Insights:
-* **The Full-Tick Simulation Scope**: A real simulation tick executes **Tier 1 conservation PDEs + 5 universal Stratum 2 collective operators + 39 orthogonal Stratum 3 cliodynamic engines** (Farquhar photosynthesis, Liebig N-P-K soil dynamics, 2D Darcy lateral aquifer diffusion, Budyko-Sellers energy balance, SEIR disease propagation along trade networks, Turchin SDT, and cartographic SSIM/IoU tensor raster checks) plus non-blocking asynchronous GZIP serialization (`snapshot_tick_XXXX.bin.gz`, ~25 MB per snapshot at Res 4).
-* **The Micro vs. Macro Disparity**: Pure in-memory vector benchmarks (`RustVsJavaPerformanceBenchmarkTest` / `EmpiricalEngineBenchmarkRunner`) execute *only the isolated Phase 1 DoD kernels* on synthetic buffers (`37.88 TPS` @ 10k, `16.59 TPS` @ 41k, `2.45 TPS` @ 288k on local 4-vCPU hardware). In a real simulation tick, full multi-tier orchestration, spatial neighbor lookups, and cliodynamic logic yield **0.46 TPS on local 4-core hardware (2,173.7 ms/tick)** and **1.56 TPS on Google Cloud 8 vCPUs (640 ms/tick)**.
+* **The Full-Tick Simulation Scope**: A real simulation tick executes **Tier 1 conservation PDEs + 5 universal Stratum 2 collective operators + 39 orthogonal Stratum 3 cliodynamic engines** (Farquhar photosynthesis, Liebig N-P-K soil dynamics, double-buffered 2D Darcy lateral aquifer diffusion, Budyko-Sellers energy balance, L-stable SEIR disease propagation along trade networks, Law-3 bi-class thermodynamic capital, pure-DoD endogenous polities, Turchin SDT, and conservation/reconciliation guards) plus non-blocking asynchronous GZIP serialization (`snapshot_tick_XXXX.bin.gz`, ~24 MB per snapshot at Res 4).
+* **The Micro vs. Macro Disparity**: Pure in-memory vector benchmarks (`RustVsJavaPerformanceBenchmarkTest` / `EmpiricalEngineBenchmarkRunner`) execute *only the isolated Phase 1 DoD kernels* on synthetic buffers (`50.85 TPS` @ 10k, `28.74 TPS` @ 41k, `3.26 TPS` @ 288k in Native Rust on local 2C/4T hardware). In a real simulation tick, full multi-tier orchestration, spatial neighbor lookups, and cliodynamic logic yield **0.23 TPS on local 2C/4T hardware (4,272.1 ms/tick)** and **1.56 TPS on Google Cloud 8 vCPUs (`beta.8` ref, 640 ms/tick)**.
 
 ---
 
@@ -132,12 +154,12 @@ Using genuine full-tick execution latencies, the following table provides exact 
 
 Evaluated on the standard reference grid (**Earth Global Res 3, 41,162 Hexagons**, Multi-Core):
 
-| Temporal Integration Step ($\Delta t$) | Step Days | Simulated Horizon (10k ticks) | 💻 Workstation 4C (10k ticks) | ☁️ GCP 8 vCPUs (10k ticks) | Measured TPS (GCP) | Latency ms/tick (GCP) | Single-Cell Latency |
+| Temporal Integration Step ($\Delta t$) | Step Days | Simulated Horizon (10k ticks) | 💻 Workstation `beta.12` (10k ticks / TPS) | ☁️ GCP 8 vCPUs `beta.8` (10k ticks) | Measured TPS (GCP) | Latency ms/tick (GCP) | Single-Cell Latency (GCP) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Daily** ($\Delta t = 1\text{d}$) | 1.0 day | **27.4 years** (0.3 centuries) | **61.6 minutes** | **10.4 minutes** | **15.97 TPS** | 62.6 ms | 1.52 μs |
-| **Weekly** ($\Delta t = 7\text{d}$) | 7.0 days | **191.6 years** (1.9 centuries) | **73.3 minutes** | **8.3 minutes** | **20.07 TPS** | 49.8 ms | 1.21 μs |
-| **Monthly** ($\Delta t = 30\text{d}$) | 30.0 days | **821.4 years** (8.2 centuries) | **46.8 minutes** | **11.6 minutes** | **14.35 TPS** | 69.7 ms | 1.69 μs |
-| **Annual** ($\Delta t = 365\text{d}$) | 365.3 days | **10,000.0 years** (10 millennia) | **51.4 minutes** | **16.6 minutes** | **10.05 TPS** | 99.5 ms | 2.42 μs |
+| **Daily** ($\Delta t = 1\text{d}$) | 1.0 day | **27.4 years** (0.3 centuries) | **101 min** (1.64 TPS / 611.4 ms) | **10.4 minutes** | **15.97 TPS** | 62.6 ms | 1.52 μs |
+| **Weekly** ($\Delta t = 7\text{d}$) | 7.0 days | **191.6 years** (1.9 centuries) | **87 min** (1.90 TPS / 526.8 ms) | **8.3 minutes** | **20.07 TPS** | 49.8 ms | 1.21 μs |
+| **Monthly** ($\Delta t = 30\text{d}$) | 30.0 days | **821.4 years** (8.2 centuries) | **81 min** (2.03 TPS / 491.6 ms) | **11.6 minutes** | **14.35 TPS** | 69.7 ms | 1.69 μs |
+| **Annual** ($\Delta t = 365\text{d}$) | 365.3 days | **10,000.0 years** (10 millennia) | **118 min** (1.41 TPS / 711.7 ms) | **16.6 minutes** | **10.05 TPS** | 99.5 ms | 2.42 μs |
 
 ---
 
@@ -145,14 +167,14 @@ Evaluated on the standard reference grid (**Earth Global Res 3, 41,162 Hexagons*
 
 Measured on **Earth Global Res 3 (41,162 Hexagons)** under full simulation tick execution:
 
-| Backend Architecture Mode | Hardware Threads | 💻 Workstation TPS (2026-12-06) | 💻 Workstation Latency | ☁️ GCP VM TPS | ☁️ GCP VM Latency | Speedup vs 1C (Local) |
+| Backend Architecture Mode | Hardware Threads | 💻 Workstation `beta.12` (2026-12-20) | 💻 Workstation Latency | ☁️ GCP VM `beta.8` TPS | ☁️ GCP VM Latency | Speedup vs 1C (Local `beta.12`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Java JIT (Single-Core, 1 Thread)** | 1 Thread | **1.18 TPS** | 844.7 ms | **15.60 TPS** | 64.1 ms | **1.00x (Baseline)** |
-| **Java 25 SIMD Vector (Multi-Core)** | 4C (Local) / 8C (GCP) | **1.65 TPS** | 606.6 ms | **20.39 TPS** | 49.0 ms | **1.39x** |
-| **Native Rust Core (AVX-512 + Rayon)** | 4C (Local) / 8C (GCP) | **1.89 TPS** | 528.5 ms | **16.07 TPS** | 62.2 ms | **1.60x (+14.5% vs SIMD)** |
+| **Java JIT (Single-Core, 1 Thread)** | 1 Thread | **1.76 TPS** | 569.4 ms | **15.60 TPS** | 64.1 ms | **1.00x (Baseline)** |
+| **Java 25 SIMD Vector (Multi-Core)** | 4T (Local) / 8C (GCP) | **1.49 TPS** | 671.5 ms | **20.39 TPS** | 49.0 ms | **0.85x** |
+| **Native Rust Core (AVX-512 + Rayon)** | 4T (Local) / 8C (GCP) | **1.17 TPS** | 854.3 ms | **16.07 TPS** | 62.2 ms | **0.67x** |
 
-> **Java 25 Vector SIMD vs. Native Rust Core (Post-Optimization Analysis)**:  
-> Following the Audit #1–#4 optimizations (`activeSlotLimit` bounded FFM copies, unified `NativeWorldArena`, CSR-bucketed Rayon parallelization of `demographic.rs` Step 3, `thread_local! STRATUM2_SCRATCH` zero-alloc buffers in `operators.rs`, and flat `int[N*6]` `neighborIndexes`), **Native Rust Core is the fastest backend on both full end-to-end ticks and all Phase-1 DoD scales**: **1.89 TPS / 528.5 ms** vs **1.65 TPS / 606.6 ms** for Java 25 SIMD (**+14.5% faster** on full ticks), and **2.50×** at 10k cells (`37.88` vs `15.17 TPS`), **1.22×** at 41k cells (`16.59` vs `13.60 TPS`), and **1.22×** at 288k cells (`2.45` vs `2.01 TPS`) in `RustVsJavaPerformanceBenchmarkTest`.
+> **Java 25 Vector SIMD vs. Native Rust Core (`v1.0.0-beta.12` Empirical Finding)**:  
+> In **isolated Phase-1 DoD execution** (`RustVsJavaPerformanceBenchmarkTest`), **Native Rust Core is massively faster across all grid scales**: **6.06×** at 10k cells (`50.85` vs `8.39 TPS`), **7.05×** at 41k cells (`28.74` vs `4.08 TPS`), and **3.28×** at 288k cells (`3.26` vs `0.99 TPS`), improving by **+33% to +73%** over `v1.0.0-beta.8`. During **full end-to-end ticks** on a 2-physical-core laptop (4 logical threads) at Res 3, per-tick FFM marshaling plus Rayon/ForkJoin thread contention currently outweigh the Phase-1 Rust speedup (`1.17 TPS` Rust vs `1.76 TPS` single-core JIT), making single-core JIT optimal on 2-core laptops at Res 3 while Native Rust / multi-core SIMD shine on 8+ core servers and large grids.
 
 ---
 ## 🔬 6. Axis 4: Physics Coupling Tiers
@@ -172,15 +194,15 @@ Evaluated on **Earth Global Res 3 (41,162 Hexagons)** to measure the exact compu
 
 Measured on **Earth Global Res 3 (41,162 Hexagons)** across 5 landmark historical epochs:
 
-| Historical Epoch Preset | Associated Year | Initial Population ($T_0$) | Initial Tech Level | 💻 Workstation TPS | 💻 Workstation ms/tick | ☁️ GCP VM TPS | ☁️ GCP VM ms/tick | Final Population ($T_{10}$) |
+| Historical Epoch Preset | Associated Year | Initial Population ($T_0$) | Initial Tech Level | 💻 Workstation `beta.12` TPS | 💻 Workstation `beta.12` ms/tick | ☁️ GCP VM `beta.8` TPS | ☁️ GCP VM `beta.8` ms/tick | Final Population ($T_{10}$, `beta.12`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Out of Africa** | **100,000 BCE** | **100,000** | 1.0 (Paleolithic) | **7.51 TPS** | 133.2 ms | **15.44 TPS** | 64.8 ms | 100,617 |
-| **Neolithic Revolution** | **10,000 BCE** | **5,000,000** | 2.0 (Early Agrarian) | **1.62 TPS** | 617.8 ms | **3.96 TPS** | 252.6 ms | 5,012,907 |
-| **Classical Antiquity** | **500 BCE** | **150,000,000** | 3.5 (Agrarian Empires) | **0.06 TPS** | 17,976.4 ms | **0.13 TPS** | 7,496.0 ms | 146,947,099 |
-| **Industrial Revolution** | **1800 CE** | **1,000,000,000** | 6.0 (Steam & Coal) | **0.01 TPS** | 73,016.2 ms | **0.02 TPS** | 45,230.5 ms | 949,778,185 |
-| **Modern Anthropocene** | **2026 CE** | **8,000,000,000** | 9.5 (Globalized) | **0.05 TPS** | 20,446.7 ms | **0.08 TPS** | 12,232.5 ms | 656,267,804 |
+| **Out of Africa** | **100,000 BCE** | **100,000** | 1.0 (Paleolithic) | **1.07 TPS** | 934.9 ms | **15.44 TPS** | 64.8 ms | 98,918 |
+| **Neolithic Revolution** | **10,000 BCE** | **5,000,000** | 2.0 (Early Agrarian) | **0.74 TPS** | 1,353.5 ms | **3.96 TPS** | 252.6 ms | 4,878,965 |
+| **Classical Antiquity** | **500 BCE** | **150,000,000** | 3.5 (Agrarian Empires) | **0.61 TPS** | 1,650.4 ms | **0.13 TPS** | 7,496.0 ms | 148,073,980 |
+| **Industrial Revolution** | **1800 CE** | **1,000,000,000** | 6.0 (Steam & Coal) | **0.60 TPS** | 1,679.4 ms | **0.02 TPS** | 45,230.5 ms | 988,417,947 |
+| **Modern Anthropocene** | **2026 CE** | **8,000,000,000** | 9.5 (Globalized) | **0.51 TPS** | 1,958.3 ms | **0.08 TPS** | 12,232.5 ms | 7,767,271,387 |
 
-> **Demographic Scaling Law**: As population scales from 100,000 (Out of Africa) to 8 Billion (Modern Era), the demographic agent cohort nodes expand from ~1,000 to >10,000,000 nodes, increasing per-tick metabolism and urban allometric scaling calculations.
+> **Major `v1.0.0-beta.12` Scaling Breakthrough**: High-population historical epochs are now **10.4× to 43.5× faster** on local hardware than in `v1.0.0-beta.8` (`1800 CE`: `73,016 ms` → **`1,679.4 ms`**; `500 BCE`: `17,976 ms` → **`1,650.4 ms`**; `2026 CE`: `20,447 ms` → **`1,958.3 ms`**), and the `2026 CE` demographic collapse artifact (`8B → 656M` in `beta.8`) is completely eliminated (`8B → 7.77B`).
 
 ---
 
@@ -188,16 +210,16 @@ Measured on **Earth Global Res 3 (41,162 Hexagons)** across 5 landmark historica
 
 Evaluated on the standard reference grid (**Earth Global Res 3, 41,162 Hexagons**, Multi-Core, identical constant population $N = 100\,000\,000$, Monthly $\Delta t = 30$ days, Tier 1 + Tier 2 coupled cliodynamics):
 
-| Cohort Granularity Regime | Target Cohort Size ($N_{\text{cohort}}$) | Active Agent Nodes | 💻 Workstation TPS | 💻 Workstation Latency | ☁️ GCP VM TPS | Speedup vs Dunbar | Final Population ($T_{\text{final}}$) | Demographic Invariance ($\Delta N / N$) |
+| Cohort Granularity Regime | Target Cohort Size ($N_{\text{cohort}}$) | Active Agent Nodes | 💻 Workstation `beta.12` TPS | 💻 Workstation `beta.12` Latency | ☁️ GCP VM `beta.8` TPS | Speedup vs Dunbar | Final Population ($T_{\text{final}}$, `beta.12`) | Demographic Invariance ($\Delta N / N$) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Micro-Bands & Foragers** | **25 hab/cohort** | 10,000,000 nodes | **0.13 TPS** | 7,870.3 ms | **0.16 TPS** | **0.21x (Local)** / 0.19x | 95,072,562 | $\pm 0.0003\%$ |
-| **Dunbar Baseline Standard** | **150 hab/cohort** | 5,333,328 nodes | **0.60 TPS** | 1,664.5 ms | **0.85 TPS** | **1.00x (Baseline)** | 95,072,818 | **0.0000% (Ref)** |
-| **Agrarian Agglomeration** | **1,000 hab/cohort** | 987,888 nodes | **2.52 TPS** | 397.6 ms | **3.67 TPS** | **4.19x (Local)** / 4.32x | 95,073,349 | $+0.0006\%$ |
-| **Urban Macro-Cohort** | **10,000 hab/cohort** | 987,888 nodes | **4.37 TPS** | 228.8 ms | **6.40 TPS** | **7.28x (Local)** / 7.54x | 95,070,119 | $-0.0028\%$ |
-| **Continental Macro-Cohort** | **50,000 hab/cohort** | 987,888 nodes | **3.26 TPS** | 306.9 ms | **6.74 TPS** | **5.42x (Local)** / 7.93x | 95,063,600 | $-0.0097\%$ |
+| **Micro-Bands & Foragers** | **25 hab/cohort** | 10,000,000 nodes | **0.12 TPS** | 8,661.5 ms | **0.16 TPS** | **0.22x (Local)** / 0.19x | 97,186,915 | $-0.0004\%$ |
+| **Dunbar Baseline Standard** | **150 hab/cohort** | 5,333,328 nodes | **0.53 TPS** | 1,897.7 ms | **0.85 TPS** | **1.00x (Baseline)** | 97,187,338 | **0.0000% (Ref)** |
+| **Agrarian Agglomeration** | **1,000 hab/cohort** | 987,888 nodes | **1.22 TPS** | 821.5 ms | **3.67 TPS** | **2.31x (Local)** / 4.32x | 97,187,405 | $+0.0001\%$ |
+| **Urban Macro-Cohort** | **10,000 hab/cohort** | 987,888 nodes | **1.24 TPS** | 805.3 ms | **6.40 TPS** | **2.36x (Local)** / 7.54x | 97,188,143 | $+0.0008\%$ |
+| **Continental Macro-Cohort** | **50,000 hab/cohort** | 987,888 nodes | **1.20 TPS** | 832.2 ms | **6.74 TPS** | **2.28x (Local)** / 7.93x | 97,189,500 | $+0.0022\%$ |
 
 > 🔬 **Epistemic Invariance & Scaling Principle**:
-> While throughput accelerates by **$7.93\times$** (from 0.85 TPS to 6.74 TPS) as cohort granularity moves from the anthropological Dunbar number (150 hab/cohort) to continental macro-cohorts (50,000 hab/cohort), **the emergent demographic trajectory remains invariant to within $< 0.01\%$**. This demonstrates that cohort aggregation is a mathematically sound, non-distortive performance scaling dimension for modern and prospective planetary simulations with multi-billion populations.
+> Across a 2,000× change in cohort granularity (from 25 to 50,000 hab/cohort), **the emergent demographic trajectory in `v1.0.0-beta.12` remains invariant to within $< 0.0022\%$** (improved 4.4× from $0.0097\%$ in `beta.8`). This confirms that cohort aggregation is a mathematically sound, non-distortive performance scaling dimension for multi-billion planetary simulations.
 
 ---
 
@@ -253,17 +275,17 @@ Following the complete architectural rewrite to Data-Oriented Design (DOD) with 
 
 ### Comparative Throughput & Micro-Scaling by Grid Level:
 
-#### 1. Local Workstation (4 vCPUs, Windows 11, Java 25 Vector Incubator, Native Rust AVX-512):
+#### 1. Local Workstation (`v1.0.0-beta.12`, 2026-12-20, Intel Core i3-1005G1 2C/4T, Windows 11, Java 25 Vector Incubator, Native Rust AVX-512):
 | Engine Backend Architecture | Active Grid Scale | Throughput (TPS) | Per-Tick Latency | Cell Latency | Speedup vs Java DoD | Execution Model |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Java 25 SIMD Vector DoD** | 10,000 h3 | **15.17 TPS** | **65.92 ms** | **6,592.0 ns / cell** | 1.00x *(Baseline)* | Contiguous primitive arrays (WorldBuffer) |
-| **Native Rust Core (AVX-512)** | 10,000 h3 | **37.88 TPS** | **26.40 ms** | **2,640.0 ns / cell** | **2.50x faster** | Compiled C-ABI, CSR-bucketed Rayon work-stealing |
+| **Java 25 SIMD Vector DoD** | 10,000 h3 | **8.39 TPS** | **119.17 ms** | **11,917.3 ns / cell** | 1.00x *(Baseline)* | Contiguous primitive arrays (`WorldBuffer`, Law-3 `ThermodynamicCapitalKernel`) |
+| **Native Rust Core (AVX-512)** | 10,000 h3 | **50.85 TPS** | **19.66 ms** | **1,966.5 ns / cell** | **6.06x faster** | Compiled C-ABI, CSR-bucketed Rayon work-stealing (**+34.2%** vs `beta.8`) |
 | | | | | | | |
-| **Java 25 SIMD Vector DoD** | 41,162 h3 *(Res 3)* | **13.60 TPS** | **73.53 ms** | **1,786.3 ns / cell** | 1.00x *(Baseline)* | Contiguous primitive arrays (WorldBuffer) |
-| **Native Rust Core (AVX-512)** | 41,162 h3 *(Res 3)* | **16.59 TPS** | **60.28 ms** | **1,464.4 ns / cell** | **1.22x faster** | Compiled C-ABI, CSR-bucketed Rayon work-stealing |
+| **Java 25 SIMD Vector DoD** | 41,162 h3 *(Res 3)* | **4.08 TPS** | **245.32 ms** | **5,959.9 ns / cell** | 1.00x *(Baseline)* | Contiguous primitive arrays (`WorldBuffer`, Law-3 `ThermodynamicCapitalKernel`) |
+| **Native Rust Core (AVX-512)** | 41,162 h3 *(Res 3)* | **28.74 TPS** | **34.80 ms** | **845.4 ns / cell** | **7.05x faster** | Compiled C-ABI, CSR-bucketed Rayon work-stealing (**+73.2%** vs `beta.8`) |
 | | | | | | | |
-| **Java 25 SIMD Vector DoD** | 288,122 h3 *(Res 4)* | **2.01 TPS** | **497.51 ms** | **1,726.7 ns / cell** | 1.00x *(Baseline)* | Contiguous primitive arrays (WorldBuffer) |
-| **Native Rust Core (AVX-512)** | 288,122 h3 *(Res 4)* | **2.45 TPS** | **408.16 ms** | **1,416.6 ns / cell** | **1.22x faster** | Compiled C-ABI, CSR-bucketed Rayon work-stealing |
+| **Java 25 SIMD Vector DoD** | 288,122 h3 *(Res 4)* | **0.99 TPS** | **1,006.15 ms** | **3,492.1 ns / cell** | 1.00x *(Baseline)* | Contiguous primitive arrays (`WorldBuffer`, Law-3 `ThermodynamicCapitalKernel`) |
+| **Native Rust Core (AVX-512)** | 288,122 h3 *(Res 4)* | **3.26 TPS** | **306.79 ms** | **1,064.8 ns / cell** | **3.28x faster** | Compiled C-ABI, CSR-bucketed Rayon work-stealing (**+33.1%** vs `beta.8`) |
 
 #### 2. Cloud Production Node (Google Cloud VM `ether-master`, Compute Engine `c2-standard-8`, 8 vCPUs, 32 GB RAM, Debian 12, AVX-512):
 | Engine Backend Architecture | Active Grid Scale | Throughput (TPS) | Per-Tick Latency | Cell Latency | Speedup vs Java DoD | Execution Model |
@@ -335,14 +357,14 @@ chmod +x scripts/benchmark/run-all-benchmarks.sh
 
 ### Direct Java 25 CLI Commands:
 ```bash
-# Run complete 5-Axis Master Benchmark Suite:
-java --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar target/society-simulation-1.0.0-beta.8-executable.jar --benchmark
+# Run complete 6-Axis Master Benchmark Suite:
+java --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar target/society-simulation-1.0.0-beta.12-executable.jar --benchmark
 
 # Run isolated DOD Memory Streaming Kernels:
-java --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar target/society-simulation-1.0.0-beta.8-executable.jar --benchmark-dod
+java --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar target/society-simulation-1.0.0-beta.12-executable.jar --benchmark-dod
 
 # Run Standard Benchmark Scenario (Global Earth Res 4, native Rust core):
-java --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar target/society-simulation-1.0.0-beta.8-executable.jar --scenario earth_-10000_benchmark_standard --engine rust --res 4 --ticks 100
+java --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar target/society-simulation-1.0.0-beta.12-executable.jar --scenario earth_-10000_benchmark_standard --engine rust --res 4 --ticks 100
 ```
 
 
