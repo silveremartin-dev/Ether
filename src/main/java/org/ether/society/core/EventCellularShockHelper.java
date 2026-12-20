@@ -209,29 +209,19 @@ public final class EventCellularShockHelper {
                 if (prevPop > 0 && attenuation > 0.8) lostPop = (int) Math.round(prevPop * (1.0 - Math.exp(-0.015 * s)));
             }
             case PANDEMIC -> {
-                double virulence = 0.12;
-                boolean isVirginSoil = lowerName.contains("cocoliztli") || lowerName.contains("virgin soil")
-                        || lowerName.contains("columbian") || lowerName.contains("amerindian")
-                        || lowerName.contains("aztec") || lowerName.contains("inca");
-                if (isVirginSoil) virulence = 0.85;
-                else if (lowerName.contains("antonine")) virulence = 0.16;
-                else if (lowerName.contains("grippe") || lowerName.contains("influenza") || lowerName.contains("flu")) virulence = 0.035;
-                else if (lowerName.contains("peste") || lowerName.contains("black death") || lowerName.contains("plague") || lowerName.contains("pestis")) virulence = 0.35;
-                else if (lowerName.contains("variole") || lowerName.contains("smallpox")) virulence = 0.18;
-                else if (lowerName.contains("covid") || lowerName.contains("sars") || lowerName.contains("corona")) virulence = 0.055;
+                var profile = SpatialMetapopulationSEIREngine.PathogenProfile.resolve(lowerName);
+                double virulence = profile.acuteVirulence();
 
                 if (prevPop > 0) {
-                    // Initial epicenter shock (first-wave index cases); continental spread proceeds via SpatialMetapopulationSEIREngine
+                    // Initial epicenter shock (first-wave index cases); continental spread, pathogen-specific immunity waning,
+                    // and debilitating morbidity/caregiver burden proceed via SpatialMetapopulationSEIREngine
                     lostPop = (int) Math.round(prevPop * (1.0 - Math.exp(-0.25 * virulence * (mag / 10.0) * attenuation)));
-                    int activeInfectedSeed = (int) Math.round(prevPop * Math.min(0.15, 0.30 * virulence * attenuation));
+                    int activeInfectedSeed = (int) Math.round(prevPop * Math.min(0.15, Math.max(0.01, 0.30 * virulence) * attenuation));
                     if (seirEngine != null && activeInfectedSeed > 0) {
-                        double seirGamma = 0.10;
-                        double seirMuV = Math.clamp(virulence * 0.16, 0.004, 0.14);
-                        double seirBeta = (seirGamma + seirMuV) * (isVirginSoil ? 3.5 : (virulence >= 0.30 ? 2.8 : 2.2));
-                        seirEngine.seedInfection(i, (float) Math.min(prevPop - lostPop, activeInfectedSeed), seirBeta, 0.25, seirGamma, seirMuV);
+                        seirEngine.seedInfection(i, (float) Math.min(prevPop - lostPop, activeInfectedSeed), profile);
                     }
                 }
-                if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-0.04 * attenuation));
+                if (cap != null) cap[i] = (float) Math.max(0.0, cap[i] * Math.exp(-0.04 * attenuation * Math.min(1.0, virulence * 3.0)));
             }
             case WAR -> {
                 double s = (mag / 10.0) * attenuation;

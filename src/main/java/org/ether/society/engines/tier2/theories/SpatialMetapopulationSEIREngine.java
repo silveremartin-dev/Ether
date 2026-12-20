@@ -43,11 +43,84 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
     public static final double VIRULENCE_FATALITY = 0.05;  // Default mortality rate (CFR = 33%)
     public static final double DEFAULT_BETA = 0.39;        // Default transmission rate (R0 = 0.39 / 0.15 = 2.6)
     public static final double MOBILITY_COUPLING = 0.08;   // Cross-cell force-of-infection coupling along trade conductance
+    public static final double DEFAULT_WANING_PER_YEAR = 0.015;
+    public static final double DEFAULT_MORBIDITY_BURDEN = 1.0;
+
+    /**
+     * Pathogen-specific epidemiological parameter bundle (Anderson &amp; May 1991; Keeling &amp; Rohani 2008;
+     * Sachs &amp; Malaney 2002). Distinguishes acute lethal epidemics (plague, smallpox), fast-waning respiratory
+     * viruses (influenza, COVID-19), and slow debilitating chronic diseases (malaria, leprosy) that impair
+     * productive labor and require caregiver time from the healthy population without rapid lethality.
+     *
+     * @param id              canonical pathogen identifier
+     * @param beta            transmission rate [1/day]
+     * @param sigma           incubation progression rate [1/day]
+     * @param gamma           recovery rate [1/day]
+     * @param muV             disease-induced mortality rate [1/day]
+     * @param waningPerYear   immunity loss / susceptible renewal rate [1/year]
+     * @param morbidityBurden labor incapacitation + caregiver burden multiplier per infected fraction [dimensionless]
+     * @param acuteVirulence  initial epicenter shock virulence factor for index-wave seeding
+     */
+    public record PathogenProfile(
+            String id,
+            double beta,
+            double sigma,
+            double gamma,
+            double muV,
+            double waningPerYear,
+            double morbidityBurden,
+            double acuteVirulence) {
+
+        public static final PathogenProfile PLAGUE = new PathogenProfile(
+                "PLAGUE", 0.38, 0.25, 0.10, 0.055, 0.015, 1.20, 0.35);
+        public static final PathogenProfile SMALLPOX = new PathogenProfile(
+                "SMALLPOX", 0.28, 0.08, 0.07, 0.025, 0.005, 1.15, 0.18);
+        public static final PathogenProfile VIRGIN_SOIL = new PathogenProfile(
+                "VIRGIN_SOIL", 0.55, 0.12, 0.08, 0.120, 0.005, 1.35, 0.85);
+        public static final PathogenProfile ANTONINE = new PathogenProfile(
+                "ANTONINE", 0.26, 0.10, 0.08, 0.022, 0.008, 1.10, 0.16);
+        public static final PathogenProfile INFLUENZA = new PathogenProfile(
+                "INFLUENZA", 0.30, 0.50, 0.18, 0.006, 0.35, 0.80, 0.035);
+        public static final PathogenProfile COVID = new PathogenProfile(
+                "COVID", 0.35, 0.20, 0.12, 0.003, 0.50, 0.85, 0.055);
+        public static final PathogenProfile MALARIA = new PathogenProfile(
+                "MALARIA", 0.045, 0.07, 0.018, 0.0012, 1.00, 0.65, 0.02);
+        public static final PathogenProfile LEPROSY = new PathogenProfile(
+                "LEPROSY", 0.004, 0.002, 0.0005, 0.0001, 0.005, 1.35, 0.005);
+        public static final PathogenProfile DEFAULT = new PathogenProfile(
+                "DEFAULT", DEFAULT_BETA, SIGMA_LATENCY_RATE, GAMMA_RECOVERY_RATE, VIRULENCE_FATALITY,
+                DEFAULT_WANING_PER_YEAR, DEFAULT_MORBIDITY_BURDEN, 0.12);
+
+        /**
+         * Resolves the published epidemiological profile from an event name or pathogen tag.
+         *
+         * @param lowerName lowercase event name or pathogen identifier
+         * @return matching {@link PathogenProfile}
+         */
+        public static PathogenProfile resolve(String lowerName) {
+            if (lowerName == null || lowerName.isEmpty()) return DEFAULT;
+            if (lowerName.contains("cocoliztli") || lowerName.contains("virgin soil")
+                    || lowerName.contains("columbian") || lowerName.contains("amerindian")
+                    || lowerName.contains("aztec") || lowerName.contains("inca")) {
+                return VIRGIN_SOIL;
+            }
+            if (lowerName.contains("lepr") || lowerName.contains("lèpre") || lowerName.contains("hansen")) return LEPROSY;
+            if (lowerName.contains("malaria") || lowerName.contains("paludisme") || lowerName.contains("plasmodium")) return MALARIA;
+            if (lowerName.contains("antonine")) return ANTONINE;
+            if (lowerName.contains("grippe") || lowerName.contains("influenza") || lowerName.contains("flu")) return INFLUENZA;
+            if (lowerName.contains("peste") || lowerName.contains("black death") || lowerName.contains("plague") || lowerName.contains("pestis")) return PLAGUE;
+            if (lowerName.contains("variole") || lowerName.contains("smallpox")) return SMALLPOX;
+            if (lowerName.contains("covid") || lowerName.contains("sars") || lowerName.contains("corona")) return COVID;
+            return DEFAULT;
+        }
+    }
 
     private double activeBeta = DEFAULT_BETA;
     private double activeSigma = SIGMA_LATENCY_RATE;
     private double activeGamma = GAMMA_RECOVERY_RATE;
     private double activeMuV = VIRULENCE_FATALITY;
+    private double activeWaningPerYear = DEFAULT_WANING_PER_YEAR;
+    private double activeMorbidityBurden = DEFAULT_MORBIDITY_BURDEN;
 
     private float[] exposedArray;
     private float[] infectedArray;
@@ -69,6 +142,8 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         activeSigma = SIGMA_LATENCY_RATE;
         activeGamma = GAMMA_RECOVERY_RATE;
         activeMuV = VIRULENCE_FATALITY;
+        activeWaningPerYear = DEFAULT_WANING_PER_YEAR;
+        activeMorbidityBurden = DEFAULT_MORBIDITY_BURDEN;
     }
 
     private final java.util.Map<Integer, Float> pendingSeeds = new java.util.HashMap<>();
@@ -100,11 +175,49 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
      * @param muV       disease-induced mortality rate [1/day]
      */
     public void seedInfection(int cellIndex, float count, double beta, double sigma, double gamma, double muV) {
+        seedInfection(cellIndex, count, beta, sigma, gamma, muV, DEFAULT_WANING_PER_YEAR, DEFAULT_MORBIDITY_BURDEN);
+    }
+
+    /**
+     * Seeds initial infectious cases using a complete {@link PathogenProfile}.
+     *
+     * @param cellIndex target cell buffer index
+     * @param count     number of initial active infectious cases
+     * @param profile   pathogen-specific epidemiological profile
+     */
+    public void seedInfection(int cellIndex, float count, PathogenProfile profile) {
+        PathogenProfile p = (profile != null) ? profile : PathogenProfile.DEFAULT;
+        seedInfection(cellIndex, count, p.beta(), p.sigma(), p.gamma(), p.muV(), p.waningPerYear(), p.morbidityBurden());
+    }
+
+    /**
+     * Seeds initial infectious cases with full pathogen-specific Kermack-McKendrick SEIR + immunity waning + morbidity parameters.
+     *
+     * @param cellIndex       target cell buffer index
+     * @param count           number of initial active infectious cases
+     * @param beta            transmission rate [1/day]
+     * @param sigma           incubation progression rate [1/day]
+     * @param gamma           recovery rate [1/day]
+     * @param muV             disease-induced mortality rate [1/day]
+     * @param waningPerYear   immunity loss / susceptible renewal rate [1/year]
+     * @param morbidityBurden labor incapacitation + caregiver burden multiplier per infected fraction
+     */
+    public void seedInfection(
+            int cellIndex,
+            float count,
+            double beta,
+            double sigma,
+            double gamma,
+            double muV,
+            double waningPerYear,
+            double morbidityBurden) {
         if (cellIndex < 0 || count <= 0.0f) return;
-        this.activeBeta = Math.clamp(beta, 0.05, 2.0);
-        this.activeSigma = Math.clamp(sigma, 0.05, 1.0);
-        this.activeGamma = Math.clamp(gamma, 0.02, 0.5);
-        this.activeMuV = Math.clamp(muV, 0.001, 0.5);
+        this.activeBeta = Math.clamp(beta, 0.0005, 2.0);
+        this.activeSigma = Math.clamp(sigma, 0.0005, 1.0);
+        this.activeGamma = Math.clamp(gamma, 0.0002, 0.5);
+        this.activeMuV = Math.clamp(muV, 0.0, 0.5);
+        this.activeWaningPerYear = Math.clamp(waningPerYear, 0.0, 2.0);
+        this.activeMorbidityBurden = Math.clamp(morbidityBurden, 0.0, 2.0);
         hasActiveInfections = true;
         if (infectedArray != null && cellIndex < infectedArray.length) {
             infectedArray[cellIndex] = Math.max(infectedArray[cellIndex], count);
@@ -156,8 +269,8 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         double probProgressE = 1.0 - Math.exp(-activeSigma * dtDays);
         double probRemoval = 1.0 - Math.exp(-totalRemovalRate * dtDays);
         double recoveryShare = activeGamma / totalRemovalRate;
-        // Generational susceptible renewal (~80 yr lifespan / durable post-infection immunity for acute plague/smallpox)
-        double waningFactor = Math.exp(-0.012 * (dtDays / org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR));
+        // Pathogen-specific immunity waning / susceptible renewal rate [1/year]
+        double waningFactor = Math.exp(-activeWaningPerYear * (dtDays / org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR));
 
         boolean anyRemaining = false;
         boolean anyRecoveredRemaining = false;
@@ -263,6 +376,23 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         }
         hasActiveInfections = anyRemaining;
         hasAnyRecovered = anyRecoveredRemaining;
+
+        // O(1) Morbidity & Caregiver Labor Burden (Sachs & Malaney 2002):
+        // Active symptomatic hosts cannot perform productive labor and divert caregiver hours from healthy kin,
+        // attenuating useful mechanical/somatic work flux proportionally to active prevalence (e.g., malaria, leprosy).
+        if (hasActiveInfections && activeMorbidityBurden > 0.0) {
+            float[] usefulWork = buffer.getUsefulWorkFlux();
+            if (usefulWork != null) {
+                for (int i = 0; i < capacity; i++) {
+                    float inf = infectedArray[i];
+                    float pop = popArr[i];
+                    if (inf >= 1.0f && pop > 1.0f && usefulWork[i] > 0.0f) {
+                        double burdenShare = Math.clamp(activeMorbidityBurden * (inf / (double) pop), 0.0, 0.85);
+                        usefulWork[i] = (float) (usefulWork[i] * (1.0 - burdenShare));
+                    }
+                }
+            }
+        }
     }
 
     /**

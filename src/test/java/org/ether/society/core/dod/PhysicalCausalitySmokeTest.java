@@ -316,4 +316,29 @@ public class PhysicalCausalitySmokeTest {
         assertFalse(activePolityIds.isEmpty(),
                 "Historical polities initialized at -3000 BCE must be synchronized into WorldBuffer.polityId[] (>= 0)");
     }
+
+    @Test
+    @DisplayName("10. Pathogen-Specific SEIR: Acute Lethal Plague vs Slow Debilitating Leprosy/Malaria Morbidity Burden")
+    void testPathogenSpecificSeirWaningAndMorbidityBurden() {
+        // 10a. Slow chronic disabling disease (Leprosy): very low mortality, persistent prevalence, reduces usefulWorkFlux via morbidity + caregiver burden
+        WorldBuffer lepWb = new WorldBuffer(1);
+        lepWb.getHumanPopulation()[0] = 10_000.0f;
+        lepWb.getUsefulWorkFlux()[0] = 10_000.0f;
+        var seir = new org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine();
+        seir.seedInfection(0, 1_500.0f, org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine.PathogenProfile.LEPROSY);
+        seir.tick(lepWb, 1.0, 12.0);
+        assertTrue(lepWb.getHumanPopulation()[0] > 9_800.0f,
+                "Leprosy must remain slow and nearly non-lethal over 1 year; pop=" + lepWb.getHumanPopulation()[0]);
+        assertTrue(lepWb.getUsefulWorkFlux()[0] < 9_000.0f,
+                "Active disabling leprosy prevalence must attenuate usefulWorkFlux via labor incapacitation + caregiver burden; work="
+                        + lepWb.getUsefulWorkFlux()[0]);
+
+        // 10b. Acute lethal plague vs fast-waning COVID profiles carry distinct immunity waning & lethality
+        var plague = org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine.PathogenProfile.resolve("black death plague");
+        var covid = org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine.PathogenProfile.resolve("covid-19 pandemic");
+        var malaria = org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine.PathogenProfile.resolve("malaria endemic");
+        assertTrue(plague.muV() > covid.muV() * 10.0, "Plague fatality rate must vastly exceed COVID-19");
+        assertTrue(covid.waningPerYear() > plague.waningPerYear() * 20.0, "COVID-19 immunity waning must be much faster than plague");
+        assertTrue(malaria.waningPerYear() >= 0.8 && malaria.morbidityBurden() > 0.5, "Malaria must model rapid reinfection and chronic morbidity burden");
+    }
 }
