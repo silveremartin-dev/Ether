@@ -244,7 +244,7 @@ public class ProceduralGenerator {
             PlanetPoint p = getPlanetPoint(cell.getLatitude(), cell.getLongitude(), preset);
             cell.setElevation(p.elevationMeters());
             cell.setTemperature(p.temperature());
-            cell.setRainfall(p.rainfall());
+            cell.setRainfall(p.rainfall() * 3000.0);
             cell.setBiome(p.biome());
             populateResources(cell, p, preset);
 
@@ -284,7 +284,7 @@ public class ProceduralGenerator {
             PlanetPoint p = getPlanetPoint(cell.getLatitude(), cell.getLongitude(), preset);
             cell.setElevation(p.elevationMeters());
             cell.setTemperature(p.temperature());
-            cell.setRainfall(p.rainfall());
+            cell.setRainfall(p.rainfall() * 3000.0);
             cell.setBiome(p.biome());
             populateResources(cell, p, preset);
         });

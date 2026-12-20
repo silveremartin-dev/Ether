@@ -75,7 +75,7 @@ public class DODDataGenerator {
 
             boolean isWater = (cell.getBiome() == org.ether.society.model.Biome.OCEAN
                     || cell.getBiome() == org.ether.society.model.Biome.DEEP_OCEAN
-                    || (cell.getElevation() != null && cell.getElevation() < 0.0));
+                    || (cell.getBiome() == null && cell.getElevation() != null && cell.getElevation() < 0.0));
             double humanPop = isWater ? 0.0
                     : ((cell.getHumanPopulation() != null && cell.getHumanPopulation() > 0)
                             ? cell.getHumanPopulation()

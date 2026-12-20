@@ -25,9 +25,9 @@ public final class PlanetHydrographyFlowHelper {
     public static void accumulateHydrographyFlow(List<H3Cell> cells, PlanetPreset preset, java.util.function.BooleanSupplier cancelSupplier) {
         if (cells == null || cells.isEmpty() || preset.atmospherePressureAtm() < 0.01) return;
 
-        double waterLvl = preset.waterLevel();
+        double seaLevelM = preset.seaLevelMeters();
         List<H3Cell> landCells = cells.stream()
-                .filter(c -> c != null && c.getH3Index() != null && c.getElevation() != null && c.getElevation() > waterLvl)
+                .filter(c -> c != null && c.getH3Index() != null && c.getElevation() != null && c.getElevation() > seaLevelM)
                 .sorted((c1, c2) -> Double.compare(c2.getElevation(), c1.getElevation()))
                 .toList();
 
@@ -46,7 +46,8 @@ public final class PlanetHydrographyFlowHelper {
         for (int idx = 0; idx < landCount; idx++) {
             H3Cell c = landCells.get(idx);
             landIndexMap.put(c.getH3Index(), idx);
-            flowAccum[idx] = c.getRainfall() != null ? c.getRainfall() : 0.2;
+            double rainMmYr = c.getRainfall() != null ? c.getRainfall() : 500.0;
+            flowAccum[idx] = Math.max(0.0, rainMmYr / 1000.0);
         }
 
         H3Service h3Service = H3Service.getInstance();
@@ -72,7 +73,7 @@ public final class PlanetHydrographyFlowHelper {
                 }
             }
 
-            if (lowestNeighbor != null && lowestNeighbor.getH3Index() != null && lowestNeighbor.getElevation() > waterLvl) {
+            if (lowestNeighbor != null && lowestNeighbor.getH3Index() != null && lowestNeighbor.getElevation() > seaLevelM) {
                 Integer targetIdx = landIndexMap.get(lowestNeighbor.getH3Index());
                 if (targetIdx != null) {
                     flowAccum[targetIdx] += curFlow * 0.85;

@@ -169,7 +169,7 @@ final class PreComputeBiophysicalInitHelper {
                 c.setResourceCapital(cellCapital);
             }
             if (c.getResourceMetal() == null || c.getResourceMetal() <= 0.0) {
-                c.setResourceMetal(cellCapital * 0.15);
+                c.setResourceMetal(org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(cellCapital * 0.15));
             }
             if (rawTrade != null && (c.getTradeNetwork() == null || c.getTradeNetwork() <= 0.0)) {
                 c.setTradeNetwork(Math.clamp(rawTrade[idx], 0.0, 1.0) * 100.0);
@@ -190,7 +190,7 @@ final class PreComputeBiophysicalInitHelper {
 
             // Biophysical soil depth, organic carbon (Jenny / Jobbagy-Jackson + ecological raster), clay, and salinity
             boolean isWaterOrIce = c.getBiome() == Biome.OCEAN || c.getBiome() == Biome.DEEP_OCEAN
-                    || c.getBiome() == Biome.GLACIER || c.getElevationOr(0.0) < 0.0;
+                    || c.getBiome() == Biome.GLACIER || (c.getBiome() == null && c.getElevationOr(0.0) < 0.0);
             if (isWaterOrIce) {
                 c.setSoilDepth(0.0);
                 c.setSoilOrganicCarbon(0.0);
@@ -208,7 +208,10 @@ final class PreComputeBiophysicalInitHelper {
                         : (0.05 * slopeRetention);
                 c.setSoilDepth(depthM);
 
-                double areaKm2 = Math.max(1.0, SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(c, 0.0));
+                double planetRadiusKm = (scenario != null && scenario.getPlanetPreset() != null && scenario.getPlanetPreset().radiusKm() > 0.0)
+                        ? scenario.getPlanetPreset().radiusKm()
+                        : (scenario != null ? scenario.getPlanetRadiusKm() : 0.0);
+                double areaKm2 = Math.max(1.0, SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(c, planetRadiusKm));
                 double areaScale = areaKm2 / SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
                 // Extractable surficial clay/silt reserve [metric tonnes] (USGS/Krausmann 2017):
                 // ~200 t/km^2 (~0.012% of a 1 m clay/alluvium stratum; ~350,000 t per Res-4 1,770 km^2 cell),

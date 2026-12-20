@@ -80,7 +80,10 @@ public final class H3BufferAndEventCoordinator {
             double rain = cell.getRainfallOr(500.0);
             if (temp < -20.0 || rain < 25.0) continue;
 
-            double areaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, 0.0);
+            double planetRadiusKm = (currentScenario != null && currentScenario.getPlanetPreset() != null && currentScenario.getPlanetPreset().radiusKm() > 0.0)
+                    ? currentScenario.getPlanetPreset().radiusKm()
+                    : (currentScenario != null ? currentScenario.getPlanetRadiusKm() : 0.0);
+            double areaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, planetRadiusKm);
             double npp = PreComputePhase.calculateMiamiNPP(temp, rain);
             double densityHg = 0.0012 * Math.pow(Math.max(10.0, npp), 0.75);
             int pop = (int) Math.round(densityHg * areaKm2);
@@ -106,6 +109,12 @@ public final class H3BufferAndEventCoordinator {
         nations.clear();
 
         if (currentScenario == null) return;
+        boolean isEarth = currentScenario.getPlanetPreset() == null
+                || "earth".equalsIgnoreCase(currentScenario.getPlanetPreset().getCanonicalPlanet())
+                || "earth".equalsIgnoreCase(currentScenario.getPlanetPreset().elevationMapSource());
+        if (!isEarth) {
+            return;
+        }
         long year = currentScenario.getStartDateYear();
         if (year < -4000L) {
             logger.info("Deep prehistory (Year {} BCE): Sovereign administrative polities baseline == 0.", Math.abs(year));

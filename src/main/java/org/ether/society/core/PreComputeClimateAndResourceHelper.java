@@ -44,14 +44,17 @@ final class PreComputeClimateAndResourceHelper {
      */
     static void computeClimate(Scenario scenario, List<H3Cell> cells) {
         long year = scenario.getStartDateYear();
+        boolean isEarth = scenario.getPlanetPreset() == null
+                || "earth".equalsIgnoreCase(scenario.getPlanetPreset().getCanonicalPlanet())
+                || "earth".equalsIgnoreCase(scenario.getPlanetPreset().elevationMapSource());
 
-        boolean isGlacialMax = year <= -12000;
+        boolean isGlacialMax = isEarth && year <= -12000;
         String pKey = scenario.getPresetKey() != null ? scenario.getPresetKey().toLowerCase(Locale.ROOT) : "";
         String sName = scenario.getName() != null ? scenario.getName().toLowerCase(Locale.ROOT) : "";
-        boolean isYoungerDryas = (year >= -10900 && year <= -9700)
-                || pKey.contains("younger_dryas") || sName.contains("younger dryas") || sName.contains("dryas");
-        boolean isGreenSahara = (year >= -8000 && year <= -5000)
-                || pKey.contains("green_sahara") || sName.contains("green sahara") || sName.contains("sahara vert");
+        boolean isYoungerDryas = isEarth && ((year >= -10900 && year <= -9700)
+                || pKey.contains("younger_dryas") || sName.contains("younger dryas") || sName.contains("dryas"));
+        boolean isGreenSahara = isEarth && ((year >= -8000 && year <= -5000)
+                || pKey.contains("green_sahara") || sName.contains("green sahara") || sName.contains("sahara vert"));
 
         boolean hasExistingClimate = cells.stream().anyMatch(c -> c != null && c.getTemperature() != null && c.getRainfall() != null);
         if (hasExistingClimate) {
@@ -203,12 +206,15 @@ final class PreComputeClimateAndResourceHelper {
      * @param cells    spatial H3 cell list
      */
     static void initializeResources(Scenario scenario, List<H3Cell> cells) {
+        double planetRadiusKm = (scenario != null && scenario.getPlanetPreset() != null && scenario.getPlanetPreset().radiusKm() > 0.0)
+                ? scenario.getPlanetPreset().radiusKm()
+                : (scenario != null ? scenario.getPlanetRadiusKm() : 0.0);
         java.util.Set<Long> oceanIndices = new java.util.HashSet<>();
         for (H3Cell c : cells) {
             if (c != null && c.getH3Index() != null && c.getH3Index() != 0L) {
                 double e = c.getElevationOr(0.0);
                 Biome b = c.getBiome();
-                if (e <= 0.0 || b == Biome.OCEAN || b == Biome.DEEP_OCEAN) {
+                if (b == Biome.OCEAN || b == Biome.DEEP_OCEAN || (b == null && e <= 0.0)) {
                     oceanIndices.add(c.getH3Index());
                 }
             }
@@ -242,7 +248,7 @@ final class PreComputeClimateAndResourceHelper {
                 coastal = true;
             }
             cell.setIsCoastal(coastal);
-            double areaKm2Fish = org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, 0.0);
+            double areaKm2Fish = org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, planetRadiusKm);
             double areaScaleFish = Math.max(0.05, areaKm2Fish / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
             double aquaticScale = (scenario != null && scenario.getEcologyPreset() != null)
                     ? Math.max(0.0, scenario.getEcologyPreset().aquaticBiomassGtC() / 6.0)
@@ -274,10 +280,10 @@ final class PreComputeClimateAndResourceHelper {
             for (H3Cell cell : cells) {
                 if (cell == null) continue;
                 if (cell.getBiomassNatural() == null && cell.getFoodResource() != null) {
-                    cell.setBiomassNatural(cell.getFoodResource());
+                    cell.setBiomassNatural(cell.getFoodResource() / 17.5);
                 }
                 if (cell.getBiomassLivestock() == null || cell.getBiomassLivestock() <= 0.0) {
-                    double areaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, 0.0);
+                    double areaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, planetRadiusKm);
                     double areaScale = Math.max(0.05, areaKm2 / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
                     double wildPasture = calculateHerbaceousPastureCarryingCapacity(
                             cell.getTemperatureOr(15.0), cell.getRainfallOr(500.0), cell.getElevationOr(0.0), areaScale);
@@ -308,13 +314,13 @@ final class PreComputeClimateAndResourceHelper {
             double elev = cell.getElevationOr(0.0);
             double temp = cell.getTemperatureOr(15.0);
             double rain = cell.getRainfallOr(150.0);
-            double areaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, 0.0);
+            double areaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, planetRadiusKm);
             double areaScale = Math.max(0.05, areaKm2 / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
 
             double npp = calculateMiamiNPP(temp, rain);
 
             double wildFood;
-            if (biome == Biome.OCEAN || biome == Biome.DEEP_OCEAN || biome == Biome.GLACIER) {
+            if (biome == Biome.OCEAN || biome == Biome.DEEP_OCEAN || biome == Biome.GLACIER || npp <= 0.0) {
                 wildFood = 0.0;
             } else {
                 double totalPrimaryEnergyGJ = npp * areaKm2 * 17.5;
@@ -323,7 +329,7 @@ final class PreComputeClimateAndResourceHelper {
             }
 
             cell.setFoodResource(wildFood);
-            double standingWildBiomassTons = (biome == Biome.OCEAN || biome == Biome.DEEP_OCEAN || biome == Biome.GLACIER)
+            double standingWildBiomassTons = (biome == Biome.OCEAN || biome == Biome.DEEP_OCEAN || biome == Biome.GLACIER || npp <= 0.0)
                     ? 0.0
                     : Math.clamp(npp * areaKm2 * 0.12, 150.0 * areaScale, 9000.0 * areaScale);
             cell.setBiomassNatural(standingWildBiomassTons);
@@ -355,7 +361,8 @@ final class PreComputeClimateAndResourceHelper {
                 water = 0.0;
             } else {
                 double aquifer = cell.getAccessibleAquiferOr(0.0);
-                water = Math.clamp(rain + aquifer * 350.0, 10.0, 2500.0);
+                double rawWater = rain + aquifer * 350.0;
+                water = rawWater <= 0.0 ? 0.0 : Math.clamp(rawWater, 10.0, 2500.0);
             }
             cell.setWaterResource(water);
         }

@@ -397,6 +397,7 @@ public record PlanetPreset(
         if (lower.contains("terre") || lower.contains("terran") || lower.contains("earth")) return "earth";
         if (lower.contains("mars") || lower.contains("ares")) return "mars";
         if (lower.contains("vénus") || lower.contains("venus") || lower.contains("hesperos")) return "venus";
+        if (lower.contains("titan")) return "titan";
         if (lower.contains("lune") || lower.contains("moon") || lower.contains("selene")) return "moon";
         if (lower.contains("mercure") || lower.contains("mercury") || lower.contains("hermes")) return "mercury";
         return "none";

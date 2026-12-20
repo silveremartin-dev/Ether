@@ -217,7 +217,7 @@ public final class ProceduralPopulationGenerator {
                 bestCell.setPopulation((int) outpostPop);
                 bestCell.setHumanPopulation((double) outpostPop);
                 bestCell.setResourceCapital(outpostPop * capitalPerCapita);
-                bestCell.setResourceMetal(outpostPop * capitalPerCapita * 0.20);
+                bestCell.setResourceMetal(org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(outpostPop * capitalPerCapita * 0.20));
                 bestCell.setFoodResource(outpostPop * 36.0 * 10.0);
                 bestCell.setEnergyFire(outpostPop * 80.0);
                 bestCell.calculateMovementFriction();
@@ -365,7 +365,7 @@ public final class ProceduralPopulationGenerator {
             double cellCapitalPerCapita = baseCapital * (0.4 + 0.6 * normDensity) * Math.clamp(envSuit, 0.2, 2.0);
             double cellCapitalTotal = pop * cellCapitalPerCapita;
             cell.setResourceCapital(cellCapitalTotal);
-            cell.setResourceMetal(cellCapitalTotal * 0.15);
+            cell.setResourceMetal(org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(cellCapitalTotal * 0.15));
 
             double foodBiomeFactor = cell.getFoodResource() != null && cell.getFoodResource() > 0 ? Math.clamp(cell.getFoodResource() / 1000.0, 0.2, 2.0) : 1.0;
             double soilNPK = cell.getSoilOrganicCarbon() != null && cell.getSoilOrganicCarbon() > 0 ? Math.clamp(cell.getSoilOrganicCarbon() / 100.0, 0.2, 2.5) : 1.0;

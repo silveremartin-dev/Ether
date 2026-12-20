@@ -264,7 +264,12 @@ public class Scenario extends AbstractScenarioTensorAndEngineConfig {
     public void setId(Long id) { this.id = id; }
 
     public PlanetPreset getPlanetPreset() { return planetPreset; }
-    public void setPlanetPreset(PlanetPreset planetPreset) { this.planetPreset = planetPreset; }
+    public void setPlanetPreset(PlanetPreset planetPreset) {
+        this.planetPreset = planetPreset;
+        if (planetPreset != null && planetPreset.radiusKm() > 0.0) {
+            this.planetRadiusKm = planetPreset.radiusKm();
+        }
+    }
 
     public EcologyPreset getEcologyPreset() { return ecologyPreset; }
     public void setEcologyPreset(EcologyPreset ecologyPreset) { this.ecologyPreset = ecologyPreset; }

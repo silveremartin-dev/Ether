@@ -448,13 +448,13 @@ public final class H3RasterAggregator {
     private static void applyResourceNorms(H3Cell cell, double rNorm, double gNorm, double bNorm) {
         double areaScale = Math.max(1e-4, org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, 0.0)
                 / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
-        cell.setResourceMetal(rNorm * 1000.0);
+        cell.setResourceMetal(rNorm * 1000.0 * areaScale);
         cell.setResourceClay((0.25 + 0.75 * (rNorm * 0.5 + gNorm * 0.5)) * 350_000.0 * areaScale);
-        cell.setWoodResource(gNorm * 1000.0);
-        cell.setBiomassNatural(gNorm * 1000.0);
-        cell.setFoodResource(gNorm * 500.0);
-        cell.setWaterResource(bNorm * 1000.0);
-        cell.setBiomassFish(bNorm * 1000.0);
+        cell.setWoodResource(gNorm * 1000.0 * areaScale);
+        cell.setBiomassNatural(gNorm * 1000.0 * areaScale);
+        cell.setFoodResource(gNorm * 500.0 * areaScale);
+        cell.setWaterResource(bNorm * 1000.0 * areaScale);
+        cell.setBiomassFish(bNorm * 1000.0 * areaScale);
     }
 
     static int sampleNormalized(RasterArgbBuffer buf, double u, double v) {
