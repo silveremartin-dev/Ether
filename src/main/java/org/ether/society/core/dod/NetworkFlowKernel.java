@@ -727,12 +727,13 @@ public class NetworkFlowKernel {
                     ? (org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(usefulArr[i]) / Math.max(1.0, p))
                     : 0.0;
             // Shannon-Landauer thermodynamic information capacity in nats (Shannon 1948; Landauer 1961; Chaisson 2001):
-            // linear in ln(1 + P/P0) and ln(1 + psi/psi0), eliminating the legacy 7-term sigmoid era staircase.
+            // Strictly decoupled from circular converter power density psi_conv (resolving H-05 multi-millennial runaway):
+            // bounded purely by connected network size N_net, human capital h_i, and real per-capita useful work flux U/N,
+            // agnostic to energy carrier (biomass, hydro, coal, surface oil, geothermal, nuclear, or exoplanet power).
             double logChannelCeiling = 1.0
                     + 0.20 * logNet
                     + 0.85 * Math.tanh(Math.max(0.0, humanCap[i]) / 8.0)
-                    + 0.90 * Math.log1p(Math.max(0.0, usefulWPerCap) / 100.0)
-                    + 1.25 * Math.log1p(psiConv / 2.0);
+                    + 1.85 * Math.log1p(Math.max(0.0, usefulWPerCap) / 80.0);
             double ceilingL = Math.max(logBasalFloor + 0.25, logChannelCeiling);
             double headroom = Math.max(0.0, 1.0 - (curL / ceilingL));
 

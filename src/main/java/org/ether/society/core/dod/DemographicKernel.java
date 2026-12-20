@@ -380,7 +380,7 @@ public class DemographicKernel {
             // 2. Generational-Lag Perceived Infant Mortality (Becker 1960; Caldwell 1976; Chesnais 1992; Lee 2003)
             // When initialized mid-transition (e.g., 1950 CE with modern medicine already lowering q0),
             // parental mortality perception starts from the prior 25-year pre-antibiotic cohort memory rather than instantaneous q0.
-            double initPerceivedImr = Math.min(0.32, q0 + 0.14 * modernMedicine);
+            double initPerceivedImr = Math.min(0.32, q0 + 0.24 * modernMedicine);
             double prevPerceivedImr = perceivedImrArr[i] > 0.001f ? perceivedImrArr[i] : initPerceivedImr;
             double perceivedImr = q0 + (prevPerceivedImr - q0) * genDecay;
             perceivedImrArr[i] = (float) Math.clamp(perceivedImr, 0.01, 0.55);
@@ -410,17 +410,16 @@ public class DemographicKernel {
             double agriCaloricShare = edibleAgriBiomassGJ / (renewableAnnualFlowGJ + 1e-4);
             double neolithicWeight = SmoothMath.sigmoid(agriCaloricShare + 0.35 * Math.tanh(piK / 0.461538), 0.25, 0.10);
             // Exact Lotka-Leslie reproductive survival identity with Chesnais (1992) & Lee (2003) generational
-            // perception lag applied consistently to both infant (q0) and child (mu_child) mortality:
-            double imrLagRatio = Math.clamp(perceivedImr / Math.max(0.005, q0), 0.5, 2.5);
-            double perceivedMuChild = muChild * imrLagRatio;
+            // perception lag and Coale-Demeny proportional child-to-infant mortality scaling (zero 2.5x clamp):
+            double perceivedMuChild = Math.max(muChild, (0.065 * perceivedImr) / lifespanScale);
+            double perceivedMuAdult = Math.max(mu1, (0.045 * perceivedImr) / lifespanScale + gompertz1 * medAdultFactor);
             double perceivedAdultSurv = Math.max(0.20,
-                    (1.0 - perceivedImr) * (alpha0 / (alpha0 + perceivedMuChild)) * (alpha1 / (alpha1 + mu1)));
-            // Becker (1960) / Caldwell (1976) / Galor & Weil (2000) Unified Growth Theory Quantity-Quality Trade-off:
-            // Activates smoothly as adult schooling crosses secondary-education mass attainment (h > ~9 yr),
-            // preserving the 1950-1985 IMR-lag demographic boom while driving late-20th-c. sub-replacement convergence.
+                    (1.0 - perceivedImr) * (alpha0 / (alpha0 + perceivedMuChild)) * (alpha1 / (alpha1 + perceivedMuAdult)));
+            // Becker (1960) / Caldwell (1976) / Galor & Weil (2000) Unified Growth Theory Quantity-Quality Trade-off (zero sigmoids):
             float[] humanCapArr = world.getHumanCapital();
             double humanCapYr = (humanCapArr != null && hIdx < humanCapArr.length) ? Math.max(0.0, humanCapArr[hIdx]) : 0.0;
-            double quantityQualityAtten = 1.0 - 0.30 * SmoothMath.sigmoid(humanCapYr, 9.5, 2.0);
+            double hNorm = humanCapYr / 9.5;
+            double quantityQualityAtten = 1.0 - 0.30 * ((hNorm * hNorm) / (1.0 + hNorm * hNorm));
             double desiredSurvivingChildren = (2.02 + 0.10 * Math.min(1.0, perceivedImr / 0.25)) * quantityQualityAtten;
             double agrarianTfr = Math.clamp(desiredSurvivingChildren / perceivedAdultSurv, 1.15, 8.0);
             double foragerTfr = Math.clamp(2.35 / perceivedAdultSurv, 3.8, 6.2); // Bentley et al. (1993) lactational-amenorrhea IBI (~3.5-4 yr)

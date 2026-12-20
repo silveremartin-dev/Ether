@@ -525,8 +525,8 @@ pub unsafe fn process_demographics_full(
                 unsafe { *(life_ptr as *mut f32).add(h) = e0.clamp(12.0 * lifespan_scale, 110.0 * lifespan_scale) as f32; }
             }
 
-            // 2. Generational-Lag Perceived Infant Mortality (Becker 1960; Caldwell 1976; Chesnais 1992; Lee 2003)
-            let init_perceived_imr = (q0 + 0.14 * modern_medicine).min(0.32);
+            // 2. Generational-Lag Perceived Infant & Child Mortality (Becker 1960; Caldwell 1976; Chesnais 1992; Lee 2003)
+            let init_perceived_imr = (q0 + 0.24 * modern_medicine).min(0.32);
             let prev_perceived_imr = if imr_ptr != 0 {
                 let cur_imr = unsafe { *(imr_ptr as *const f32).add(i) };
                 if cur_imr > 0.001 { cur_imr as f64 } else { init_perceived_imr }
@@ -558,16 +558,17 @@ pub unsafe fn process_demographics_full(
             // 4. Stage-1 (15-44) Replacement-Insurance Fertility, Chesnais-Lee Generational Lag & Bocquet-Appel Transition
             let agri_caloric_share = edible_agri / (renewable_flow + 1e-4);
             let neolithic_weight = sigmoid(agri_caloric_share + 0.35 * (pi_k / 0.461538).tanh(), 0.25, 0.10);
-            let imr_lag_ratio = (perceived_imr / q0.max(0.005)).clamp(0.5, 2.5);
-            let perceived_mu_child = mu_child * imr_lag_ratio;
-            let perceived_adult_surv = ((1.0 - perceived_imr) * (alpha0 / (alpha0 + perceived_mu_child)) * (alpha1 / (alpha1 + mu1))).max(0.20);
-            // Becker (1960) / Caldwell (1976) / Galor & Weil (2000) Quantity-Quality Trade-off (100% exact Java-Rust parity)
+            let perceived_mu_child = mu_child.max((0.065 * perceived_imr) / lifespan_scale);
+            let perceived_mu_adult = mu1.max((0.045 * perceived_imr) / lifespan_scale + gompertz_1 * med_adult_factor);
+            let perceived_adult_surv = ((1.0 - perceived_imr) * (alpha0 / (alpha0 + perceived_mu_child)) * (alpha1 / (alpha1 + perceived_mu_adult))).max(0.20);
+            // Becker (1960) / Caldwell (1976) / Galor & Weil (2000) Quantity-Quality Trade-off (100% exact Java-Rust parity, zero sigmoids)
             let human_cap_yr = if human_cap_ptr != 0 {
                 (unsafe { *(human_cap_ptr as *const f32).add(h) } as f64).max(0.0)
             } else {
                 (log10_pi_info - 1.5).max(0.0) * 3.8
             };
-            let quantity_quality_atten = 1.0 - 0.30 * sigmoid(human_cap_yr, 9.5, 2.0);
+            let h_norm = human_cap_yr / 9.5;
+            let quantity_quality_atten = 1.0 - 0.30 * ((h_norm * h_norm) / (1.0 + h_norm * h_norm));
             let desired_surv_children = (2.02 + 0.10 * (perceived_imr / 0.25).min(1.0)) * quantity_quality_atten;
             let agrarian_tfr = (desired_surv_children / perceived_adult_surv).clamp(1.15, 8.0);
             let forager_tfr = (2.35 / perceived_adult_surv).clamp(3.8, 6.2);

@@ -315,6 +315,12 @@ public class PhysicalCausalitySmokeTest {
                 "Alluvial Nile floodplain must maintain fertile SOC >= 28 under CENTURY+alluvial silt; got " + maxNileSoc);
         assertFalse(activePolityIds.isEmpty(),
                 "Historical polities initialized at -3000 BCE must be synchronized into WorldBuffer.polityId[] (>= 0)");
+        float maxInfoLog = 0.0f;
+        for (int i = 0; i < wb.getCapacity(); i++) {
+            if (wb.getInformationBitsLog()[i] > maxInfoLog) maxInfoLog = wb.getInformationBitsLog()[i];
+        }
+        assertTrue(maxInfoLog < 5.2f,
+                "Ancient Egypt -3000 BCE must remain on stable organic information ceiling (H-05 guard < 5.2 nats); got " + maxInfoLog);
     }
 
     @Test

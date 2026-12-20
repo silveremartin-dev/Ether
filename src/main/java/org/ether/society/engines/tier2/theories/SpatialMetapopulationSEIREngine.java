@@ -78,6 +78,15 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         /** 1545/1576 Mexican Cocoliztli enteric hemorrhagic fever (Salmonella enterica Paratyphi C; Vågene et al. 2018). */
         public static final PathogenProfile COCOLIZTLI = new PathogenProfile(
                 "COCOLIZTLI", 0.44, 0.14, 0.08, 0.075, 0.008, 1.35, 0.45);
+        /** Measles (Morbillivirus): extreme R0 (~12-18), lifelong immunity, severe naive-host caregiver collapse in 1530s Americas. */
+        public static final PathogenProfile MEASLES = new PathogenProfile(
+                "MEASLES", 0.95, 0.10, 0.12, 0.018, 0.002, 1.15, 0.16);
+        /** Epidemic Typhus (Rickettsia prowazekii): louse-borne war/famine/Columbian pathogen with high morbidity and 10-30% untreated CFR. */
+        public static final PathogenProfile TYPHUS = new PathogenProfile(
+                "TYPHUS", 0.28, 0.10, 0.06, 0.022, 0.05, 1.25, 0.18);
+        /** Yellow Fever (Flavivirus): mosquito-borne tropical hemorrhagic fever introduced to the Americas via Atlantic shipping. */
+        public static final PathogenProfile YELLOW_FEVER = new PathogenProfile(
+                "YELLOW_FEVER", 0.22, 0.20, 0.10, 0.045, 0.005, 1.20, 0.20);
         public static final PathogenProfile ANTONINE = new PathogenProfile(
                 "ANTONINE", 0.26, 0.10, 0.08, 0.022, 0.008, 1.10, 0.16);
         public static final PathogenProfile INFLUENZA = new PathogenProfile(
@@ -105,6 +114,9 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         public static PathogenProfile resolve(String lowerName) {
             if (lowerName == null || lowerName.isEmpty()) return DEFAULT;
             if (lowerName.contains("cocoliztli") || lowerName.contains("paratyphi")) return COCOLIZTLI;
+            if (lowerName.contains("measles") || lowerName.contains("rougeole")) return MEASLES;
+            if (lowerName.contains("typhus") || lowerName.contains("rickettsia")) return TYPHUS;
+            if (lowerName.contains("yellow fever") || lowerName.contains("fièvre jaune")) return YELLOW_FEVER;
             if (lowerName.contains("vih") || lowerName.contains("sida") || lowerName.contains("hiv") || lowerName.contains("aids")) return HIV;
             if (lowerName.contains("cholera") || lowerName.contains("choléra") || lowerName.contains("cholÃ©ra")) return CHOLERA;
             if (lowerName.contains("lepr") || lowerName.contains("lèpre") || lowerName.contains("hansen")) return LEPROSY;
