@@ -278,17 +278,20 @@ public final class H3BufferAndEventCoordinator {
         for (ClimateEvent evt : currentScenario.getClimateEvents()) {
             if (evt == null) continue;
             org.ether.society.model.EventCategory cat = evt.getCategory();
-            if (cat == org.ether.society.model.EventCategory.NATURAL && !currentScenario.isHistoricalNaturalEventsEnabled()) {
-                continue;
-            }
-            if (cat == org.ether.society.model.EventCategory.ANTHROPIC && !currentScenario.isHistoricalAnthropicEventsEnabled()) {
-                continue;
+            // User/God-Mode injected events always execute even when historical catalog toggles are disabled
+            if (!evt.isUserInjected()) {
+                if (cat == org.ether.society.model.EventCategory.NATURAL && !currentScenario.isHistoricalNaturalEventsEnabled()) {
+                    continue;
+                }
+                if (cat == org.ether.society.model.EventCategory.ANTHROPIC && !currentScenario.isHistoricalAnthropicEventsEnabled()) {
+                    continue;
+                }
             }
             if (currentScenario.isClippingEnabled() && !currentScenario.isCoordinateWithinBounds(evt.getLatitude(), evt.getLongitude())) {
                 continue;
             }
             if (evt.isDue(currentYear, currentMonth, currentDay)) {
-                String eventKey = evt.getName() + "_" + evt.getYear() + "_" + evt.getMonth() + "_" + evt.getDay() + "_" + evt.getType();
+                String eventKey = evt.computeScenarioEventKey();
                 if (!firedScenarioEventKeys.contains(eventKey)) {
                     firedScenarioEventKeys.add(eventKey);
                     String type = evt.getType() != null ? evt.getType().toLowerCase() : "";

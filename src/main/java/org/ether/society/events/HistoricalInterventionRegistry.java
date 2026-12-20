@@ -81,18 +81,10 @@ public final class HistoricalInterventionRegistry {
                 return;
             }
 
-            logger.warn("No earth_historical_leaders.json found on classpath or filesystem. Initializing with default set.");
-            initFallbackCatalog();
+            logger.error("No earth_historical_leaders.json found on classpath or filesystem. Leader catalog remains empty (zero hardcoded fallbacks).");
         } catch (Exception e) {
             logger.error("Failed to parse earth_historical_leaders.json: {}", e.getMessage(), e);
-            initFallbackCatalog();
         }
-    }
-
-    private void initFallbackCatalog() {
-        interventions.add(new HistoricalIntervention("ALEXANDER_FALLBACK", "Alexandre le Grand", "Conquête fulgurante et hellénisation.", -334, 11, 40.64, 22.94, 3500.0, LeaderArchetype.MILITARY_CONQUEROR, 9.5));
-        interventions.add(new HistoricalIntervention("AUGUSTUS_FALLBACK", "Auguste & Pax Romana", "Réseau routier et centralisation impériale.", -27, 41, 41.90, 12.49, 2200.0, LeaderArchetype.INFRASTRUCTURE_BUILDER, 9.0));
-        interventions.add(new HistoricalIntervention("GUTENBERG_FALLBACK", "Johannes Gutenberg", "Révolution de l'imprimerie et diffusion des savoirs.", 1440, 28, 49.99, 8.27, 2000.0, LeaderArchetype.INFRASTRUCTURE_BUILDER, 9.5));
     }
 
     /**

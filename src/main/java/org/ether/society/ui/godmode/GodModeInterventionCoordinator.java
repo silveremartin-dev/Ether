@@ -98,42 +98,63 @@ public final class GodModeInterventionCoordinator {
                 targetYear, targetMonth + 1, targetDay, lat, lng, mag, radiusKm, durationDays, daysUnit);
 
         org.ether.society.model.EventCategory category = item != null ? item.category() : org.ether.society.model.EventCategory.NATURAL;
-        timeline.addEntry(targetYear, type, name, details, true, lat, lng, mag, durationDays, category);
-        if (onTimelineUpdated != null) onTimelineUpdated.run();
 
-        if (engine != null && engine.getEventSystem() != null) {
-            ActiveEvent ae = new ActiveEvent(
-                    "GM_" + System.currentTimeMillis(),
-                    "⚡ GOD MODE: " + name,
-                    type, lat, lng, targetYear, targetMonth, targetDay,
-                    Math.max(15.0, durationDays * 0.5), mag, durationDays
-            );
-            engine.getEventSystem().recordSpatialEvent(ae);
+        // Always integrate God Mode events (added before or during a run) into the scenario's chronology
+        org.ether.society.model.ClimateEvent gmEvent = new org.ether.society.model.ClimateEvent(
+                category, type, name, targetYear, targetMonth + 1, targetDay, lat, lng, 10.0, mag, durationDays);
+        gmEvent.setUserInjected(true);
+        if (engine != null && engine.getCurrentScenario() != null) {
+            if (engine.getCurrentScenario().getClimateEvents() == null) {
+                engine.getCurrentScenario().setClimateEvents(new java.util.ArrayList<>());
+            }
+            engine.getCurrentScenario().getClimateEvents().add(gmEvent);
+            engine.getCurrentScenario().getClimateEvents().sort(
+                    java.util.Comparator.comparingLong(org.ether.society.model.ClimateEvent::getAbsoluteStartDays));
         }
 
-        if (immediate || (targetYear == currentYear && targetMonth == currentMonth && targetDay <= currentDay) || targetYear < currentYear) {
-            GodModeDisasterExecutor.executePhysicalForcing(engine, type, mag, lat, lng, radiusKm);
+        boolean executeNow = immediate
+                || (targetYear == currentYear && targetMonth == currentMonth && targetDay <= currentDay)
+                || targetYear < currentYear;
+
+        if (executeNow) {
+            if (engine != null) {
+                engine.markScenarioEventFired(gmEvent);
+            }
+            if (engine != null && engine.getEventSystem() != null) {
+                ActiveEvent ae = new ActiveEvent(
+                        "GM_" + System.currentTimeMillis(),
+                        "⚡ GOD MODE: " + name,
+                        type, lat, lng, targetYear, targetMonth, targetDay,
+                        Math.max(15.0, durationDays * 0.5), mag, durationDays
+                );
+                engine.getEventSystem().recordSpatialEvent(ae);
+                if (timeline != null && engine.getEventSystem().getTimeline() != timeline) {
+                    timeline.addEntry(targetYear, type, name, details, true, lat, lng, mag, durationDays, category);
+                }
+            } else if (timeline != null) {
+                timeline.addEntry(targetYear, type, name, details, true, lat, lng, mag, durationDays, category);
+            }
+            if (onTimelineUpdated != null) onTimelineUpdated.run();
+
+            GodModeDisasterExecutor.executePhysicalForcing(engine, type, name, mag, lat, lng, radiusKm, durationDays);
             if (engine != null && engine.getWorldBuffer() != null && engine.getCells() != null) {
-                DODDataGenerator.populateWorldBuffer(engine.getCells(), engine.getWorldBuffer());
+                engine.syncBufferToCells();
                 if (engine.getHistoryManager() != null) {
                     engine.getHistoryManager().captureSnapshot(engine);
                     engine.getHistoryManager().captureWorldSnapshot(engine);
                 }
             }
-            logger.info("God Mode intervention EXECUTED immediately (Date {}-{:02d}-{:02d}): {} - {}",
+            logger.info("God Mode intervention EXECUTED immediately and integrated into scenario chronology (Date {}-{:02d}-{:02d}): {} - {}",
                     currentYear, currentMonth + 1, currentDay, name, details);
             if (mapCanvas != null) {
                 mapCanvas.flyTo(lat, lng);
             }
         } else {
-            if (engine != null && engine.getCurrentScenario() != null) {
-                if (engine.getCurrentScenario().getClimateEvents() == null) {
-                    engine.getCurrentScenario().setClimateEvents(new java.util.ArrayList<>());
-                }
-                engine.getCurrentScenario().getClimateEvents().add(new org.ether.society.model.ClimateEvent(
-                        category, type, name, targetYear, targetMonth + 1, targetDay, lat, lng, 10.0, mag, durationDays));
+            if (timeline != null) {
+                timeline.addEntry(targetYear, type, name, details, true, lat, lng, mag, durationDays, category);
             }
-            logger.info("God Mode intervention SCHEDULED for Date {}-{:02d}-{:02d}: {} - {}",
+            if (onTimelineUpdated != null) onTimelineUpdated.run();
+            logger.info("God Mode intervention SCHEDULED in scenario chronology for Date {}-{:02d}-{:02d}: {} - {}",
                     targetYear, targetMonth + 1, targetDay, name, details);
         }
     }

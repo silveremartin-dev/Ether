@@ -105,6 +105,10 @@ public class EventSystemIntegrityAndCausalityTest {
             double lon = n.path("longitude").asDouble(Double.NaN);
             String profField = n.path("pathogenProfile").asText("");
 
+            int year = n.path("year").asInt(0);
+            if (year > 2025) {
+                failures.add("idx=" + idx + " (" + name + "): future speculative event (year=" + year + ") forbidden in historical catalog; must live in scenario preset JSON");
+            }
             if (name.isBlank()) failures.add("idx=" + idx + ": blank name");
             if (type.isBlank()) failures.add("idx=" + idx + " (" + name + "): blank type");
             if (!validCategories.contains(cat)) {
@@ -141,8 +145,8 @@ public class EventSystemIntegrityAndCausalityTest {
         assertTrue(failures.isEmpty(),
                 "Catalog integrity violations (" + failures.size() + "):\n"
                         + String.join("\n", failures.subList(0, Math.min(20, failures.size()))));
-        assertTrue(physicalCount >= 220, "Catalog must contain >= 220 physical events; got " + physicalCount);
-        assertTrue(pandemicCount >= 25, "Catalog must contain >= 25 specific pandemics; got " + pandemicCount);
+        assertTrue(physicalCount >= 240, "Catalog must contain >= 240 physical events; got " + physicalCount);
+        assertTrue(pandemicCount >= 28, "Catalog must contain >= 28 specific pandemics; got " + pandemicCount);
 
         List<ClimateEvent> loadedAll = WikidataEventsFetcher.getOrBuildFullCatalog();
         assertEquals(root.size(), loadedAll.size(),
@@ -437,6 +441,62 @@ public class EventSystemIntegrityAndCausalityTest {
             PreComputeClimateAndResourceHelper.ensureCanonicalHistoricalEvents(whatIf1492);
             assertTrue(whatIf1492.getClimateEvents().isEmpty(),
                     "What-If counterfactual with historical events disabled MUST schedule 0 catalog events");
+        } finally {
+            AlbedoClimateEngine.setGlobalSootOpticalDepth(savedSoot);
+        }
+    }
+
+    @Test
+    @DisplayName("7. God Mode Chronology Integration & Zero Hardcoded Java Event Catalogs")
+    void testGodModeChronologyAndZeroHardcodedJavaCatalogs() throws Exception {
+        // A. Zero hardcoded event/leader fallback catalogs in Java source
+        String preComputeSrc = Files.readString(Path.of("src/main/java/org/ether/society/core/PreComputeClimateAndResourceHelper.java"));
+        assertFalse(preComputeSrc.contains("new ClimateEvent("),
+                "PreComputeClimateAndResourceHelper must NOT hardcode ClimateEvent entries (all events must come from JSON)");
+        String leaderRegSrc = Files.readString(Path.of("src/main/java/org/ether/society/events/HistoricalInterventionRegistry.java"));
+        assertFalse(leaderRegSrc.contains("ALEXANDER_FALLBACK"),
+                "HistoricalInterventionRegistry must NOT hardcode fallback leaders in Java");
+
+        // B. God Mode user-injected event scheduled on a What-If scenario (historicalNaturalEventsEnabled=false) MUST fire
+        Scenario whatIf = new Scenario();
+        whatIf.setName("God Mode What-If Test");
+        whatIf.setStartDateYear(1500);
+        whatIf.setEndDateYear(1600);
+        whatIf.setHistoricalNaturalEventsEnabled(false);
+        whatIf.setHistoricalAnthropicEventsEnabled(false);
+        whatIf.setClimateEvents(new ArrayList<>());
+
+        ClimateEvent gmScheduled = new ClimateEvent(
+                EventCategory.NATURAL, "VOLCANO", "God Mode Custom Eruption", 1510, 6, 15, 20.0, 15.0, 10.0, 8.5, 365);
+        gmScheduled.setUserInjected(true);
+        whatIf.getClimateEvents().add(gmScheduled);
+
+        // Also add an immediately-executed God Mode event (already marked fired in firedKeys) -> stays in chronology, never double-fires
+        ClimateEvent gmImmediate = new ClimateEvent(
+                EventCategory.NATURAL, "EARTHQUAKE", "God Mode Immediate Quake", 1505, 1, 1, 20.0, 15.0, 10.0, 8.0, 7);
+        gmImmediate.setUserInjected(true);
+        whatIf.getClimateEvents().add(gmImmediate);
+
+        WorldBuffer wb = createTemperateCoastalBuffer(1);
+        AgentBuffer ab = createSingleCohortAgentBuffer(0, 100_000.0f);
+        EventSystem eventSystem = new EventSystem();
+        Set<String> firedKeys = new HashSet<>();
+        firedKeys.add(gmImmediate.computeScenarioEventKey()); // Simulated immediate God Mode execution
+
+        double savedSoot = AlbedoClimateEngine.getGlobalSootOpticalDepth();
+        try {
+            SimulationTimeCoordinator clock = new SimulationTimeCoordinator(1510);
+            clock.setTimeStep(SimulationTimeStep.ofDays(30.4375));
+            for (int m = 0; m < 6; m++) clock.advanceTick(); // reaches 1510-07
+
+            H3BufferAndEventCoordinator.checkScenarioClimateEvents(whatIf, clock, 1L, firedKeys, eventSystem, wb, ab);
+
+            assertTrue(firedKeys.contains(gmScheduled.computeScenarioEventKey()),
+                    "God Mode user-injected event must fire even when historicalNaturalEventsEnabled=false");
+            assertEquals(1, eventSystem.getChronicleHistory().size(),
+                    "Only the newly due scheduled God Mode event should trigger (immediate event must not double-fire)");
+            assertTrue(wb.getFoodResource()[0] < 500_000.0f,
+                    "Triggered God Mode volcano must physically impact WorldBuffer");
         } finally {
             AlbedoClimateEngine.setGlobalSootOpticalDepth(savedSoot);
         }

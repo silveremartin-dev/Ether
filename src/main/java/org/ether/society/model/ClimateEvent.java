@@ -54,6 +54,8 @@ public class ClimateEvent implements Serializable, org.ether.society.events.Simu
     private double magnitude;
     /** Internal state: active duration in simulation days (<= 0 indicates permanent milestone). */
     private int durationDays;
+    /** Internal state: true when explicitly injected by the user (God Mode or custom scenario), bypassing historical filter toggles. */
+    private boolean userInjected = false;
 
     /**
      * Default constructor defaulting to a standard volcanic eruption.
@@ -437,6 +439,21 @@ public class ClimateEvent implements Serializable, org.ether.society.events.Simu
             // Smooth C1 Hermite envelope
             return 1.0 - (progress * progress * (3.0 - 2.0 * progress));
         }
+    }
+
+    /** @return {@code true} if explicitly injected by the user (e.g., God Mode) */
+    public boolean isUserInjected() {
+        return userInjected;
+    }
+
+    /** @param userInjected {@code true} to mark as user/God-Mode injected */
+    public void setUserInjected(boolean userInjected) {
+        this.userInjected = userInjected;
+    }
+
+    /** @return canonical deduplication key used by {@code H3BufferAndEventCoordinator} */
+    public String computeScenarioEventKey() {
+        return name + "_" + year + "_" + month + "_" + day + "_" + type;
     }
 
     @Override

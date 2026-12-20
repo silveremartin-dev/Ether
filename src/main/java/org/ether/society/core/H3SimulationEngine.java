@@ -104,6 +104,18 @@ public final class H3SimulationEngine implements ISimulationEngine {
     List<H3Cell> cells;
     Scenario currentScenario;
     final Set<String> firedScenarioEventKeys = new HashSet<>();
+
+    /**
+     * Marks a {@link org.ether.society.model.ClimateEvent} (e.g., immediately executed in God Mode)
+     * as already triggered so it stays in the scenario chronology without double-firing on subsequent ticks.
+     *
+     * @param evt triggered climate event
+     */
+    public void markScenarioEventFired(org.ether.society.model.ClimateEvent evt) {
+        if (evt != null) {
+            firedScenarioEventKeys.add(evt.computeScenarioEventKey());
+        }
+    }
     SimulationPerformanceConfig performanceConfig = new SimulationPerformanceConfig(true);
     ClusterCoordinator clusterManager;
     private ScheduledExecutorService executorService;

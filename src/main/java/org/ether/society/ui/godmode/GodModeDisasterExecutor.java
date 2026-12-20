@@ -53,9 +53,26 @@ public final class GodModeDisasterExecutor {
      * Executes physical, climatic, or sociological forcing across spatial simulation cells.
      */
     public static void executePhysicalForcing(H3SimulationEngine engine, String type, double mag, double lat, double lng, double radiusKm) {
+        executePhysicalForcing(engine, type, type, mag, lat, lng, radiusKm, ClimateEvent.getDefaultDurationDaysForType(type));
+    }
+
+    /**
+     * Executes physical, climatic, epidemiological, or sociological forcing across spatial simulation cells,
+     * preserving the full event name (required for pathogen profile resolution) and duration.
+     */
+    public static void executePhysicalForcing(
+            H3SimulationEngine engine,
+            String type,
+            String name,
+            double mag,
+            double lat,
+            double lng,
+            double radiusKm,
+            int durationDays) {
         if (engine == null || type == null) return;
-        int defaultDuration = ClimateEvent.getDefaultDurationDaysForType(type);
-        EventPhysicalImpactExecutor.executeEventForcing(engine, type, type, mag, lat, lng, 10.0, radiusKm, defaultDuration);
+        int effectiveDuration = durationDays > 0 ? durationDays : ClimateEvent.getDefaultDurationDaysForType(type);
+        String effectiveName = (name != null && !name.isBlank()) ? name : type;
+        EventPhysicalImpactExecutor.executeEventForcing(engine, type, effectiveName, mag, lat, lng, 10.0, radiusKm, effectiveDuration);
     }
 
     /**
