@@ -87,6 +87,10 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
                 "MALARIA", 0.045, 0.07, 0.018, 0.0012, 1.00, 0.65, 0.02);
         public static final PathogenProfile LEPROSY = new PathogenProfile(
                 "LEPROSY", 0.004, 0.002, 0.0005, 0.0001, 0.005, 1.35, 0.005);
+        public static final PathogenProfile CHOLERA = new PathogenProfile(
+                "CHOLERA", 0.42, 0.50, 0.15, 0.045, 0.25, 1.10, 0.14);
+        public static final PathogenProfile HIV = new PathogenProfile(
+                "HIV", 0.006, 0.001, 0.0002, 0.0003, 0.0, 1.30, 0.01);
         public static final PathogenProfile DEFAULT = new PathogenProfile(
                 "DEFAULT", DEFAULT_BETA, SIGMA_LATENCY_RATE, GAMMA_RECOVERY_RATE, VIRULENCE_FATALITY,
                 DEFAULT_WANING_PER_YEAR, DEFAULT_MORBIDITY_BURDEN, 0.12);
@@ -99,11 +103,14 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
          */
         public static PathogenProfile resolve(String lowerName) {
             if (lowerName == null || lowerName.isEmpty()) return DEFAULT;
-            if (lowerName.contains("cocoliztli") || lowerName.contains("virgin soil")
+            if (lowerName.contains("cocoliztli") || lowerName.contains("virgin soil") || lowerName.contains("virgin_soil")
+                    || lowerName.contains("grand mourir") || lowerName.contains("nouveau monde")
                     || lowerName.contains("columbian") || lowerName.contains("amerindian")
                     || lowerName.contains("aztec") || lowerName.contains("inca")) {
                 return VIRGIN_SOIL;
             }
+            if (lowerName.contains("vih") || lowerName.contains("sida") || lowerName.contains("hiv") || lowerName.contains("aids")) return HIV;
+            if (lowerName.contains("cholera") || lowerName.contains("choléra") || lowerName.contains("cholÃ©ra")) return CHOLERA;
             if (lowerName.contains("lepr") || lowerName.contains("lèpre") || lowerName.contains("hansen")) return LEPROSY;
             if (lowerName.contains("malaria") || lowerName.contains("paludisme") || lowerName.contains("plasmodium")) return MALARIA;
             if (lowerName.contains("antonine")) return ANTONINE;
