@@ -64,6 +64,11 @@ public final class TradeNetworkRouter extends AbstractSimulationEngine {
     private static double latestMaritimeOceanicVolume = 0.0;
     private static final Set<Long> previouslyScoredChokeCells = new HashSet<>();
 
+    @Override
+    public void reset() {
+        resetCumulativeStats();
+    }
+
     /**
      * Resets cumulative trade statistics and active route cache for scenario isolation.
      */

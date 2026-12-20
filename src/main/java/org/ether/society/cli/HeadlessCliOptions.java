@@ -297,7 +297,10 @@ public final class HeadlessCliOptions {
             } else if (a.startsWith("--save=")) {
                 o.customSaveName = arg.substring("--save=".length()).trim();
                 o.saveEnabled = true;
-            } else if (a.equals("--save") && i + 1 < args.length && !args[i + 1].startsWith("-")) {
+            } else if (a.startsWith("--save-name=")) {
+                o.customSaveName = arg.substring("--save-name=".length()).trim();
+                o.saveEnabled = true;
+            } else if ((a.equals("--save") || a.equals("--save-name")) && i + 1 < args.length && !args[i + 1].startsWith("-")) {
                 o.customSaveName = args[++i].trim();
                 o.saveEnabled = true;
             } else if (a.equals("--no-save")) {

@@ -152,8 +152,10 @@ public class SimulationPersistenceService {
             // Persist all recorded world replay snapshots if not already written on disk.
             // Fast O(1) path: direct file copy of pre-encoded WorldBufferWireCodec .bin.gz (avoids decoding & re-populating
             // 250k+ H3 cells at save time). Seamless fallback to decode+encode only when pre-encoded file is absent.
-            if (engine.getHistoryManager() != null && engine.getHistoryManager().getSnapshotCount() > 0) {
+            if (engine.getHistoryManager() != null) {
                 engine.getHistoryManager().flushSnapshots();
+            }
+            if (engine.getHistoryManager() != null && engine.getHistoryManager().getSnapshotCount() > 0) {
                 WorldBuffer scratchSnapBuffer = null;
                 for (Long snapTickObj : new java.util.ArrayList<>(engine.getHistoryManager().getWorldSnapshots().keySet())) {
                     if (snapTickObj == null) continue;
@@ -257,6 +259,9 @@ public class SimulationPersistenceService {
                 }
                 savePath = getSaveDirectory().resolve(saves.get(0).getId()).normalize();
             } else {
+                if (saveId.contains("..")) {
+                    throw new SecurityException("Path traversal rejected in loadSimulation: " + saveId);
+                }
                 savePath = getSaveDirectory().resolve(saveId).normalize();
             }
 
@@ -318,11 +323,13 @@ public class SimulationPersistenceService {
                         double dtDays = engine.getCurrentScenario().getTemporalResolutionDays() > 0
                                 ? engine.getCurrentScenario().getTemporalResolutionDays()
                                 : daysPerMonth;
-                        double monthOffsetDays = Math.max(0, metadata.getMonth() - 1) * daysPerMonth;
+                        // SimulationTimeCoordinator month is 0-based (0..11)
+                        double monthOffsetDays = Math.max(0, metadata.getMonth()) * daysPerMonth;
                         totalTicks = Math.max(0L, Math.round(
                                 ((metadata.getYear() - startYear) * org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR + monthOffsetDays) / dtDays));
                     }
                     engine.getTimeManager().setTime((int) metadata.getYear(), metadata.getMonth(), 1, totalTicks);
+                    engine.restoreTickCounter((int) totalTicks);
                 }
             }
 
@@ -367,7 +374,15 @@ public class SimulationPersistenceService {
 
             if (Files.exists(statePath)) {
                 byte[] rawState = SimulationSaveIOHelper.readGzipBytes(statePath);
+                float[] prePop = worldBuffer != null && worldBuffer.getHumanPopulation() != null
+                        ? worldBuffer.getHumanPopulation().clone() : null;
                 WorldBufferWireCodec.decodeChunkInto(rawState, worldBuffer);
+                if (worldBuffer != null && engine.getAgentBuffer() != null && prePop != null) {
+                    int cap = worldBuffer.getCapacity();
+                    double dtYr = worldBuffer.getLastTickDtYears() > 0.0 ? worldBuffer.getLastTickDtYears() : (1.0 / 12.0);
+                    org.ether.society.core.H3BufferSyncHelper.reconcileEngineDemographicDeltas(
+                            worldBuffer, engine.getAgentBuffer(), prePop, cap, dtYr, new boolean[cap], new float[cap]);
+                }
                 engine.syncBufferToCells();
                 logger.info("Restored dynamic world state ({} cells) from {}", cells.size(), statePath.getFileName());
             }

@@ -266,7 +266,8 @@ public class Scenario extends AbstractScenarioTensorAndEngineConfig {
     public PlanetPreset getPlanetPreset() { return planetPreset; }
     public void setPlanetPreset(PlanetPreset planetPreset) {
         this.planetPreset = planetPreset;
-        if (planetPreset != null && planetPreset.radiusKm() > 0.0) {
+        if (planetPreset != null && planetPreset.radiusKm() > 0.0
+                && (this.planetRadiusKm <= 0.0 || Math.abs(this.planetRadiusKm - 6371.0) < 1.0)) {
             this.planetRadiusKm = planetPreset.radiusKm();
         }
     }

@@ -196,12 +196,14 @@ public final class CellularMapComparisonMetrics {
             rawB = new double[maxPairs];
             pairedLat = new double[maxPairs];
             pairedLng = new double[maxPairs];
+            boolean isExtensiveStock = chLower.contains("agricult") || chLower.contains("aquifer")
+                    || chLower.equals("water") || chLower.equals("freshwater");
             for (java.util.Map.Entry<Long, double[]> e : aggA.entrySet()) {
                 double[] bStats = aggB.get(e.getKey());
                 if (bStats == null) continue;
                 double[] aStats = e.getValue();
-                double va = aStats[0] / Math.max(1.0, aStats[1]);
-                double vb = bStats[0] / Math.max(1.0, bStats[1]);
+                double va = isExtensiveStock ? aStats[0] : (aStats[0] / Math.max(1.0, aStats[1]));
+                double vb = isExtensiveStock ? bStats[0] : (bStats[0] / Math.max(1.0, bStats[1]));
                 rawA[pairCount] = va;
                 rawB[pairCount] = vb;
                 pairedLat[pairCount] = aStats[2] / Math.max(1.0, aStats[1]);

@@ -52,7 +52,7 @@ The core simulation loop couples **Six Pure-Flux Laws** operating strictly by fl
    - Chaisson free energy rate density $\Phi_m = P_{\text{tot}} / (N M_b + K_{\text{struct}} + K_{\text{conv}})$ [W/kg] and Kleidon irreversible entropy $\dot{S}_{\text{irr}}$ [W/K] govern physical maintenance and Tainter collapse.
    - Investment split $\phi_{\text{conv}}$ and steam vintage $\psi_{\text{conv}}$ follow Robert Allen's (2009) factor-price ratio coupled to E.A. Wrigley's (2010) organic timber-scarcity premium:
      $$R_{\text{Allen-Wrigley}} = \frac{w_{\text{real}}}{\max(0.4, p_{\text{fuel}})} \left(1 + 0.90\!\left(1 - \tanh\!\frac{W_{\text{wood}} + 0.15 B_{\text{nat}}}{8 N}\right)\right) f_{\text{metal}}\,\sigma(\ln(1+\Pi_I); 5.4, 0.55)$$
-     At $t_0$, `WorldBuffer.ensureBiClassCapitalInitialized()` initializes $\psi_{\text{conv}}$, `informationBits`, and the reversible $\Delta^5$ activity simplex smoothly ($C^1$) from empirical standing crops and $\Pi_K$, while `ThermodynamicCapitalKernel.initializeEquilibriumFluxes()` seeds instantaneous steady-state combustion and work fluxes with zero stock debit. Law 3 also directly owns cellular Hamilton-Milanovic inequality relaxation (`giniIndex` $G_i^* = 0.14(1 - 0.6\,r_{\text{kin}}) + (1 - r_{\text{kin}})S_{\text{surplus}}\max(0.15, 0.44\tanh(\Pi_K/6) - 0.22\,\sigma(\ln(1+\Pi_I); 5.5, 1.2))$), eliminating duplicate capital drag (`Contract 4`).
+     At $t_0$, `WorldBuffer.ensureBiClassCapitalInitialized()` initializes $\psi_{\text{conv}}$, `informationBitsLog`, and the reversible $\Delta^5$ activity simplex smoothly ($C^1$) from empirical standing crops and $\Pi_K$, while `ThermodynamicCapitalKernel.initializeEquilibriumFluxes()` seeds instantaneous steady-state combustion and work fluxes with zero stock debit. Law 3 also directly owns cellular Hamilton-Milanovic inequality relaxation (`giniIndex` $G_i^* = 0.14(1 - 0.6\,r_{\text{kin}}) + (1 - r_{\text{kin}})S_{\text{surplus}}\max(0.15, 0.44\tanh(\Pi_K/6) - 0.22\,\sigma(\ln(1+\Pi_I); 5.5, 1.2))$), eliminating duplicate capital drag (`Contract 4`).
 4. **Law 4 — Metabolic Demography, Epidemiological Transition & Unified Growth Theory (`DemographicKernel`, `demographic.rs`)**:
    - DEB + 4-stage Leslie + Kleiber/Brown MTE + cross-taxa `OrganismBiophysicalProfile`, coupled to Malthus (1798) / Wrigley-Schofield (1981) replacement-anchored precautionary fertility $(2.02 + 0.10\min(1, \tilde{q}_0/0.25))$, **Chesnais (1992) & Lee (2003) generational perception lag** with Coale-Demeny proportional child/adult mortality scaling ($\tilde{\mu}_{\text{child}} = \max(\mu_{\text{child}},\, 0.065\,\tilde{q}_0/s_{\text{life}})$, zero artificial $2.5\times$ clamp), Galor & Weil (2000) sigmoid-free rational quantity-quality trade-off ($1 - 0.30\,(h_i/9.5)^2/(1 + (h_i/9.5)^2)$) driven by `humanCapital` $h_i$ [yr], scale-invariant urban crowding disease hazard, and non-rival biomedical knowledge diffusion (Omran 1971; Cutler, Deaton & Lleras-Muney 2006) plus Green Revolution carrying-capacity expansion ($\sigma(\Pi_K; 10.0, 4.0)$):
      $$f_{\text{med}} = \sigma(\log_{10}(1+\Pi_I); 3.35, 0.30)\,\sigma(\Pi_K; 20.0, 6.0), \qquad f_{\text{clean}} = \min\!\left(1,\; \frac{\Pi_K}{\Pi_K + 35}\,w_{\text{sec}} + 0.55\,f_{\text{med}}\right), \qquad f_{\text{sewer}} = \frac{\Pi_K^2}{\Pi_K^2 + 45^2}$$
@@ -1161,15 +1161,6 @@ The numerical solver architecture partitions differential systems based on their
   * $\theta \sim \mathcal{N}(\mu_{\text{grievance}}, \sigma^2)$: Individual threshold distribution of required participating peers before an agent joins collective action.
 * **Computational Complexity**: $O(1)$ per urban node.
 
-#### 55. Spatial Metapopulation SEIR Epidemic Migration (`SpatialMetapopulationSEIREngine`)
-* **Model Classification**: Tier 2 - Type A (Pluggable Cliodynamic Academic Debate)
-* **Academic Literature Reference**: Balcan, D., et al. (2009). *Multiscale mobility networks and the spatial spreading of infectious diseases*. PNAS, 106(51), 21484-21489.
-* **Governing Equations**:
-  $$\Delta I_i = \beta_i S_i \frac{I_i}{N_i} + \sum_{j \in \text{Ring1}} T_{ji} \frac{I_j}{N_j} S_i$$
-* **Parameters & Physical Units**:
-  * $T_{ji}$: Directional human transit volume along trade corridors [$\text{persons/day}$].
-* **Computational Complexity**: $O(6)$ per infected cell.
-
 #### 56. Krugman New Economic Geography Core-Periphery Agglomeration (`KrugmanCorePeripheryEngine`)
 * **Model Classification**: Tier 2 - Type A (Pluggable Cliodynamic Academic Debate)
 * **Academic Literature Reference**: Krugman, P. (1991). *Increasing returns and economic geography*. Journal of Political Economy, 99(3), 483–499; Fujita, M., Krugman, P., & Venables, A. J. (1999). *The Spatial Economy*. MIT Press.
@@ -1484,13 +1475,6 @@ The numerical solver architecture partitions differential systems based on their
   * $A, B$: Opposing force strengths under Lanchester's Square Law with lethality coefficients $\alpha, \beta$ [$\text{yr}^{-1}$].
   * $\sigma_y$: Fortification or armor material yield strength [$\text{Pa}$].
 * **Computational Complexity**: $O(1)$ per contested cell.
-
-#### 94. Gravity & Random-Utility Spatial Migration (`ThermodynamicMigrationEngine`)
-* **Model Classification**: Tier 2 - Type B (Spatial Demography)
-* **Academic Literature Reference**: Ravenstein, E. G. (1885). *The laws of migration*. J. Stat. Soc. London, 48(2), 167–235; Zipf, G. K. (1946). *The $P_1 P_2 / D$ hypothesis*. American Sociological Review, 11(6), 677–686; McFadden, D. (1974). *Conditional logit analysis of qualitative choice behavior*.
-* **Governing Equations**:
-  $$M_{ij} = G_{\text{mig}} \frac{N_i N_j}{d_{ij}^\gamma} \exp\!\left(\beta (U_j - U_i - C_{ij})\right)$$
-* **Computational Complexity**: $O(6)$ Ring-1 adjacency evaluation.
 
 #### 95. Jevons Paradox & Direct Energy Rebound (`JevonsParadoxEngine`)
 * **Model Classification**: Tier 2 - Type B (Energy Economics)

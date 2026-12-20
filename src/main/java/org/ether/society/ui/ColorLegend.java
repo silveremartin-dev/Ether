@@ -350,12 +350,16 @@ public class ColorLegend extends VBox {
     private String getUnitForMode(DisplayMode mode) {
         if (mode == null) return "";
         return switch (mode) {
-            case POPULATION -> " hab";
+            case POPULATION -> " " + I18n.getOrDefault("unit.inhabitants", "hab");
             case TEMPERATURE -> "°C";
-            case PRECIPITATION -> " mm";
+            case PRECIPITATION -> " mm/yr";
             case INEQUALITY -> "";
             case TECHNOLOGY -> " lvl";
-            case WATER, WOOD -> " t";
+            case WATER -> " m³";
+            case FOOD, ENERGY_CAPACITY -> " GJ";
+            case WOOD, MINERAL_RESOURCES, BIODIVERSITY -> " t";
+            case MINING_EXPLOITATION -> " kg";
+            case HABITAT_INFRASTRUCTURE -> " %";
             default -> "";
         };
     }

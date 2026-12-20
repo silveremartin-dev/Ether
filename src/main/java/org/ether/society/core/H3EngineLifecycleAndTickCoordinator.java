@@ -402,8 +402,16 @@ final class H3EngineLifecycleAndTickCoordinator {
     static void seekToTick(H3SimulationEngine engine, long targetTicks) {
         engine.pause();
         if (engine.historyManager == null || engine.cells == null || engine.cells.isEmpty()) return;
+        float[] preRewindPop = (engine.worldBuffer != null && engine.worldBuffer.getHumanPopulation() != null)
+                ? engine.worldBuffer.getHumanPopulation().clone() : null;
         H3BufferAndEventCoordinator.restoreWorldSnapshotAtTick(
                 engine.historyManager, engine.cells, engine.worldBuffer, targetTicks);
+        if (engine.worldBuffer != null && engine.agentBuffer != null && preRewindPop != null) {
+            int cap = engine.worldBuffer.getCapacity();
+            double dtYr = engine.worldBuffer.getLastTickDtYears() > 0.0 ? engine.worldBuffer.getLastTickDtYears() : (1.0 / 12.0);
+            H3BufferSyncHelper.reconcileEngineDemographicDeltas(
+                    engine.worldBuffer, engine.agentBuffer, preRewindPop, cap, dtYr, new boolean[cap], new float[cap]);
+        }
 
         long initialYear = engine.currentScenario != null ? engine.currentScenario.getStartDateYear() : -20000;
         double stepDaysVal = (engine.currentScenario != null && engine.currentScenario.getTemporalResolutionDays() > 0)

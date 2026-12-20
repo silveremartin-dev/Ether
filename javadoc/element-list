@@ -20,6 +20,7 @@ org.ether.society.database
 org.ether.society.database.components
 org.ether.society.engines
 org.ether.society.engines.compiler
+org.ether.society.engines.operators
 org.ether.society.engines.tier1
 org.ether.society.engines.tier2
 org.ether.society.engines.tier2.historical

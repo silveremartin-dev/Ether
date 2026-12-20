@@ -69,6 +69,9 @@ final class ScenarioOperationsHelper {
             copy.setSeed(src.getSeed());
             copy.setCulturalSeed(src.getCulturalSeed());
             copy.setRandomEventsEnabled(src.isRandomEventsEnabled());
+            copy.setHistoricalNaturalEventsEnabled(src.isHistoricalNaturalEventsEnabled());
+            copy.setHistoricalAnthropicEventsEnabled(src.isHistoricalAnthropicEventsEnabled());
+            copy.setAdaptiveTimeStepEnabled(src.isAdaptiveTimeStepEnabled());
             copy.setEarthHistoricalLeadersEnabled(src.isEarthHistoricalLeadersEnabled());
             copy.setProceduralLeadersEnabled(src.isProceduralLeadersEnabled());
             copy.setChronicleSingularityObserverEnabled(src.isChronicleSingularityObserverEnabled());

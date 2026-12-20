@@ -73,10 +73,19 @@ public class DynamicEngineCompiler {
             "java.nio.file.",
             "Native",
             "JNI",
-            "ScriptEngine"
+            "ScriptEngine",
+            "java.lang.foreign",
+            "FileWriter",
+            "FileReader",
+            "PrintWriter",
+            "FileChannel",
+            "VarHandle",
+            "MethodHandles",
+            "ExecutorService",
+            "new Thread"
     );
 
-    private static URLClassLoader persistentClassLoader;
+    private static final java.util.List<URLClassLoader> activePluginLoaders = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     public record CompilationResult(boolean success, String engineName, String message, SimulationEngineModule plugin) {}
 
@@ -90,10 +99,15 @@ public class DynamicEngineCompiler {
         if (sourceCode == null || sourceCode.isBlank()) {
             return "Empty or null source code.";
         }
-
-        // Traverse hexagonal topological neighbor ring for spatial diffusion / flux
+        if (sourceCode.contains("\\u") || sourceCode.contains("\\U")) {
+            String auditMsg = "Security Violation: Unicode escape sequences are forbidden in custom engine source.";
+            EtherSecurityAuditLogger.logAuditEvent("SECURITY_VIOLATION", "DynamicEngineCompiler", auditMsg);
+            return auditMsg;
+        }
+        String collapsed = sourceCode.replaceAll("\\s+", " ");
+        String compactDot = sourceCode.replaceAll("\\s*\\.\\s*", ".");
         for (String forbidden : FORBIDDEN_TOKENS) {
-            if (sourceCode.contains(forbidden)) {
+            if (sourceCode.contains(forbidden) || collapsed.contains(forbidden) || compactDot.contains(forbidden)) {
                 String auditMsg = "Security Violation: Custom engine contains forbidden API token '" + forbidden + "'";
                 EtherSecurityAuditLogger.logAuditEvent("SECURITY_VIOLATION", "DynamicEngineCompiler", auditMsg);
                 return auditMsg;
@@ -147,25 +161,26 @@ public class DynamicEngineCompiler {
                         I18n.getOrDefault("dynamic_engine.error.no_jdk", "Java JDK Compiler (javac) not detected in current execution environment. JDK 21+ required for on-the-fly compilation."), null);
             }
 
-            int compilationResult = compiler.run(null, null, null,
+            java.io.ByteArrayOutputStream errStream = new java.io.ByteArrayOutputStream();
+            String classpath = System.getProperty("java.class.path", "");
+            int compilationResult = compiler.run(null, null, errStream,
+                    "-cp", classpath,
                     "-d", outputDir.toString(),
                     javaSourceFile.getAbsolutePath());
 
             if (compilationResult != 0) {
-                return new CompilationResult(false, simpleClassName, 
-                        I18n.getOrDefault("dynamic_engine.error.javac_failed", "Javac compilation error for: ") + fileName, null);
+                String diag = errStream.toString(java.nio.charset.StandardCharsets.UTF_8).trim();
+                return new CompilationResult(false, simpleClassName,
+                        I18n.getOrDefault("dynamic_engine.error.javac_failed", "Javac compilation error for: ") + fileName
+                                + (diag.isEmpty() ? "" : "\n" + diag), null);
             }
 
-            // 2. Load class using clean URLClassLoader (closing previous to prevent Metaspace leaks)
+            // 2. Load class using an isolated URLClassLoader (kept alive so previously registered plugins stay functional)
             URL[] urls = new URL[]{outputDir.toUri().toURL()};
-            if (persistentClassLoader != null) {
-                try {
-                    persistentClassLoader.close();
-                } catch (Exception ignored) { org.slf4j.LoggerFactory.getLogger(DynamicEngineCompiler.class).debug("Non-fatal condition in DynamicEngineCompiler: {}", ignored.getMessage()); }
-            }
-            persistentClassLoader = new URLClassLoader(urls, DynamicEngineCompiler.class.getClassLoader());
+            URLClassLoader pluginLoader = new URLClassLoader(urls, DynamicEngineCompiler.class.getClassLoader());
+            activePluginLoaders.add(pluginLoader);
 
-            Class<?> loadedClass = persistentClassLoader.loadClass(fullClassName);
+            Class<?> loadedClass = pluginLoader.loadClass(fullClassName);
             
             if (!SimulationEngineModule.class.isAssignableFrom(loadedClass)) {
                 return new CompilationResult(false, simpleClassName, 
@@ -196,25 +211,20 @@ public class DynamicEngineCompiler {
         return String.format("""
             package org.ether.society.engines.compiler;
 
-import org.ether.society.core.engine.AbstractSimulationEngine;
-import org.ether.society.core.engine.EngineTier;
-
-            
             import org.ether.society.core.dod.WorldBuffer;
+            import org.ether.society.core.engine.AbstractSimulationEngine;
+            import org.ether.society.core.engine.EngineTier;
 
             /**
              * Custom Simulation Engine for Ether Framework.
              * Implements the {@code SimulationEngineModule} contract for deterministic cliodynamic simulation.
              */
-            public class %s extends AbstractSimulationEngine {
+            public class %1$s extends AbstractSimulationEngine {
 
-                /**
-                 * Executes one simulation tick on the planar {@link WorldBuffer}.
-                 *
-                 * @param buffer the planetary Data-Oriented Design buffer
-                 * @param dtYears the elapsed simulation time step in years
-                 * @param dtMonthly the monthly sub-step fraction in years
-                 */
+                public %1$s() {
+                    super("%1$s", "%1$s", EngineTier.TIER_2_CLIODYNAMIC);
+                }
+
                 @Override
                 public void tick(WorldBuffer buffer, double dtYears, double dtMonthly) {
                     if (buffer == null) return;

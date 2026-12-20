@@ -181,6 +181,9 @@ public class CellTopologyWireCodec {
                 throw new IllegalArgumentException("Unsupported topology protocol version: " + version + " (expected " + PROTOCOL_VERSION + ")");
             }
             int cellCount = dis.readInt();
+            if (cellCount < 0 || cellCount > 10_000_000) {
+                throw new IllegalArgumentException("Invalid topology cellCount: " + cellCount);
+            }
 
             Biome[] biomeValues = Biome.values();
             List<H3Cell> cells = new ArrayList<>(cellCount);

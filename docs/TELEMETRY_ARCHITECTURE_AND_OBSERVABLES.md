@@ -14,7 +14,7 @@
 | 3 | `primaryEnergy` | $\text{EJ/yr}$ | $\sum_i (E_{\text{food}} + E_{\text{fire}} + E_{\text{wind}} + E_{\text{solar}}) / 10^9$ |
 | 4 | `urbanizationRate` | $\%$ | Population share in cells with $\theta_{\text{craft}} + \theta_{\text{coord}} > 0.50$ and urban density |
 | 5 | `co2Concentration` | $\text{ppm}$ | Dynamic `WorldBuffer.globalCo2Ppm` (orbital EPICA + anthropogenic fossil balance) |
-| 6 | `literacyRate` | $\%$ | Direct population-weighted function of `humanCapital` $h_i$ & `informationBits` |
+| 6 | `literacyRate` | $\%$ | Direct population-weighted function of `humanCapital` $h_i$ & `informationBitsLog` |
 | 7 | `currencyDebasement` | $\%$ purity | Direct bullion fineness from active `Polity` fiscal stress & `metalExtractionFlux` (`0%` pre-state) |
 | 8 | `eliteOverproductionIndex` | dimensionless | Population-weighted `Polity.eliteOverproduction` (`0.0` when stateless) |
 | 9 | `realUnskilledWage` | index ($100 = 1$ basket) | Population-weighted `WorldBuffer.realWageBasket * 100` (Allen welfare ratio) |

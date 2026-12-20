@@ -76,7 +76,7 @@ public final class StaticGeophysicsRasterGenerator {
 
         logger.info("Building static geophysical rasters ({}x{}) into {}", WIDTH, HEIGHT, outDir);
 
-        float[][] triNorm = computeTerrainRuggedness(elevM);
+        float[][] triNorm = computeTerrainRuggedness(elevM, false);
         writeUShort16Png(triNorm, outDir.resolve("earth_terrain_ruggedness.png"));
 
         float[][] coastalShelter = computeCoastalShelter(elevM);
@@ -134,7 +134,7 @@ public final class StaticGeophysicsRasterGenerator {
         float[][] rainMm = loadScaledRaster(epochDir.resolve(planet + "_" + epoch + "_precipitation.png"), 0.0f, 5000.0f);
         float[][] mineralNorm = loadNormalizedRaster(epochDir.resolve(planet + "_" + epoch + "_iron_copper.png"));
 
-        float[][] triNorm = computeTerrainRuggedness(elevM);
+        float[][] triNorm = computeTerrainRuggedness(elevM, false);
         writeUShort16Png(triNorm, outDir.resolve(planet + "_terrain_ruggedness.png"));
 
         // Surface liquid/channel discharge: hydrocarbon channels on Titan; zero on sterile dry worlds
@@ -274,10 +274,14 @@ public final class StaticGeophysicsRasterGenerator {
      * Computes sub-grid Terrain Ruggedness Index (TRI: local 5x5 elevation std-dev normalized to [0, 1] over 2000 m).
      */
     private static float[][] computeTerrainRuggedness(float[][] elevM) {
+        return computeTerrainRuggedness(elevM, true);
+    }
+
+    private static float[][] computeTerrainRuggedness(float[][] elevM, boolean maskOceanBelowMinus50) {
         float[][] tri = new float[HEIGHT][WIDTH];
         for (int y = 0; y < HEIGHT; y++) {
             for (int x = 0; x < WIDTH; x++) {
-                if (elevM[y][x] < -50.0f) {
+                if (maskOceanBelowMinus50 && elevM[y][x] < -50.0f) {
                     tri[y][x] = 0.0f;
                     continue;
                 }

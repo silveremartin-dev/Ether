@@ -45,11 +45,21 @@ public class ScenarioRepository extends JsonRepository<Scenario> {
      * @param scenario the scenario parameter (Scenario)
      */
     public void saveOrUpdate(Scenario scenario) {
+        if (scenario == null) return;
         List<Scenario> all = findAll();
-        // Remove existing with same name (simple ID strategy)
-        all.removeIf(s -> s.getName().equals(scenario.getName()));
+        all.removeIf(s -> s != null && java.util.Objects.equals(s.getName(), scenario.getName()));
         all.add(scenario);
         saveAll(all);
+    }
+
+    @Override
+    public void delete(Scenario scenario) {
+        if (scenario == null) return;
+        List<Scenario> all = findAll();
+        boolean removed = all.removeIf(s -> s != null && java.util.Objects.equals(s.getName(), scenario.getName()));
+        if (removed) {
+            saveAll(all);
+        }
     }
 
     /**
@@ -60,7 +70,7 @@ public class ScenarioRepository extends JsonRepository<Scenario> {
      */
     public Optional<Scenario> findByName(String name) {
         return findAll().stream()
-                .filter(s -> s.getName().equals(name))
+                .filter(s -> s != null && java.util.Objects.equals(s.getName(), name))
                 .findFirst();
     }
 }

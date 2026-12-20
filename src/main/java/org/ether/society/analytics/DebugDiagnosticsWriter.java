@@ -64,20 +64,13 @@ public final class DebugDiagnosticsWriter {
                 ? engine.getTimeManager().getTotalTicks() : 0L;
         long year = (engine != null && engine.getTimeManager() != null)
                 ? engine.getTimeManager().getCurrentYear() : 0L;
-        return writeFromBuffer(buf, scenarioName, saveTarget, tick, year, saveDir);
+        boolean rustActive = NativeRustBridge.isNativeAvailable() && (engine == null || engine.getPerformanceConfig() == null
+                || engine.getPerformanceConfig().getExecutionEngineMode() == org.ether.society.config.SimulationPerformanceConfig.ExecutionEngineMode.RUST_NATIVE);
+        return writeFromBuffer(buf, scenarioName, saveTarget, tick, year, saveDir, rustActive);
     }
 
     /**
      * Emits {@code debug.json} directly from a {@link WorldBuffer} (also callable from unit tests).
-     *
-     * @param buf          world SoA buffer
-     * @param scenarioName scenario identifier
-     * @param saveTarget   save folder name
-     * @param finalTick    current simulation tick
-     * @param finalYear    current calendar year
-     * @param saveDir      destination directory
-     * @return path to the written debug file
-     * @throws IOException if writing fails
      */
     public static Path writeFromBuffer(
             WorldBuffer buf,
@@ -86,8 +79,19 @@ public final class DebugDiagnosticsWriter {
             long finalTick,
             long finalYear,
             Path saveDir) throws IOException {
+        return writeFromBuffer(buf, scenarioName, saveTarget, finalTick, finalYear, saveDir, NativeRustBridge.isNativeAvailable());
+    }
+
+    public static Path writeFromBuffer(
+            WorldBuffer buf,
+            String scenarioName,
+            String saveTarget,
+            long finalTick,
+            long finalYear,
+            Path saveDir,
+            boolean rustActive) throws IOException {
         Files.createDirectories(saveDir);
-        String json = buildJson(buf, scenarioName, saveTarget, finalTick, finalYear);
+        String json = buildJson(buf, scenarioName, saveTarget, finalTick, finalYear, rustActive);
         Path out = saveDir.resolve(DEBUG_FILENAME);
         Files.writeString(out, json, StandardCharsets.UTF_8);
         logger.info("Wrote debug diagnostics artifact: {}", out.toAbsolutePath());
@@ -110,6 +114,16 @@ public final class DebugDiagnosticsWriter {
             String saveTarget,
             long finalTick,
             long finalYear) {
+        return buildJson(buf, scenarioName, saveTarget, finalTick, finalYear, NativeRustBridge.isNativeAvailable());
+    }
+
+    public static String buildJson(
+            WorldBuffer buf,
+            String scenarioName,
+            String saveTarget,
+            long finalTick,
+            long finalYear,
+            boolean rustActive) {
 
         boolean rustNative = NativeRustBridge.isNativeAvailable();
         SimulationEngineRegistry reg = SimulationEngineRegistry.getInstance();
@@ -219,9 +233,9 @@ public final class DebugDiagnosticsWriter {
         sb.append("    \"law1_environment\": \"JAVA\",\n");
         sb.append("    \"law2_activity\": \"JAVA\",\n");
         sb.append("    \"law3_capital\": \"JAVA\",\n");
-        sb.append("    \"law4_demographics\": \"").append(rustNative ? "RUST_FFI" : "JAVA_FALLBACK").append("\",\n");
+        sb.append("    \"law4_demographics\": \"").append(rustActive ? "RUST_FFI" : "JAVA_FALLBACK").append("\",\n");
         sb.append("    \"law5_transport\": \"JAVA\",\n");
-        sb.append("    \"law5_culture\": \"").append(rustNative ? "RUST_FFI" : "JAVA_FALLBACK").append("\",\n");
+        sb.append("    \"law5_culture\": \"").append(rustActive ? "RUST_FFI" : "JAVA_FALLBACK").append("\",\n");
         sb.append("    \"law6_polity\": \"JAVA\"\n");
         sb.append("  },\n");
         sb.append("  \"registeredEngines\": {\n");
@@ -245,7 +259,7 @@ public final class DebugDiagnosticsWriter {
         sb.append(String.format(Locale.US, "    \"totalFoodGj\": %.4e,\n", totalFood));
         sb.append(String.format(Locale.US, "    \"meanTemperatureC\": %.3f,\n", meanTemp));
         sb.append(String.format(Locale.US, "    \"meanSoilFertility\": %.4f,\n", meanFert));
-        sb.append(String.format(Locale.US, "    \"globalCo2Ppm\": %.3f,\n", globalCo2));
+        sb.append(String.format(Locale.US, "    \"globalCo2Ppm\": %.3f,\n", Double.isFinite(globalCo2) ? globalCo2 : 280.0));
         sb.append(String.format(Locale.US, "    \"meanEdgeConductance\": %.4f,\n", meanConductance));
         sb.append(String.format(Locale.US, "    \"maxInformationBitsLog\": %.4f\n", maxInfoLog));
         sb.append("  },\n");

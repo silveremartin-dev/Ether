@@ -170,11 +170,13 @@ public class H3CellJdbcExporter {
         if (dataSource == null) return Collections.emptyList();
         String sql = "SELECT h3_index, latitude, longitude, elevation, temperature, rainfall, biome, " +
                 "population, human_population, food_resource, water_resource, wood_resource, " +
-                "resource_capital, energy_fire, gini_index FROM ether_h3_cells WHERE run_label = ?";
+                "resource_capital, energy_fire, gini_index FROM ether_h3_cells " +
+                "WHERE run_label = ? AND tick_index = (SELECT MAX(tick_index) FROM ether_h3_cells WHERE run_label = ?)";
         List<H3Cell> result = new ArrayList<>();
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, runLabel);
+            ps.setString(2, runLabel);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Biome biome;

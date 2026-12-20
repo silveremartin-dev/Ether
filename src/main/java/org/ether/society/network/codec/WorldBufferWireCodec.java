@@ -27,7 +27,11 @@ import java.util.Base64;
 public class WorldBufferWireCodec {
 
     private static final int MAGIC_HEADER = 0x45544852; // "ETHR"
-    private static final byte PROTOCOL_VERSION = 2;
+    private static final byte PROTOCOL_VERSION_LEGACY = 2;
+    private static final byte PROTOCOL_VERSION = 3;
+    private static final int V2_FLOAT_ARRAYS = 26;
+    private static final int V3_EXTRA_FLOAT_ARRAYS = 13;
+    private static final int V3_GLOBAL_DOUBLES = 7;
 
     /**
      * Decoded wire chunk container with tick and spatial index slice metadata.
@@ -73,17 +77,21 @@ public class WorldBufferWireCodec {
      * @return little-endian binary payload
      */
     public static byte[] encodeChunk(WorldBuffer buffer, int start, int count, long tickId) {
-        if (buffer == null || count <= 0) return new byte[0];
+        if (buffer == null || start < 0 || count <= 0 || start >= buffer.getCapacity()) return new byte[0];
 
         int validCount = Math.min(count, buffer.getCapacity() - start);
         if (validCount <= 0) return new byte[0];
 
-        // 26 conserved biophysical float arrays + 1 byte array + 1 long array (h3Indexes) = 113 bytes per cell
         // Header: Magic(4) + Version(1) + Tick(8) + Start(4) + Count(4) = 21 bytes
+        // V3 payload: V2(26 floats + 1 byte + 1 long) + V3_EXTRA(13 floats + 1 int polityId) per cell + 7 global doubles
         int headerSize = 21;
-        int bytesPerCell = 26 * Float.BYTES + Byte.BYTES + Long.BYTES;
-        int dataSize = validCount * bytesPerCell;
-        ByteBuffer byteBuffer = ByteBuffer.allocate(headerSize + dataSize).order(ByteOrder.LITTLE_ENDIAN);
+        long bytesPerCell = (long) (V2_FLOAT_ARRAYS + V3_EXTRA_FLOAT_ARRAYS) * Float.BYTES + Byte.BYTES + Long.BYTES + Integer.BYTES;
+        long globalTrailer = (long) V3_GLOBAL_DOUBLES * Double.BYTES;
+        long totalSize = headerSize + (long) validCount * bytesPerCell + globalTrailer;
+        if (totalSize > Integer.MAX_VALUE - 16) {
+            throw new IllegalArgumentException("WorldBuffer chunk too large to encode: " + totalSize + " bytes");
+        }
+        ByteBuffer byteBuffer = ByteBuffer.allocate((int) totalSize).order(ByteOrder.LITTLE_ENDIAN);
 
         byteBuffer.putInt(MAGIC_HEADER);
         byteBuffer.put(PROTOCOL_VERSION);
@@ -128,6 +136,35 @@ public class WorldBufferWireCodec {
         serializeFloatSlice(byteBuffer, buffer.getStorage(), start, validCount);
         serializeFloatSlice(byteBuffer, buffer.getInstitutionalComplexity(), start, validCount);
 
+        // V3 Law-3 bi-class capital, informationLog, soils, fossils, area & polityId
+        serializeFloatSlice(byteBuffer, buffer.getCapitalStructural(), start, validCount);
+        serializeFloatSlice(byteBuffer, buffer.getCapitalConverter(), start, validCount);
+        serializeFloatSlice(byteBuffer, buffer.getInformationBitsLog(), start, validCount);
+        serializeFloatSlice(byteBuffer, buffer.getPollutionLevel(), start, validCount);
+        serializeFloatSlice(byteBuffer, buffer.getResourceCoal(), start, validCount);
+        serializeFloatSlice(byteBuffer, buffer.getResourceOil(), start, validCount);
+        serializeFloatSlice(byteBuffer, buffer.getResourceGas(), start, validCount);
+        serializeFloatSlice(byteBuffer, buffer.getResourceUranium(), start, validCount);
+        serializeFloatSlice(byteBuffer, buffer.getFreshwaterAquifer(), start, validCount);
+        serializeFloatSlice(byteBuffer, buffer.getSoilDepth(), start, validCount);
+        serializeFloatSlice(byteBuffer, buffer.getSoilOrganicCarbon(), start, validCount);
+        serializeFloatSlice(byteBuffer, buffer.getSoilFertility(), start, validCount);
+        serializeFloatSlice(byteBuffer, buffer.getCellAreaKm2Array(), start, validCount);
+
+        int[] polityIds = buffer.getPolityId();
+        for (int i = 0; i < validCount; i++) {
+            byteBuffer.putInt(polityIds != null && (start + i) < polityIds.length ? polityIds[start + i] : -1);
+        }
+
+        // V3 global planetary scalars
+        byteBuffer.putDouble(buffer.getGlobalCo2Ppm());
+        byteBuffer.putDouble(buffer.getDynamicSeaLevelM());
+        byteBuffer.putDouble(buffer.getPlanetRadiusKm());
+        byteBuffer.putDouble(buffer.getCurrentYear());
+        byteBuffer.putDouble(buffer.getLastTickDtYears());
+        byteBuffer.putDouble(buffer.getStratosphericSootOpticalDepth());
+        byteBuffer.putDouble(buffer.getStratosphericAerosolLoadingTg());
+
         return byteBuffer.array();
     }
 
@@ -149,12 +186,24 @@ public class WorldBufferWireCodec {
             throw new IllegalArgumentException("Invalid magic header: " + Integer.toHexString(magic));
         }
 
-        byteBuffer.get(); // protocol version
+        byte version = byteBuffer.get();
+        if (version != PROTOCOL_VERSION_LEGACY && version != PROTOCOL_VERSION) {
+            throw new IllegalArgumentException("Unsupported WorldBufferWireCodec protocol version: " + version);
+        }
         long tickId = byteBuffer.getLong();
         int start = byteBuffer.getInt();
         int count = byteBuffer.getInt();
         if (start < 0 || count < 0) {
             throw new IllegalArgumentException("Invalid chunk bounds: start=" + start + ", count=" + count);
+        }
+        long expectedCellBytes = (version == PROTOCOL_VERSION)
+                ? ((long) (V2_FLOAT_ARRAYS + V3_EXTRA_FLOAT_ARRAYS) * Float.BYTES + Byte.BYTES + Long.BYTES + Integer.BYTES)
+                : ((long) V2_FLOAT_ARRAYS * Float.BYTES + Byte.BYTES + Long.BYTES);
+        long expectedTotal = 21L + (long) count * expectedCellBytes
+                + (version == PROTOCOL_VERSION ? (long) V3_GLOBAL_DOUBLES * Double.BYTES : 0L);
+        if (data.length < expectedTotal) {
+            throw new IllegalArgumentException("Truncated WorldBufferWireCodec v" + version
+                    + " payload: got " + data.length + " bytes, expected >= " + expectedTotal);
         }
 
         if (targetBuffer != null && targetBuffer.getCapacity() > 0) {
@@ -198,6 +247,41 @@ public class WorldBufferWireCodec {
             deserializeFloatSlice(byteBuffer, targetBuffer.getLocalPrice(), start, count);
             deserializeFloatSlice(byteBuffer, targetBuffer.getStorage(), start, count);
             deserializeFloatSlice(byteBuffer, targetBuffer.getInstitutionalComplexity(), start, count);
+
+            if (version == PROTOCOL_VERSION) {
+                deserializeFloatSlice(byteBuffer, targetBuffer.getCapitalStructural(), start, count);
+                deserializeFloatSlice(byteBuffer, targetBuffer.getCapitalConverter(), start, count);
+                deserializeFloatSlice(byteBuffer, targetBuffer.getInformationBitsLog(), start, count);
+                deserializeFloatSlice(byteBuffer, targetBuffer.getPollutionLevel(), start, count);
+                deserializeFloatSlice(byteBuffer, targetBuffer.getResourceCoal(), start, count);
+                deserializeFloatSlice(byteBuffer, targetBuffer.getResourceOil(), start, count);
+                deserializeFloatSlice(byteBuffer, targetBuffer.getResourceGas(), start, count);
+                deserializeFloatSlice(byteBuffer, targetBuffer.getResourceUranium(), start, count);
+                deserializeFloatSlice(byteBuffer, targetBuffer.getFreshwaterAquifer(), start, count);
+                deserializeFloatSlice(byteBuffer, targetBuffer.getSoilDepth(), start, count);
+                deserializeFloatSlice(byteBuffer, targetBuffer.getSoilOrganicCarbon(), start, count);
+                deserializeFloatSlice(byteBuffer, targetBuffer.getSoilFertility(), start, count);
+                deserializeFloatSlice(byteBuffer, targetBuffer.getCellAreaKm2Array(), start, count);
+
+                int[] polityIds = targetBuffer.getPolityId();
+                for (int i = 0; i < count; i++) {
+                    int val = byteBuffer.getInt();
+                    if (polityIds != null && start + i < maxCap && start + i < polityIds.length) polityIds[start + i] = val;
+                }
+
+                targetBuffer.setGlobalCo2Ppm(byteBuffer.getDouble());
+                targetBuffer.setDynamicSeaLevelM(byteBuffer.getDouble());
+                targetBuffer.setPlanetRadiusKm(byteBuffer.getDouble());
+                targetBuffer.setCurrentYear(byteBuffer.getDouble());
+                targetBuffer.setLastTickDtYears(byteBuffer.getDouble());
+                targetBuffer.setStratosphericSootOpticalDepth(byteBuffer.getDouble());
+                targetBuffer.setStratosphericAerosolLoadingTg(byteBuffer.getDouble());
+
+                int limit = Math.min(maxCap, start + count);
+                for (int i = start; i < limit; i++) {
+                    targetBuffer.syncTotalCapitalSlot(i);
+                }
+            }
         }
 
         return new ChunkPayload(tickId, start, count, data);

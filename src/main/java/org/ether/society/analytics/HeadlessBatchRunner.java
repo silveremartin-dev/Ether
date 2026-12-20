@@ -301,10 +301,11 @@ public class HeadlessBatchRunner {
             perfConfig.setParallelThreadCount(Math.max(1, cores));
         }
         double stepDays = (scenario.getTemporalResolutionDays() > 0) ? scenario.getTemporalResolutionDays() : 30.0;
-        engine.setPerformanceConfig(perfConfig);
         engine.setTemporalScale(stepDays < 15.0 ? org.ether.society.core.TemporalScale.DAILY : org.ether.society.core.TemporalScale.MONTHLY);
 
         engine.initializeFromScenario(scenario, cells);
+        // Apply perfConfig AFTER initializeFromScenario so Native Rust & parallel thread overrides are preserved
+        engine.setPerformanceConfig(perfConfig);
         if (engine.getTimeManager() != null) {
             engine.getTimeManager().setTimeStep(org.ether.society.core.SimulationTimeStep.ofDays(stepDays));
         }

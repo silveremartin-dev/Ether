@@ -116,6 +116,15 @@ public final class H3SimulationEngine implements ISimulationEngine {
             firedScenarioEventKeys.add(evt.computeScenarioEventKey());
         }
     }
+
+    /**
+     * Restores the engine tick counter when loading a persisted simulation save.
+     *
+     * @param restoredTick tick index restored from metadata
+     */
+    public void restoreTickCounter(int restoredTick) {
+        this.tickCounter = Math.max(0, restoredTick);
+    }
     SimulationPerformanceConfig performanceConfig = new SimulationPerformanceConfig(true);
     ClusterCoordinator clusterManager;
     private ScheduledExecutorService executorService;

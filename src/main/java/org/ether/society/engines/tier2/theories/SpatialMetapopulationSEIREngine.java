@@ -157,6 +157,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         if (infectedArray != null) java.util.Arrays.fill(infectedArray, 0.0f);
         if (recoveredArray != null) java.util.Arrays.fill(recoveredArray, 0.0f);
         hasActiveInfections = false;
+        hasAnyRecovered = false;
         pendingSeeds.clear();
         activeBeta = DEFAULT_BETA;
         activeSigma = SIGMA_LATENCY_RATE;

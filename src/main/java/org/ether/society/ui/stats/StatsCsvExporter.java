@@ -53,13 +53,27 @@ public final class StatsCsvExporter {
         try (PrintWriter writer = new PrintWriter(new FileWriter(file, StandardCharsets.UTF_8))) {
             writer.println("Annee;Mois;Population;Biomasse;Energie_Captee;Kardashev;Gini;PIB;Bonheur;Conflits;Esperance_Vie;Fecondite;Division_Travail;Complexite");
 
-            int y = engine.getTimeManager().getCurrentYear();
-            int m = engine.getTimeManager().getCurrentMonth();
-            writer.println(String.format(Locale.US, "%d;%d;%d;%.2f;%.2f;%.3f;%.4f;%.2f;%.2f;%.2f;%.2f;%.2f;%.2f;%.2f",
-                y, m, engine.getTotalPopulation(), engine.getTotalBiomassNatural(), engine.getEnergyCaptured(),
-                engine.getKardashevScale(), engine.getCurrentGini(), engine.getCurrentGDP(), engine.getHappinessIndex(),
-                engine.getConflictLevel(), engine.getCurrentLifeExpectancy(), engine.getCurrentFertility(),
-                engine.getDivisionOfLaborIndex(), engine.getSystemComplexityIndex()));
+            java.util.List<org.ether.society.analytics.HistorySnapshot> snapshots =
+                    (engine.getHistoryManager() != null && engine.getHistoryManager().getHistory() != null)
+                            ? engine.getHistoryManager().getHistory().getSnapshots()
+                            : java.util.Collections.emptyList();
+            if (snapshots != null && !snapshots.isEmpty()) {
+                for (org.ether.society.analytics.HistorySnapshot snap : snapshots) {
+                    writer.println(String.format(Locale.US, "%d;%d;%d;%.2f;%.2f;%.3f;%.4f;%.2f;%.2f;%.2f;%.2f;%.2f;%.2f;%.2f",
+                            snap.year(), snap.month(), snap.totalPopulation(), snap.naturalBiomass(), snap.energyCaptured(),
+                            snap.kardashevScale(), snap.globalGini(), snap.gdpTotal(), snap.happinessIndex(),
+                            snap.conflictLevel(), snap.avgLifespan(), snap.fertilityRate(),
+                            snap.divisionLabor(), snap.systemComplexity()));
+                }
+            } else {
+                int y = engine.getTimeManager().getCurrentYear();
+                int m = engine.getTimeManager().getCurrentMonth();
+                writer.println(String.format(Locale.US, "%d;%d;%d;%.2f;%.2f;%.3f;%.4f;%.2f;%.2f;%.2f;%.2f;%.2f;%.2f;%.2f",
+                        y, m, engine.getTotalPopulation(), engine.getTotalBiomassNatural(), engine.getEnergyCaptured(),
+                        engine.getKardashevScale(), engine.getCurrentGini(), engine.getCurrentGDP(), engine.getHappinessIndex(),
+                        engine.getConflictLevel(), engine.getCurrentLifeExpectancy(), engine.getCurrentFertility(),
+                        engine.getDivisionOfLaborIndex(), engine.getSystemComplexityIndex()));
+            }
 
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
             alert.setTitle(I18n.getOrDefault("stats.title.export_success", "Exportation Réussie"));

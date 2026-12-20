@@ -259,6 +259,10 @@ public class HeadlessRunner {
 
     private static void generateAndWriteHeadlessReport(H3SimulationEngine engine, Scenario scenario, HeadlessCliOptions opts) {
         try {
+            if (!opts.saveEnabled) {
+                logger.info("Skipping disk-backed report reload because --no-save is active.");
+                return;
+            }
             String saveTarget = opts.customSaveName != null ? opts.customSaveName : "Headless_" + opts.scenarioName;
             var repo = org.ether.society.analytics.SimulationRunRepository.getInstance();
             org.ether.society.ui.analytics.ComparativeTelemetryDataLoader.ensureHistoryLoadedForSave(

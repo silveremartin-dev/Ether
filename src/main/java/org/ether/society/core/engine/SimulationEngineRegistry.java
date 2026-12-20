@@ -225,7 +225,7 @@ public final class SimulationEngineRegistry {
     /**
      * Resets all registered engines to ensure zero cross-scenario state leakage.
      */
-    public void resetAll() {
+    public synchronized void resetAll() {
         for (SimulationEngineModule e : allEngines) {
             try {
                 e.reset();
