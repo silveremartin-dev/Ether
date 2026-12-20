@@ -364,6 +364,10 @@ public class Polity {
         this.cachedH3ToSlotRef = h3ToSlot;
         this.bufferIndicesDirty = false;
         if (h3ToSlot == null || h3ToSlot.isEmpty() || territory.isEmpty()) {
+            // Preserve DoD-authoritative territoryBufferIndices / capitalBufferIndex for endogenously nucleated Law 6 polities
+            if (territory.isEmpty() && this.territoryBufferIndices != null && this.territoryBufferIndices.length > 0) {
+                return;
+            }
             this.territoryBufferIndices = new int[0];
             this.capitalBufferIndex = -1;
             return;

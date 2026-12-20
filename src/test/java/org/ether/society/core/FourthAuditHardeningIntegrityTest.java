@@ -268,4 +268,27 @@ class FourthAuditHardeningIntegrityTest {
         assertEquals(-1, nfk.getOceanOriginPort()[0], "resetState must clear oceanOriginPort");
         assertEquals(0.0f, nfk.getOceanNavStrength()[0], 1e-6f, "resetState must zero oceanNavReach");
     }
+
+    @Test
+    void testPass7HardeningInvariants() {
+        // 1. DynamicEngineCompiler lexical scanner blocks string-literal comment smuggling ("/*" ... "*/" and "//")
+        assertNotNull(DynamicEngineCompiler.validateSourceCodeSecurity(
+                "public class Evil { void f() { String a = \"/*\"; Runtime.getRuntime(); String b = \"*/\"; } }"),
+                "String-literal /* ... */ smuggling must be blocked");
+        assertNotNull(DynamicEngineCompiler.validateSourceCodeSecurity(
+                "public class Evil { void f() { String a = \"//\"; System.exit(0); } }"),
+                "String-literal // smuggling must be blocked");
+        assertNull(DynamicEngineCompiler.validateSourceCodeSecurity(
+                "public class Safe { /* benign comment */ double x = 1.0 + 2.0; }"),
+                "Benign source with genuine comments must pass validation");
+
+        // 2. Polity.syncBufferIndices preserves DoD capital & slots for endogenous Law 6 polities
+        Polity endo = new Polity("EndoPolity", 0xFF00FF00, null);
+        endo.setTerritoryBufferIndicesFromWorld(new int[]{2, 5, 8}, 5);
+        endo.syncBufferIndices(Map.of(100L, 2, 200L, 5, 300L, 8));
+        assertArrayEquals(new int[]{2, 5, 8}, endo.getTerritoryBufferIndices(),
+                "syncBufferIndices must preserve DoD slots when H3Cell territory set is empty");
+        assertEquals(5, endo.getCapitalBufferIndex(),
+                "syncBufferIndices must preserve DoD capitalBufferIndex on endogenous polities");
+    }
 }

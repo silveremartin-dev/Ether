@@ -160,9 +160,11 @@ public class BayesianInverseCalibrationEngine {
                 acceptedParticles.add(proposedParams);
                 acceptedDistances.add(distance);
 
-                // Dynamically tighten epsilon as particles accumulate
+                // Dynamically tighten epsilon as particles accumulate (sort copy for true 75th percentile)
                 if (acceptedParticles.size() >= targetParticles / 2) {
-                    currentTolerance = Math.min(currentTolerance, calculatePercentile(acceptedDistances, 75.0));
+                    List<Double> sortedDists = new ArrayList<>(acceptedDistances);
+                    Collections.sort(sortedDists);
+                    currentTolerance = Math.min(currentTolerance, calculatePercentile(sortedDists, 75.0));
                 }
             }
         }

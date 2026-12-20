@@ -276,6 +276,27 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         if (!hasActiveInfections && !hasAnyRecovered) {
             return;
         }
+        // Fast O(N) exact analytical immunity waning when no active infections remain (avoids 4,566 sub-steps at dt=25yr)
+        if (!hasActiveInfections) {
+            if (activeWaningPerYear <= 0.0) {
+                return;
+            }
+            float fullWaning = (float) Math.exp(-activeWaningPerYear * dtYears);
+            boolean stillRecovered = false;
+            float[] popRo = buffer.getHumanPopulation();
+            for (int i = 0; i < capacity; i++) {
+                float r = recoveredArray[i];
+                if (r > 0.0f) {
+                    float nextR = (popRo[i] > 0.0f) ? (r * fullWaning) : 0.0f;
+                    recoveredArray[i] = nextR > 1.0f ? nextR : 0.0f;
+                    if (recoveredArray[i] > 1.0f) {
+                        stillRecovered = true;
+                    }
+                }
+            }
+            hasAnyRecovered = stillRecovered;
+            return;
+        }
 
         double totalDtDays = Math.max(0.01, org.ether.society.model.PhysicalUnitsHelper.yearsToDays(dtYears));
         // Sub-step at <= 2.0 days so monthly and daily ticks converge to the exact same SEIR epidemic curve
@@ -401,7 +422,21 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
             nextExposedScratch = prevExp;
             nextInfectedScratch = prevInf;
             nextRecoveredScratch = prevRec;
-            if (!anyRemaining && !anyRecoveredRemaining) {
+            if (!anyRemaining) {
+                if (anyRecoveredRemaining && activeWaningPerYear > 0.0 && step + 1 < subSteps) {
+                    double remYears = ((subSteps - 1 - step) * dtDays) / org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR;
+                    float remWaning = (float) Math.exp(-activeWaningPerYear * remYears);
+                    boolean stillRec = false;
+                    for (int i = 0; i < capacity; i++) {
+                        float r = recoveredArray[i];
+                        if (r > 0.0f) {
+                            float nr = r * remWaning;
+                            recoveredArray[i] = nr > 1.0f ? nr : 0.0f;
+                            if (recoveredArray[i] > 1.0f) stillRec = true;
+                        }
+                    }
+                    anyRecoveredRemaining = stillRec;
+                }
                 break;
             }
         }

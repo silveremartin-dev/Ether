@@ -106,10 +106,8 @@ public class DynamicEngineCompiler {
             EtherSecurityAuditLogger.logAuditEvent("SECURITY_VIOLATION", "DynamicEngineCompiler", auditMsg);
             return auditMsg;
         }
-        // Strip block and line comments before token normalization so comment-splitting cannot bypass the sandbox
-        String stripped = sourceCode
-                .replaceAll("/\\*[\\s\\S]*?\\*/", " ")
-                .replaceAll("//[^\\r\\n]*", " ");
+        // Lexically strip genuine Java comments outside string/char/text-block literals
+        String stripped = stripJavaCommentsLexically(sourceCode);
         String collapsed = stripped.replaceAll("\\s+", " ");
         String compactDot = stripped.replaceAll("\\s*\\.\\s*", ".");
         for (String forbidden : FORBIDDEN_TOKENS) {
@@ -120,6 +118,96 @@ public class DynamicEngineCompiler {
             }
         }
         return null;
+    }
+
+    /**
+     * Strips genuine Java line ({@code //}) and block ({@code /* ... *\/}) comments while
+     * preserving string literals, text blocks, and character literals verbatim so literal
+     * delimiters like {@code "/*"} or {@code "//"} cannot hide executable tokens.
+     */
+    private static String stripJavaCommentsLexically(String src) {
+        int len = src.length();
+        StringBuilder out = new StringBuilder(len);
+        int i = 0;
+        while (i < len) {
+            char c = src.charAt(i);
+            // Text block """..."""
+            if (c == '"' && i + 2 < len && src.charAt(i + 1) == '"' && src.charAt(i + 2) == '"') {
+                out.append("\"\"\"");
+                i += 3;
+                while (i < len) {
+                    char ch = src.charAt(i);
+                    if (ch == '\\' && i + 1 < len) {
+                        out.append(ch).append(src.charAt(i + 1));
+                        i += 2;
+                    } else if (ch == '"' && i + 2 < len && src.charAt(i + 1) == '"' && src.charAt(i + 2) == '"') {
+                        out.append("\"\"\"");
+                        i += 3;
+                        break;
+                    } else {
+                        out.append(ch);
+                        i++;
+                    }
+                }
+                continue;
+            }
+            // String literal "..."
+            if (c == '"') {
+                out.append(c);
+                i++;
+                while (i < len) {
+                    char ch = src.charAt(i);
+                    out.append(ch);
+                    i++;
+                    if (ch == '\\' && i < len) {
+                        out.append(src.charAt(i));
+                        i++;
+                    } else if (ch == '"' || ch == '\n' || ch == '\r') {
+                        break;
+                    }
+                }
+                continue;
+            }
+            // Char literal '...'
+            if (c == '\'') {
+                out.append(c);
+                i++;
+                while (i < len) {
+                    char ch = src.charAt(i);
+                    out.append(ch);
+                    i++;
+                    if (ch == '\\' && i < len) {
+                        out.append(src.charAt(i));
+                        i++;
+                    } else if (ch == '\'' || ch == '\n' || ch == '\r') {
+                        break;
+                    }
+                }
+                continue;
+            }
+            // Line comment //
+            if (c == '/' && i + 1 < len && src.charAt(i + 1) == '/') {
+                out.append(' ');
+                i += 2;
+                while (i < len && src.charAt(i) != '\n' && src.charAt(i) != '\r') {
+                    i++;
+                }
+                continue;
+            }
+            // Block comment /* ... */
+            if (c == '/' && i + 1 < len && src.charAt(i + 1) == '*') {
+                out.append(' ');
+                i += 2;
+                while (i + 1 < len && !(src.charAt(i) == '*' && src.charAt(i + 1) == '/')) {
+                    i++;
+                }
+                i = (i + 1 < len) ? i + 2 : len;
+                continue;
+            }
+            out.append(c);
+            i++;
+        }
+        return out.toString();
     }
 
     /**

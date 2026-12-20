@@ -228,12 +228,16 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
     private record ForceProfile(long force, double capital, double mobility, double capitalPerCapita) {}
 
     private static ForceProfile computeForceProfile(Polity polity, org.ether.society.core.dod.WorldBuffer wb, Map<Long, Integer> h3ToSlot) {
-        if (polity == null || polity.getTerritory() == null || polity.getTerritory().isEmpty()) return new ForceProfile(0L, 0.0, 0.0, 20.0);
+        if (polity == null) return new ForceProfile(0L, 0.0, 0.0, 20.0);
+        int[] slots = polity.getTerritoryBufferIndices();
+        boolean hasSlots = wb != null && slots != null && slots.length > 0;
+        if (!hasSlots && (polity.getTerritory() == null || polity.getTerritory().isEmpty())) {
+            return new ForceProfile(0L, 0.0, 0.0, 20.0);
+        }
         long force = 0L;
         double capital = 0.0, mobility = 0.0, capitalPerCapitaSum = 0.0;
         int count = 0;
-        int[] slots = polity.getTerritoryBufferIndices();
-        if (wb != null && slots != null && slots.length > 0) {
+        if (hasSlots) {
             float[] popArr = wb.getHumanPopulation(), capArr = wb.getResourceCapital(), livArr = wb.getBiomassLivestock(), oilArr = wb.getResourceOil();
             int wbCap = wb.getCapacity();
             for (int slot : slots) {
@@ -480,6 +484,25 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                 logger.info("War Resolution: Nation '{}' conquered frontline border cell {} from Nation '{}' (Boundary Friction: {}). Casualties: {} military, {} civilian.",
                         aggressor.getName(), conqueredCell.getH3Index(), defender.getName(),
                         String.format(Locale.ROOT, "%.2f", physicalFriction), militaryLosses, civilianLosses);
+            } else if (wb != null && frontSlot >= 0 && frontSlot < wb.getCapacity()) {
+                // Pure-DoD border conquest path for endogenously nucleated Law 6 polities (empty H3Cell territory set)
+                double casualtyRate = Math.clamp(0.20 * (defPowerSq / totalPowerSq) * Math.sqrt(physicalFriction), 0.05, 0.45);
+                float curPop = wb.getHumanPopulation()[frontSlot];
+                if (curPop > 1.0f) {
+                    float totalLossFrac = (float) Math.clamp(0.18 * casualtyRate, 0.01, 0.30);
+                    float nextPop = Math.max(0.0f, curPop * (1.0f - totalLossFrac));
+                    wb.getHumanPopulation()[frontSlot] = nextPop;
+                    if (nextPop > 50.0f) {
+                        var seirMod = org.ether.society.core.engine.SimulationEngineRegistry.getInstance().getEngine("SpatialMetapopulationSEIREngine");
+                        if (seirMod instanceof SpatialMetapopulationSEIREngine seir) {
+                            seir.seedInfection(frontSlot, Math.min(nextPop * 0.25f, Math.max(5.0f, curPop * totalLossFrac * 0.25f)));
+                        }
+                    }
+                }
+                wb.adjustCapitalMass(frontSlot, -wb.getResourceCapital()[frontSlot] * (0.25 * casualtyRate));
+                if (wb.getPolityId() != null && aggressorIdx >= 0) {
+                    wb.getPolityId()[frontSlot] = aggressorIdx;
+                }
             }
         }
     }
