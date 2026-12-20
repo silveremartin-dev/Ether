@@ -326,6 +326,7 @@ public class NetworkFlowKernel {
         float[] info = world.getInformationBits();
         float[] food = world.getFoodResource();
         float[] metal = world.getMetalResource();
+        float[] metalFluxCap = world.getMetalExtractionFlux();
         float[] livestock = world.getBiomassLivestock();
         float[] temp = world.getTemperature();
         double seaLevelM = world.getDynamicSeaLevelM();
@@ -427,24 +428,32 @@ public class NetworkFlowKernel {
                     food[bestPort] = Math.max(0.0f, food[bestPort] - (float) fluxF);
                     food[i] = Math.max(0.0f, food[i] + (float) fluxF);
                     if (commFlux != null) {
-                        float cf = (float) (Math.abs(fluxF) / Math.max(0.01, dtYears));
-                        commFlux[bestPort] += cf;
-                        commFlux[i] += cf;
+                        // Split edge flux 50/50 across endpoints so global sum equals exact total edge flux
+                        float halfCf = (float) (0.5 * Math.abs(fluxF) / Math.max(0.01, dtYears));
+                        commFlux[bestPort] += halfCf;
+                        commFlux[i] += halfCf;
                     }
                 }
             }
             if (metal != null) {
-                double concP = metal[bestPort] / (pop[bestPort] + 10.0);
-                double concI = metal[i] / (pop[i] + 10.0);
+                // Never diffuse unmined crustal ore seams: cap tradable maritime metal to extracted flux
+                double tradableMetalP = (metalFluxCap != null && bestPort < metalFluxCap.length)
+                        ? Math.min(metal[bestPort], Math.max(0.0, metalFluxCap[bestPort]) * dtYears)
+                        : metal[bestPort];
+                double tradableMetalI = (metalFluxCap != null && i < metalFluxCap.length)
+                        ? Math.min(metal[i], Math.max(0.0, metalFluxCap[i]) * dtYears)
+                        : metal[i];
+                double concP = tradableMetalP / (pop[bestPort] + 10.0);
+                double concI = tradableMetalI / (pop[i] + 10.0);
                 double rawM = (concP - concI) * Math.min(pop[bestPort] + 10.0, pop[i] + 10.0) * 0.025 * contactStrength;
-                double fluxM = Math.clamp(rawM, -metal[i] * 0.015, metal[bestPort] * 0.015);
+                double fluxM = Math.clamp(rawM, -tradableMetalI * 0.015, tradableMetalP * 0.015);
                 if (Math.abs(fluxM) > 1.0e-4) {
                     metal[bestPort] = Math.max(0.0f, metal[bestPort] - (float) fluxM);
                     metal[i] = Math.max(0.0f, metal[i] + (float) fluxM);
                     if (commFlux != null) {
-                        float cf = (float) ((Math.abs(fluxM) * 20.0) / Math.max(0.01, dtYears));
-                        commFlux[bestPort] += cf;
-                        commFlux[i] += cf;
+                        float halfCf = (float) (0.5 * (Math.abs(fluxM) * 20.0) / Math.max(0.01, dtYears));
+                        commFlux[bestPort] += halfCf;
+                        commFlux[i] += halfCf;
                     }
                 }
             }

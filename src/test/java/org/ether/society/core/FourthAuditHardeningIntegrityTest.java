@@ -4,15 +4,18 @@ import org.ether.society.analytics.BenchmarkInterpolator;
 import org.ether.society.analytics.SpatialFalsificationMetrics;
 import org.ether.society.core.dod.NetworkFlowKernel;
 import org.ether.society.core.dod.WorldBuffer;
+import org.ether.society.core.engine.AbstractSimulationEngine;
 import org.ether.society.core.engine.DerivativeAccumulator;
 import org.ether.society.data.TemporalRasterInterpolator;
 import org.ether.society.engines.tier1.MetallurgyEnthalpyEngine;
+import org.ether.society.engines.tier1.PressurizedHabitatEngine;
 import org.ether.society.engines.tier2.theories.BagehotFractionalReserveEngine;
 import org.ether.society.engines.tier2.theories.IsruAutarkyAndSpaceColonizationEngine;
 import org.ether.society.engines.tier2.theories.JevonsParadoxEngine;
 import org.ether.society.events.ActiveEvent;
 import org.ether.society.events.EventSystem;
 import org.ether.society.model.Scenario;
+import org.ether.society.network.codec.WorldBufferWireCodec;
 import org.ether.society.persistence.SimulationPersistenceService;
 import org.junit.jupiter.api.Test;
 
@@ -137,5 +140,67 @@ class FourthAuditHardeningIntegrityTest {
                 () -> svc.loadSimulation(java.nio.file.Paths.get(System.getProperty("java.io.tmpdir")).toAbsolutePath().toString(), null));
         assertTrue(loadEx instanceof SecurityException || loadEx.getCause() instanceof SecurityException,
                 "Path traversal must throw SecurityException (directly or as cause)");
+    }
+
+    @Test
+    void testPass5HardeningInvariants() {
+        // 1. WorldBufferWireCodec.decodeChunkInto(..., false) preserves master global scalars
+        WorldBuffer worker = new WorldBuffer(2);
+        worker.getHumanPopulation()[0] = 4200.0f;
+        worker.setCurrentYear(1500.0);
+        worker.setGlobalCo2Ppm(280.0);
+        worker.setDynamicSeaLevelM(-1.0);
+        byte[] encoded = WorldBufferWireCodec.encodeChunk(worker, 0, 1, 7L);
+
+        WorldBuffer master = new WorldBuffer(2);
+        master.setCurrentYear(1850.0);
+        master.setGlobalCo2Ppm(310.0);
+        master.setDynamicSeaLevelM(0.25);
+        WorldBufferWireCodec.decodeChunkInto(encoded, master, false);
+        assertEquals(4200.0f, master.getHumanPopulation()[0], 1e-3f, "Worker cell slice must be merged");
+        assertEquals(1850.0, master.getCurrentYear(), 1e-9, "Master currentYear must not be clobbered");
+        assertEquals(310.0, master.getGlobalCo2Ppm(), 1e-9, "Master globalCo2Ppm must not be clobbered");
+        assertEquals(0.25, master.getDynamicSeaLevelM(), 1e-9, "Master dynamicSeaLevelM must not be clobbered");
+
+        // 2. WorldBuffer.adjustCapitalMass on uninitialized bi-class arrays must not wipe resourceCapital
+        WorldBuffer uninit = new WorldBuffer(1);
+        uninit.getResourceCapital()[0] = 1000.0f;
+        uninit.adjustCapitalMass(0, -100.0);
+        assertEquals(900.0f, uninit.getResourceCapital()[0], 1e-3f,
+                "Negative delta on uninitialized bi-class buffer must preserve remaining capital");
+        assertEquals(900.0f, uninit.getCapitalStructural()[0] + uninit.getCapitalConverter()[0], 1e-3f);
+
+        // 3. AbstractSimulationEngine.applyAccumulatorToCell keeps institutionalComplexity in [0, 6] and syncs bi-class capital
+        WorldBuffer accBuf = new WorldBuffer(1);
+        accBuf.getInstitutionalComplexity()[0] = 3.5f;
+        accBuf.getCapitalStructural()[0] = 800.0f;
+        accBuf.getCapitalConverter()[0] = 200.0f;
+        accBuf.syncTotalCapitalSlot(0);
+        DerivativeAccumulator acc = new DerivativeAccumulator();
+        acc.dInstitutionalComplexity = 0.5f;
+        acc.dResourceCapital = 500.0f;
+        AbstractSimulationEngine.applyAccumulatorToCell(accBuf, 0, acc);
+        assertEquals(4.0f, accBuf.getInstitutionalComplexity()[0], 1e-5f,
+                "institutionalComplexity must not be truncated to 1.0");
+        assertEquals(1500.0f, accBuf.getResourceCapital()[0], 1e-3f);
+        assertEquals(1500.0f, accBuf.getCapitalStructural()[0] + accBuf.getCapitalConverter()[0], 1e-3f,
+                "Bi-class capital must remain synchronized after applyAccumulatorToCell");
+
+        // 4. PressurizedHabitatEngine at dtYears=25.0 uses L-stable exponential mortality (no instant 0% overshoot)
+        WorldBuffer hostile = new WorldBuffer(1);
+        hostile.setHostileEnvironment(true);
+        hostile.getHumanPopulation()[0] = 1000.0f;
+        hostile.getResourceCapital()[0] = 0.0f;
+        hostile.getMetalResource()[0] = 0.0f;
+        new PressurizedHabitatEngine().tick(hostile, 25.0, 300.0);
+        assertTrue(hostile.getHumanPopulation()[0] > 0.0f && hostile.getHumanPopulation()[0] < 1000.0f,
+                "PressurizedHabitatEngine must use L-stable exponential decay on large adaptive steps");
+
+        // 5. EventSystem.reset() clears totalSpatialEventsRecorded
+        EventSystem es = new EventSystem();
+        es.recordSpatialEvent(new ActiveEvent("E1", "Quake", "EARTHQUAKE", 0.0, 0.0, 1500, 1, 1, 10.0, 6.0));
+        assertEquals(1, es.getRecentSpatialEventCount());
+        es.reset();
+        assertEquals(0, es.getRecentSpatialEventCount(), "EventSystem.reset() must reset totalSpatialEventsRecorded");
     }
 }

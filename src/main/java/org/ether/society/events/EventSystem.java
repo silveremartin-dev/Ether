@@ -157,6 +157,7 @@ public class EventSystem {
         phaseTransitionObserver.reset();
         this.lastProceduralLeaderMonthKey = Long.MIN_VALUE;
         this.lastCellEventMonthKey = Long.MIN_VALUE;
+        this.totalSpatialEventsRecorded = 0;
         this.random.setSeed(currentSeed);
         this.proceduralLeaderGenerator.setSeed(currentSeed);
     }

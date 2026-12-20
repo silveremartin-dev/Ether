@@ -183,7 +183,7 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                     // Continuous escalation threshold (Bueno de Mesquita 1981): border skirmishes escalate only above positive casus belli margin
                     double escalationProbability = org.ether.society.core.math.SmoothMath.sigmoid(warDesire, 0.06, 0.12);
                     if (escalationProbability > 0.55) {
-                        resolveBorderBattle(aggressor, defender, contact, wb, h3ToSlot, dtClamped);
+                        resolveBorderBattle(aggressor, defender, aggIdx, contact, wb, h3ToSlot, dtClamped);
                         if (scenario != null) {
                             double curAff = scenario.getPairwiseAffinity(aggressor.getName(), defender.getName());
                             double affinityDrop = Math.min(Math.max(0.0, curAff - 5.0), (1.5 + 6.0 * escalationProbability) * dtClamped);
@@ -271,6 +271,7 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
     private static void resolveBorderBattle(
             Polity aggressor,
             Polity defender,
+            int aggressorIdx,
             BorderContact contact,
             org.ether.society.core.dod.WorldBuffer wb,
             Map<Long, Integer> h3ToSlot,
@@ -457,6 +458,9 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
 
                 // Collateral infrastructure & capital destruction on the battlefield cell
                 if (conqSlot != null && conqSlot >= 0 && conqSlot < wb.getCapacity()) {
+                    if (wb.getPolityId() != null && aggressorIdx >= 0) {
+                        wb.getPolityId()[conqSlot] = aggressorIdx;
+                    }
                     wb.getHumanPopulation()[conqSlot] = (float) conqueredCell.getPopulationOr(0);
                     wb.adjustCapitalMass(conqSlot, -wb.getResourceCapital()[conqSlot] * (0.25 * casualtyRate));
                     if (conqueredCell.getFertility() != null) {

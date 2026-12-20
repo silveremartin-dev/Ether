@@ -744,6 +744,10 @@ public class WorldBuffer {
         double ks = Math.max(0.0, capitalStructural[i]);
         double kc = Math.max(0.0, capitalConverter[i]);
         double total = ks + kc;
+        if (total <= 1.0e-6 && resourceCapital[i] > 0.0f) {
+            ks = resourceCapital[i];
+            total = ks;
+        }
         if (total <= 1.0e-6) {
             if (deltaKg > 0.0) {
                 capitalStructural[i] = (float) deltaKg;

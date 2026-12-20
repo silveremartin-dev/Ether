@@ -169,13 +169,27 @@ public class WorldBufferWireCodec {
     }
 
     /**
-     * Decodes a binary payload and writes values directly into the target {@link WorldBuffer}.
+     * Decodes a binary payload and writes values directly into the target {@link WorldBuffer},
+     * including global planetary scalars.
      *
      * @param data         raw binary wire payload
      * @param targetBuffer destination world buffer
      * @return decoded chunk metadata
      */
     public static ChunkPayload decodeChunkInto(byte[] data, WorldBuffer targetBuffer) {
+        return decodeChunkInto(data, targetBuffer, true);
+    }
+
+    /**
+     * Decodes a binary payload and writes cell slices directly into the target {@link WorldBuffer}.
+     *
+     * @param data                 raw binary wire payload
+     * @param targetBuffer         destination world buffer
+     * @param restoreGlobalScalars {@code true} to overwrite global planetary scalars from the payload,
+     *                             {@code false} when merging a worker cell slice into a master buffer
+     * @return decoded chunk metadata
+     */
+    public static ChunkPayload decodeChunkInto(byte[] data, WorldBuffer targetBuffer, boolean restoreGlobalScalars) {
         if (data == null || data.length < 21) {
             throw new IllegalArgumentException("Corrupted wire data payload");
         }
@@ -269,13 +283,22 @@ public class WorldBufferWireCodec {
                     if (polityIds != null && start + i < maxCap && start + i < polityIds.length) polityIds[start + i] = val;
                 }
 
-                targetBuffer.setGlobalCo2Ppm(byteBuffer.getDouble());
-                targetBuffer.setDynamicSeaLevelM(byteBuffer.getDouble());
-                targetBuffer.setPlanetRadiusKm(byteBuffer.getDouble());
-                targetBuffer.setCurrentYear(byteBuffer.getDouble());
-                targetBuffer.setLastTickDtYears(byteBuffer.getDouble());
-                targetBuffer.setStratosphericSootOpticalDepth(byteBuffer.getDouble());
-                targetBuffer.setStratosphericAerosolLoadingTg(byteBuffer.getDouble());
+                double gCo2 = byteBuffer.getDouble();
+                double gSea = byteBuffer.getDouble();
+                double gRad = byteBuffer.getDouble();
+                double gYear = byteBuffer.getDouble();
+                double gDt = byteBuffer.getDouble();
+                double gSoot = byteBuffer.getDouble();
+                double gAero = byteBuffer.getDouble();
+                if (restoreGlobalScalars) {
+                    targetBuffer.setGlobalCo2Ppm(gCo2);
+                    targetBuffer.setDynamicSeaLevelM(gSea);
+                    targetBuffer.setPlanetRadiusKm(gRad);
+                    targetBuffer.setCurrentYear(gYear);
+                    targetBuffer.setLastTickDtYears(gDt);
+                    targetBuffer.setStratosphericSootOpticalDepth(gSoot);
+                    targetBuffer.setStratosphericAerosolLoadingTg(gAero);
+                }
 
                 int limit = Math.min(maxCap, start + count);
                 for (int i = start; i < limit; i++) {

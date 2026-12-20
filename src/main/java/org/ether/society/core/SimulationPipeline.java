@@ -138,6 +138,10 @@ public class SimulationPipeline implements AutoCloseable {
 
         // --- Phase 1: Ether v2 Six Coupled Universal Laws (100% Reversible, Pure-Flux, Anisotropic G_ij) ---
         profiler.beginPhase("3_DemographicsAndCulture");
+        // Run Law 1 & Law 2 once before Phase 1 demographic/culture pass (prevents double-execution on native fallback)
+        environmentalKernel.tick(worldBuffer, 0, timeStep);
+        activityAllocationKernel.tick(worldBuffer, timeStep);
+
         boolean executedNative = false;
         if (perfConfig != null && perfConfig.getExecutionEngineMode() == org.ether.society.config.SimulationPerformanceConfig.ExecutionEngineMode.RUST_NATIVE
                 && org.ether.society.core.dod.NativeRustBridge.isNativeAvailable() && agentBuffer != null) {
@@ -157,10 +161,6 @@ public class SimulationPipeline implements AutoCloseable {
                 long tickCount = engine != null ? engine.getTickCounter() : 1L;
                 float dtY = timeStep.dtYearsF();
                 float dtSec = timeStep.dtSecondsF();
-
-                // Run Law 1 & Law 2 before native demographic pass so reversible theta_i & 100kyr climate drive harvest
-                environmentalKernel.tick(worldBuffer, 0, timeStep);
-                activityAllocationKernel.tick(worldBuffer, timeStep);
 
                 cachedNativeArena.syncFromJavaBuffers(worldBuffer, agentBuffer);
                 cachedNativeArena.tickPhase1(dtY, dtSec, demographicKernel.getTargetCohortSize(), sSeed,
@@ -183,17 +183,14 @@ public class SimulationPipeline implements AutoCloseable {
         }
 
         if (!executedNative) {
-            environmentalKernel.tick(worldBuffer, 0, timeStep);
-            activityAllocationKernel.tick(worldBuffer, timeStep);
             if (agentBuffer != null) {
                 demographicKernel.tick(worldBuffer, agentBuffer, timeStep);
+                // Execute CultureKernel right after DemographicKernel (before Law 3 & Law 5) for exact Java-Rust order parity
+                cultureKernel.tick(worldBuffer, agentBuffer, timeStep);
             }
             snapshotPopBeforeEngines(worldBuffer, agentBuffer);
             thermodynamicCapitalKernel.tick(worldBuffer, timeStep);
             networkFlowKernel.tick(worldBuffer, timeStep);
-            if (agentBuffer != null) {
-                cultureKernel.tick(worldBuffer, agentBuffer, timeStep);
-            }
         }
 
         profiler.endPhase("3_DemographicsAndCulture");

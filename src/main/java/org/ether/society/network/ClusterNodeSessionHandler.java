@@ -138,26 +138,11 @@ public final class ClusterNodeSessionHandler {
                                 }
                             }
                             synchronized (worldBuffer) {
-                                // Preserve master-owned global planetary scalars across worker chunk merge
-                                double gCo2 = worldBuffer.getGlobalCo2Ppm();
-                                double gSea = worldBuffer.getDynamicSeaLevelM();
-                                double gRad = worldBuffer.getPlanetRadiusKm();
-                                double gYear = worldBuffer.getCurrentYear();
-                                double gDt = worldBuffer.getLastTickDtYears();
-                                double gSoot = worldBuffer.getStratosphericSootOpticalDepth();
-                                double gAero = worldBuffer.getStratosphericAerosolLoadingTg();
                                 try {
-                                    WorldBufferWireCodec.decryptAndDecodeChunk(base64Payload, worldBuffer, null);
+                                    // Merge worker cell slice without touching master-owned global planetary scalars
+                                    WorldBufferWireCodec.decodeChunkInto(rawPayload, worldBuffer, false);
                                 } catch (Exception ex) {
                                     logger.error("Error decoding chunk result from worker {}: {}", wId, ex.getMessage());
-                                } finally {
-                                    worldBuffer.setGlobalCo2Ppm(gCo2);
-                                    worldBuffer.setDynamicSeaLevelM(gSea);
-                                    worldBuffer.setPlanetRadiusKm(gRad);
-                                    worldBuffer.setCurrentYear(gYear);
-                                    worldBuffer.setLastTickDtYears(gDt);
-                                    worldBuffer.setStratosphericSootOpticalDepth(gSoot);
-                                    worldBuffer.setStratosphericAerosolLoadingTg(gAero);
                                 }
                             }
                         }

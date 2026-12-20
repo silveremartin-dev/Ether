@@ -45,6 +45,23 @@ public class AquiferDepletionEngine extends AbstractSimulationEngine {
     /** Baseline hydraulic conductivity K in m/s scaled to annual dt */
     public static final double HYDRAULIC_CONDUCTIVITY_K = 1e-4;
 
+    private float[] snapAq = new float[0];
+
+    @Override
+    public void reset() {
+        snapAq = new float[0];
+    }
+
+    @Override
+    public void prepareTick(org.ether.society.core.dod.WorldBuffer buffer, double dtYears) {
+        if (buffer == null || buffer.getFreshwaterAquifer() == null) return;
+        int cap = buffer.getCapacity();
+        if (snapAq.length < cap) {
+            snapAq = new float[cap];
+        }
+        System.arraycopy(buffer.getFreshwaterAquifer(), 0, snapAq, 0, cap);
+    }
+
     @Override
     public boolean supportsCellularDerivatives() {
         return true;
@@ -70,7 +87,9 @@ public class AquiferDepletionEngine extends AbstractSimulationEngine {
         // 2D Darcy-Boussinesq piezometric filtration across 6 H3 neighbors: D = K * b / S_y (b = 50 m saturated thickness)
         double darcyNetFlux = 0.0;
         int[] nbrs = buffer.getNeighborIndexes();
-        float[] aqArr = buffer.getFreshwaterAquifer();
+        int cap = buffer.getCapacity();
+        float[] aqArr = snapAq.length >= cap ? snapAq : buffer.getFreshwaterAquifer();
+        double rawAquiferSnap = Math.max(0.0, aqArr[i]);
         int nbBase = i * 6;
         if (nbrs != null && nbBase + 6 <= nbrs.length) {
             double cellKm = Math.sqrt(Math.max(1.0, buffer.getCellAreaKm2(i)));
@@ -80,9 +99,9 @@ public class AquiferDepletionEngine extends AbstractSimulationEngine {
             double darcyEdgeAlpha = Math.min(0.12, (kAnnualM * aquiferThicknessM / (SPECIFIC_YIELD_SY * cellDistM * cellDistM)) * dtYears);
             for (int d = 0; d < 6; d++) {
                 int j = nbrs[nbBase + d];
-                if (j >= 0 && j < aqArr.length && elevArr[j] >= 0.0f) {
+                if (j >= 0 && j < cap && elevArr[j] >= 0.0f) {
                     double nbAq = Math.max(0.0, aqArr[j]);
-                    darcyNetFlux += darcyEdgeAlpha * (nbAq - rawAquifer);
+                    darcyNetFlux += darcyEdgeAlpha * (nbAq - rawAquiferSnap);
                 }
             }
         }

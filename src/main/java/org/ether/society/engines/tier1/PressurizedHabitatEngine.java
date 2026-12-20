@@ -83,8 +83,9 @@ public class PressurizedHabitatEngine extends AbstractSimulationEngine {
             double maintFactor = Math.min(capCoverage, metalCoverage);
 
             if (maintFactor < 0.30) {
-                double exposureMortalityRate = 0.95 * dt * (1.0 - maintFactor / 0.30);
-                bioHuman[i] = (float) Math.max(0.0, bioHuman[i] * (1.0 - exposureMortalityRate));
+                // L-stable exponential mortality hazard so multi-year adaptive rungs never overshoot 100% extinction
+                double annualHazard = 0.95 * (1.0 - maintFactor / 0.30);
+                bioHuman[i] = (float) Math.max(0.0, bioHuman[i] * Math.exp(-annualHazard * dt));
             } else {
                 buffer.adjustCapitalMass(i, -requiredCapitalKg * maintFactor);
                 metalArr[i] = (float) Math.max(0.0, availableMetalTonnes - requiredMetalTonnes * maintFactor);

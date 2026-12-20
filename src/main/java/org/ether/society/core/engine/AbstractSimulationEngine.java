@@ -101,8 +101,7 @@ public abstract class AbstractSimulationEngine implements SimulationEngineModule
     public static void applyAccumulatorToCell(WorldBuffer buffer, int i, DerivativeAccumulator acc) {
         if (buffer == null || acc == null) return;
         if (acc.dResourceCapital != 0.0f) {
-            float[] cap = buffer.getResourceCapital();
-            cap[i] = (float) Math.max(0.0, cap[i] + acc.dResourceCapital);
+            buffer.adjustCapitalMass(i, acc.dResourceCapital);
         }
         if (acc.dHumanPopulation != 0.0f) {
             float[] pop = buffer.getHumanPopulation();
@@ -134,7 +133,7 @@ public abstract class AbstractSimulationEngine implements SimulationEngineModule
         }
         if (acc.dInstitutionalComplexity != 0.0f) {
             float[] inst = buffer.getInstitutionalComplexity();
-            inst[i] = (float) Math.min(1.0, Math.max(0.0, inst[i] + acc.dInstitutionalComplexity));
+            inst[i] = (float) Math.min(6.0, Math.max(0.0, inst[i] + acc.dInstitutionalComplexity));
         }
         if (acc.dBiomassAgriculture != 0.0f) {
             float[] bagr = buffer.getBiomassAgriculture();
