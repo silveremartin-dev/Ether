@@ -333,10 +333,14 @@ public class PhysicalCausalitySmokeTest {
                 "Active disabling leprosy prevalence must attenuate usefulWorkFlux via labor incapacitation + caregiver burden; work="
                         + lepWb.getUsefulWorkFlux()[0]);
 
-        // 10b. Acute lethal plague vs fast-waning COVID profiles carry distinct immunity waning & lethality
+        // 10b. Acute lethal plague vs fast-waning COVID vs Cocoliztli profiles carry distinct immunity waning & lethality
         var plague = org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine.PathogenProfile.resolve("black death plague");
         var covid = org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine.PathogenProfile.resolve("covid-19 pandemic");
         var malaria = org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine.PathogenProfile.resolve("malaria endemic");
+        var cocoliztli = org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine.PathogenProfile.resolve("cocoliztli 1545");
+        var smallpox = org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine.PathogenProfile.resolve("variole nouveau monde");
+        assertEquals("SMALLPOX", smallpox.id(), "1492 New World epidemic must resolve to authentic SMALLPOX pathogen");
+        assertEquals("COCOLIZTLI", cocoliztli.id(), "1545/1576 Cocoliztli must resolve to authentic COCOLIZTLI pathogen");
         assertTrue(plague.muV() > covid.muV() * 10.0, "Plague fatality rate must vastly exceed COVID-19");
         assertTrue(covid.waningPerYear() > plague.waningPerYear() * 20.0, "COVID-19 immunity waning must be much faster than plague");
         assertTrue(malaria.waningPerYear() >= 0.8 && malaria.morbidityBurden() > 0.5, "Malaria must model rapid reinfection and chronic morbidity burden");

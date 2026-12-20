@@ -74,9 +74,10 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         public static final PathogenProfile PLAGUE = new PathogenProfile(
                 "PLAGUE", 0.38, 0.25, 0.10, 0.055, 0.015, 1.20, 0.35);
         public static final PathogenProfile SMALLPOX = new PathogenProfile(
-                "SMALLPOX", 0.28, 0.08, 0.07, 0.025, 0.005, 1.15, 0.18);
-        public static final PathogenProfile VIRGIN_SOIL = new PathogenProfile(
-                "VIRGIN_SOIL", 0.55, 0.12, 0.08, 0.120, 0.005, 1.35, 0.85);
+                "SMALLPOX", 0.34, 0.08, 0.07, 0.032, 0.005, 1.25, 0.22);
+        /** 1545/1576 Mexican Cocoliztli enteric hemorrhagic fever (Salmonella enterica Paratyphi C; Vågene et al. 2018). */
+        public static final PathogenProfile COCOLIZTLI = new PathogenProfile(
+                "COCOLIZTLI", 0.44, 0.14, 0.08, 0.075, 0.008, 1.35, 0.45);
         public static final PathogenProfile ANTONINE = new PathogenProfile(
                 "ANTONINE", 0.26, 0.10, 0.08, 0.022, 0.008, 1.10, 0.16);
         public static final PathogenProfile INFLUENZA = new PathogenProfile(
@@ -103,12 +104,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
          */
         public static PathogenProfile resolve(String lowerName) {
             if (lowerName == null || lowerName.isEmpty()) return DEFAULT;
-            if (lowerName.contains("cocoliztli") || lowerName.contains("virgin soil") || lowerName.contains("virgin_soil")
-                    || lowerName.contains("nouveau monde") || lowerName.contains("amériques")
-                    || lowerName.contains("columbian") || lowerName.contains("amerindian")
-                    || lowerName.contains("aztec") || lowerName.contains("inca")) {
-                return VIRGIN_SOIL;
-            }
+            if (lowerName.contains("cocoliztli") || lowerName.contains("paratyphi")) return COCOLIZTLI;
             if (lowerName.contains("vih") || lowerName.contains("sida") || lowerName.contains("hiv") || lowerName.contains("aids")) return HIV;
             if (lowerName.contains("cholera") || lowerName.contains("choléra") || lowerName.contains("cholÃ©ra")) return CHOLERA;
             if (lowerName.contains("lepr") || lowerName.contains("lèpre") || lowerName.contains("hansen")) return LEPROSY;
@@ -116,7 +112,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
             if (lowerName.contains("antonine")) return ANTONINE;
             if (lowerName.contains("grippe") || lowerName.contains("influenza") || lowerName.contains("flu")) return INFLUENZA;
             if (lowerName.contains("peste") || lowerName.contains("black death") || lowerName.contains("plague") || lowerName.contains("pestis")) return PLAGUE;
-            if (lowerName.contains("variole") || lowerName.contains("smallpox")) return SMALLPOX;
+            if (lowerName.contains("variole") || lowerName.contains("smallpox") || lowerName.contains("nouveau monde") || lowerName.contains("columbian")) return SMALLPOX;
             if (lowerName.contains("covid") || lowerName.contains("sars") || lowerName.contains("corona")) return COVID;
             return DEFAULT;
         }
@@ -341,8 +337,18 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
                 double probExposure = 1.0 - Math.exp(-lambda * dtDays);
                 float newExposed = (float) Math.clamp(sus * probExposure, 0.0, sus);
                 float newInfectious = (float) Math.clamp(exp * probProgressE, 0.0, exp);
-                float totalRemovals = (float) Math.clamp(inf * probRemoval, 0.0, inf);
-                float recoveries = (float) (totalRemovals * recoveryShare);
+                // Crosby (1976) mechanistic naive-host caregiver-collapse amplification:
+                // When an immunologically naive population (R/N -> 0) suffers high simultaneous active prevalence (I/N),
+                // adult incapacitation collapses local nursing, water, and food provisioning, amplifying effective case fatality
+                // without needing any special-case "virgin soil" pathogen label.
+                double naiveShare = Math.clamp(1.0 - (rec / (double) pop), 0.0, 1.0);
+                double careCollapse = Math.clamp(activeMorbidityBurden * localPrevalence * naiveShare, 0.0, 1.0);
+                double effMuV = activeMuV * (1.0 + 2.5 * careCollapse);
+                double localRemovalRate = activeGamma + effMuV;
+                double localProbRemoval = 1.0 - Math.exp(-localRemovalRate * dtDays);
+                double localRecoveryShare = (localRemovalRate > 1e-12) ? (activeGamma / localRemovalRate) : 1.0;
+                float totalRemovals = (float) Math.clamp(inf * localProbRemoval, 0.0, inf);
+                float recoveries = (float) (totalRemovals * localRecoveryShare);
                 float deaths = totalRemovals - recoveries;
 
                 float newPop = Math.max(0.0f, pop - deaths);

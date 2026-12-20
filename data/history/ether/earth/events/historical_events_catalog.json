@@ -3344,7 +3344,7 @@
         "day":  1,
         "category":  "NATURAL",
         "durationDays":  7300,
-        "pathogenProfile":  "VIRGIN_SOIL"
+        "pathogenProfile":  "SMALLPOX"
     },
     {
         "category":  "CHRONICLE_MILESTONE",
@@ -3553,7 +3553,7 @@
         "day":  1,
         "category":  "NATURAL",
         "durationDays":  1095,
-        "pathogenProfile":  "VIRGIN_SOIL"
+        "pathogenProfile":  "COCOLIZTLI"
     },
     {
         "type":  "milestone_ethnography",
@@ -3645,7 +3645,7 @@
         "day":  1,
         "category":  "NATURAL",
         "durationDays":  730,
-        "pathogenProfile":  "VIRGIN_SOIL"
+        "pathogenProfile":  "COCOLIZTLI"
     },
     {
         "type":  "milestone_archaeology",
