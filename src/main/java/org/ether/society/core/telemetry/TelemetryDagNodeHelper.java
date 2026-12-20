@@ -164,9 +164,9 @@ final class TelemetryDagNodeHelper {
             case "globalTradeVolume" -> {
                 double activeOceanic = org.ether.society.engines.tier2.theories.TradeNetworkRouter.getLatestMaritimeOceanicVolume();
                 if (c.totalCommercialFlux > 1.0e-3 || activeOceanic > 0.0) {
-                    // Scale-invariant linear normalization relative to 1913 global reference trade throughput (100 = 1913 CE)
+                    // Scale-invariant linear normalization relative to 1913 global reference trade throughput (100 = 1913 CE; ~4e11 GJ/yr)
                     double combined = c.totalCommercialFlux + activeOceanic * 0.25;
-                    yield Math.clamp((combined / 1.5e8) * 100.0, 0.0, 3500.0);
+                    yield Math.clamp((combined / 4.0e11) * 100.0, 0.0, 3500.0);
                 }
                 yield CliodynamicFormulasRegistry.computeGlobalTradeVolume(c.phiExergy());
             }

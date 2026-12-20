@@ -155,7 +155,7 @@ public final class MacroeconomicMetricsHelper {
             }
             if (totalFlux > 1.0e-3 || activeOceanicCorridors > 0.0) {
                 double combined = totalFlux + activeOceanicCorridors * 0.25;
-                return Math.clamp(0.18 * Math.pow(combined, 0.65), 0.0, 3500.0);
+                return Math.clamp((combined / 4.0e11) * 100.0, 0.0, 3500.0);
             }
         }
         return org.ether.society.analytics.CliodynamicFormulasRegistry.computeGlobalTradeVolume(

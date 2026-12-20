@@ -156,8 +156,8 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         double probProgressE = 1.0 - Math.exp(-activeSigma * dtDays);
         double probRemoval = 1.0 - Math.exp(-totalRemovalRate * dtDays);
         double recoveryShare = activeGamma / totalRemovalRate;
-        // Generational susceptible renewal / waning immunity (~20 yr half-life)
-        double waningFactor = Math.exp(-0.05 * (dtDays / org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR));
+        // Generational susceptible renewal (~80 yr lifespan / durable post-infection immunity for acute plague/smallpox)
+        double waningFactor = Math.exp(-0.012 * (dtDays / org.ether.society.model.PhysicalUnitsHelper.DAYS_PER_JULIAN_YEAR));
 
         boolean anyRemaining = false;
         boolean anyRecoveredRemaining = false;
@@ -228,6 +228,10 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
                 float newPop = Math.max(0.0f, pop - deaths);
                 float nextE = Math.min(newPop, Math.max(0.0f, exp + newExposed - newInfectious));
                 float nextI = Math.min(Math.max(0.0f, newPop - nextE), Math.max(0.0f, inf + newInfectious - totalRemovals));
+                // Bartlett (1957) Critical Community Size / discrete-host extinction floor:
+                // eliminate numerical "atto-fox" persistence (< 1.0 whole human host cannot sustain a perpetual endemic wave).
+                if (nextE < 1.0f) nextE = 0.0f;
+                if (nextI < 1.0f) nextI = 0.0f;
                 float nextR = Math.min(Math.max(0.0f, newPop - nextE - nextI), (float) ((rec + recoveries) * waningFactor));
 
                 nextExposed[i] = nextE;
@@ -235,10 +239,10 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
                 nextRecovered[i] = nextR;
                 popArr[i] = newPop;
 
-                if (nextE > 0.25f || nextI > 0.25f) {
+                if (nextE >= 1.0f || nextI >= 1.0f) {
                     anyRemaining = true;
                 }
-                if (nextR > 0.25f) {
+                if (nextR > 1.0f) {
                     anyRecoveredRemaining = true;
                 }
             }
