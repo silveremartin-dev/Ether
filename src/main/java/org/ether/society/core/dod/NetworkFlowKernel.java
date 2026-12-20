@@ -392,8 +392,8 @@ public class NetworkFlowKernel {
                 }
             }
 
-            // 2b. Strictly conservative maritime domesticated livestock transfer (Diamond 1997 climate-filtered)
-            if (livestock != null && livestock[bestPort] > 0.5f) {
+            // 2b. Strictly conservative bidirectional maritime domesticated livestock transfer (Diamond 1997 climate-filtered)
+            if (livestock != null && (livestock[bestPort] > 0.5f || livestock[i] > 0.5f)) {
                 double dT = temp[bestPort] - temp[i];
                 double climateCompat = Math.exp(-(dT * dT) / 128.0);
                 double rawL = (livestock[bestPort] - livestock[i]) * 0.015 * contactStrength * climateCompat;
@@ -401,6 +401,18 @@ public class NetworkFlowKernel {
                 if (Math.abs(fluxL) > 1.0e-4) {
                     livestock[bestPort] = Math.max(0.0f, livestock[bestPort] - (float) fluxL);
                     livestock[i] = Math.max(0.0f, livestock[i] + (float) fluxL);
+                }
+            }
+            // 2c. Bidirectional transoceanic cultivar/crop exchange (Nunn & Qian 2011: potato, maize, cassava <-> wheat, rice)
+            float[] flora = world.getWildFloraPotential();
+            if (flora != null && (flora[bestPort] > 0.01f || flora[i] > 0.01f)) {
+                double dT = temp[bestPort] - temp[i];
+                double climateCompat = Math.exp(-(dT * dT) / 128.0);
+                double diffF = Math.min(0.25, 0.04 * contactStrength * climateCompat);
+                if (flora[bestPort] > flora[i]) {
+                    flora[i] = (float) Math.min(1.0, flora[i] + (flora[bestPort] - flora[i]) * diffF);
+                } else if (flora[i] > flora[bestPort]) {
+                    flora[bestPort] = (float) Math.min(1.0, flora[bestPort] + (flora[i] - flora[bestPort]) * diffF);
                 }
             }
 

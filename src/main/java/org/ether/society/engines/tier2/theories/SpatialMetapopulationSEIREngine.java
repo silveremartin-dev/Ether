@@ -87,6 +87,9 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         /** Yellow Fever (Flavivirus): mosquito-borne tropical hemorrhagic fever introduced to the Americas via Atlantic shipping. */
         public static final PathogenProfile YELLOW_FEVER = new PathogenProfile(
                 "YELLOW_FEVER", 0.22, 0.20, 0.10, 0.045, 0.005, 1.20, 0.20);
+        /** Epidemic Syphilis (Treponema pallidum; 1495 Naples / Europe Columbian return exchange): sub-acute/chronic debilitating infection. */
+        public static final PathogenProfile SYPHILIS = new PathogenProfile(
+                "SYPHILIS", 0.035, 0.04, 0.003, 0.0008, 0.15, 0.90, 0.03);
         public static final PathogenProfile ANTONINE = new PathogenProfile(
                 "ANTONINE", 0.26, 0.10, 0.08, 0.022, 0.008, 1.10, 0.16);
         public static final PathogenProfile INFLUENZA = new PathogenProfile(
@@ -117,6 +120,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
             if (lowerName.contains("measles") || lowerName.contains("rougeole")) return MEASLES;
             if (lowerName.contains("typhus") || lowerName.contains("rickettsia")) return TYPHUS;
             if (lowerName.contains("yellow fever") || lowerName.contains("fièvre jaune")) return YELLOW_FEVER;
+            if (lowerName.contains("syphilis") || lowerName.contains("treponema") || lowerName.contains("mal de naples")) return SYPHILIS;
             if (lowerName.contains("vih") || lowerName.contains("sida") || lowerName.contains("hiv") || lowerName.contains("aids")) return HIV;
             if (lowerName.contains("cholera") || lowerName.contains("choléra") || lowerName.contains("cholÃ©ra")) return CHOLERA;
             if (lowerName.contains("lepr") || lowerName.contains("lèpre") || lowerName.contains("hansen")) return LEPROSY;
