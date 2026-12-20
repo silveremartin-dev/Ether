@@ -77,6 +77,8 @@ final class H3EngineLifecycleAndTickCoordinator {
         engine.timeManager.getAdaptiveTimeStepController().setEnabled(scenario != null && scenario.isAdaptiveTimeStepEnabled());
         engine.timeManager.reset((int) scenario.getStartDateYear());
         engine.firedScenarioEventKeys.clear();
+        engine.tickCounter = 0;
+        engine.lastCacheTick = -1;
 
         if (engine.eventSystem != null) {
             engine.eventSystem.reset();

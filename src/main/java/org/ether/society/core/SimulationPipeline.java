@@ -76,6 +76,9 @@ public class SimulationPipeline implements AutoCloseable {
         if (this.demographicKernel != null) {
             this.demographicKernel.setBaseSeed(sSeed);
         }
+        if (this.networkFlowKernel != null) {
+            this.networkFlowKernel.resetState();
+        }
         typeBPassRunner.configure(scenario, sSeed);
     }
 
@@ -243,9 +246,6 @@ public class SimulationPipeline implements AutoCloseable {
             }
 
             if (engine != null && engine.getNations() != null && !engine.getNations().isEmpty()) {
-                for (org.ether.society.database.Polity p : engine.getNations()) {
-                    if (p != null) p.syncBufferIndices(cachedH3ToSlot);
-                }
                 java.util.Map<String, Boolean> states = activeScenario != null ? activeScenario.getTypeBEngineStates() : null;
                 // Contract 4 Single Responsibility: Law 6 (PolityEvolutionEngine.tick above) is the sole owner of
                 // polity asabiyyah, eliteOverproduction, stateCapacity, and politicalInstability. Do NOT overwrite

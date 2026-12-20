@@ -55,19 +55,28 @@ public final class ScenarioCellPopulationDistributor {
 
         if (customDensityImage != null && customDensityImage.getPixelReader() != null) {
             List<H3Cell> landCells = cells.stream()
-                    .filter(c -> c.getElevation() > 0 && c.getBiome() != Biome.OCEAN && c.getBiome() != Biome.DEEP_OCEAN)
+                    .filter(c -> c.getElevation() != null && c.getElevation() > 0 && c.getBiome() != Biome.OCEAN && c.getBiome() != Biome.DEEP_OCEAN)
                     .toList();
             if (landCells.isEmpty()) return;
 
-            double popPerCell = (double) totalPop / landCells.size();
-            for (H3Cell c : landCells) {
+            double[] weights = new double[landCells.size()];
+            double weightSum = 0.0;
+            for (int i = 0; i < landCells.size(); i++) {
+                H3Cell c = landCells.get(i);
                 double normLat = (c.getLatitude() + 90.0) / 180.0;
                 double normLon = (c.getLongitude() + 180.0) / 360.0;
                 int px = (int) Math.min(customDensityImage.getWidth() - 1, Math.max(0, normLon * customDensityImage.getWidth()));
                 int py = (int) Math.min(customDensityImage.getHeight() - 1, Math.max(0, (1.0 - normLat) * customDensityImage.getHeight()));
                 Color imgCol = customDensityImage.getPixelReader().getColor(px, py);
-                double factor = imgCol.getBrightness() * 5.0;
-                c.setPopulation((int) (popPerCell * factor));
+                double w = Math.max(0.0, imgCol.getBrightness());
+                weights[i] = w;
+                weightSum += w;
+            }
+            for (int i = 0; i < landCells.size(); i++) {
+                double cellPop = weightSum > 0.0
+                        ? (double) totalPop * (weights[i] / weightSum)
+                        : (double) totalPop / landCells.size();
+                landCells.get(i).setPopulation((int) Math.min(Integer.MAX_VALUE, Math.max(0L, Math.round(cellPop))));
             }
         } else {
             double techLevel = Math.clamp(Math.log10(Math.max(1.0, capitalK0)) * 2.2 + 0.2, 0.2, 10.0);

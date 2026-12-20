@@ -88,6 +88,7 @@ public class ClusterCoordinator {
     private Scenario currentActiveScenario;
     private volatile WorldBuffer currentWorldBuffer;
     private volatile Consumer<WorldBuffer> workerComputeDelegate;
+    private volatile java.util.function.BiConsumer<WorldBuffer, Float> workerTimedComputeDelegate;
 
     // Configurable Multi-Node & Optimization Parameters
     private volatile PartitionStrategy partitionStrategy = PartitionStrategy.HILBERT;
@@ -166,6 +167,17 @@ public class ClusterCoordinator {
      */
     public void setWorkerComputeDelegate(Consumer<WorldBuffer> delegate) {
         this.workerComputeDelegate = delegate;
+        this.workerTimedComputeDelegate = null;
+    }
+
+    /**
+     * Registers a timestep-aware compute delegate invoked on worker nodes with the exact
+     * {@code dt} transmitted by the master in {@code EXECUTE_CHUNK}.
+     *
+     * @param delegate compute delegate receiving {@code (WorldBuffer, dtSeconds)}
+     */
+    public void setWorkerComputeDelegate(java.util.function.BiConsumer<WorldBuffer, Float> delegate) {
+        this.workerTimedComputeDelegate = delegate;
     }
 
     /**
@@ -213,6 +225,7 @@ public class ClusterCoordinator {
     EtherSecurityService getSecurityManager() { return securityManager; }
     WorldBuffer getCurrentWorldBuffer() { return currentWorldBuffer; }
     Consumer<WorldBuffer> getWorkerComputeDelegate() { return workerComputeDelegate; }
+    java.util.function.BiConsumer<WorldBuffer, Float> getWorkerTimedComputeDelegate() { return workerTimedComputeDelegate; }
     void setWorkerClientSocket(Socket socket) { this.workerClientSocket = socket; }
 
     /**

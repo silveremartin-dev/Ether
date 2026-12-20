@@ -197,7 +197,7 @@ public class EnvironmentalKernel {
         // Relax naturally toward orbital background CO2 while integrating anthropogenic fossil forcing
         double nextCo2 = bgCo2 + (curCo2 - bgCo2) * Math.exp(-0.004 * dtYears) + anthroCo2RatePpmPerYr * dtYears;
         world.setGlobalCo2Ppm(nextCo2);
-        world.setDynamicSeaLevelM(paleo.seaLevelM());
+        world.setPaleoSeaLevelM(paleo.seaLevelM());
         world.setGlobalClimaticVolatility(paleo.climaticVolatility());
         world.setAfricanMonsoonIndex(paleo.africanMonsoonIndex());
 

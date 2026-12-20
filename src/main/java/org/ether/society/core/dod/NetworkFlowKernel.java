@@ -61,6 +61,21 @@ public class NetworkFlowKernel {
     }
 
     /**
+     * Resets persistent Jacobi maritime-reach buffers so scenario switches or restarts
+     * never leak transoceanic navigation fields across runs.
+     */
+    public void resetState() {
+        if (oceanNavReach != null) java.util.Arrays.fill(oceanNavReach, 0.0f);
+        if (oceanNavReachNext != null) java.util.Arrays.fill(oceanNavReachNext, 0.0f);
+        if (oceanNavRangeKm != null) java.util.Arrays.fill(oceanNavRangeKm, 0.0f);
+        if (oceanNavRangeKmNext != null) java.util.Arrays.fill(oceanNavRangeKmNext, 0.0f);
+        if (oceanNavPsi != null) java.util.Arrays.fill(oceanNavPsi, 0.0f);
+        if (oceanNavPsiNext != null) java.util.Arrays.fill(oceanNavPsiNext, 0.0f);
+        if (oceanOriginPort != null) java.util.Arrays.fill(oceanOriginPort, -1);
+        if (oceanOriginPortNext != null) java.util.Arrays.fill(oceanOriginPortNext, -1);
+    }
+
+    /**
      * Executes one anisotropic network flow step using the canonical {@link SimulationTimeStep}.
      *
      * @param world    contiguous world buffer

@@ -46,7 +46,9 @@ public class DynamicEngineCompiler {
     private static final List<String> FORBIDDEN_TOKENS = List.of(
             "java.lang.Runtime",
             "Runtime.getRuntime",
+            "Runtime",
             "ProcessBuilder",
+            "Process",
             "System.exit",
             "System.load",
             "System.loadLibrary",
@@ -66,10 +68,11 @@ public class DynamicEngineCompiler {
             "URLClassLoader",
             "ClassLoader",
             "javax.tools.",
+            "java.io.",
             "java.io.File",
-            "java.io.FileInputStream",
-            "java.io.FileOutputStream",
-            "java.io.RandomAccessFile",
+            "FileInputStream",
+            "FileOutputStream",
+            "RandomAccessFile",
             "java.nio.file.",
             "Native",
             "JNI",
@@ -80,7 +83,6 @@ public class DynamicEngineCompiler {
             "PrintWriter",
             "FileChannel",
             "VarHandle",
-            "MethodHandles",
             "ExecutorService",
             "new Thread"
     );
@@ -104,10 +106,14 @@ public class DynamicEngineCompiler {
             EtherSecurityAuditLogger.logAuditEvent("SECURITY_VIOLATION", "DynamicEngineCompiler", auditMsg);
             return auditMsg;
         }
-        String collapsed = sourceCode.replaceAll("\\s+", " ");
-        String compactDot = sourceCode.replaceAll("\\s*\\.\\s*", ".");
+        // Strip block and line comments before token normalization so comment-splitting cannot bypass the sandbox
+        String stripped = sourceCode
+                .replaceAll("/\\*[\\s\\S]*?\\*/", " ")
+                .replaceAll("//[^\\r\\n]*", " ");
+        String collapsed = stripped.replaceAll("\\s+", " ");
+        String compactDot = stripped.replaceAll("\\s*\\.\\s*", ".");
         for (String forbidden : FORBIDDEN_TOKENS) {
-            if (sourceCode.contains(forbidden) || collapsed.contains(forbidden) || compactDot.contains(forbidden)) {
+            if (stripped.contains(forbidden) || collapsed.contains(forbidden) || compactDot.contains(forbidden)) {
                 String auditMsg = "Security Violation: Custom engine contains forbidden API token '" + forbidden + "'";
                 EtherSecurityAuditLogger.logAuditEvent("SECURITY_VIOLATION", "DynamicEngineCompiler", auditMsg);
                 return auditMsg;

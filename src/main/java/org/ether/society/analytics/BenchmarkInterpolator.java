@@ -73,7 +73,16 @@ public final class BenchmarkInterpolator {
      * @return monotonic interpolated value
      */
     public static double pchipInterpolate(Map<Integer, Double> dataset, List<Integer> x, double targetX) {
+        if (dataset == null || x == null || x.isEmpty()) {
+            return 0.0;
+        }
         int n = x.size();
+        if (targetX <= x.get(0)) {
+            return dataset.get(x.get(0));
+        }
+        if (targetX >= x.get(n - 1)) {
+            return dataset.get(x.get(n - 1));
+        }
         if (n <= 2) {
             return linearInterpolate(dataset, x, targetX);
         }
@@ -145,7 +154,19 @@ public final class BenchmarkInterpolator {
      * @return spline interpolated value
      */
     public static double catmullRomInterpolate(Map<Integer, Double> dataset, List<Integer> x, double targetX) {
+        if (dataset == null || x == null || x.isEmpty()) {
+            return 0.0;
+        }
         int n = x.size();
+        if (targetX <= x.get(0)) {
+            return dataset.get(x.get(0));
+        }
+        if (targetX >= x.get(n - 1)) {
+            return dataset.get(x.get(n - 1));
+        }
+        if (n <= 2) {
+            return linearInterpolate(dataset, x, targetX);
+        }
         int k = 0;
         for (int i = 0; i < n - 1; i++) {
             if (targetX >= x.get(i) && targetX <= x.get(i + 1)) {

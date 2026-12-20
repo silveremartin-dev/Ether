@@ -104,8 +104,10 @@ public class KummelAyresExergyEngine extends AbstractSimulationEngine {
         double usefulExergy = SmoothMath.softplus(primaryWatts * etaExergy, 1.0, 5.0);
         double economicOutput = Math.pow(capital, ALPHA_K) * Math.pow(labor, BETA_L) * Math.pow(usefulExergy, GAMMA_E);
 
-        double netDeltaK = (economicOutput * 0.05 - capital * 0.04) * dtYears;
-        acc.dResourceCapital += (float) netDeltaK;
+        // L-stable exponential depreciation & accumulation so large adaptive dt (25 yr) never wipes 100% linearly
+        double decay = Math.exp(-0.04 * dtYears);
+        double nextK = capital * decay + (economicOutput * 0.05 / 0.04) * (1.0 - decay);
+        acc.dResourceCapital += (float) (nextK - capital);
     }
 
     @Override

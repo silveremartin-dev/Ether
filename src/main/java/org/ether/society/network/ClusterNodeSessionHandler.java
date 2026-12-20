@@ -234,6 +234,15 @@ public final class ClusterNodeSessionHandler {
                         if (start < 0 || count <= 0 || (long) start + count > 10_000_000L) {
                             throw new IllegalArgumentException("Invalid EXECUTE_CHUNK bounds: start=" + start + ", count=" + count);
                         }
+                        float dt = 86400.0f;
+                        try {
+                            float parsedDt = Float.parseFloat(cmdParts[4]);
+                            if (Float.isFinite(parsedDt) && parsedDt > 0.0f) {
+                                dt = parsedDt;
+                            }
+                        } catch (NumberFormatException ignored) {
+                            logger.warn("Malformed dt '{}' in EXECUTE_CHUNK; defaulting to 86400s", cmdParts[4]);
+                        }
                         String payload = cmdParts[5];
 
                         WorldBuffer wb = manager.getCurrentWorldBuffer();
@@ -245,9 +254,14 @@ public final class ClusterNodeSessionHandler {
                         if (!payload.isEmpty()) {
                             WorldBufferWireCodec.decryptAndDecodeChunk(payload, wb, null);
                         }
-                        Consumer<WorldBuffer> delegate = manager.getWorkerComputeDelegate();
-                        if (delegate != null) {
-                            delegate.accept(wb);
+                        java.util.function.BiConsumer<WorldBuffer, Float> timedDelegate = manager.getWorkerTimedComputeDelegate();
+                        if (timedDelegate != null) {
+                            timedDelegate.accept(wb, dt);
+                        } else {
+                            Consumer<WorldBuffer> delegate = manager.getWorkerComputeDelegate();
+                            if (delegate != null) {
+                                delegate.accept(wb);
+                            }
                         }
                         String resultBase64 = WorldBufferWireCodec.encodeAndEncryptChunk(wb, start, count, tickId, null);
                         String resMsg = String.format(Locale.ROOT, "CHUNK_RESULT:%s:%d:%d:%d:%s",

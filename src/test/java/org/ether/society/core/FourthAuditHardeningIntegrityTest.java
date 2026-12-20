@@ -3,15 +3,19 @@ package org.ether.society.core;
 import org.ether.society.analytics.BenchmarkInterpolator;
 import org.ether.society.analytics.SpatialFalsificationMetrics;
 import org.ether.society.core.dod.NetworkFlowKernel;
+import org.ether.society.core.dod.PolityEvolutionEngine;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.core.engine.AbstractSimulationEngine;
 import org.ether.society.core.engine.DerivativeAccumulator;
 import org.ether.society.data.TemporalRasterInterpolator;
+import org.ether.society.database.Polity;
+import org.ether.society.engines.compiler.DynamicEngineCompiler;
 import org.ether.society.engines.tier1.MetallurgyEnthalpyEngine;
 import org.ether.society.engines.tier1.PressurizedHabitatEngine;
 import org.ether.society.engines.tier2.theories.BagehotFractionalReserveEngine;
 import org.ether.society.engines.tier2.theories.IsruAutarkyAndSpaceColonizationEngine;
 import org.ether.society.engines.tier2.theories.JevonsParadoxEngine;
+import org.ether.society.engines.tier2.theories.KummelAyresExergyEngine;
 import org.ether.society.events.ActiveEvent;
 import org.ether.society.events.EventSystem;
 import org.ether.society.model.Scenario;
@@ -202,5 +206,66 @@ class FourthAuditHardeningIntegrityTest {
         assertEquals(1, es.getRecentSpatialEventCount());
         es.reset();
         assertEquals(0, es.getRecentSpatialEventCount(), "EventSystem.reset() must reset totalSpatialEventsRecorded");
+    }
+
+    @Test
+    void testPass6HardeningInvariants() {
+        // 1. DynamicEngineCompiler blocks comment-split bypasses and wildcard java.io imports
+        assertNotNull(DynamicEngineCompiler.validateSourceCodeSecurity(
+                "public class Evil { void f() { Runtime/**/.getRuntime(); } }"),
+                "Comment-split Runtime.getRuntime() must be blocked");
+        assertNotNull(DynamicEngineCompiler.validateSourceCodeSecurity(
+                "import java.io.*; public class Evil { void f() throws Exception { new FileOutputStream(\"x\"); } }"),
+                "Wildcard java.io.* / FileOutputStream must be blocked");
+
+        // 2. WorldBuffer additive paleo + thermosteric sea level (no dual-writer overwrite)
+        WorldBuffer seaBuf = new WorldBuffer(1);
+        seaBuf.setPaleoSeaLevelM(-120.0);
+        seaBuf.setThermostericSeaLevelDeltaM(1.5);
+        assertEquals(-118.5, seaBuf.getDynamicSeaLevelM(), 1e-9,
+                "Paleo eustatic and thermosteric sea level must combine additively");
+
+        // 3. KummelAyresExergyEngine at dtYears=25 must stay L-stable (< 100% capital depreciation)
+        WorldBuffer kaBuf = new WorldBuffer(1);
+        kaBuf.getHumanPopulation()[0] = 100.0f;
+        kaBuf.getResourceCapital()[0] = 1_000_000.0f;
+        DerivativeAccumulator kaAcc = new DerivativeAccumulator();
+        new KummelAyresExergyEngine().accumulateCellularDerivatives(kaBuf, 0, 25.0, 300.0, kaAcc);
+        assertTrue(1_000_000.0f + kaAcc.dResourceCapital > 300_000.0f,
+                "KummelAyresExergyEngine at dt=25yr must use L-stable exponential depreciation");
+
+        // 4. BenchmarkInterpolator clamps out-of-range queries on PCHIP & Catmull-Rom
+        Map<Integer, Double> pts = Map.of(1000, 10.0, 1500, 20.0, 2000, 40.0);
+        List<Integer> xs = List.of(1000, 1500, 2000);
+        assertEquals(10.0, BenchmarkInterpolator.pchipInterpolate(pts, xs, 500.0), 1e-6);
+        assertEquals(40.0, BenchmarkInterpolator.pchipInterpolate(pts, xs, 2500.0), 1e-6);
+        assertEquals(10.0, BenchmarkInterpolator.catmullRomInterpolate(pts, xs, 500.0), 1e-6);
+        assertEquals(40.0, BenchmarkInterpolator.catmullRomInterpolate(pts, xs, 2500.0), 1e-6);
+        assertEquals(0.0, BenchmarkInterpolator.catmullRomInterpolate(pts, List.of(), 1500.0), 1e-6);
+
+        // 5. PolityEvolutionEngine syncs territoryBufferIndices from WorldBuffer.polityId[] and preserves secessions
+        WorldBuffer polBuf = new WorldBuffer(2);
+        polBuf.getElevation()[0] = 100.0f;
+        polBuf.getElevation()[1] = 100.0f;
+        polBuf.getHumanPopulation()[0] = 500.0f;
+        polBuf.getHumanPopulation()[1] = 500.0f;
+        polBuf.getPolityId()[0] = 0;
+        polBuf.getPolityId()[1] = -1; // seceded slot
+        Polity p0 = new Polity("TestPolity", 0xFF0000FF, null);
+        p0.setTerritoryBufferIndicesFromWorld(new int[]{0, 1}, 0);
+        PolityEvolutionEngine.tick(new java.util.ArrayList<>(List.of(p0)), polBuf, null, 42L, 1.0, null, null);
+        assertEquals(-1, polBuf.getPolityId()[1], "Seceded cell must not be re-annexed by stale Polity.territoryBufferIndices");
+        assertArrayEquals(new int[]{0}, p0.getTerritoryBufferIndices(),
+                "Polity.territoryBufferIndices must be synchronized authoritatively from WorldBuffer.polityId[]");
+
+        // 6. NetworkFlowKernel.resetState() clears persistent maritime reach arrays
+        NetworkFlowKernel nfk = new NetworkFlowKernel();
+        WorldBuffer navBuf = new WorldBuffer(2);
+        nfk.tick(navBuf, SimulationTimeStep.ofDays(30.4375));
+        nfk.getOceanOriginPort()[0] = 1;
+        nfk.getOceanNavStrength()[0] = 0.9f;
+        nfk.resetState();
+        assertEquals(-1, nfk.getOceanOriginPort()[0], "resetState must clear oceanOriginPort");
+        assertEquals(0.0f, nfk.getOceanNavStrength()[0], 1e-6f, "resetState must zero oceanNavReach");
     }
 }

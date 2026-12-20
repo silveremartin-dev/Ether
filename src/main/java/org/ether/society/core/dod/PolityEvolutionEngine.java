@@ -88,15 +88,24 @@ public final class PolityEvolutionEngine {
         float[] edgeCond = world.getEdgeConductance();
         long[] h3Arr = world.getH3Indexes();
 
-        // 1. Synchronize existing polity territory indices into WorldBuffer.polityId[] if unset
-        for (int pIdx = 0; pIdx < polities.size(); pIdx++) {
-            Polity p = polities.get(pIdx);
-            if (p == null) continue;
-            int[] slots = p.getTerritoryBufferIndices();
-            if (slots != null) {
-                for (int s : slots) {
-                    if (s >= 0 && s < cap && polityIdArr[s] == -1) {
-                        polityIdArr[s] = pIdx;
+        // 1. Seed WorldBuffer.polityId[] from pre-loaded polities ONLY on initial unassigned buffer (preserves secessions)
+        boolean anyAssigned = false;
+        for (int i = 0; i < cap; i++) {
+            if (polityIdArr[i] >= 0) {
+                anyAssigned = true;
+                break;
+            }
+        }
+        if (!anyAssigned) {
+            for (int pIdx = 0; pIdx < polities.size(); pIdx++) {
+                Polity p = polities.get(pIdx);
+                if (p == null) continue;
+                int[] slots = p.getTerritoryBufferIndices();
+                if (slots != null) {
+                    for (int s : slots) {
+                        if (s >= 0 && s < cap && polityIdArr[s] == -1) {
+                            polityIdArr[s] = pIdx;
+                        }
                     }
                 }
             }
@@ -212,11 +221,13 @@ public final class PolityEvolutionEngine {
             double targetInclusive = Math.clamp(0.06 + 0.48 * Math.tanh(meanCraft * 2.8) + 0.42 * Math.tanh(meanH / 9.0), 0.05, 0.95);
             pol.setInstitutionalInclusiveness(pol.getInstitutionalInclusiveness() + (targetInclusive - pol.getInstitutionalInclusiveness()) * (relax * 0.7));
 
-            // Real Sovereign Debt dynamics (accumulates under war threat, amortized by fiscal surplus)
+            // Real Sovereign Debt dynamics (L-stable exponential amortization for large adaptive dt)
             double annualOutputGJ = Math.max(10.0, polWorkGJ[pid]);
             double warDeficit = borderThreat * 0.06 * annualOutputGJ * dtYears * pol.getFiscalCapacity();
-            double fiscalRepayment = pol.getSovereignDebtGJ() * (0.04 + 0.06 * pol.getFiscalCapacity()) * dtYears;
-            double nextDebt = Math.clamp(pol.getSovereignDebtGJ() + warDeficit - fiscalRepayment, 0.0, annualOutputGJ * 2.2);
+            double repayRate = 0.04 + 0.06 * pol.getFiscalCapacity();
+            double decay = Math.exp(-repayRate * dtYears);
+            double deficitScale = (repayRate * dtYears > 1.0e-4) ? ((1.0 - decay) / (repayRate * dtYears)) : 1.0;
+            double nextDebt = Math.clamp(pol.getSovereignDebtGJ() * decay + warDeficit * deficitScale, 0.0, annualOutputGJ * 2.2);
             pol.setSovereignDebtGJ(nextDebt);
 
             // Ibn Khaldun Asabiyyah & Turchin SDT (bounded hyperbolic overextension from real radius R = sqrt(A/pi))
@@ -359,6 +370,39 @@ public final class PolityEvolutionEngine {
         }
         for (int[] claim : pendingClaims) {
             polityIdArr[claim[0]] = claim[1];
+        }
+
+        // 6. Synchronize Polity.territoryBufferIndices authoritatively from WorldBuffer.polityId[]
+        int finalPolCount = polities.size();
+        if (finalPolCount > 0) {
+            int[] counts = new int[finalPolCount];
+            for (int i = 0; i < cap; i++) {
+                int pid = polityIdArr[i];
+                if (pid >= 0 && pid < finalPolCount) {
+                    counts[pid]++;
+                }
+            }
+            int[][] slotLists = new int[finalPolCount][];
+            int[] cursors = new int[finalPolCount];
+            for (int pid = 0; pid < finalPolCount; pid++) {
+                slotLists[pid] = counts[pid] > 0 ? new int[counts[pid]] : new int[0];
+            }
+            for (int i = 0; i < cap; i++) {
+                int pid = polityIdArr[i];
+                if (pid >= 0 && pid < finalPolCount) {
+                    slotLists[pid][cursors[pid]++] = i;
+                }
+            }
+            for (int pid = 0; pid < finalPolCount; pid++) {
+                Polity pol = polities.get(pid);
+                if (pol == null) continue;
+                int[] owned = slotLists[pid];
+                int curCap = pol.getCapitalBufferIndex();
+                int nextCap = (curCap >= 0 && curCap < cap && polityIdArr[curCap] == pid)
+                        ? curCap
+                        : (owned.length > 0 ? owned[0] : -1);
+                pol.setTerritoryBufferIndicesFromWorld(owned, nextCap);
+            }
         }
     }
 

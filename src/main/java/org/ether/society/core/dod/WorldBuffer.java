@@ -154,8 +154,10 @@ public class WorldBuffer {
     private double globalAmocNorthShiftC = 0.0;
     /** Active Southern Ocean AMOC bipolar seesaw anomaly (\(\Delta T_{\text{AMOC,S}}\) in \(^\circ\text{C}\)). */
     private double globalAmocSouthShiftC = 0.0;
-    /** Dynamic eustatic sea level relative to modern MSL (\(\text{m}\)). */
-    private double dynamicSeaLevelM = 0.0;
+    /** Paleoclimatic eustatic sea level relative to modern MSL (\(\text{m}\)). */
+    private double paleoSeaLevelM = 0.0;
+    /** Thermosteric sea level anomaly from radiative greenhouse forcing (\(\text{m}\)). */
+    private double thermostericSeaLevelDeltaM = 0.0;
     /** Global background climatic volatility index from ice-core forcing. */
     private double globalClimaticVolatility = 0.12;
     /** Global African Humid Period / orbital monsoon forcing index in \([0, 1]\). */
@@ -847,8 +849,19 @@ public class WorldBuffer {
     public double getGlobalAmocSouthShiftC() { return globalAmocSouthShiftC; }
     /** @param shiftC Southern Ocean AMOC temperature shift in \(^\circ\text{C}\) */
     public void setGlobalAmocSouthShiftC(double shiftC) { this.globalAmocSouthShiftC = Math.clamp(shiftC, -6.0, 6.0); }
-    public double getDynamicSeaLevelM() { return dynamicSeaLevelM; }
-    public void setDynamicSeaLevelM(double dynamicSeaLevelM) { this.dynamicSeaLevelM = Math.clamp(dynamicSeaLevelM, -150.0, 80.0); }
+    public double getDynamicSeaLevelM() { return Math.clamp(paleoSeaLevelM + thermostericSeaLevelDeltaM, -150.0, 80.0); }
+    public void setDynamicSeaLevelM(double dynamicSeaLevelM) {
+        this.paleoSeaLevelM = Math.clamp(dynamicSeaLevelM, -150.0, 80.0);
+        this.thermostericSeaLevelDeltaM = 0.0;
+    }
+    /** Sets the paleoclimatic eustatic sea-level baseline (\(\text{m}\)) without overwriting thermosteric expansion. */
+    public void setPaleoSeaLevelM(double paleoSeaLevelM) {
+        this.paleoSeaLevelM = Math.clamp(paleoSeaLevelM, -150.0, 80.0);
+    }
+    /** Sets the thermosteric sea-level anomaly (\(\text{m}\)) without overwriting the paleoclimatic eustatic baseline. */
+    public void setThermostericSeaLevelDeltaM(double thermostericSeaLevelDeltaM) {
+        this.thermostericSeaLevelDeltaM = Math.clamp(thermostericSeaLevelDeltaM, -30.0, 80.0);
+    }
     public double getGlobalClimaticVolatility() { return globalClimaticVolatility; }
     public void setGlobalClimaticVolatility(double globalClimaticVolatility) { this.globalClimaticVolatility = Math.max(0.01, globalClimaticVolatility); }
     public double getAfricanMonsoonIndex() { return africanMonsoonIndex; }

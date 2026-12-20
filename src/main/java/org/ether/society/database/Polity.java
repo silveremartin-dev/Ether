@@ -386,6 +386,20 @@ public class Polity {
     }
 
     /**
+     * Authoritatively updates {@code territoryBufferIndices} and {@code capitalBufferIndex}
+     * from the contiguous {@link org.ether.society.core.dod.WorldBuffer#getPolityId()} array
+     * after Law 6 nucleation, expansion, conquest, or secession.
+     *
+     * @param slots       sorted contiguous {@code WorldBuffer} slots owned by this polity
+     * @param capitalSlot resolved capital slot index (or {@code -1} if stateless)
+     */
+    public void setTerritoryBufferIndicesFromWorld(int[] slots, int capitalSlot) {
+        this.territoryBufferIndices = (slots != null) ? slots : new int[0];
+        this.capitalBufferIndex = capitalSlot;
+        this.bufferIndicesDirty = false;
+    }
+
+    /**
      * Executes one Data-Oriented Turchin-Fisher cliodynamic cycle reading directly from {@link org.ether.society.core.dod.WorldBuffer}.
      *
      * @param buffer  contiguous world state buffer

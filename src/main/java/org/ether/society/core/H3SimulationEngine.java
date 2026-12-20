@@ -230,6 +230,11 @@ public final class H3SimulationEngine implements ISimulationEngine {
         pause();
         SimulationPipeline.resetGlobalSimulationState();
         firedScenarioEventKeys.clear();
+        this.tickCounter = 0;
+        this.lastCacheTick = -1;
+        if (eventSystem != null) {
+            eventSystem.reset();
+        }
         timeManager.reset(config.simulation().startYear());
         historyManager.reset();
         initialize();

@@ -179,7 +179,7 @@ public class GreenhouseRadiativeEngine extends AbstractSimulationEngine {
         buf.setGlobalGreenhouseDeltaTC(this.surfaceTempAnomalyC);
         // Smooth thermosteric sea-level expansion (~0.30 m/C) published to WorldBuffer (never instant terrain erasure)
         this.seaLevelDeltaMeters = this.surfaceTempAnomalyC * 0.30;
-        buf.setDynamicSeaLevelM(this.seaLevelDeltaMeters);
+        buf.setThermostericSeaLevelDeltaM(this.seaLevelDeltaMeters);
         this.previousAppliedDeltaT = this.surfaceTempAnomalyC;
     }
 

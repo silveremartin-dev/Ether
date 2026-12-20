@@ -209,7 +209,7 @@ public class HeadlessRunner {
 
     private static void runWorkerNodeBlocking(ClusterCoordinator clusterManager) throws InterruptedException {
         final WorkerGPUOffloader gpuOffloader = new WorkerGPUOffloader();
-        clusterManager.setWorkerComputeDelegate(buf -> gpuOffloader.computeChunk(buf, 86400f));
+        clusterManager.setWorkerComputeDelegate((buf, dt) -> gpuOffloader.computeChunk(buf, dt));
         System.out.println("Worker node listening for remote compute tasks from Master... (Press Ctrl+C to terminate)");
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             System.out.println("\nShutting down worker node...");
