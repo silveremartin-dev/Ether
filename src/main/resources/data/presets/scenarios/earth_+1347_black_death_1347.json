@@ -181,7 +181,7 @@
   "revolutionPeriodDays" : 365.25,
   "axialTiltDegrees" : 23.5,
   "techPreset" : "AUTO_FROM_YEAR",
-  "initialHumanCount" : 440000000,
+  "initialHumanCount" : 456248092,
   "initialTechLevel" : 2.8,
   "initialCapitalPerCapita" : 680.0,
   "initialEnergyPerCapita" : 150.0,

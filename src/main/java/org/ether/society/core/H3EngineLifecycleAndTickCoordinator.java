@@ -193,14 +193,19 @@ final class H3EngineLifecycleAndTickCoordinator {
         }
 
         engine.initialPopulationBaseline = initialPop;
-        double presetCo2 = (engine.currentScenario != null && engine.currentScenario.getPlanetPreset() != null)
-                ? engine.currentScenario.getPlanetPreset().co2Ppm() : 0.0;
-        if (presetCo2 > 0.0) {
-            engine.initialCo2Baseline = presetCo2;
-        } else {
+        boolean hasPreset = engine.currentScenario != null && engine.currentScenario.getPlanetPreset() != null;
+        double presetCo2 = hasPreset ? engine.currentScenario.getPlanetPreset().co2Ppm() : -1.0;
+        boolean isEarthScenario = !hasPreset
+                || "earth".equalsIgnoreCase(engine.currentScenario.getPlanetPreset().getCanonicalPlanet());
+        if (hasPreset && (!isEarthScenario || presetCo2 > 0.0)) {
+            // Respect explicit PlanetPreset CO2 (including 0.0 ppm on airless bodies like Moon/Mercury)
+            engine.initialCo2Baseline = Math.max(0.0, presetCo2);
+        } else if (isEarthScenario) {
             double histCo2 = engine.currentScenario != null ? org.ether.society.analytics.HistoricalValidationKernel
                     .getInterpolatedBenchmarkValue("co2Concentration", (double) engine.currentScenario.getStartDateYear()) : Double.NaN;
             engine.initialCo2Baseline = (Double.isNaN(histCo2) || histCo2 <= 0.0) ? 280.0 : histCo2;
+        } else {
+            engine.initialCo2Baseline = 0.0;
         }
         if (!engine.getCompiledTelemetryPlan().isNoOp() && engine.worldBuffer != null) engine.evaluateTelemetryNow();
     }

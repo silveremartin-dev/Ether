@@ -175,27 +175,11 @@ public class PreComputePhase {
         ProceduralPopulationGenerator.distributePopulation(cells, scenario, totalPop, techLevel, pattern, false, startYear);
     }
 
-    private static final java.util.Map<String, Double> GLOBAL_RASTER_WEIGHT_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
-
-    private double getOrComputeGlobalRasterWeight(BufferedImage densityImg, long startYear) {
-        if (densityImg == null) return 0.0;
-        String key = "earth_globe_" + startYear + "_" + densityImg.getWidth() + "x" + densityImg.getHeight();
-        Double cached = GLOBAL_RASTER_WEIGHT_CACHE.get(key);
-        if (cached != null && cached > 0.0) {
-            return cached;
-        }
-        double totalSum = org.ether.society.data.H3RasterAggregator.computeGlobalDensityIntegral(densityImg);
-        if (totalSum > 0.0) {
-            GLOBAL_RASTER_WEIGHT_CACHE.put(key, totalSum);
-        }
-        return totalSum;
-    }
-
     /**
      * Distributes initial Earth population strictly proportionally to the empirical epoch density raster
      * integrated over each H3 cell's spherical hexagonal footprint:
-     * $$P_i = P_{\text{tot}} \cdot \frac{\iint_{\text{hex}_i} \rho\,dA}{\iint_{\mathbb{S}^2} \rho\,dA}$$
-     * conserving total population identically across resolutions and regional windows.
+     * $$P_i = P_{\text{target}} \cdot \frac{\iint_{\text{hex}_i} \rho\,dA}{\sum_{j \in \text{mesh}} \iint_{\text{hex}_j} \rho\,dA}$$
+     * conserving {@code scenario.initialHumanCount} identically across global and regional clipped scenarios.
      */
     private void distributeEmpiricalEarthPopulation(List<H3Cell> cells, long totalPop, long startYear) {
         if (scenario.getCustomDensityBase64() == null || scenario.getCustomDensityBase64().isBlank()) {
@@ -214,22 +198,6 @@ public class PreComputePhase {
         if (densityImg == null) {
             throw new IllegalStateException("No empirical density raster found for Earth scenario '" + scenario.getName()
                     + "' (year " + startYear + "). Procedural population fallback is forbidden for Earth.");
-        }
-
-        long effectiveWorldPop;
-        if (scenario.isClippingEnabled()) {
-            // Windowed Earth scenarios strictly preserve the exact HYDE 3.4 raster integral over the window
-            // so t0, intermediate, and final windowed rasters are directly comparable apples-to-apples.
-            double wp = HistoricalValidationKernel.getInterpolatedBenchmarkValue(
-                    "worldPopulation", (double) startYear, InterpolationMethod.PCHIP_MONOTONE_CUBIC);
-            effectiveWorldPop = (wp > 0.0 && !Double.isNaN(wp)) ? Math.round(wp * 1_000_000.0) : 232_000_000L;
-        } else {
-            effectiveWorldPop = totalPop;
-            if (effectiveWorldPop <= 0) {
-                double wp = HistoricalValidationKernel.getInterpolatedBenchmarkValue(
-                        "worldPopulation", (double) startYear, InterpolationMethod.PCHIP_MONOTONE_CUBIC);
-                effectiveWorldPop = (wp > 0.0 && !Double.isNaN(wp)) ? Math.round(wp * 1_000_000.0) : 5_000_000L;
-            }
         }
 
         org.ether.society.data.RegionalRasterTileRepository.BoundedRaster regionalDensity = scenario.isClippingEnabled()
@@ -280,19 +248,12 @@ public class PreComputePhase {
             }
         }
 
-        String cacheKey = "earth_globe_" + startYear + "_" + densityImg.getWidth() + "x" + densityImg.getHeight();
-        if (!scenario.isClippingEnabled() && total > 0.0) {
-            GLOBAL_RASTER_WEIGHT_CACHE.put(cacheKey, total);
-        }
-
+        // Single unified rule for global AND clipped scenarios:
+        // Use the scenario's explicit initialHumanCount (populated from HYDE 3.4 or user UI input),
+        // falling back to the physical 16-bit raster integral when unconfigured (<= default 1000 on clipped runs).
         double denominator = total;
-        long targetPop = effectiveWorldPop;
-        if (scenario.isClippingEnabled()) {
-            double gTotal = getOrComputeGlobalRasterWeight(densityImg, startYear);
-            if (gTotal > 0.0) {
-                targetPop = Math.round(effectiveWorldPop * (total / gTotal));
-            }
-        }
+        boolean unconfiguredClippedDefault = scenario.isClippingEnabled() && totalPop <= 1000L && total > 1000.0;
+        long targetPop = (totalPop > 0L && !unconfiguredClippedDefault) ? totalPop : Math.max(1L, Math.round(total));
 
         long assigned = 0;
         int populated = 0;
@@ -324,8 +285,8 @@ public class PreComputePhase {
             populated = 1;
         }
         // Continuous proportional dasymetric adjustment across all populated cells (Stevens et al. 2015)
-        // Eliminates single-cell dumping artifacts while conserving total population exactly.
-        if (!scenario.isClippingEnabled() && assigned != targetPop && targetPop > 0 && assigned > 0) {
+        // Eliminates single-cell dumping artifacts while conserving total population identically on global and clipped runs.
+        if (assigned != targetPop && targetPop > 0 && assigned > 0) {
             double adjRatio = (double) targetPop / (double) assigned;
             long reAssigned = 0;
             for (int i = 0; i < cells.size(); i++) {
