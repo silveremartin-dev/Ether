@@ -355,6 +355,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
 
         boolean anyRemaining = false;
         boolean anyRecoveredRemaining = false;
+        double tickSeirDeaths = 0.0;
         for (int step = 0; step < subSteps; step++) {
             float[] nextExposed = nextExposedScratch;
             float[] nextInfected = nextInfectedScratch;
@@ -438,6 +439,9 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
                 float totalRemovals = (float) Math.clamp(inf * localProbRemoval, 0.0, inf);
                 float recoveries = (float) (totalRemovals * localRecoveryShare);
                 float deaths = totalRemovals - recoveries;
+                if (deaths > 0.0f) {
+                    tickSeirDeaths += deaths;
+                }
 
                 float newPop = Math.max(0.0f, pop - deaths);
                 float nextE = Math.min(newPop, Math.max(0.0f, exp + newExposed - newInfectious));
@@ -488,6 +492,9 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
                 }
                 break;
             }
+        }
+        if (tickSeirDeaths > 0.0 && buffer.getMortalityLedger() != null) {
+            buffer.getMortalityLedger().recordEpidemicSeirDeaths(tickSeirDeaths);
         }
         hasActiveInfections = anyRemaining;
         hasAnyRecovered = anyRecoveredRemaining;

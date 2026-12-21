@@ -341,9 +341,23 @@ public class HeadlessRunner {
                                     : diskSnapshots.get(diskSnapshots.size() / 2);
                         };
                         try {
-                            snapCells = org.ether.society.network.codec.CellTopologyWireCodec.loadFromFile(snapFile);
+                            byte[] rawState = org.ether.society.persistence.SimulationSaveIOHelper.readGzipBytes(snapFile);
+                            var baseCells = engine.getCells();
+                            if (baseCells != null && !baseCells.isEmpty() && rawState != null && rawState.length > 0) {
+                                var tempWb = new org.ether.society.core.dod.WorldBuffer(baseCells.size());
+                                org.ether.society.network.codec.WorldBufferWireCodec.decodeChunkInto(rawState, tempWb);
+                                float[] snapPop = tempWb.getHumanPopulation();
+                                java.util.List<org.ether.society.database.H3Cell> projected = new java.util.ArrayList<>(baseCells.size());
+                                for (int cIdx = 0; cIdx < baseCells.size(); cIdx++) {
+                                    var srcCell = baseCells.get(cIdx);
+                                    var copy = new org.ether.society.database.H3Cell(srcCell.getH3Index(), srcCell.getLatitude(), srcCell.getLongitude());
+                                    copy.setHumanPopulation(snapPop != null && cIdx < snapPop.length ? Math.max(0.0, snapPop[cIdx]) : 0.0);
+                                    projected.add(copy);
+                                }
+                                snapCells = projected;
+                            }
                         } catch (Exception snapEx) {
-                            logger.debug("Snapshot reload failed for {}: {}", snapFile.getFileName(), snapEx.getMessage());
+                            logger.warn("Snapshot reload failed for {}: {}", snapFile.getFileName(), snapEx.getMessage());
                         }
                     }
                     if ((snapCells == null || snapCells.isEmpty()) && idx == evalYears.length - 1) {

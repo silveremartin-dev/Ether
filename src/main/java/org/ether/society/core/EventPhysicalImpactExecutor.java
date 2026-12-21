@@ -226,6 +226,7 @@ public final class EventPhysicalImpactExecutor {
         applyAtmosphericGlobalForcing(upperType, mag, durationDays);
 
         float[] cellSurvival = null;
+        double totalEventDeaths = 0.0;
         boolean anyAgentMortality = false;
         var seirMod = org.ether.society.core.engine.SimulationEngineRegistry.getInstance().getEngine("SpatialMetapopulationSEIREngine");
         SpatialMetapopulationSEIREngine seirEngine = (seirMod instanceof SpatialMetapopulationSEIREngine s) ? s : null;
@@ -262,6 +263,7 @@ public final class EventPhysicalImpactExecutor {
 
                 if (lostPop > 0 && prevPop > 0 && popArr != null) {
                     int remaining = Math.max(0, prevPop - lostPop);
+                    totalEventDeaths += (prevPop - remaining);
                     popArr[i] = remaining;
 
                     if (agentBuffer != null) {
@@ -273,6 +275,16 @@ public final class EventPhysicalImpactExecutor {
                         anyAgentMortality = true;
                     }
                 }
+            }
+        }
+
+        if (totalEventDeaths > 0.0 && worldBuffer.getMortalityLedger() != null) {
+            var shockType = org.ether.society.model.PhysicalShockType.fromString(upperType);
+            switch (shockType) {
+                case PANDEMIC -> worldBuffer.getMortalityLedger().recordEpidemicSeirDeaths(totalEventDeaths);
+                case WAR, NUCLEAR_STRIKE, NUCLEAR_WINTER -> worldBuffer.getMortalityLedger().recordWarfareCollateralDeaths(totalEventDeaths);
+                case FAMINE, DROUGHT, LOCUST_SWARM, CROP_BLIGHT -> worldBuffer.getMortalityLedger().recordFamineCaloricDeaths(totalEventDeaths);
+                default -> worldBuffer.getMortalityLedger().recordNaturalBaselineDeaths(totalEventDeaths);
             }
         }
 

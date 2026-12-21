@@ -257,6 +257,9 @@ public class DemographicKernel {
         double gompertz3 = (0.0001 / lifespanScale) * EXP_008_780;
         double invFoodHorizon = 1.0 / Math.max(0.25, dtInYears);
 
+        double tickNaturalDeaths = 0.0;
+        double tickFamineDeaths = 0.0;
+
         for (int i = 0; i < activeLimit; i++) {
             int hIdx = hexIds[i];
             if (hIdx < 0 || hIdx >= worldCap) continue;
@@ -461,6 +464,15 @@ public class DemographicKernel {
 
             double stageDeaths = m0 * (1.0 - surv0) + m1 * (1.0 - surv1) + m2 * (1.0 - surv2) + m3 * (1.0 - surv3);
             deaths[i] = (float) ((stageDeaths + nonSurvivingInfants) / dtInYears);
+            if (stageDeaths > 0.0) {
+                double meanMu = Math.max(1e-9, 0.25 * (mu0 + mu1 + mu2 + mu3));
+                double famineShare = Math.clamp(starvationMortality / meanMu, 0.0, 1.0);
+                tickFamineDeaths += stageDeaths * famineShare;
+                tickNaturalDeaths += stageDeaths * (1.0 - famineShare);
+            }
+            if (nonSurvivingInfants > 0.0f) {
+                tickNaturalDeaths += nonSurvivingInfants;
+            }
 
             float newMass = (float) Math.max(0.0, m0Next + m1Next + m2Next + m3Next);
             mass[i] = newMass;
@@ -485,6 +497,13 @@ public class DemographicKernel {
             } else {
                 humanPopulation[hIdx] += mass[i];
             }
+        }
+
+        if (tickNaturalDeaths > 0.0) {
+            world.getMortalityLedger().recordNaturalBaselineDeaths(tickNaturalDeaths);
+        }
+        if (tickFamineDeaths > 0.0) {
+            world.getMortalityLedger().recordFamineCaloricDeaths(tickFamineDeaths);
         }
 
         for (int k = 0; k < activeCellCount; k++) {
