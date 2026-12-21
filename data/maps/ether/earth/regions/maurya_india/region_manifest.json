@@ -1,0 +1,17 @@
+{
+  "regionKey": "maurya_india",
+  "displayName": "Maurya Empire (Indian Subcontinent)",
+  "planet": "earth",
+  "h3TargetResolution": 6,
+  "minLat": 7.0000,
+  "maxLat": 36.0000,
+  "minLng": 67.0000,
+  "maxLng": 91.0000,
+  "width": 960,
+  "height": 1160,
+  "arcSecondsPerPixel": 90.0,
+  "scenarios": ["earth_-300_maurya_empire"],
+  "epochs": [-300, -200, -100, 0, 100],
+  "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
+  "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
+}

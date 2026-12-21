@@ -1,0 +1,17 @@
+{
+  "regionKey": "fertile_crescent",
+  "displayName": "Fertile Crescent (Levant & Upper Mesopotamia)",
+  "planet": "earth",
+  "h3TargetResolution": 7,
+  "minLat": 29.0000,
+  "maxLat": 39.5000,
+  "minLng": 33.0000,
+  "maxLng": 47.5000,
+  "width": 870,
+  "height": 630,
+  "arcSecondsPerPixel": 60.0,
+  "scenarios": ["earth_-8000_fertile_crescent"],
+  "epochs": [-8000, -7000, -6000, -5000],
+  "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
+  "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
+}

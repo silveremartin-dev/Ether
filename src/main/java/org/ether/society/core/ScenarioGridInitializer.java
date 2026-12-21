@@ -5,7 +5,9 @@
  */
 package org.ether.society.core;
 
+import org.ether.society.data.H3RasterAggregator;
 import org.ether.society.data.ImageMapLoader;
+import org.ether.society.data.RegionalRasterTileRepository;
 import org.ether.society.database.H3Cell;
 import org.ether.society.generation.PlanetHydrographyFlowHelper;
 import org.ether.society.generation.PlanetPreset;
@@ -104,12 +106,17 @@ public final class ScenarioGridInitializer {
         }
         if (progressCallback != null) progressCallback.accept(3, 10);
 
-        // 2. Resolve 2048x1024 rasters (empirical / custom Base64 / upstream procedural Simplex synthesis)
-        BufferedImage elevImg = decodeBase64Png(effectivePreset.customElevBase64());
-        BufferedImage biomeImg = decodeBase64Png(effectivePreset.customBiomeBase64());
-        BufferedImage tempImg = decodeBase64Png(effectivePreset.customClimateBase64());
-        BufferedImage rainImg = decodeBase64Png(effectivePreset.customRainfallBase64());
-        BufferedImage seasonImg = decodeBase64Png(effectivePreset.customSeasonalityBase64());
+        // 2. Resolve rasters (regional high-res tile overlay -> global 2048x1024 empirical -> upstream procedural)
+        H3RasterAggregator.RasterArgbBuffer elevBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(
+                decodeBase64Png(effectivePreset.customElevBase64()));
+        H3RasterAggregator.RasterArgbBuffer biomeBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(
+                decodeBase64Png(effectivePreset.customBiomeBase64()));
+        H3RasterAggregator.RasterArgbBuffer tempBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(
+                decodeBase64Png(effectivePreset.customClimateBase64()));
+        H3RasterAggregator.RasterArgbBuffer rainBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(
+                decodeBase64Png(effectivePreset.customRainfallBase64()));
+        H3RasterAggregator.RasterArgbBuffer seasonBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(
+                decodeBase64Png(effectivePreset.customSeasonalityBase64()));
 
         String planetKey = resolveCanonicalPlanetKey(effectivePreset);
         long targetYear = scenario.getStartDateYear();
@@ -117,24 +124,74 @@ public final class ScenarioGridInitializer {
                 || "earth".equals(planetKey)
                 || !planetKey.isBlank();
 
-        if (elevImg == null && useEmpiricalOrImported && isKnownPlanetaryArchive(planetKey)) {
-            elevImg = ImageMapLoader.loadMapBufferedImage(planetKey, targetYear, "elevation.png");
-            if (biomeImg == null) biomeImg = ImageMapLoader.loadMapBufferedImage(planetKey, targetYear, "biomes.png");
-            if (tempImg == null) tempImg = ImageMapLoader.loadMapBufferedImage(planetKey, targetYear, "temperature.png");
-            if (rainImg == null) rainImg = ImageMapLoader.loadMapBufferedImage(planetKey, targetYear, "precipitation.png");
-            if (seasonImg == null) seasonImg = ImageMapLoader.loadMapBufferedImage(planetKey, targetYear, "seasonality.png");
+        // 2a. Check arbitrary-resolution regional high-res tiles first for clipped scenarios
+        if (scenario.isClippingEnabled() && useEmpiricalOrImported && isKnownPlanetaryArchive(planetKey)) {
+            if (elevBuf == null) {
+                RegionalRasterTileRepository.BoundedRaster regElev =
+                        RegionalRasterTileRepository.loadRegionalLayer(planetKey, scenario, targetYear, "elevation");
+                if (regElev != null) {
+                    elevBuf = regElev.toArgbBuffer();
+                    logger.info("Loaded high-resolution regional elevation tile '{}' ({}x{}, epoch {}) for scenario '{}'.",
+                            regElev.regionKey(), regElev.image().getWidth(), regElev.image().getHeight(),
+                            regElev.resolvedEpoch(), scenario.getName());
+                }
+            }
+            if (biomeBuf == null) {
+                RegionalRasterTileRepository.BoundedRaster regBiome =
+                        RegionalRasterTileRepository.loadRegionalLayer(planetKey, scenario, targetYear, "biomes");
+                if (regBiome != null) biomeBuf = regBiome.toArgbBuffer();
+            }
+            if (tempBuf == null) {
+                RegionalRasterTileRepository.BoundedRaster regTemp =
+                        RegionalRasterTileRepository.loadRegionalLayer(planetKey, scenario, targetYear, "temperature");
+                if (regTemp != null) tempBuf = regTemp.toArgbBuffer();
+            }
+            if (rainBuf == null) {
+                RegionalRasterTileRepository.BoundedRaster regRain =
+                        RegionalRasterTileRepository.loadRegionalLayer(planetKey, scenario, targetYear, "precipitation");
+                if (regRain != null) rainBuf = regRain.toArgbBuffer();
+            }
+            if (seasonBuf == null) {
+                RegionalRasterTileRepository.BoundedRaster regSeason =
+                        RegionalRasterTileRepository.loadRegionalLayer(planetKey, scenario, targetYear, "seasonality");
+                if (regSeason != null) seasonBuf = regSeason.toArgbBuffer();
+            }
         }
 
-        if (elevImg == null) {
+        // 2b. Per-layer fallback to canonical global 2048x1024 empirical rasters
+        if (useEmpiricalOrImported && isKnownPlanetaryArchive(planetKey)) {
+            if (elevBuf == null) {
+                elevBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(
+                        ImageMapLoader.loadMapBufferedImage(planetKey, targetYear, "elevation.png"));
+            }
+            if (biomeBuf == null) {
+                biomeBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(
+                        ImageMapLoader.loadMapBufferedImage(planetKey, targetYear, "biomes.png"));
+            }
+            if (tempBuf == null) {
+                tempBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(
+                        ImageMapLoader.loadMapBufferedImage(planetKey, targetYear, "temperature.png"));
+            }
+            if (rainBuf == null) {
+                rainBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(
+                        ImageMapLoader.loadMapBufferedImage(planetKey, targetYear, "precipitation.png"));
+            }
+            if (seasonBuf == null) {
+                seasonBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(
+                        ImageMapLoader.loadMapBufferedImage(planetKey, targetYear, "seasonality.png"));
+            }
+        }
+
+        if (elevBuf == null) {
             // Procedural planet: synthesize standard 2048x1024 rasters upstream before uniform H3 aggregation
             logger.info("Synthesizing upstream 2048x1024 procedural Simplex rasters for preset '{}'...", effectivePreset.name());
             ProceduralGenerator.ProceduralRasterSuite suite =
                     ProceduralGenerator.getInstance().synthesizeProceduralPlanetRasters(effectivePreset, 2048, 1024);
-            elevImg = suite.elevation();
-            if (biomeImg == null) biomeImg = suite.biomes();
-            if (tempImg == null) tempImg = suite.temperature();
-            if (rainImg == null) rainImg = suite.rainfall();
-            if (seasonImg == null) seasonImg = suite.seasonality();
+            elevBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(suite.elevation());
+            if (biomeBuf == null) biomeBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(suite.biomes());
+            if (tempBuf == null) tempBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(suite.temperature());
+            if (rainBuf == null) rainBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(suite.rainfall());
+            if (seasonBuf == null) seasonBuf = H3RasterAggregator.RasterArgbBuffer.fromBufferedImage(suite.seasonality());
         }
 
         if (cancelSupplier != null && cancelSupplier.getAsBoolean()) {
@@ -142,9 +199,9 @@ public final class ScenarioGridInitializer {
         }
         if (progressCallback != null) progressCallback.accept(7, 10);
 
-        // 3. Aggregate 2048x1024 rasters uniformly onto H3 cells via spherical H3RasterAggregator
-        new ImageMapLoader().mapBufferedImagesToCells(
-                cells, elevImg, biomeImg, null, tempImg, rainImg, seasonImg,
+        // 3. Aggregate resolved rasters (global or bounded high-res regional) onto H3 cells
+        H3RasterAggregator.mapRastersToCells(
+                cells, elevBuf, biomeBuf, null, tempBuf, rainBuf, seasonBuf,
                 effectivePreset.minAltitudeMeters(), effectivePreset.maxAltitudeMeters());
 
         if (cancelSupplier != null && cancelSupplier.getAsBoolean()) {

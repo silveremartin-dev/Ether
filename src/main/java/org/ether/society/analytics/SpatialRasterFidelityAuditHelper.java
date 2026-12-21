@@ -7,6 +7,7 @@
 package org.ether.society.analytics;
 
 import org.ether.society.config.EtherPaths;
+import org.ether.society.data.RegionalRasterTileRepository;
 import org.ether.society.database.H3Cell;
 import org.ether.society.model.Scenario;
 import org.slf4j.Logger;
@@ -122,11 +123,46 @@ public final class SpatialRasterFidelityAuditHelper {
     }
 
     /**
-     * Directly audits the spatial 2D agreement between simulated cellular population and the disk raster.
+     * Resolves the empirical ground-truth density raster for a scenario's horizon, preferring a covering
+     * high-resolution regional tile (when {@code scenario.isClippingEnabled()}) and falling back to the
+     * global $2048 \times 1024$ raster.
      *
-     * @param cells simulation cells at end of run
+     * @param scenario    target scenario
+     * @param horizonYear evaluation year (e.g., start, intermediate checkpoint, or end year)
+     * @return loaded {@link RegionalRasterTileRepository.BoundedRaster} or {@code null} if absent
+     */
+    public static RegionalRasterTileRepository.BoundedRaster loadEmpiricalDensityBoundedRaster(
+            Scenario scenario, long horizonYear) {
+        if (scenario == null) return null;
+        String planet = "earth";
+        if (scenario.getPlanetPreset() != null && scenario.getPlanetPreset().getCanonicalPlanet() != null
+                && !scenario.getPlanetPreset().getCanonicalPlanet().isBlank()) {
+            planet = scenario.getPlanetPreset().getCanonicalPlanet().toLowerCase(Locale.ROOT);
+        }
+
+        if (scenario.isClippingEnabled()) {
+            RegionalRasterTileRepository.BoundedRaster regional =
+                    RegionalRasterTileRepository.loadRegionalLayer(planet, scenario, horizonYear, "density");
+            if (regional != null) {
+                return regional;
+            }
+        }
+
+        BufferedImage global = loadEmpiricalDensityRaster(scenario, horizonYear);
+        if (global == null) {
+            return null;
+        }
+        return new RegionalRasterTileRepository.BoundedRaster(
+                global, RegionalRasterTileRepository.RasterBounds.GLOBAL, null, "global", "density", horizonYear);
+    }
+
+    /**
+     * Directly audits the spatial 2D agreement between simulated cellular population and the disk raster
+     * (automatically using high-resolution regional tiles when available for windowed scenarios).
+     *
+     * @param cells    simulation cells at target evaluation year
      * @param scenario scenario configuration
-     * @param endYear actual target horizon year
+     * @param endYear  actual target horizon year
      * @return comparison result with Pearson r, SSIM, RMSE, and Jaccard
      */
     public static MapComparisonResult evaluateEndStateRasterFidelity(
@@ -135,8 +171,8 @@ public final class SpatialRasterFidelityAuditHelper {
             return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty Inputs");
         }
 
-        BufferedImage groundTruth = loadEmpiricalDensityRaster(scenario, endYear);
-        if (groundTruth == null) {
+        RegionalRasterTileRepository.BoundedRaster groundTruth = loadEmpiricalDensityBoundedRaster(scenario, endYear);
+        if (groundTruth == null || groundTruth.image() == null) {
             return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "No Empirical Raster on Disk");
         }
 
@@ -146,6 +182,7 @@ public final class SpatialRasterFidelityAuditHelper {
         double maxLng = scenario.getMaxLng();
         boolean windowed = scenario.isClippingEnabled();
 
-        return MapComparisonMetrics.compareCellsToRaster(cells, groundTruth, minLat, maxLat, minLng, maxLng, windowed);
+        return MapComparisonMetrics.compareCellsToRaster(
+                cells, groundTruth.image(), groundTruth.bounds(), minLat, maxLat, minLng, maxLng, windowed);
     }
 }

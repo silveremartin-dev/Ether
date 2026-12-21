@@ -48,9 +48,39 @@ public final class CellularMapComparisonMetrics {
     public static MapComparisonResult compareCellsToRaster(
             List<H3Cell> cells, BufferedImage groundTruthRaster,
             double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
+        return compareCellsToRaster(
+                cells, groundTruthRaster,
+                org.ether.society.data.RegionalRasterTileRepository.RasterBounds.GLOBAL,
+                minLat, maxLat, minLng, maxLng, windowed);
+    }
+
+    /**
+     * Compares an H3 discrete cellular mesh directly against an empirical ground-truth raster
+     * with explicit geographic {@link org.ether.society.data.RegionalRasterTileRepository.RasterBounds}
+     * (supporting both global and high-resolution regional tiles, including antimeridian-crossing windows).
+     *
+     * @param cells             list of simulation cells with spatial coordinates and population/density values
+     * @param groundTruthRaster authentic empirical reference raster
+     * @param rasterBounds      geographic bounds of {@code groundTruthRaster}
+     * @param minLat            minimum evaluation latitude
+     * @param maxLat            maximum evaluation latitude
+     * @param minLng            minimum evaluation longitude
+     * @param maxLng            maximum evaluation longitude
+     * @param windowed          whether evaluation is restricted to the regional bounding box
+     * @return quantitative comparison result over the cellular domain
+     */
+    public static MapComparisonResult compareCellsToRaster(
+            List<H3Cell> cells, BufferedImage groundTruthRaster,
+            org.ether.society.data.RegionalRasterTileRepository.RasterBounds rasterBounds,
+            double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
         if (cells == null || cells.isEmpty() || groundTruthRaster == null) {
             return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty inputs");
         }
+
+        org.ether.society.data.RegionalRasterTileRepository.RasterBounds effectiveBounds =
+                rasterBounds != null ? rasterBounds : org.ether.society.data.RegionalRasterTileRepository.RasterBounds.GLOBAL;
+        org.ether.society.data.RegionalRasterTileRepository.RasterBounds evalWindow =
+                windowed ? new org.ether.society.data.RegionalRasterTileRepository.RasterBounds(minLat, maxLat, minLng, maxLng) : null;
 
         int n = cells.size();
         double[] gridA = new double[n];
@@ -68,8 +98,8 @@ public final class CellularMapComparisonMetrics {
                 && groundTruthRaster.getSampleModel().getSampleSize(0) == 16);
 
         double[] obsMeans = isPhysical16Bit
-                ? org.ether.society.data.H3RasterAggregator.aggregateDensityMeans(groundTruthRaster, cells)
-                : org.ether.society.data.H3RasterAggregator.aggregateNormalizedScalarMeans(groundTruthRaster, cells);
+                ? org.ether.society.data.H3RasterAggregator.aggregateDensityMeans(groundTruthRaster, effectiveBounds, cells)
+                : org.ether.society.data.H3RasterAggregator.aggregateNormalizedScalarMeans(groundTruthRaster, effectiveBounds, cells);
         double maxSimLog = 0.1;
         double maxObsLog = 0.1;
         double maxObsVal = 0.0;
@@ -78,7 +108,7 @@ public final class CellularMapComparisonMetrics {
             if (c == null || c.getLatitude() == null || c.getLongitude() == null) continue;
             double lat = c.getLatitude();
             double lng = c.getLongitude();
-            if (windowed && (lat < minLat || lat > maxLat || lng < minLng || lng > maxLng)) continue;
+            if (evalWindow != null && !evalWindow.contains(lat, lng)) continue;
             long pop = c.getPopulationOr(0);
             double area = Math.max(1.0, c.getCellAreaKm2());
             double simLog = Math.log10(1.0 + ((double) pop / area));
@@ -101,7 +131,7 @@ public final class CellularMapComparisonMetrics {
             if (c == null || c.getLatitude() == null || c.getLongitude() == null) continue;
             double lat = c.getLatitude();
             double lng = c.getLongitude();
-            if (windowed && (lat < minLat || lat > maxLat || lng < minLng || lng > maxLng)) continue;
+            if (evalWindow != null && !evalWindow.contains(lat, lng)) continue;
 
             long pop = c.getPopulationOr(0);
             double area = Math.max(1.0, c.getCellAreaKm2());
@@ -343,9 +373,39 @@ public final class CellularMapComparisonMetrics {
     public static MapComparisonResult compareCellsToChannelRaster(
             List<H3Cell> cells, BufferedImage groundTruthRaster, String channelKey,
             double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
+        return compareCellsToChannelRaster(
+                cells, groundTruthRaster,
+                org.ether.society.data.RegionalRasterTileRepository.RasterBounds.GLOBAL,
+                channelKey, minLat, maxLat, minLng, maxLng, windowed);
+    }
+
+    /**
+     * Compares an H3 cellular mesh against a bounded or global normalized channel raster.
+     *
+     * @param cells             simulation cells
+     * @param groundTruthRaster reference channel raster
+     * @param rasterBounds      geographic bounds of {@code groundTruthRaster}
+     * @param channelKey        target cultural or physical channel key
+     * @param minLat            minimum latitude
+     * @param maxLat            maximum latitude
+     * @param minLng            minimum longitude
+     * @param maxLng            maximum longitude
+     * @param windowed          whether restricted to regional bounding box
+     * @return quantitative comparison result over the cellular mesh
+     */
+    public static MapComparisonResult compareCellsToChannelRaster(
+            List<H3Cell> cells, BufferedImage groundTruthRaster,
+            org.ether.society.data.RegionalRasterTileRepository.RasterBounds rasterBounds,
+            String channelKey,
+            double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
         if (cells == null || cells.isEmpty() || groundTruthRaster == null) {
             return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty inputs");
         }
+
+        org.ether.society.data.RegionalRasterTileRepository.RasterBounds effectiveBounds =
+                rasterBounds != null ? rasterBounds : org.ether.society.data.RegionalRasterTileRepository.RasterBounds.GLOBAL;
+        org.ether.society.data.RegionalRasterTileRepository.RasterBounds evalWindow =
+                windowed ? new org.ether.society.data.RegionalRasterTileRepository.RasterBounds(minLat, maxLat, minLng, maxLng) : null;
 
         String chLower = channelKey != null ? channelKey.toLowerCase(Locale.ROOT) : "";
         double maxSim = 1.0;
@@ -353,7 +413,7 @@ public final class CellularMapComparisonMetrics {
             if (c == null || c.getLatitude() == null || c.getLongitude() == null) continue;
             double lat = c.getLatitude();
             double lng = c.getLongitude();
-            if (windowed && (lat < minLat || lat > maxLat || lng < minLng || lng > maxLng)) continue;
+            if (evalWindow != null && !evalWindow.contains(lat, lng)) continue;
             double v = CellularSpatialProximityHelper.extractCulturalCellValue(c, chLower);
             if (v > maxSim) maxSim = v;
         }
@@ -369,14 +429,15 @@ public final class CellularMapComparisonMetrics {
         int matchCount = 0;
         int unionCount = 0;
 
-        double[] obsMeans = org.ether.society.data.H3RasterAggregator.aggregateNormalizedScalarMeans(groundTruthRaster, cells);
+        double[] obsMeans = org.ether.society.data.H3RasterAggregator.aggregateNormalizedScalarMeans(
+                groundTruthRaster, effectiveBounds, cells);
 
         for (int idx = 0; idx < n; idx++) {
             H3Cell c = cells.get(idx);
             if (c == null || c.getLatitude() == null || c.getLongitude() == null) continue;
             double lat = c.getLatitude();
             double lng = c.getLongitude();
-            if (windowed && (lat < minLat || lat > maxLat || lng < minLng || lng > maxLng)) continue;
+            if (evalWindow != null && !evalWindow.contains(lat, lng)) continue;
 
             double simVal = CellularSpatialProximityHelper.extractCulturalCellValue(c, chLower);
             double simNorm = Math.clamp(simVal / maxSim * 255.0, 0.0, 255.0);

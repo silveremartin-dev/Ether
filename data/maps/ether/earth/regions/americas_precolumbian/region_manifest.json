@@ -1,0 +1,17 @@
+{
+  "regionKey": "americas_precolumbian",
+  "displayName": "Pre-Columbian & Counterfactual Americas",
+  "planet": "earth",
+  "h3TargetResolution": 5,
+  "minLat": -46.0000,
+  "maxLat": 31.0000,
+  "minLng": -111.0000,
+  "maxLng": -34.0000,
+  "width": 1540,
+  "height": 1540,
+  "arcSecondsPerPixel": 180.0,
+  "scenarios": ["earth_+1200_americas_isolation_1200", "earth_+1492_whatif_americas_no_contact"],
+  "epochs": [1200, 1300, 1400, 1492, 1500, 1600, 1700, 1800, 1850],
+  "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
+  "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
+}

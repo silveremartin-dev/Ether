@@ -1,0 +1,17 @@
+{
+  "regionKey": "ancient_egypt",
+  "displayName": "Ancient Egypt (Nile Valley & Delta)",
+  "planet": "earth",
+  "h3TargetResolution": 7,
+  "minLat": 20.0000,
+  "maxLat": 33.0000,
+  "minLng": 23.0000,
+  "maxLng": 37.0000,
+  "width": 840,
+  "height": 780,
+  "arcSecondsPerPixel": 60.0,
+  "scenarios": ["earth_-3000_ancient_egypt"],
+  "epochs": [-3000, -2500, -2000, -1500, -1000],
+  "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
+  "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
+}

@@ -1,0 +1,17 @@
+{
+  "regionKey": "mali_west_africa",
+  "displayName": "Mali Empire (West African Sahel & Niger Bend)",
+  "planet": "earth",
+  "h3TargetResolution": 6,
+  "minLat": 4.0000,
+  "maxLat": 26.0000,
+  "minLng": -19.0000,
+  "maxLng": 16.0000,
+  "width": 1400,
+  "height": 880,
+  "arcSecondsPerPixel": 90.0,
+  "scenarios": ["earth_+1324_mali_empire"],
+  "epochs": [1324, 1400, 1500, 1600],
+  "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
+  "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
+}

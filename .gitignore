@@ -67,6 +67,9 @@ data/maps/**/*.csv
 data/maps/**/*.tif
 data/maps/**/*.tiff
 data/maps/**/*.png
+data/maps/**/*.pgw
+data/maps/**/*.tfw
+data/maps/**/*.wld
 data/maps/**/*.img
 data/maps/**/*.lbl
 data/maps/**/*.bin

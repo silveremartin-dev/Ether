@@ -1,0 +1,17 @@
+{
+  "regionKey": "tokugawa_japan",
+  "displayName": "Tokugawa Japan (Edo Archipelago)",
+  "planet": "earth",
+  "h3TargetResolution": 7,
+  "minLat": 29.0000,
+  "maxLat": 46.0000,
+  "minLng": 127.0000,
+  "maxLng": 147.0000,
+  "width": 1200,
+  "height": 1020,
+  "arcSecondsPerPixel": 60.0,
+  "scenarios": ["earth_+1639_tokugawa_japan"],
+  "epochs": [1639, 1700, 1760, 1800, 1840, 1860],
+  "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
+  "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
+}

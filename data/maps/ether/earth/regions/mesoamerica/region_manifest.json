@@ -1,0 +1,17 @@
+{
+  "regionKey": "mesoamerica",
+  "displayName": "Mesoamerica (Olmec, Maya & Teotihuacan)",
+  "planet": "earth",
+  "h3TargetResolution": 7,
+  "minLat": 11.0000,
+  "maxLat": 25.0000,
+  "minLng": -106.0000,
+  "maxLng": -84.0000,
+  "width": 1320,
+  "height": 840,
+  "arcSecondsPerPixel": 60.0,
+  "scenarios": ["earth_-1500_mesoamerica"],
+  "epochs": [-1500, -1000, -500, 0, 300, 600, 900],
+  "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
+  "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
+}

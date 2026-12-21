@@ -1,0 +1,17 @@
+{
+  "regionKey": "green_sahara",
+  "displayName": "Green Sahara (African Humid Period)",
+  "planet": "earth",
+  "h3TargetResolution": 5,
+  "minLat": -1.0000,
+  "maxLat": 43.0000,
+  "minLng": -21.0000,
+  "maxLng": 46.0000,
+  "width": 1340,
+  "height": 880,
+  "arcSecondsPerPixel": 180.0,
+  "scenarios": ["earth_-6000_green_sahara"],
+  "epochs": [-6000, -5000, -4000, -3500],
+  "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
+  "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
+}

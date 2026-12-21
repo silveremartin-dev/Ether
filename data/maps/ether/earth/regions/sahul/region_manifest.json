@@ -1,0 +1,17 @@
+{
+  "regionKey": "sahul",
+  "displayName": "Pleistocene Sahul (Australia & New Guinea)",
+  "planet": "earth",
+  "h3TargetResolution": 5,
+  "minLat": -43.0000,
+  "maxLat": -9.0000,
+  "minLng": 111.0000,
+  "maxLng": 156.0000,
+  "width": 1080,
+  "height": 816,
+  "arcSecondsPerPixel": 150.0,
+  "scenarios": ["earth_-50000_sahul"],
+  "epochs": [-50000, -40000, -30000, -20000, -10000],
+  "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
+  "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
+}

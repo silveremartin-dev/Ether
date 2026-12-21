@@ -44,6 +44,27 @@ public class MapComparisonMetrics {
     }
 
     /**
+     * Compares an H3 discrete cellular mesh directly against a bounded or global empirical density raster.
+     *
+     * @param cells             list of simulation cells
+     * @param groundTruthRaster empirical reference raster
+     * @param rasterBounds      geographic bounds of {@code groundTruthRaster}
+     * @param minLat            minimum evaluation latitude
+     * @param maxLat            maximum evaluation latitude
+     * @param minLng            minimum evaluation longitude
+     * @param maxLng            maximum evaluation longitude
+     * @param windowed          whether evaluation is restricted to a regional bounding box
+     * @return quantitative comparison result over the cellular domain
+     */
+    public static MapComparisonResult compareCellsToRaster(
+            java.util.List<org.ether.society.database.H3Cell> cells, BufferedImage groundTruthRaster,
+            org.ether.society.data.RegionalRasterTileRepository.RasterBounds rasterBounds,
+            double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
+        return CellularMapComparisonMetrics.compareCellsToRaster(
+                cells, groundTruthRaster, rasterBounds, minLat, maxLat, minLng, maxLng, windowed);
+    }
+
+    /**
      * Compares an H3 discrete cellular mesh directly against an authentic empirical cultural/geophysical ground-truth raster.
      *
      * @param cells list of simulation cells with spatial coordinates and tensor values
@@ -60,6 +81,29 @@ public class MapComparisonMetrics {
             java.util.List<org.ether.society.database.H3Cell> cells, BufferedImage groundTruthRaster, String channelKey,
             double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
         return CellularMapComparisonMetrics.compareCellsToChannelRaster(cells, groundTruthRaster, channelKey, minLat, maxLat, minLng, maxLng, windowed);
+    }
+
+    /**
+     * Compares an H3 discrete cellular mesh directly against a bounded or global empirical channel raster.
+     *
+     * @param cells             list of simulation cells
+     * @param groundTruthRaster empirical reference raster
+     * @param rasterBounds      geographic bounds of {@code groundTruthRaster}
+     * @param channelKey        target cultural or physical channel key
+     * @param minLat            minimum evaluation latitude
+     * @param maxLat            maximum evaluation latitude
+     * @param minLng            minimum evaluation longitude
+     * @param maxLng            maximum evaluation longitude
+     * @param windowed          whether evaluation is restricted to a regional bounding box
+     * @return quantitative comparison result over the cellular domain
+     */
+    public static MapComparisonResult compareCellsToChannelRaster(
+            java.util.List<org.ether.society.database.H3Cell> cells, BufferedImage groundTruthRaster,
+            org.ether.society.data.RegionalRasterTileRepository.RasterBounds rasterBounds,
+            String channelKey,
+            double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
+        return CellularMapComparisonMetrics.compareCellsToChannelRaster(
+                cells, groundTruthRaster, rasterBounds, channelKey, minLat, maxLat, minLng, maxLng, windowed);
     }
 
     /**

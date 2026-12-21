@@ -1,0 +1,17 @@
+{
+  "regionKey": "beringia",
+  "displayName": "Pleistocene Beringia (Antimeridian Land Bridge)",
+  "planet": "earth",
+  "h3TargetResolution": 5,
+  "minLat": 44.0000,
+  "maxLat": 76.0000,
+  "minLng": 139.0000,
+  "maxLng": -119.0000,
+  "width": 1530,
+  "height": 480,
+  "arcSecondsPerPixel": 240.0,
+  "scenarios": ["earth_-25000_beringia"],
+  "epochs": [-25000, -20000, -15000, -10000],
+  "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
+  "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
+}

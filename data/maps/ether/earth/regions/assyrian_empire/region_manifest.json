@@ -1,0 +1,17 @@
+{
+  "regionKey": "assyrian_empire",
+  "displayName": "Assyrian Empire (Mesopotamia & Zagros)",
+  "planet": "earth",
+  "h3TargetResolution": 7,
+  "minLat": 27.0000,
+  "maxLat": 41.0000,
+  "minLng": 37.0000,
+  "maxLng": 53.0000,
+  "width": 960,
+  "height": 840,
+  "arcSecondsPerPixel": 60.0,
+  "scenarios": ["earth_-1900_assyrian_empire"],
+  "epochs": [-1900, -1600, -1300, -1000, -800, -600],
+  "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
+  "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
+}

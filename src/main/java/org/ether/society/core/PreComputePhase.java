@@ -232,7 +232,19 @@ public class PreComputePhase {
             }
         }
 
-        double[] weights = org.ether.society.data.H3RasterAggregator.aggregateDensityWeights(densityImg, cells);
+        org.ether.society.data.RegionalRasterTileRepository.BoundedRaster regionalDensity = scenario.isClippingEnabled()
+                ? org.ether.society.data.RegionalRasterTileRepository.loadRegionalLayer("earth", scenario, startYear, "density")
+                : null;
+        double[] weights;
+        if (regionalDensity != null) {
+            weights = org.ether.society.data.H3RasterAggregator.aggregateDensityWeights(
+                    regionalDensity.image(), regionalDensity.bounds(), cells);
+            logger.info("Using high-resolution regional density tile '{}' ({}x{}, epoch {}) for initial population distribution.",
+                    regionalDensity.regionKey(), regionalDensity.image().getWidth(),
+                    regionalDensity.image().getHeight(), regionalDensity.resolvedEpoch());
+        } else {
+            weights = org.ether.society.data.H3RasterAggregator.aggregateDensityWeights(densityImg, cells);
+        }
         double total = 0.0;
         for (int i = 0; i < cells.size(); i++) {
             H3Cell c = cells.get(i);

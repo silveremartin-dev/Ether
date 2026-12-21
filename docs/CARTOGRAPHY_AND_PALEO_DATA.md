@@ -1,6 +1,6 @@
 # ðŸ—ºï¸ Planetary Cartography, Paleoclimate & Empirical GIS Data Pipeline
 
-**Document Version:** 2.1.0 (`v1.0.0-beta.8`)  
+**Document Version:** 2.2.0 (`v1.0.0-beta.13`)  
 **Classification:** Geospatial Data Pipeline, Paleoclimate Forcing & Scientific Provenance  
 **Standard:** Cartographic Tensor Provenance Directives (`AGENTS.md §9`)  
 **Package Target:** `org.ether.society.data.*`, `org.ether.society.core.*`  
@@ -13,6 +13,7 @@
 3. [Empirical Datasets & Academic Source Attributions](#3-empirical-datasets--academic-source-attributions)
 4. [Paleoclimate Forcing & Quaternary Reconstructions](#4-paleoclimate-forcing--quaternary-reconstructions)
 5. [Critical Peer Review & Epistemic Decoupling ($t_0$ vs. $t > t_0$)](#5-critical-peer-review--epistemic-decoupling-t_0-vs-t--t_0)
+6. [High-Resolution Regional Windowed Rasters & Arbitrary-Resolution Custom Import](#6-high-resolution-regional-windowed-rasters--arbitrary-resolution-custom-import)
 
 ---
 
@@ -108,4 +109,46 @@ $$\text{Simulation State at } t = \underbrace{\mathbf{X}(t_0)}_{\text{Empirical 
 1. **Planetary Encapsulation & Initial Conditions ($t = t_0$)**: Formed exclusively from archaeological, geological, and historical data manifests stored across three canonical roots (`AGENTS.md §9`): 2D rasters in `data/maps/ether/<planet>/<year>/`, historical catalogs in `data/history/ether/<planet>/` (`demographics/`, `events/`, `leaders/`, `paleo/`, `treaties/`), and 1D continuous baselines in `data/variables/` (`historical/` and `projections/`). No speculative forward-extrapolations are mixed into $t_0$.
 2. **Dynamical Trajectory ($t > t_0$)**: Governed entirely by invariant conservation laws (Tier 1) and pluggable cliodynamic hypotheses (Tier 2).
 3. **Falsification Protocol**: Any divergence between the simulated state $\mathbf{X}_{\text{sim}}(t)$ and the target empirical benchmark $\mathbf{X}_{\text{obs}}(t)$ is objectively quantified via Normalized Root Mean Square Error (NRMSE) and Kolmogorov-Smirnov distance ($D_{\text{KS}}$), allowing flawed sociological theories to be definitively falsified.
+
+---
+
+## 6. High-Resolution Regional Windowed Rasters & Arbitrary-Resolution Custom Import
+
+While the global archive (`2048 x 1024 px`, $\approx 19.5\,\text{km/px}$ at the equator) is optimal for global H3 Resolutions 0–4, regional scenarios at **H3 Resolutions 5, 6, and 7** ($\sim 1.2\text{–}9.9\,\text{km}$ cell circumradius) require sub-5 km topographic coastlines, fluvial valleys, and demographic fidelity.
+
+### 6.1 Directory Layout & Mandatory Raster Documentation
+All regional high-resolution tiles live under `data/maps/ether/<planet>/regions/<regionKey>/`:
+```text
+data/maps/ether/earth/regions/
+├── README.md                                  # Master regional catalog & custom import guide
+└── <regionKey>/
+    ├── region_manifest.json                   # Canonical WGS84 bounds, scenarios, epochs, layers, sources
+    ├── README.md                              # Mandatory human-readable provenance & layer specification
+    └── <epoch>/                               # Start, intermediate statistical checkpoints, and end epochs
+        ├── <regionKey>_<epoch>_elevation.png  # 16-bit grayscale (NOAA ETOPO 2022 60" + Lambeck eustasy)
+        ├── <regionKey>_<epoch>_elevation.pgw  # Companion ESRI World File
+        ├── <regionKey>_<epoch>_temperature.png
+        ├── <regionKey>_<epoch>_precipitation.png
+        ├── <regionKey>_<epoch>_seasonality.png
+        ├── <regionKey>_<epoch>_density.png    # 16-bit bijective log density (pycnophylactic vs. global)
+        └── <regionKey>_<epoch>_biomes.png     # 24-bit RGB Holdridge/Whittaker biomes
+```
+Every regional folder **must** ship both a `region_manifest.json` and a `README.md` documenting geographic bounds, pixel resolution, covered scenarios, multi-epoch checkpoints, and empirical dataset provenance.
+
+### 6.2 Canonical Coverage (All 17 H3 Res 5, 6 & 7 Scenarios)
+`RegionalHighResRasterGenerator` produces **14 deduplicated regional tile suites** (with a $+1^\circ$ perimeter buffer to prevent edge-interpolation artifacts) covering all 17 windowed H3 Res 5/6/7 scenarios across their start, intermediate, and end epochs:
+* **H3 Resolution 7 ($60'' \approx 1.85\,\text{km/px}$)**: `fertile_crescent`, `ancient_egypt`, `assyrian_empire`, `mesoamerica`, `ramesses_ii`, `tokugawa_japan`.
+* **H3 Resolution 6 ($90''\text{–}120'' \approx 2.8\text{–}3.7\,\text{km/px}$)**: `eastern_mediterranean_bronze_age`, `maurya_india`, `roman_mediterranean` (shared across Augustus 0 CE, Roman Empire 0–476 CE, and Antonine Plague 165 CE), `mali_west_africa`.
+* **H3 Resolution 5 ($150''\text{–}240'' \approx 4.6\text{–}7.4\,\text{km/px}$)**: `sahul`, `beringia` (natively crossing the $\pm 180^\circ$ antimeridian `[139°, -119°]`), `green_sahara`, `americas_precolumbian` (shared across 1200 CE Isolation and 1492 CE Counterfactual).
+
+### 6.3 Zero-Seam Pycnophylactic Conservation & Multi-Epoch 2D Evaluation
+* **Zero Boundary Seam**: Regional tiles are activated by `RegionalRasterTileRepository` strictly when `regionBounds.covers(scenarioBounds)` and `scenario.isClippingEnabled()`. For every epoch, regional `density` is masked to crisp 60″ ETOPO land coastlines (`elev >= 0`) and rescaled so its spherical population integral $\iint_{\text{region}} \rho_{\text{hires}}\,dA$ equals the exact global $2048 \times 1024$ integral $\iint_{\text{region}} \rho_{\text{global}}\,dA$.
+* **Multi-Epoch 2D Statistical Comparison**: `SpatialRasterFidelityAuditHelper`, `CellularMapComparisonMetrics`, and `MapComparisonMetrics` automatically resolve bounded regional density rasters at start, intermediate, and end evaluation horizons via `RegionalRasterTileRepository.RasterBounds`, ensuring apples-to-apples Pearson $r$, SSIM, RMSE, and Jaccard scoring at native H3 Res 5–7 resolution.
+
+### 6.4 Importing Any Custom Raster at Any Resolution
+Users and researchers may drop **any** custom PNG raster (arbitrary width $\times$ height, 8-bit grayscale, 16-bit unsigned grayscale, or 24-bit RGB) for **any** built-in or custom layer name into `data/maps/ether/<planet>/regions/<custom_region>/<epoch>/<layer>.png` (or `<prefix>_<layer>.png`):
+1. **Companion ESRI World File (`.pgw`, `.tfw`, or `.wld`)**: Automatically parsed by `RasterBounds.fromWorldFile(...)` (including antimeridian-crossing longitudes) and takes precedence per layer, enabling mixed pixel resolutions across different layers inside the same region.
+2. **Manifest Fallback (`region_manifest.json`)**: When no per-layer world file is present, bounds are inherited from `minLat`, `maxLat`, `minLng`, `maxLng` in `region_manifest.json`.
+3. **Automatic Per-Layer Fallback**: Any layer absent from a regional folder transparently falls back to the canonical global `2048 x 1024` empirical raster without failing initialization.
+
 

@@ -1,0 +1,17 @@
+{
+  "regionKey": "ramesses_ii",
+  "displayName": "New Kingdom Egypt & Levant (Ramesses II)",
+  "planet": "earth",
+  "h3TargetResolution": 7,
+  "minLat": 17.0000,
+  "maxLat": 37.0000,
+  "minLng": 23.0000,
+  "maxLng": 43.0000,
+  "width": 1200,
+  "height": 1200,
+  "arcSecondsPerPixel": 60.0,
+  "scenarios": ["earth_-1279_ramesses_ii"],
+  "epochs": [-1279, -1200],
+  "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
+  "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
+}

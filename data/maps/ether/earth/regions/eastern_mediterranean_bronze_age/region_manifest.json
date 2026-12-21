@@ -1,0 +1,17 @@
+{
+  "regionKey": "eastern_mediterranean_bronze_age",
+  "displayName": "Eastern Mediterranean (Late Bronze Age Collapse)",
+  "planet": "earth",
+  "h3TargetResolution": 6,
+  "minLat": 25.0000,
+  "maxLat": 44.0000,
+  "minLng": 17.0000,
+  "maxLng": 46.0000,
+  "width": 1160,
+  "height": 760,
+  "arcSecondsPerPixel": 90.0,
+  "scenarios": ["earth_-1200_bronze_age_collapse_1200bc"],
+  "epochs": [-1200, -1100, -1000, -900],
+  "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
+  "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
+}
