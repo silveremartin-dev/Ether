@@ -574,8 +574,8 @@ pub unsafe fn process_demographics_full(
                 (log10_pi_info - 1.5).max(0.0) * 3.8
             };
             let h_norm = human_cap_yr / 9.5;
-            let quantity_quality_atten = 1.0 - 0.30 * ((h_norm * h_norm) / (1.0 + h_norm * h_norm));
-            let desired_surv_children = (2.02 + 0.10 * (perceived_imr / 0.25).min(1.0)) * quantity_quality_atten;
+            let quantity_quality_atten = 1.0 - 0.36 * ((h_norm * h_norm) / (1.0 + h_norm * h_norm));
+            let desired_surv_children = (2.75 + 0.25 * (perceived_imr / 0.25).min(1.0)) * quantity_quality_atten;
             let agrarian_tfr = (desired_surv_children / perceived_adult_surv).clamp(1.15, 8.0);
             let forager_tfr = (2.35 / perceived_adult_surv).clamp(3.8, 6.2);
             let effective_tfr = ((1.0 - neolithic_weight) * forager_tfr + neolithic_weight * agrarian_tfr)

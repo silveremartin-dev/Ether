@@ -423,8 +423,11 @@ public class DemographicKernel {
             float[] humanCapArr = world.getHumanCapital();
             double humanCapYr = (humanCapArr != null && hIdx < humanCapArr.length) ? Math.max(0.0, humanCapArr[hIdx]) : 0.0;
             double hNorm = humanCapYr / 9.5;
-            double quantityQualityAtten = 1.0 - 0.30 * ((hNorm * hNorm) / (1.0 + hNorm * hNorm));
-            double desiredSurvivingChildren = (2.02 + 0.10 * Math.min(1.0, perceivedImr / 0.25)) * quantityQualityAtten;
+            double quantityQualityAtten = 1.0 - 0.36 * ((hNorm * hNorm) / (1.0 + hNorm * hNorm));
+            // Intrinsic unconstrained agrarian desired surviving children (2.75 + precautionary IMR insurance)
+            // so Malthusian preventive check (densityFeedback) equilibrates R0 = 1.0 near P* ~ 0.75-0.80 of K
+            // and Galor-Weil schooling transition (h -> 14 yr) converges smoothly to replacement (~2.0) instead of sub-replacement contraction.
+            double desiredSurvivingChildren = (2.75 + 0.25 * Math.min(1.0, perceivedImr / 0.25)) * quantityQualityAtten;
             double agrarianTfr = Math.clamp(desiredSurvivingChildren / perceivedAdultSurv, 1.15, 8.0);
             double foragerTfr = Math.clamp(2.35 / perceivedAdultSurv, 3.8, 6.2); // Bentley et al. (1993) lactational-amenorrhea IBI (~3.5-4 yr)
             double effectiveTfr = ((1.0 - neolithicWeight) * foragerTfr + neolithicWeight * agrarianTfr)
