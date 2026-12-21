@@ -325,8 +325,8 @@ public class HeadlessRunner {
                                         && p.getFileName().toString().endsWith(".bin.gz"))
                                 .sorted()
                                 .forEach(diskSnapshots::add);
-                    } catch (Exception ignored) {
-                        // Optional disk snapshot scan
+                    } catch (Exception scanEx) {
+                        logger.debug("Optional snapshot directory scan skipped: {}", scanEx.getMessage());
                     }
                 }
 
@@ -342,8 +342,8 @@ public class HeadlessRunner {
                         };
                         try {
                             snapCells = org.ether.society.network.codec.CellTopologyWireCodec.loadFromFile(snapFile);
-                        } catch (Exception ignored) {
-                            // Fall through
+                        } catch (Exception snapEx) {
+                            logger.debug("Snapshot reload failed for {}: {}", snapFile.getFileName(), snapEx.getMessage());
                         }
                     }
                     if ((snapCells == null || snapCells.isEmpty()) && idx == evalYears.length - 1) {

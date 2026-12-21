@@ -58,54 +58,25 @@ public final class H3RasterAggregator {
     }
 
     /**
-     * Unified immutable snapshot of an ARGB raster backed by a flat primitive pixel array
-     * and explicit geographic {@link RegionalRasterTileRepository.RasterBounds} (defaulting to global Plate Carrée).
+     * Immutable snapshot of an ARGB or 16-bit grayscale raster backed by a flat pixel array and {@link RasterBounds}.
      */
-    public record RasterArgbBuffer(
-            int width,
-            int height,
-            int[] argb,
-            RegionalRasterTileRepository.RasterBounds bounds) {
+    public record RasterArgbBuffer(int width, int height, int[] argb, RasterBounds bounds) {
 
-        /**
-         * Canonical 3-argument constructor defaulting to global Plate Carrée bounds $[-90, 90] \times [-180, 180]$.
-         *
-         * @param width  raster width in pixels
-         * @param height raster height in pixels
-         * @param argb   flat pixel array
-         */
+        /** 3-argument constructor defaulting to {@link RasterBounds#GLOBAL}. */
         public RasterArgbBuffer(int width, int height, int[] argb) {
-            this(width, height, argb, RegionalRasterTileRepository.RasterBounds.GLOBAL);
+            this(width, height, argb, RasterBounds.GLOBAL);
         }
 
-        /**
-         * Extracts a flat ARGB (or 16-bit tagged grayscale) pixel buffer from a headless {@link BufferedImage}
-         * with global Plate Carrée bounds.
-         *
-         * @param img source buffered image (may be {@code null})
-         * @return extracted buffer, or {@code null} when input is null/empty
-         */
+        /** Extracts a flat pixel buffer with global Plate Carrée bounds. */
         public static RasterArgbBuffer fromBufferedImage(BufferedImage img) {
-            return fromBufferedImage(img, RegionalRasterTileRepository.RasterBounds.GLOBAL);
+            return fromBufferedImage(img, RasterBounds.GLOBAL);
         }
 
-        /**
-         * Extracts a flat ARGB (or 16-bit tagged grayscale) pixel buffer from a headless {@link BufferedImage}
-         * with explicit geographic {@link RegionalRasterTileRepository.RasterBounds}.
-         * Preserves full 16-bit unsigned resolution (65,536 levels) when the source image is
-         * {@link BufferedImage#TYPE_USHORT_GRAY}.
-         *
-         * @param img    source buffered image (may be {@code null})
-         * @param bounds geographic bounding box of the raster (defaults to global when {@code null})
-         * @return extracted buffer, or {@code null} when input is null/empty
-         */
-        public static RasterArgbBuffer fromBufferedImage(
-                BufferedImage img, RegionalRasterTileRepository.RasterBounds bounds) {
+        /** Extracts a flat pixel buffer preserving 16-bit grayscale levels and explicit {@link RasterBounds}. */
+        public static RasterArgbBuffer fromBufferedImage(BufferedImage img, RasterBounds bounds) {
             if (img == null || img.getWidth() <= 0 || img.getHeight() <= 0) return null;
-            RegionalRasterTileRepository.RasterBounds effectiveBounds =
-                    bounds != null ? bounds : RegionalRasterTileRepository.RasterBounds.GLOBAL;
-            int w = img.getWidth();
-            int h = img.getHeight();
+            RasterBounds effectiveBounds = bounds != null ? bounds : RasterBounds.GLOBAL;
+            int w = img.getWidth(), h = img.getHeight();
             int[] pixels = new int[w * h];
             if (img.getType() == BufferedImage.TYPE_USHORT_GRAY
                     || (img.getRaster().getNumBands() == 1 && img.getSampleModel().getSampleSize(0) == 16)) {
@@ -113,16 +84,12 @@ public final class H3RasterAggregator {
                 if (raster.getDataBuffer() instanceof java.awt.image.DataBufferUShort dbus) {
                     short[] src = dbus.getData();
                     int len = Math.min(pixels.length, src.length);
-                    for (int i = 0; i < len; i++) {
-                        pixels[i] = H3RasterBinningCoordinator.USHORT_GRAY_SENTINEL | (src[i] & 0xFFFF);
-                    }
+                    for (int i = 0; i < len; i++) pixels[i] = H3RasterBinningCoordinator.USHORT_GRAY_SENTINEL | (src[i] & 0xFFFF);
                 } else {
                     int idx = 0;
-                    for (int y = 0; y < h; y++) {
-                        for (int x = 0; x < w; x++) {
+                    for (int y = 0; y < h; y++)
+                        for (int x = 0; x < w; x++)
                             pixels[idx++] = H3RasterBinningCoordinator.USHORT_GRAY_SENTINEL | (raster.getSample(x, y, 0) & 0xFFFF);
-                        }
-                    }
                 }
                 return new RasterArgbBuffer(w, h, pixels, effectiveBounds);
             }
@@ -130,67 +97,39 @@ public final class H3RasterAggregator {
             return new RasterArgbBuffer(w, h, pixels, effectiveBounds);
         }
 
-        /**
-         * Extracts a flat ARGB pixel buffer from a JavaFX {@link Image}.
-         *
-         * @param img source JavaFX image (may be {@code null})
-         * @return extracted buffer, or {@code null} when input is null/unreadable
-         */
+        /** Extracts a flat ARGB pixel buffer from a JavaFX {@link Image}. */
         public static RasterArgbBuffer fromFxImage(Image img) {
             if (img == null || img.getWidth() <= 0 || img.getHeight() <= 0) return null;
             PixelReader reader = img.getPixelReader();
             if (reader == null) return null;
-            int w = (int) img.getWidth();
-            int h = (int) img.getHeight();
+            int w = (int) img.getWidth(), h = (int) img.getHeight();
             int[] pixels = new int[w * h];
             reader.getPixels(0, 0, w, h, javafx.scene.image.PixelFormat.getIntArgbInstance(), pixels, 0, w);
-            return new RasterArgbBuffer(w, h, pixels, RegionalRasterTileRepository.RasterBounds.GLOBAL);
+            return new RasterArgbBuffer(w, h, pixels, RasterBounds.GLOBAL);
         }
 
         /** Samples exact nearest-pixel ARGB integer at spherical coordinates (lat, lon). */
         public int sampleNearestArgb(double lat, double lon) {
-            RegionalRasterTileRepository.RasterBounds b =
-                    bounds != null ? bounds : RegionalRasterTileRepository.RasterBounds.GLOBAL;
-            double u = b.toU(lon);
-            double v = b.toV(lat);
-            int px = Math.min((int) (u * width), width - 1);
-            int py = Math.min((int) (v * height), height - 1);
+            RasterBounds b = bounds != null ? bounds : RasterBounds.GLOBAL;
+            int px = Math.min((int) (b.toU(lon) * width), width - 1);
+            int py = Math.min((int) (b.toV(lat) * height), height - 1);
             return argb[py * width + px];
         }
 
         /** Bilinearly samples a scalar channel extractor at spherical coordinates (lat, lon). */
         public double sampleBilinearChannel(double lat, double lon, IntToDoubleScalar extractor) {
-            RegionalRasterTileRepository.RasterBounds b =
-                    bounds != null ? bounds : RegionalRasterTileRepository.RasterBounds.GLOBAL;
+            RasterBounds b = bounds != null ? bounds : RasterBounds.GLOBAL;
             double gx = b.toU(lon) * width - 0.5;
             double gy = b.toV(lat) * height - 0.5;
-
-            int x0 = (int) Math.floor(gx);
-            int y0 = (int) Math.floor(gy);
-            double fx = gx - x0;
-            double fy = gy - y0;
-
-            int ix0;
-            int ix1;
-            if (b.isGlobal()) {
-                ix0 = ((x0 % width) + width) % width;
-                ix1 = (((x0 + 1) % width) + width) % width;
-            } else {
-                ix0 = Math.clamp(x0, 0, width - 1);
-                ix1 = Math.clamp(x0 + 1, 0, width - 1);
-            }
-            int iy0 = Math.clamp(y0, 0, height - 1);
-            int iy1 = Math.clamp(y0 + 1, 0, height - 1);
-
-            double v00 = extractor.apply(argb[iy0 * width + ix0]);
-            double v10 = extractor.apply(argb[iy0 * width + ix1]);
-            double v01 = extractor.apply(argb[iy1 * width + ix0]);
-            double v11 = extractor.apply(argb[iy1 * width + ix1]);
-
-            return (1.0 - fx) * (1.0 - fy) * v00
-                    + fx * (1.0 - fy) * v10
-                    + (1.0 - fx) * fy * v01
-                    + fx * fy * v11;
+            int x0 = (int) Math.floor(gx), y0 = (int) Math.floor(gy);
+            double fx = gx - x0, fy = gy - y0;
+            int ix0 = b.isGlobal() ? (((x0 % width) + width) % width) : Math.clamp(x0, 0, width - 1);
+            int ix1 = b.isGlobal() ? ((((x0 + 1) % width) + width) % width) : Math.clamp(x0 + 1, 0, width - 1);
+            int iy0 = Math.clamp(y0, 0, height - 1), iy1 = Math.clamp(y0 + 1, 0, height - 1);
+            return (1.0 - fx) * (1.0 - fy) * extractor.apply(argb[iy0 * width + ix0])
+                    + fx * (1.0 - fy) * extractor.apply(argb[iy0 * width + ix1])
+                    + (1.0 - fx) * fy * extractor.apply(argb[iy1 * width + ix0])
+                    + fx * fy * extractor.apply(argb[iy1 * width + ix1]);
         }
     }
 
@@ -199,81 +138,33 @@ public final class H3RasterAggregator {
         double apply(int argb);
     }
 
-    /**
-     * Aggregates an empirical demographic density raster onto a target list of H3 cells,
-     * integrating density over each hexagon's spherical footprint ($\iint_{\text{hex}} \rho\,dA$).
-     * Falls back seamlessly to 7-point bilinear hexagonal cubature $\times \text{cellAreaKm2}$
-     * for ultra-fine regional H3 resolutions or non-H3 synthetic cells.
-     *
-     * @param densityImg empirical population density raster (grayscale brightness $\in [0, 1]$)
-     * @param cells      target list of simulation cells
-     * @return deterministic array of integrated areal weights aligned with {@code cells} indices
-     */
+    /** Aggregates a global demographic density raster onto H3 cells as integrated areal weights. */
     public static double[] aggregateDensityWeights(BufferedImage densityImg, List<H3Cell> cells) {
-        return aggregateDensityInternal(densityImg, RegionalRasterTileRepository.RasterBounds.GLOBAL, cells, false);
+        return aggregateDensityInternal(densityImg, RasterBounds.GLOBAL, cells, false);
     }
 
-    /**
-     * Aggregates a bounded regional or global empirical demographic density raster onto H3 cells.
-     *
-     * @param densityImg empirical population density raster
-     * @param bounds     geographic bounds of the raster
-     * @param cells      target list of simulation cells
-     * @return deterministic array of integrated areal weights aligned with {@code cells} indices
-     */
-    public static double[] aggregateDensityWeights(
-            BufferedImage densityImg, RegionalRasterTileRepository.RasterBounds bounds, List<H3Cell> cells) {
+    /** Aggregates a bounded or global demographic density raster onto H3 cells as integrated areal weights. */
+    public static double[] aggregateDensityWeights(BufferedImage densityImg, RasterBounds bounds, List<H3Cell> cells) {
         return aggregateDensityInternal(densityImg, bounds, cells, false);
     }
 
-    /**
-     * Aggregates an empirical density raster onto a target list of H3 cells, returning the
-     * area-weighted mean normalized density $\bar{\rho}_i = \frac{\iint_{\text{hex}_i} \rho\,dA}{\iint_{\text{hex}_i} dA} \in [0, 1]$
-     * per hexagon for metrology and cellular-to-raster comparison.
-     *
-     * @param densityImg empirical population density raster (grayscale brightness $\in [0, 1]$)
-     * @param cells      target list of simulation cells
-     * @return deterministic array of mean densities $\in [0, 1]$ aligned with {@code cells} indices
-     */
+    /** Aggregates a global demographic density raster onto H3 cells as mean density per hexagon. */
     public static double[] aggregateDensityMeans(BufferedImage densityImg, List<H3Cell> cells) {
-        return aggregateDensityInternal(densityImg, RegionalRasterTileRepository.RasterBounds.GLOBAL, cells, true);
+        return aggregateDensityInternal(densityImg, RasterBounds.GLOBAL, cells, true);
     }
 
-    /**
-     * Aggregates a bounded regional or global density raster onto H3 cells, returning mean density per hexagon.
-     *
-     * @param densityImg empirical population density raster
-     * @param bounds     geographic bounds of the raster
-     * @param cells      target list of simulation cells
-     * @return deterministic array of mean densities aligned with {@code cells} indices
-     */
-    public static double[] aggregateDensityMeans(
-            BufferedImage densityImg, RegionalRasterTileRepository.RasterBounds bounds, List<H3Cell> cells) {
+    /** Aggregates a bounded or global density raster onto H3 cells as mean density per hexagon. */
+    public static double[] aggregateDensityMeans(BufferedImage densityImg, RasterBounds bounds, List<H3Cell> cells) {
         return aggregateDensityInternal(densityImg, bounds, cells, true);
     }
 
-    /**
-     * Aggregates any normalized 8-bit or 16-bit grayscale channel raster onto H3 cells as mean values in {@code [0, 1]}
-     * (without HYDE population density decoding).
-     *
-     * @param channelImg scalar grayscale raster
-     * @param cells      target list of simulation cells
-     * @return mean normalized scalar per cell in {@code [0, 1]}
-     */
+    /** Aggregates a global normalized grayscale channel raster onto H3 cells in {@code [0, 1]}. */
     public static double[] aggregateNormalizedScalarMeans(BufferedImage channelImg, List<H3Cell> cells) {
-        return aggregateNormalizedScalarMeans(channelImg, RegionalRasterTileRepository.RasterBounds.GLOBAL, cells);
+        return aggregateNormalizedScalarMeans(channelImg, RasterBounds.GLOBAL, cells);
     }
 
-    /**
-     * Aggregates a bounded regional or global normalized grayscale channel raster onto H3 cells in {@code [0, 1]}.
-     *
-     * @param channelImg scalar grayscale raster
-     * @param bounds     geographic bounds of the raster
-     * @param cells      target list of simulation cells
-     * @return mean normalized scalar per cell in {@code [0, 1]}
-     */
-    public static double[] aggregateNormalizedScalarMeans(
-            BufferedImage channelImg, RegionalRasterTileRepository.RasterBounds bounds, List<H3Cell> cells) {
+    /** Aggregates a bounded or global normalized grayscale channel raster onto H3 cells in {@code [0, 1]}. */
+    public static double[] aggregateNormalizedScalarMeans(BufferedImage channelImg, RasterBounds bounds, List<H3Cell> cells) {
         if (cells == null || cells.isEmpty()) return new double[0];
         double[] out = new double[cells.size()];
         RasterArgbBuffer buf = RasterArgbBuffer.fromBufferedImage(channelImg, bounds);
@@ -291,7 +182,7 @@ public final class H3RasterAggregator {
     }
 
     private static double[] aggregateDensityInternal(
-            BufferedImage densityImg, RegionalRasterTileRepository.RasterBounds bounds, List<H3Cell> cells, boolean returnMean) {
+            BufferedImage densityImg, RasterBounds bounds, List<H3Cell> cells, boolean returnMean) {
         if (cells == null || cells.isEmpty()) return new double[0];
         double[] out = new double[cells.size()];
         RasterArgbBuffer buf = RasterArgbBuffer.fromBufferedImage(densityImg, bounds);

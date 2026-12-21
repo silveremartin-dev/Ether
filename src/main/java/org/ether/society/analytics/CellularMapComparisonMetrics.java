@@ -5,6 +5,7 @@
  */
 package org.ether.society.analytics;
 
+import org.ether.society.data.RasterBounds;
 import org.ether.society.database.H3Cell;
 import org.ether.society.database.H3CellPhysicsAndStateHelper;
 import org.ether.society.data.ResourceDepositMapReader;
@@ -48,39 +49,21 @@ public final class CellularMapComparisonMetrics {
     public static MapComparisonResult compareCellsToRaster(
             List<H3Cell> cells, BufferedImage groundTruthRaster,
             double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
-        return compareCellsToRaster(
-                cells, groundTruthRaster,
-                org.ether.society.data.RegionalRasterTileRepository.RasterBounds.GLOBAL,
-                minLat, maxLat, minLng, maxLng, windowed);
+        return compareCellsToRaster(cells, groundTruthRaster, RasterBounds.GLOBAL, minLat, maxLat, minLng, maxLng, windowed);
     }
 
     /**
      * Compares an H3 discrete cellular mesh directly against an empirical ground-truth raster
-     * with explicit geographic {@link org.ether.society.data.RegionalRasterTileRepository.RasterBounds}
-     * (supporting both global and high-resolution regional tiles, including antimeridian-crossing windows).
-     *
-     * @param cells             list of simulation cells with spatial coordinates and population/density values
-     * @param groundTruthRaster authentic empirical reference raster
-     * @param rasterBounds      geographic bounds of {@code groundTruthRaster}
-     * @param minLat            minimum evaluation latitude
-     * @param maxLat            maximum evaluation latitude
-     * @param minLng            minimum evaluation longitude
-     * @param maxLng            maximum evaluation longitude
-     * @param windowed          whether evaluation is restricted to the regional bounding box
-     * @return quantitative comparison result over the cellular domain
+     * with explicit geographic {@link RasterBounds} (supporting global and regional tiles).
      */
     public static MapComparisonResult compareCellsToRaster(
-            List<H3Cell> cells, BufferedImage groundTruthRaster,
-            org.ether.society.data.RegionalRasterTileRepository.RasterBounds rasterBounds,
+            List<H3Cell> cells, BufferedImage groundTruthRaster, RasterBounds rasterBounds,
             double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
         if (cells == null || cells.isEmpty() || groundTruthRaster == null) {
             return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty inputs");
         }
-
-        org.ether.society.data.RegionalRasterTileRepository.RasterBounds effectiveBounds =
-                rasterBounds != null ? rasterBounds : org.ether.society.data.RegionalRasterTileRepository.RasterBounds.GLOBAL;
-        org.ether.society.data.RegionalRasterTileRepository.RasterBounds evalWindow =
-                windowed ? new org.ether.society.data.RegionalRasterTileRepository.RasterBounds(minLat, maxLat, minLng, maxLng) : null;
+        RasterBounds effectiveBounds = rasterBounds != null ? rasterBounds : RasterBounds.GLOBAL;
+        RasterBounds evalWindow = windowed ? new RasterBounds(minLat, maxLat, minLng, maxLng) : null;
 
         int n = cells.size();
         double[] gridA = new double[n];
@@ -374,38 +357,18 @@ public final class CellularMapComparisonMetrics {
             List<H3Cell> cells, BufferedImage groundTruthRaster, String channelKey,
             double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
         return compareCellsToChannelRaster(
-                cells, groundTruthRaster,
-                org.ether.society.data.RegionalRasterTileRepository.RasterBounds.GLOBAL,
-                channelKey, minLat, maxLat, minLng, maxLng, windowed);
+                cells, groundTruthRaster, RasterBounds.GLOBAL, channelKey, minLat, maxLat, minLng, maxLng, windowed);
     }
 
-    /**
-     * Compares an H3 cellular mesh against a bounded or global normalized channel raster.
-     *
-     * @param cells             simulation cells
-     * @param groundTruthRaster reference channel raster
-     * @param rasterBounds      geographic bounds of {@code groundTruthRaster}
-     * @param channelKey        target cultural or physical channel key
-     * @param minLat            minimum latitude
-     * @param maxLat            maximum latitude
-     * @param minLng            minimum longitude
-     * @param maxLng            maximum longitude
-     * @param windowed          whether restricted to regional bounding box
-     * @return quantitative comparison result over the cellular mesh
-     */
+    /** Compares an H3 cellular mesh against a bounded or global normalized channel raster. */
     public static MapComparisonResult compareCellsToChannelRaster(
-            List<H3Cell> cells, BufferedImage groundTruthRaster,
-            org.ether.society.data.RegionalRasterTileRepository.RasterBounds rasterBounds,
-            String channelKey,
+            List<H3Cell> cells, BufferedImage groundTruthRaster, RasterBounds rasterBounds, String channelKey,
             double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
         if (cells == null || cells.isEmpty() || groundTruthRaster == null) {
             return new MapComparisonResult(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Empty inputs");
         }
-
-        org.ether.society.data.RegionalRasterTileRepository.RasterBounds effectiveBounds =
-                rasterBounds != null ? rasterBounds : org.ether.society.data.RegionalRasterTileRepository.RasterBounds.GLOBAL;
-        org.ether.society.data.RegionalRasterTileRepository.RasterBounds evalWindow =
-                windowed ? new org.ether.society.data.RegionalRasterTileRepository.RasterBounds(minLat, maxLat, minLng, maxLng) : null;
+        RasterBounds effectiveBounds = rasterBounds != null ? rasterBounds : RasterBounds.GLOBAL;
+        RasterBounds evalWindow = windowed ? new RasterBounds(minLat, maxLat, minLng, maxLng) : null;
 
         String chLower = channelKey != null ? channelKey.toLowerCase(Locale.ROOT) : "";
         double maxSim = 1.0;

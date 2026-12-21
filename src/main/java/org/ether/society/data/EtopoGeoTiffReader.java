@@ -215,7 +215,7 @@ public final class EtopoGeoTiffReader {
      * @return elevation matrix {@code [targetH][targetW]} in meters, or {@code null} if ETOPO is unavailable
      */
     public static float[][] loadEtopoWindow(
-            RegionalRasterTileRepository.RasterBounds bounds, int targetW, int targetH) {
+            RasterBounds bounds, int targetW, int targetH) {
         if (bounds == null || targetW <= 0 || targetH <= 0) {
             return null;
         }

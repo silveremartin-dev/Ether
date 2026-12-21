@@ -58,7 +58,7 @@ public class MapComparisonMetrics {
      */
     public static MapComparisonResult compareCellsToRaster(
             java.util.List<org.ether.society.database.H3Cell> cells, BufferedImage groundTruthRaster,
-            org.ether.society.data.RegionalRasterTileRepository.RasterBounds rasterBounds,
+            org.ether.society.data.RasterBounds rasterBounds,
             double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
         return CellularMapComparisonMetrics.compareCellsToRaster(
                 cells, groundTruthRaster, rasterBounds, minLat, maxLat, minLng, maxLng, windowed);
@@ -99,7 +99,7 @@ public class MapComparisonMetrics {
      */
     public static MapComparisonResult compareCellsToChannelRaster(
             java.util.List<org.ether.society.database.H3Cell> cells, BufferedImage groundTruthRaster,
-            org.ether.society.data.RegionalRasterTileRepository.RasterBounds rasterBounds,
+            org.ether.society.data.RasterBounds rasterBounds,
             String channelKey,
             double minLat, double maxLat, double minLng, double maxLng, boolean windowed) {
         return CellularMapComparisonMetrics.compareCellsToChannelRaster(

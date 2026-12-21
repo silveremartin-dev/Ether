@@ -164,9 +164,10 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
 ---
 
 ## 🛠️ 11. Code Cleanliness, Static Analysis, Architecture Audits & Multi-OS Script Parity
-1. **Immediate Deletion & Zero `@Deprecated`, Backward-Compatible Shims, Aliases or Dead Code**:
+1. **Immediate Deletion, $\le 500$-Line Ceiling & Pattern-Driven Decomposition**:
    * `@Deprecated` annotations, backward-compatible overloads, forwarding shims, aliases, zombie stubs, and dead unreferenced classes/methods are **strictly forbidden**; obsolete code must be deleted immediately and all callers, catalogs, SPI files, and tests updated directly to the single canonical API.
-   * Keep classes cohesive (~500-line soft guideline; never split cohesive scientific logic into artificial fragments solely to meet a line count).
+   * **Strict $\le 500$-Line Production Class Ceiling & Canonical Patterns**: Every production class in `src/main/java/` MUST remain **$\le 500$ lines**. Whenever a class exceeds 500 lines, it MUST be decomposed along genuine domain responsibilities using Ether's established architectural patterns — immutable Value Objects (`record`), stateless `final` `*Helper` / `*Formatter` utilities (private constructor, zero instance fields), `*Registry` / `*Repository` catalogs, `*Coordinator` orchestrators, or Strategy/Kernel classes. Artificial numbered fragments (`FooPart1`, `FooPart2`, `FooExtra`) or semantically arbitrary splits are **strictly forbidden**.
+   * **Zero Silent Exception Swallowing**: Empty `catch` blocks are strictly forbidden in production code; every caught exception must be rethrown, handled, or logged (`logger.debug`/`warn`/`error`).
 2. **Mandatory Zero-Defect Audit & Static Analysis Suite**: Every structural or UI change MUST pass both the Maven static analysis suite and all three automated scripts:
    * **Maven Static Analysis & Architecture Constitution**:
      * **ArchUnit** (`mvn test -Dtest=ArchitectureConstitutionTest`): enforces zero `@Deprecated`, zero unseeded `Math.random()`/`UUID.randomUUID()` in `core.dod`/`engines`, zero `core.dod`/`engines -> ui` dependencies, and `final` helper contracts at bytecode level.
@@ -193,30 +194,17 @@ Whenever the user initiates a new scientific validation cycle or requests an eng
    5. **Build & Verify**: Rebuild the Rust native release library (`cargo test --release && cargo build --release`, **0 warnings**), run targeted unit tests + `ArchitectureConstitutionTest`, and re-run the high-resolution scenarios to confirm physical convergence.
 
 2. **Mandatory 4-Axis Forensic Audit Checklist** (scan all Tier 1, Tier 2, `core/dod/`, and `native/ether-core-native/src/` files):
-   * **Axis 1 — SI Units, Stock-vs-Flux & Calendar Integrity (Contracts 1–3)**:
-     * Zero inline conversion literals (`* 1000.0`, `* 1e-3`, `9.81`, `365.25`, `273.15`) — use `PhysicalUnitsHelper` and `PhysicalConstants`.
-     * Zero hardcoded cell areas (`100.0`, `1770.49`) — use `buffer.getCellAreaKm2(i)` / `SpatialSurfaceHelper`.
-     * **Strict First-Law Stock-vs-Flux Separation**: Never add static geological reserves (`resourceCoal`, `resourceOil`, `resourceGas`, `resourceUranium` in tonnes) into annual power fluxes (`energyFire` in `GJ/yr` or `W/cap`), and never compare cell-total `energyFire` (`GJ/yr`) directly against per-capita Watts (`W/cap`) without `PhysicalUnitsHelper.gjPerYearToWatts(fire) / pop`.
-   * **Axis 2 — Numerical $L$-Stability (Contract 1)**:
-     * Zero explicit linear Euler decay `x * (1.0 - rate * dt)` on stiff or unbounded rates; always use exact $L$-stable exponential relaxation `x_min + (x - x_min) * Math.exp(-rate * dt)` so trajectories remain strictly positive and $\Delta t$-invariant across daily, monthly, quarterly, and annual steps.
-   * **Axis 3 — Zero Step Cliffs, Ungrounded Constants & Oversimplified Models (§2 & §5)**:
-     * Zero binary `if (x > c)` jumps, ternary threshold cliffs, `Math.max(0.0, x - c)` kinks on regime transitions, `switch(biome)` lookup tables in Tier 1 physics, or arbitrary `kpc` regime thresholds. Replace with peer-reviewed $C^\infty$ operators (`SmoothMath.sigmoid`, `softplus`, `softmax`, Michaelis-Menten, Hill kinetics).
-     * Question every non-universal constant: it MUST either trace to a cited empirical/biophysical paper or be explicitly justified and registered in `docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md`.
+   * **Axis 1 — SI Units, Stock-vs-Flux & Calendar Integrity (Contracts 1–3)**: Enforce `PhysicalUnitsHelper` / `PhysicalConstants` / `SpatialSurfaceHelper` (zero inline conversion literals or hardcoded cell areas). **Strict First-Law Stock-vs-Flux Separation**: never add static geological reserves (`resourceCoal/Oil/Gas/Uranium` in tonnes) into annual power fluxes (`energyFire` in `GJ/yr`), and never compare cell-total `energyFire` (`GJ/yr`) directly against per-capita Watts (`W/cap`) without `PhysicalUnitsHelper.gjPerYearToWatts(fire) / pop`.
+   * **Axis 2 — Numerical $L$-Stability (Contract 1)**: Zero explicit linear Euler decay `x * (1.0 - rate * dt)` on stiff rates; always use exact $L$-stable exponential relaxation `x_min + (x - x_min) * Math.exp(-rate * dt)` so trajectories remain strictly positive and $\Delta t$-invariant.
+   * **Axis 3 — Zero Step Cliffs & Ungrounded Constants (§2 & §5)**: Zero binary `if (x > c)` jumps, ternary threshold cliffs, `switch(biome)` lookup tables in Tier 1 physics, or arbitrary `kpc` thresholds; replace with peer-reviewed $C^\infty$ operators (`SmoothMath.sigmoid`, `softplus`, `softmax`, Michaelis-Menten, Hill kinetics) and cite or register every non-universal constant in Doc 2.
    * **Axis 4 — Single-Responsibility Ownership & Zero Double-Counting (Contract 4)**:
-     * **`DemographicKernel` Single Ownership**: When `buffer.isDemographicKernelManaged()` is true, `DemographicKernel` (synchronized with `demographic.rs`) is the **sole owner** of baseline births, mortality, abridged life-table $e_0$ (`world.lifespan`), fertility transitions, and cultivated crop harvesting into `foodResource`. Every Tier 1/Tier 2 engine writing `dHumanPopulation`, `popArr`, `dLifespan`, `dFertility`, or crop-to-food `dFoodResource` MUST guard those writes with `if (!buffer.isDemographicKernelManaged())` (discrete historical shocks in `EventCellularShockHelper` / `WarDiplomacyEngine` excluded).
-     * **`ThermodynamicPrimeMoversEngine` Single Ownership**: Sole owner of thermal fuel debits (`coal`, `oil`, `gas`, `uranium`, `wood`) credited to `energyFire`; no other engine may double-debit those fuels.
-     * **`UrbanKernel` Single Ownership**: Sole owner of baseline Solow-Swan physical capital equilibrium and Tainter turnover; Tier 2 positive capital deepening passes exclusively through `TypeBEnginePassRunner`'s non-diluting Carnot-Krausmann envelope.
-
+     * **`DemographicKernel`**: When `buffer.isDemographicKernelManaged()` is true, sole owner of baseline births, mortality, life-table $e_0$, fertility transitions, and crop harvesting into `foodResource`; Tier 1/Tier 2 writes to those fields MUST guard with `if (!buffer.isDemographicKernelManaged())` (discrete shocks in `EventCellularShockHelper` / `WarDiplomacyEngine` excluded).
+     * **`ThermodynamicPrimeMoversEngine`**: Sole owner of thermal fuel debits (`coal`, `oil`, `gas`, `uranium`, `wood`) credited to `energyFire`.
+     * **`ThermodynamicCapitalKernel`**: Sole owner of baseline bi-class physical capital equilibrium and depreciation; Tier 2 positive capital deepening passes exclusively through `TypeBEnginePassRunner`'s non-diluting Carnot-Krausmann envelope.
 
 ---
 
-## 🚀 13. Autonomous Git Commit/Push & Mandatory Tri-Document Sync Mandate
-1. **Automatic Commit & Push on Every Substantive Change**:
-   * After completing and verifying (compile + tests) any substantive code, native Rust, preset, or documentation modification, the agent MUST **automatically `git add`, `git commit`, and `git push`** to `origin` without waiting for the user to ask.
-2. **Mandatory Tri-Document Synchronization on Every Engine or Equation Change**:
-   * Any modification to simulation engines, kernels (`core/dod/`, `native/ether-core-native/src/`), time-stepping, telemetry, or anything that alters or introduces mathematical equations MUST **systematically update the documentation** before committing — at minimum verifying and synchronizing all **three canonical documents** (plus `README.md` when user-facing capabilities change):
-     1. `docs/SIMULATION_EQUATIONS_AND_VARIABLES.md` (Doc 1 — Exhaustive Equations Encyclopedia)
-     2. `docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md` (Doc 2 — Exceptions & Runtime Calibrations)
-     3. `docs/KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md` (Doc 3 — Residual Margins $\delta / \varepsilon$)
-3. **Automatic Javadoc Regeneration on Every Release**:
-   * Every release (`v*` tag / `.github/workflows/release.yml`) MUST regenerate the full Javadoc (`mvn javadoc:javadoc -Dshow=protected -Dquiet=true`), include it in the standalone distribution (`docs/javadoc`), and publish `Ether-v<version>-javadoc.zip` as a release asset.
+## 🚀 13. Autonomous Git Commit/Push & Release Discipline
+1. **Automatic Commit & Push**: After completing and verifying (compile + tests) any substantive code, native Rust, preset, or documentation modification, automatically `git add`, `git commit`, and `git push` to `origin`.
+2. **Mandatory Tri-Document Synchronization (§8.2)**: Every modification to engines, kernels, time-stepping, or equations MUST synchronize Docs 1, 2, and 3 (plus `README.md` when user-facing capabilities change) before committing.
+3. **Automatic Javadoc Regeneration on Every Release**: Every `v*` release MUST regenerate full Javadoc (`mvn javadoc:javadoc -Dshow=protected -Dquiet=true`), bundle it in `docs/javadoc`, and publish `Ether-v<version>-javadoc.zip`.

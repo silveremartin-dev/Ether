@@ -7,6 +7,8 @@
 package org.ether.society.analytics;
 
 import org.ether.society.config.EtherPaths;
+import org.ether.society.data.RasterBounds;
+import org.ether.society.data.RegionalDensityTemporalHelper;
 import org.ether.society.data.RegionalRasterTileRepository;
 import org.ether.society.database.H3Cell;
 import org.ether.society.model.Scenario;
@@ -142,7 +144,7 @@ public final class SpatialRasterFidelityAuditHelper {
 
         if (scenario.isClippingEnabled()) {
             RegionalRasterTileRepository.BoundedRaster regional =
-                    RegionalRasterTileRepository.loadInterpolatedRegionalDensity(planet, scenario, horizonYear);
+                    RegionalDensityTemporalHelper.loadInterpolatedRegionalDensity(planet, scenario, horizonYear);
             if (regional != null) {
                 return regional;
             }
@@ -153,7 +155,7 @@ public final class SpatialRasterFidelityAuditHelper {
             return null;
         }
         return new RegionalRasterTileRepository.BoundedRaster(
-                global, RegionalRasterTileRepository.RasterBounds.GLOBAL, null, "global", "density", horizonYear);
+                global, RasterBounds.GLOBAL, null, "global", "density", horizonYear);
     }
 
     /**

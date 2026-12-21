@@ -8,7 +8,6 @@ package org.ether.society.data;
 import org.ether.society.analytics.CellularMapComparisonMetrics;
 import org.ether.society.analytics.MapComparisonResult;
 import org.ether.society.data.RegionalRasterTileRepository.BoundedRaster;
-import org.ether.society.data.RegionalRasterTileRepository.RasterBounds;
 import org.ether.society.database.H3Cell;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -128,7 +127,7 @@ class RegionalRasterTileIntegrityTest {
         }
         RegionalRasterTileRepository.clearCache();
         assertTrue(Files.isRegularFile(regionsRoot.resolve("README.md")), "Master regions README.md must exist");
-        for (RegionalHighResRasterGenerator.RegionSpec spec : RegionalHighResRasterGenerator.getCanonicalRegionSpecs()) {
+        for (RegionalRasterCatalogRegistry.RegionSpec spec : RegionalRasterCatalogRegistry.getCanonicalRegionSpecs()) {
             Path dir = regionsRoot.resolve(spec.regionKey());
             assertTrue(Files.isDirectory(dir), "Missing regional directory: " + spec.regionKey());
             assertTrue(Files.isRegularFile(dir.resolve("region_manifest.json")), "Missing manifest: " + spec.regionKey());
@@ -148,11 +147,11 @@ class RegionalRasterTileIntegrityTest {
 
     @Test
     void testCanonicalRegionCatalogCoversAll17Res567Scenarios() {
-        List<RegionalHighResRasterGenerator.RegionSpec> specs = RegionalHighResRasterGenerator.getCanonicalRegionSpecs();
+        List<RegionalRasterCatalogRegistry.RegionSpec> specs = RegionalRasterCatalogRegistry.getCanonicalRegionSpecs();
         assertEquals(14, specs.size(), "Expected 14 deduplicated canonical regions");
         long totalScenarios = specs.stream().mapToLong(s -> s.scenarios().size()).sum();
         assertEquals(17, totalScenarios, "Expected all 17 Res 5/6/7 scenarios to be covered");
-        for (RegionalHighResRasterGenerator.RegionSpec s : specs) {
+        for (RegionalRasterCatalogRegistry.RegionSpec s : specs) {
             assertTrue(s.epochs().size() >= 2, "Each region must include at least start and end epochs: " + s.regionKey());
             assertTrue(s.width() >= 256 && s.height() >= 256, "Valid high-res dimensions for " + s.regionKey());
         }
@@ -184,7 +183,7 @@ class RegionalRasterTileIntegrityTest {
         bounds.writeWorldFile(p2, 32, 32);
 
         // Evaluate at midpoint -2500 (alpha = 0.5 -> expected physical density = 60.0 inh/km^2)
-        BoundedRaster mid = RegionalRasterTileRepository.loadInterpolatedRegionalDensity(
+        BoundedRaster mid = RegionalDensityTemporalHelper.loadInterpolatedRegionalDensity(
                 tempDir, "earth_-3000_ancient_egypt", 21.0, 32.0, 24.0, 36.0, -2500L);
         assertNotNull(mid);
         assertEquals(-2500L, mid.resolvedEpoch());
@@ -205,7 +204,7 @@ class RegionalRasterTileIntegrityTest {
         bounds.writeWorldFile(p3, 32, 32);
 
         RegionalRasterTileRepository.clearCache();
-        BoundedRaster preCrash = RegionalRasterTileRepository.loadInterpolatedRegionalDensity(
+        BoundedRaster preCrash = RegionalDensityTemporalHelper.loadInterpolatedRegionalDensity(
                 tempDir, "earth_-3000_ancient_egypt", 21.0, 32.0, 24.0, 36.0, -1500L);
         assertNotNull(preCrash);
         assertEquals(-2000L, preCrash.resolvedEpoch(), "Must hold pre-catastrophe epoch without pre-anticipation");

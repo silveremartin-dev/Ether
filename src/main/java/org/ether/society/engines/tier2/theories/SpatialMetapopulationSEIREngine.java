@@ -127,7 +127,7 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
             if (lowerName.contains("yellow fever") || lowerName.contains("fièvre jaune")) return YELLOW_FEVER;
             if (lowerName.contains("syphilis") || lowerName.contains("treponema") || lowerName.contains("mal de naples")) return SYPHILIS;
             if (lowerName.contains("vih") || lowerName.contains("sida") || lowerName.contains("hiv") || lowerName.contains("aids")) return HIV;
-            if (lowerName.contains("cholera") || lowerName.contains("choléra") || lowerName.contains("cholÃ©ra")) return CHOLERA;
+            if (lowerName.contains("cholera") || lowerName.contains("choléra")) return CHOLERA;
             if (lowerName.contains("lepr") || lowerName.contains("lèpre") || lowerName.contains("hansen")) return LEPROSY;
             if (lowerName.contains("malaria") || lowerName.contains("paludisme") || lowerName.contains("plasmodium")) return MALARIA;
             if (lowerName.contains("antonine")) return ANTONINE;
