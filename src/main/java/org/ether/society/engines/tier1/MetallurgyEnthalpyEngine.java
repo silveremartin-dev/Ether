@@ -92,6 +92,12 @@ public class MetallurgyEnthalpyEngine extends AbstractSimulationEngine {
                 double oreConsumed = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(refinedKg);
                 acc.dMetalResource -= (float) oreConsumed;
                 acc.dResourceCapital += (float) (refinedKg * 0.01);
+                // L-stable coupling into WorldBuffer.metalExtractionFlux [t/yr] using the same relaxation rate
+                // as ThermodynamicCapitalKernel (fluxRelax = 1 - exp(-2 * dtYears)) so steady-state flux equals
+                // exact combined annual smelting + capital metallurgy throughput.
+                double fluxRelax = 1.0 - Math.exp(-2.0 * dtYears);
+                double annualSmeltT = oreConsumed / Math.max(1.0e-6, dtYears);
+                acc.dMetalExtractionFlux += (float) (annualSmeltT * fluxRelax);
                 // Scale fuel debits strictly by enthalpy actually required (zero unscaled forest/coal destruction)
                 double totalAvailMJ = woodSmeltingEnergyMJ + coalSmeltingEnergyMJ;
                 double fuelUseFrac = Math.clamp((refinedKg * enthalpyMJPerKg) / Math.max(1.0e-9, totalAvailMJ), 0.0, 1.0);

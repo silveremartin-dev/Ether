@@ -274,20 +274,29 @@ public class PreComputePhase {
         }
 
         double denominator = total;
+        long targetPop = effectiveWorldPop;
         if (scenario.isClippingEnabled()) {
             double gTotal = getOrComputeGlobalRasterWeight(densityImg, startYear);
             if (gTotal > 0.0) {
-                denominator = gTotal;
+                targetPop = Math.round(effectiveWorldPop * (total / gTotal));
             }
         }
 
         long assigned = 0;
         int populated = 0;
+        int maxWeightIdx = -1;
+        double maxWeightVal = 0.0;
         for (int i = 0; i < cells.size(); i++) {
-            if (weights[i] <= 0.0) continue;
-            long p = Math.round(effectiveWorldPop * (weights[i] / denominator));
+            double ew = weights[i];
+            if (ew <= 0.0) continue;
+            if (ew > maxWeightVal) {
+                maxWeightVal = ew;
+                maxWeightIdx = i;
+            }
+            long p = Math.round(targetPop * (ew / denominator));
             if (p <= 0) {
-                p = 1L;
+                // Avoid forcing p = 1L onto tens of thousands of near-zero desert pixels at high H3 resolution (e.g. Res 7)
+                continue;
             }
             H3Cell c = cells.get(i);
             c.setPopulation((int) Math.min(Integer.MAX_VALUE, p));
@@ -295,10 +304,17 @@ public class PreComputePhase {
             assigned += p;
             populated++;
         }
+        if (assigned == 0 && targetPop > 0 && maxWeightIdx >= 0) {
+            H3Cell c = cells.get(maxWeightIdx);
+            c.setPopulation((int) Math.min(Integer.MAX_VALUE, targetPop));
+            c.setHumanPopulation((double) targetPop);
+            assigned = targetPop;
+            populated = 1;
+        }
         // Continuous proportional dasymetric adjustment across all populated cells (Stevens et al. 2015)
         // Eliminates single-cell dumping artifacts while conserving total population exactly.
-        if (!scenario.isClippingEnabled() && assigned != effectiveWorldPop && effectiveWorldPop > 0 && assigned > 0) {
-            double adjRatio = (double) effectiveWorldPop / (double) assigned;
+        if (!scenario.isClippingEnabled() && assigned != targetPop && targetPop > 0 && assigned > 0) {
+            double adjRatio = (double) targetPop / (double) assigned;
             long reAssigned = 0;
             for (int i = 0; i < cells.size(); i++) {
                 if (weights[i] <= 0.0) continue;

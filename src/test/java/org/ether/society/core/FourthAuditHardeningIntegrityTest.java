@@ -17,12 +17,14 @@ import org.ether.society.engines.tier2.theories.BagehotFractionalReserveEngine;
 import org.ether.society.engines.tier2.theories.IsruAutarkyAndSpaceColonizationEngine;
 import org.ether.society.engines.tier2.theories.JevonsParadoxEngine;
 import org.ether.society.engines.tier2.theories.KummelAyresExergyEngine;
+import org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine;
 import org.ether.society.engines.tier2.theories.WarDiplomacyDeterrenceHelper;
 import org.ether.society.events.ActiveEvent;
 import org.ether.society.events.EventSystem;
 import org.ether.society.model.Scenario;
 import org.ether.society.network.codec.WorldBufferWireCodec;
 import org.ether.society.persistence.SimulationPersistenceService;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -321,5 +323,71 @@ class FourthAuditHardeningIntegrityTest {
         endoNuc.setTerritoryBufferIndicesFromWorld(new int[]{0}, 0);
         double det = WarDiplomacyDeterrenceHelper.computePolityDeterrence(endoNuc, detBuf, null);
         assertTrue(det > 0.5, "Endogenous Law 6 polity with uranium & high Pi_P must yield positive deterrence; got " + det);
+    }
+
+    @Test
+    @DisplayName("Colab Batch Remediation: Metallurgy flux wiring, SEIR IFR/sanitation/endemicity, and dasymetric desert filtering")
+    void testColabBatchCalibrationRemediationInvariants() {
+        // 1. MetallurgyEnthalpyEngine must couple smelted ore into acc.dMetalExtractionFlux
+        org.ether.society.engines.tier1.MetallurgyEnthalpyEngine met = new org.ether.society.engines.tier1.MetallurgyEnthalpyEngine();
+        WorldBuffer mb = new WorldBuffer(1);
+        mb.getHumanPopulation()[0] = 50_000.0f;
+        mb.getResourceCapital()[0] = 15_000_000.0f; // 300 kg/cap (> 65 kg/cap furnace gate)
+        mb.getMetalResource()[0] = 5_000.0f;
+        mb.getWoodResource()[0] = 10_000.0f;
+        mb.getEnergyFire()[0] = 500_000.0f;
+        org.ether.society.core.engine.DerivativeAccumulator acc = new org.ether.society.core.engine.DerivativeAccumulator();
+        met.accumulateCellularDerivatives(mb, 0, 1.0 / 12.0, 1.0, acc);
+        assertTrue(acc.dMetalResource < 0.0f, "MetallurgyEnthalpyEngine must debit ore stock");
+        assertTrue(acc.dMetalExtractionFlux > 0.0f, "MetallurgyEnthalpyEngine must record positive dMetalExtractionFlux");
+
+        // 2. SEIR Cholera population-wide IFR must stay realistic (< 5% annual loss, not 25% extinction)
+        SpatialMetapopulationSEIREngine seir = new SpatialMetapopulationSEIREngine();
+        WorldBuffer sb = new WorldBuffer(2);
+        sb.getHumanPopulation()[0] = 100_000.0f;
+        sb.getHumanPopulation()[1] = 100_000.0f;
+        sb.getResourceCapital()[0] = 50_000_000.0f;
+        sb.getResourceCapital()[1] = 50_000_000.0f;
+        seir.seedInfection(0, 500.0f, SpatialMetapopulationSEIREngine.PathogenProfile.CHOLERA);
+        for (int m = 0; m < 12; m++) {
+            seir.tick(sb, 1.0 / 12.0, 1.0);
+        }
+        double choleraSurvival = sb.getHumanPopulation()[0] / 100_000.0;
+        assertTrue(choleraSurvival > 0.95 && choleraSurvival < 1.0,
+                "Cholera population-wide survival over 1 year must be in (0.95, 1.0); got " + choleraSurvival);
+
+        // 3. SEIR Smallpox endemic zoonotic pre-immunity (Diamond 1997): livestock-rich Old World cell vs naive cell
+        SpatialMetapopulationSEIREngine sp = new SpatialMetapopulationSEIREngine();
+        WorldBuffer spb = new WorldBuffer(2);
+        spb.getHumanPopulation()[0] = 100_000.0f;
+        spb.getHumanPopulation()[1] = 100_000.0f;
+        spb.getBiomassLivestock()[0] = 0.0f;       // Naive New World cell
+        spb.getBiomassLivestock()[1] = 50_000.0f;  // Livestock-rich Old World cell (0.5 t/cap)
+        spb.getNeighborIndexes()[0] = 1;
+        spb.getNeighborIndexes()[6] = 0;
+        spb.getEdgeConductance()[0] = 2.0f;
+        spb.getEdgeConductance()[6] = 2.0f;
+        sp.seedInfection(0, 500.0f, SpatialMetapopulationSEIREngine.PathogenProfile.SMALLPOX);
+        for (int m = 0; m < 6; m++) {
+            sp.tick(spb, 1.0 / 12.0, 1.0);
+        }
+        assertTrue(spb.getHumanPopulation()[1] > spb.getHumanPopulation()[0] + 10_000.0f,
+                "Livestock-rich Old World cell must have substantially higher survival than naive cell; old="
+                        + spb.getHumanPopulation()[1] + ", naive=" + spb.getHumanPopulation()[0]);
+
+        // 4. Dasymetric habitability must reject arid desert cells (< 25 mm/yr) and preserve alluvial river cells
+        org.ether.society.database.H3Cell desert = new org.ether.society.database.H3Cell();
+        desert.setBiome(org.ether.society.model.Biome.DESERT);
+        desert.setRainfall(5.0);
+        desert.setWaterResource(0.0);
+        desert.setAccessibleAquifer(0.0);
+        org.ether.society.database.H3Cell nile = new org.ether.society.database.H3Cell();
+        nile.setBiome(org.ether.society.model.Biome.PLAINS);
+        nile.setRainfall(20.0);
+        nile.setWaterResource(250.0);
+        assertEquals(0.0, PreComputePhase.computeCellHabitability(desert), 1e-9,
+                "Arid desert cell with < 25 mm/yr total water must have zero dasymetric habitability");
+        assertTrue(PreComputePhase.computeCellHabitability(nile) > 0.9,
+                "Alluvial Nile cell with 250 water must have high dasymetric habitability");
     }
 }

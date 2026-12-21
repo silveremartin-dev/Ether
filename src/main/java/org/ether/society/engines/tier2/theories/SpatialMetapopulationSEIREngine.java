@@ -72,38 +72,42 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
             double acuteVirulence) {
 
         public static final PathogenProfile PLAGUE = new PathogenProfile(
-                "PLAGUE", 0.38, 0.25, 0.10, 0.055, 0.015, 1.20, 0.35);
+                "PLAGUE", 0.38, 0.25, 0.10, 0.045, 0.015, 1.20, 0.35);
         public static final PathogenProfile SMALLPOX = new PathogenProfile(
-                "SMALLPOX", 0.34, 0.08, 0.07, 0.032, 0.005, 1.25, 0.22);
+                "SMALLPOX", 0.34, 0.08, 0.07, 0.025, 0.005, 1.25, 0.22);
         /** 1545/1576 Mexican Cocoliztli enteric hemorrhagic fever (Salmonella enterica Paratyphi C; Vågene et al. 2018). */
         public static final PathogenProfile COCOLIZTLI = new PathogenProfile(
-                "COCOLIZTLI", 0.44, 0.14, 0.08, 0.075, 0.008, 1.35, 0.45);
+                "COCOLIZTLI", 0.44, 0.14, 0.08, 0.060, 0.008, 1.35, 0.45);
         /** Measles (Morbillivirus): extreme R0 (~12-18), lifelong immunity, severe naive-host caregiver collapse in 1530s Americas. */
         public static final PathogenProfile MEASLES = new PathogenProfile(
-                "MEASLES", 0.95, 0.10, 0.12, 0.018, 0.002, 1.15, 0.16);
+                "MEASLES", 0.95, 0.10, 0.12, 0.015, 0.002, 1.15, 0.16);
         /** Epidemic Typhus (Rickettsia prowazekii): louse-borne war/famine/Columbian pathogen with high morbidity and 10-30% untreated CFR. */
         public static final PathogenProfile TYPHUS = new PathogenProfile(
-                "TYPHUS", 0.28, 0.10, 0.06, 0.022, 0.05, 1.25, 0.18);
+                "TYPHUS", 0.28, 0.10, 0.06, 0.015, 0.05, 1.25, 0.18);
         /** Yellow Fever (Flavivirus): mosquito-borne tropical hemorrhagic fever introduced to the Americas via Atlantic shipping. */
         public static final PathogenProfile YELLOW_FEVER = new PathogenProfile(
-                "YELLOW_FEVER", 0.22, 0.20, 0.10, 0.045, 0.005, 1.20, 0.20);
+                "YELLOW_FEVER", 0.22, 0.20, 0.10, 0.018, 0.005, 1.20, 0.20);
         /** Epidemic Syphilis (Treponema pallidum; 1495 Naples / Europe Columbian return exchange): sub-acute/chronic debilitating infection. */
         public static final PathogenProfile SYPHILIS = new PathogenProfile(
-                "SYPHILIS", 0.035, 0.04, 0.003, 0.0008, 0.15, 0.90, 0.03);
+                "SYPHILIS", 0.035, 0.04, 0.003, 0.0004, 0.15, 0.90, 0.03);
         public static final PathogenProfile ANTONINE = new PathogenProfile(
-                "ANTONINE", 0.26, 0.10, 0.08, 0.022, 0.008, 1.10, 0.16);
+                "ANTONINE", 0.26, 0.10, 0.08, 0.016, 0.008, 1.10, 0.16);
+        /** Pandemic Influenza (1957 H2N2, 1968 H3N2): population-wide IFR ~0.25% (muV / (gamma + muV)). */
         public static final PathogenProfile INFLUENZA = new PathogenProfile(
-                "INFLUENZA", 0.30, 0.50, 0.18, 0.006, 0.35, 0.80, 0.035);
+                "INFLUENZA", 0.28, 0.50, 0.18, 0.00045, 0.35, 0.65, 0.035);
+        /** SARS-CoV-2 (2020 COVID-19): population-wide IFR ~0.41% (muV / (gamma + muV)). */
         public static final PathogenProfile COVID = new PathogenProfile(
-                "COVID", 0.35, 0.20, 0.12, 0.003, 0.50, 0.85, 0.055);
+                "COVID", 0.32, 0.20, 0.12, 0.0005, 0.50, 0.70, 0.055);
         public static final PathogenProfile MALARIA = new PathogenProfile(
-                "MALARIA", 0.045, 0.07, 0.018, 0.0012, 1.00, 0.65, 0.02);
+                "MALARIA", 0.045, 0.07, 0.018, 0.0008, 1.00, 0.65, 0.02);
         public static final PathogenProfile LEPROSY = new PathogenProfile(
-                "LEPROSY", 0.004, 0.002, 0.0005, 0.0001, 0.005, 1.35, 0.005);
+                "LEPROSY", 0.004, 0.002, 0.0005, 0.00005, 0.005, 1.35, 0.005);
+        /** Water-borne Cholera (Vibrio cholerae; Codeço 2001): ~80% mild/asymptomatic, population-wide IFR ~1.4% (not untreated severe CFR). */
         public static final PathogenProfile CHOLERA = new PathogenProfile(
-                "CHOLERA", 0.42, 0.50, 0.15, 0.045, 0.25, 1.10, 0.14);
+                "CHOLERA", 0.26, 0.50, 0.15, 0.0022, 0.25, 0.75, 0.06);
+        /** Chronic HIV/AIDS: slow sexually/blood-transmitted progression, low hex-neighbor spatial coupling. */
         public static final PathogenProfile HIV = new PathogenProfile(
-                "HIV", 0.006, 0.001, 0.0002, 0.0003, 0.0, 1.30, 0.01);
+                "HIV", 0.0022, 0.001, 0.0002, 0.00004, 0.0, 0.80, 0.01);
         public static final PathogenProfile DEFAULT = new PathogenProfile(
                 "DEFAULT", DEFAULT_BETA, SIGMA_LATENCY_RATE, GAMMA_RECOVERY_RATE, VIRULENCE_FATALITY,
                 DEFAULT_WANING_PER_YEAR, DEFAULT_MORBIDITY_BURDEN, 0.12);
@@ -142,6 +146,10 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
     private double activeWaningPerYear = DEFAULT_WANING_PER_YEAR;
     private double activeMorbidityBurden = DEFAULT_MORBIDITY_BURDEN;
 
+    private boolean activeEndemicZoonosis = false;
+    private boolean endemicImmunityInitialized = false;
+    private boolean activeWaterBorne = false;
+
     private float[] exposedArray;
     private float[] infectedArray;
     private float[] recoveredArray;
@@ -158,6 +166,9 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         if (recoveredArray != null) java.util.Arrays.fill(recoveredArray, 0.0f);
         hasActiveInfections = false;
         hasAnyRecovered = false;
+        activeEndemicZoonosis = false;
+        endemicImmunityInitialized = false;
+        activeWaterBorne = false;
         pendingSeeds.clear();
         activeBeta = DEFAULT_BETA;
         activeSigma = SIGMA_LATENCY_RATE;
@@ -208,6 +219,12 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
      */
     public void seedInfection(int cellIndex, float count, PathogenProfile profile) {
         PathogenProfile p = (profile != null) ? profile : PathogenProfile.DEFAULT;
+        boolean isEndemicZoonosis = "SMALLPOX".equals(p.id()) || "MEASLES".equals(p.id());
+        if (isEndemicZoonosis && !this.activeEndemicZoonosis) {
+            this.endemicImmunityInitialized = false;
+        }
+        this.activeEndemicZoonosis = isEndemicZoonosis;
+        this.activeWaterBorne = "CHOLERA".equals(p.id());
         seedInfection(cellIndex, count, p.beta(), p.sigma(), p.gamma(), p.muV(), p.waningPerYear(), p.morbidityBurden());
     }
 
@@ -303,9 +320,31 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         int subSteps = Math.max(1, (int) Math.ceil(totalDtDays / 2.0));
         double dtDays = totalDtDays / subSteps;
         float[] popArr = buffer.getHumanPopulation();
+        float[] capArr = buffer.getResourceCapital();
+        float[] psiArr = buffer.getConverterPowerDensity();
+        float[] livestockArr = buffer.getBiomassLivestock();
         int[] neighbors = buffer.getNeighborIndexes();
         float[] edgeCond = buffer.getEdgeConductance();
         float[] commFlux = buffer.getCommercialFluxVolume();
+
+        // Diamond (1997) / McNeill (1976) / Crosby (1976) endemic zoonotic pre-immunity:
+        // Agro-pastoral populations with long-standing domesticated livestock cohabitation (livestock/pop > 0.18 t/cap)
+        // carry partial adult herd immunity R(t0) to Old World crowd diseases (Smallpox, Measles), whereas isolated
+        // livestock-free regions remain immunologically naive ("virgin soil", R(t0) ~ 0) with zero continent hardcoding.
+        if (activeEndemicZoonosis && !endemicImmunityInitialized && livestockArr != null) {
+            for (int i = 0; i < capacity; i++) {
+                float pop = popArr[i];
+                if (pop > 1.0f && infectedArray[i] <= 0.5f && livestockArr[i] > 0.0f) {
+                    double livePerCap = livestockArr[i] / (double) pop;
+                    double endemicShare = 0.72 * (livePerCap / (livePerCap + 0.18));
+                    if (endemicShare > 0.02) {
+                        recoveredArray[i] = Math.max(recoveredArray[i], (float) (pop * endemicShare));
+                        hasAnyRecovered = true;
+                    }
+                }
+            }
+            endemicImmunityInitialized = true;
+        }
 
         double totalRemovalRate = activeGamma + activeMuV;
         double probProgressE = 1.0 - Math.exp(-activeSigma * dtDays);
@@ -372,17 +411,27 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
                     continue;
                 }
 
-                double lambda = activeBeta * (localPrevalence + MOBILITY_COUPLING * (externalPrevalence / 6.0));
+                double kpc = (capArr != null && i < capArr.length) ? Math.max(0.0, capArr[i]) / Math.max(1.0, pop) : 0.0;
+                double psiConv = (psiArr != null && i < psiArr.length) ? Math.max(1.5, psiArr[i]) : 2.0;
+                // Codeço (2001) & Preston (1975) Michaelis-Menten sanitation/infrastructure attenuation:
+                // Water-borne pathogens (Cholera) depend on urban crowding and lack of piped sanitation, while modern
+                // sanitation/medical capital smoothly reduces effective transmission and case fatality.
+                double sanitationAtten = 1.0 - 0.55 * (kpc / (kpc + 1500.0)) * (psiConv / (psiConv + 120.0));
+                double popDens = pop / Math.max(1.0, buffer.getCellAreaKm2(i));
+                double waterExposure = activeWaterBorne
+                        ? (0.25 + 0.75 * (popDens / (popDens + 35.0))) * sanitationAtten
+                        : 1.0;
+
+                double lambda = activeBeta * waterExposure * (localPrevalence + MOBILITY_COUPLING * (externalPrevalence / 6.0));
                 double probExposure = 1.0 - Math.exp(-lambda * dtDays);
                 float newExposed = (float) Math.clamp(sus * probExposure, 0.0, sus);
                 float newInfectious = (float) Math.clamp(exp * probProgressE, 0.0, exp);
                 // Crosby (1976) mechanistic naive-host caregiver-collapse amplification:
                 // When an immunologically naive population (R/N -> 0) suffers high simultaneous active prevalence (I/N),
-                // adult incapacitation collapses local nursing, water, and food provisioning, amplifying effective case fatality
-                // without needing any special-case "virgin soil" pathogen label.
+                // adult incapacitation collapses local nursing, water, and food provisioning, amplifying effective fatality.
                 double naiveShare = Math.clamp(1.0 - (rec / (double) pop), 0.0, 1.0);
                 double careCollapse = Math.clamp(activeMorbidityBurden * localPrevalence * naiveShare, 0.0, 1.0);
-                double effMuV = activeMuV * (1.0 + 2.5 * careCollapse);
+                double effMuV = activeMuV * sanitationAtten * (1.0 + 0.85 * careCollapse);
                 double localRemovalRate = activeGamma + effMuV;
                 double localProbRemoval = 1.0 - Math.exp(-localRemovalRate * dtDays);
                 double localRecoveryShare = (localRemovalRate > 1e-12) ? (activeGamma / localRemovalRate) : 1.0;

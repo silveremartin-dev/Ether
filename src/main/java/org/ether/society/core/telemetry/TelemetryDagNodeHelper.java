@@ -128,7 +128,7 @@ final class TelemetryDagNodeHelper {
                     if (c.polityCount == 0 && metalSmelt < 0.05) {
                         yield 0.0;
                     }
-                    double mintingGate = SmoothMath.sigmoid(metalSmelt, 0.15, 0.08);
+                    double mintingGate = SmoothMath.sigmoid(metalSmelt, 0.85, 0.18);
                     double debtPct = m.getOrDefault("sovereignDebtBurden", 0.0);
                     double stress = Math.clamp((1.0 - stab / 100.0) * 0.70 + Math.min(1.0, debtPct / 150.0) * 0.30, 0.0, 1.0);
                     double bullionPurity = 96.0 * (1.0 - 0.72 * Math.pow(stress, 1.20));
@@ -164,9 +164,9 @@ final class TelemetryDagNodeHelper {
             case "globalTradeVolume" -> {
                 double activeOceanic = org.ether.society.engines.tier2.theories.TradeNetworkRouter.getLatestMaritimeOceanicVolume();
                 if (c.totalCommercialFlux > 1.0e-3 || activeOceanic > 0.0) {
-                    // Scale-invariant linear normalization relative to 1913 global reference trade throughput (100 = 1913 CE; ~4e11 GJ/yr)
+                    // Scale-invariant linear normalization relative to 1913 global reference trade throughput (100 = 1913 CE; ~4.5e9 GJ/yr ≈ 10% of 1913 primary energy, Smil 2017)
                     double combined = c.totalCommercialFlux + activeOceanic * 0.25;
-                    yield Math.clamp((combined / 4.0e11) * 100.0, 0.0, 3500.0);
+                    yield Math.clamp((combined / 4.5e9) * 100.0, 0.0, 3500.0);
                 }
                 yield CliodynamicFormulasRegistry.computeGlobalTradeVolume(c.phiExergy());
             }
