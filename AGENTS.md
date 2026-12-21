@@ -202,6 +202,12 @@ Whenever the user initiates a new scientific validation cycle or requests an eng
      * **`ThermodynamicPrimeMoversEngine`**: Sole owner of thermal fuel debits (`coal`, `oil`, `gas`, `uranium`, `wood`) credited to `energyFire`.
      * **`ThermodynamicCapitalKernel`**: Sole owner of baseline bi-class physical capital equilibrium and depreciation; Tier 2 positive capital deepening passes exclusively through `TypeBEnginePassRunner`'s non-diluting Carnot-Krausmann envelope.
 
+3. **Mandatory Post-Run Colab / Simulation Forensic Analysis Protocol (Zero Superficial Summaries)**:
+   Whenever the user asks to inspect, check, or analyze simulation results (local or Google Drive Colab batches), the agent MUST **automatically and without being reminded**:
+   * **Fetch ALL Artifacts**: Download and read **every** `.md` comparative report, **every** `.log` execution trace, and **every** `debug.json` (extracted from each scenario `.zip` archive), including `worldBufferDebug`, `mortalityCauseLedger`, `pipelineBackend`, and `deadSubsystemAlerts`.
+   * **Lead With Bugs, Drifts & Physical Illogicalities**: Keep high-level progress/headline wins to at most 2–3 lines. Devote the core of the report to **what is broken, anomalous, or physically/historically illogical** across ALL 29 canonical variables, ALL 2D spatial metrics, ALL log warnings/event shocks, and ALL `debug.json` counters.
+   * **Trace Every Anomaly to Source Code & Classify (Cat. A / B / C)**: For every bug or illogicality found, cite the exact file/line/equation, classify it (Cat. A bug vs. Cat. B closure vs. Cat. C/benchmark artifact), and audit `docs/KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md` to retire obsolete items and add/nuance active ones.
+
 ---
 
 ## 🚀 13. Autonomous Git Commit/Push & Release Discipline
