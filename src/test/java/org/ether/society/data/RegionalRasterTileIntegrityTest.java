@@ -157,4 +157,58 @@ class RegionalRasterTileIntegrityTest {
             assertTrue(s.width() >= 256 && s.height() >= 256, "Valid high-res dimensions for " + s.regionKey());
         }
     }
+
+    @Test
+    void testPhysicalTemporalInterpolationBetweenBracketingRegionalEpochs(@TempDir Path tempDir) throws Exception {
+        RegionalRasterTileRepository.clearCache();
+        Path regionDir = tempDir.resolve("interp_egypt");
+        Path ep1Dir = regionDir.resolve("-3000");
+        Path ep2Dir = regionDir.resolve("-2000");
+        Files.createDirectories(ep1Dir);
+        Files.createDirectories(ep2Dir);
+
+        RasterBounds bounds = new RasterBounds(20.0, 33.0, 23.0, 37.0);
+        BufferedImage img1 = new BufferedImage(32, 32, BufferedImage.TYPE_USHORT_GRAY);
+        BufferedImage img2 = new BufferedImage(32, 32, BufferedImage.TYPE_USHORT_GRAY);
+        short[] d1 = ((java.awt.image.DataBufferUShort) img1.getRaster().getDataBuffer()).getData();
+        short[] d2 = ((java.awt.image.DataBufferUShort) img2.getRaster().getDataBuffer()).getData();
+        for (int i = 0; i < d1.length; i++) {
+            d1[i] = (short) (Hyde34GridReader.encodeDensityKm2ToU16(20.0) & 0xFFFF);
+            d2[i] = (short) (Hyde34GridReader.encodeDensityKm2ToU16(100.0) & 0xFFFF);
+        }
+        Path p1 = ep1Dir.resolve("interp_egypt_-3000_density.png");
+        Path p2 = ep2Dir.resolve("interp_egypt_-2000_density.png");
+        ImageIO.write(img1, "png", p1.toFile());
+        ImageIO.write(img2, "png", p2.toFile());
+        bounds.writeWorldFile(p1, 32, 32);
+        bounds.writeWorldFile(p2, 32, 32);
+
+        // Evaluate at midpoint -2500 (alpha = 0.5 -> expected physical density = 60.0 inh/km^2)
+        BoundedRaster mid = RegionalRasterTileRepository.loadInterpolatedRegionalDensity(
+                tempDir, "earth_-3000_ancient_egypt", 21.0, 32.0, 24.0, 36.0, -2500L);
+        assertNotNull(mid);
+        assertEquals(-2500L, mid.resolvedEpoch());
+        double midDensity = Hyde34GridReader.samplePixelDensityKm2(mid.image(), 16, 16);
+        assertEquals(60.0, midDensity, 0.25, "Expected exact linear physical density interpolation (60.0 inh/km^2)");
+
+        // Anti-catastrophe pre-anticipation guard: sudden demographic crash (100 -> 30 inh/km^2 between -2000 and -1000)
+        // must NOT bleed backward in time — midpoint -1500 must hold the pre-catastrophe -2000 density (100 inh/km^2).
+        Path ep3Dir = regionDir.resolve("-1000");
+        Files.createDirectories(ep3Dir);
+        BufferedImage img3 = new BufferedImage(32, 32, BufferedImage.TYPE_USHORT_GRAY);
+        short[] d3 = ((java.awt.image.DataBufferUShort) img3.getRaster().getDataBuffer()).getData();
+        for (int i = 0; i < d3.length; i++) {
+            d3[i] = (short) (Hyde34GridReader.encodeDensityKm2ToU16(30.0) & 0xFFFF);
+        }
+        Path p3 = ep3Dir.resolve("interp_egypt_-1000_density.png");
+        ImageIO.write(img3, "png", p3.toFile());
+        bounds.writeWorldFile(p3, 32, 32);
+
+        RegionalRasterTileRepository.clearCache();
+        BoundedRaster preCrash = RegionalRasterTileRepository.loadInterpolatedRegionalDensity(
+                tempDir, "earth_-3000_ancient_egypt", 21.0, 32.0, 24.0, 36.0, -1500L);
+        assertNotNull(preCrash);
+        assertEquals(-2000L, preCrash.resolvedEpoch(), "Must hold pre-catastrophe epoch without pre-anticipation");
+        assertEquals(100.0, Hyde34GridReader.samplePixelDensityKm2(preCrash.image(), 16, 16), 0.25);
+    }
 }

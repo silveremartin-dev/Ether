@@ -291,30 +291,87 @@ public class HeadlessRunner {
                     org.ether.society.analytics.HistoricalValidationKernel.InterpolationMethod.PCHIP_MONOTONE_CUBIC,
                     ignored -> finalRun);
 
-            // 2D Spatial Fidelity Evaluation directly against end-state raster on disk
+            // 2D Spatial Fidelity Evaluation directly against empirical rasters on disk (Start / Mid / End)
             StringBuilder fullReport = new StringBuilder(audit.reportMarkdown());
             try {
-                int endYear = (int) scenario.getEndDateYear();
-                var endCells = finalRun.getSpatialSnapshotAt(endYear);
-                if (endCells == null || endCells.isEmpty()) {
-                    endCells = engine.getCells();
+                int startYear = (int) scenario.getStartDateYear();
+                int actualEndYear = (engine != null && engine.getTimeManager() != null)
+                        ? (int) engine.getTimeManager().getCurrentYear()
+                        : (int) scenario.getEndDateYear();
+                int midYear = startYear + (actualEndYear - startYear) / 2;
+                int[] evalYears = (actualEndYear > startYear + 1)
+                        ? new int[]{startYear, midYear, actualEndYear}
+                        : new int[]{startYear, actualEndYear};
+                String[] phaseLabels = (evalYears.length == 3)
+                        ? new String[]{"Start", "Mid", "End"}
+                        : new String[]{"Start", "End"};
+
+                fullReport.append("\n## 🗺️ 4. Multi-Epoch 2D Empirical Spatial Raster Fidelity\n\n");
+                fullReport.append("| Phase | Horizon Year | Ground-Truth Raster | Spatial Pearson r | SSIM | Jaccard Overlap | Dice Coeff | Spatial RMSE | Max Cell Delta | Lat/Lng Peak Delta |\n");
+                fullReport.append("|:---:|:---:|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|\n");
+
+                // Resolve persisted .bin.gz spatial snapshots in saveDir/snapshots (Start / Mid / End)
+                java.nio.file.Path saveBaseDir = (saveTarget != null && !saveTarget.isBlank())
+                        ? new org.ether.society.persistence.SimulationPersistenceService()
+                                .getSaveDirectory().resolve(saveTarget)
+                        : null;
+                java.nio.file.Path saveSnapshotsDir = (saveBaseDir != null && java.nio.file.Files.isDirectory(saveBaseDir.resolve("snapshots")))
+                        ? saveBaseDir.resolve("snapshots")
+                        : saveBaseDir;
+                java.util.List<java.nio.file.Path> diskSnapshots = new java.util.ArrayList<>();
+                if (saveSnapshotsDir != null && java.nio.file.Files.isDirectory(saveSnapshotsDir)) {
+                    try (var st = java.nio.file.Files.list(saveSnapshotsDir)) {
+                        st.filter(p -> p.getFileName().toString().startsWith("snapshot_tick_")
+                                        && p.getFileName().toString().endsWith(".bin.gz"))
+                                .sorted()
+                                .forEach(diskSnapshots::add);
+                    } catch (Exception ignored) {
+                        // Optional disk snapshot scan
+                    }
                 }
-                var spatialComp = org.ether.society.analytics.SpatialRasterFidelityAuditHelper
-                        .evaluateEndStateRasterFidelity(endCells, scenario, endYear);
-                fullReport.append("\n## 🗺️ 4. End-State 2D Empirical Spatial Raster Fidelity\n\n");
-                fullReport.append(String.format(java.util.Locale.US,
-                        "| Horizon Year | Spatial Pearson r | SSIM | Jaccard Overlap | Dice Coeff | Spatial RMSE | Max Cell Delta | Lat/Lng Peak Delta |\n"));
-                fullReport.append("|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|\n");
-                fullReport.append(String.format(java.util.Locale.US,
-                        "| %d | **%+.3f** | **%.3f** | **%.1f%%** | **%.1f%%** | %.2f | %.1f hab/km² | [%.2f°, %.2f°] |\n\n",
-                        endYear, spatialComp.getPearsonR(), spatialComp.getSsim(),
-                        spatialComp.getJaccardIndex() * 100.0, spatialComp.getDiceCoefficient() * 100.0,
-                        spatialComp.getRmse(), spatialComp.getMaxDeltaValue(),
-                        spatialComp.getMaxDeltaLat(), spatialComp.getMaxDeltaLng()));
-                fullReport.append("> **Ground-Truth Source**: Direct disk comparison against `earth_").append(endYear)
-                        .append("_density.png` without external databases.\n\n");
+
+                for (int idx = 0; idx < evalYears.length; idx++) {
+                    int yr = evalYears[idx];
+                    var snapCells = finalRun.getSpatialSnapshotAt(yr);
+                    if ((snapCells == null || snapCells.isEmpty()) && !diskSnapshots.isEmpty()) {
+                        java.nio.file.Path snapFile = switch (idx) {
+                            case 0 -> diskSnapshots.get(0);
+                            default -> (idx == evalYears.length - 1)
+                                    ? diskSnapshots.get(diskSnapshots.size() - 1)
+                                    : diskSnapshots.get(diskSnapshots.size() / 2);
+                        };
+                        try {
+                            snapCells = org.ether.society.network.codec.CellTopologyWireCodec.loadFromFile(snapFile);
+                        } catch (Exception ignored) {
+                            // Fall through
+                        }
+                    }
+                    if ((snapCells == null || snapCells.isEmpty()) && idx == evalYears.length - 1) {
+                        snapCells = engine.getCells();
+                    }
+                    if (snapCells == null || snapCells.isEmpty()) {
+                        continue;
+                    }
+                    var boundedRef = org.ether.society.analytics.SpatialRasterFidelityAuditHelper
+                            .loadEmpiricalDensityBoundedRaster(scenario, yr);
+                    String refLabel = (boundedRef != null && boundedRef.image() != null)
+                            ? String.format(java.util.Locale.US, "`%s` (%dx%d, ep %d)",
+                                    boundedRef.regionKey(), boundedRef.image().getWidth(),
+                                    boundedRef.image().getHeight(), boundedRef.resolvedEpoch())
+                            : "`unavailable`";
+                    var spatialComp = org.ether.society.analytics.SpatialRasterFidelityAuditHelper
+                            .evaluateEndStateRasterFidelity(snapCells, scenario, yr);
+                    fullReport.append(String.format(java.util.Locale.US,
+                            "| %s | %d | %s | **%+.3f** | **%.3f** | **%.1f%%** | **%.1f%%** | %.2f | %.1f hab/km² | [%.2f°, %.2f°] |\n",
+                            phaseLabels[idx], yr, refLabel,
+                            spatialComp.getPearsonR(), spatialComp.getSsim(),
+                            spatialComp.getJaccardIndex() * 100.0, spatialComp.getDiceCoefficient() * 100.0,
+                            spatialComp.getRmse(), spatialComp.getMaxDeltaValue(),
+                            spatialComp.getMaxDeltaLat(), spatialComp.getMaxDeltaLng()));
+                }
+                fullReport.append("\n> **Ground-Truth Source**: Automatic bounded regional high-res raster lookup (`data/maps/ether/<planet>/regions/`) with global `2048x1024` fallback.\n\n");
             } catch (Exception se) {
-                logger.warn("Could not compute end-state spatial comparison: {}", se.getMessage());
+                logger.warn("Could not compute multi-epoch 2D spatial comparison: {}", se.getMessage());
             }
 
             System.out.println(fullReport.toString());

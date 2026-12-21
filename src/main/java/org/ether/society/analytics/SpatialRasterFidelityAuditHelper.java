@@ -142,7 +142,7 @@ public final class SpatialRasterFidelityAuditHelper {
 
         if (scenario.isClippingEnabled()) {
             RegionalRasterTileRepository.BoundedRaster regional =
-                    RegionalRasterTileRepository.loadRegionalLayer(planet, scenario, horizonYear, "density");
+                    RegionalRasterTileRepository.loadInterpolatedRegionalDensity(planet, scenario, horizonYear);
             if (regional != null) {
                 return regional;
             }
