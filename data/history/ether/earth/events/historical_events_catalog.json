@@ -2981,19 +2981,6 @@
         "durationDays":  730
     },
     {
-        "type":  "disaster_war",
-        "name":  "Siège et Destruction Cataclysmique de Bagdad par les Mongols (Anéantissement de la Maison de la Sagesse \u0026 Réseaux d\u0027Irrigation, 200-800k Morts)",
-        "year":  1258,
-        "latitude":  33.31,
-        "longitude":  44.36,
-        "depth":  0.0,
-        "magnitude":  8.8,
-        "month":  2,
-        "day":  10,
-        "category":  "ANTHROPIC",
-        "durationDays":  30
-    },
-    {
         "type":  "disaster_earthquake",
         "name":  "Grand Séisme de Cilicie (Arménie Cilicienne, M7.0, Effondrement de Forteresses \u0026 ~60k Morts)",
         "year":  1268,
@@ -4120,19 +4107,6 @@
         "durationDays":  3
     },
     {
-        "type":  "disaster_flood",
-        "name":  "Cyclone Catastrophique de Calcutta / Bengale (Onde de Marée Géante, ~300k Morts)",
-        "year":  1737,
-        "latitude":  22.57,
-        "longitude":  88.36,
-        "depth":  0.0,
-        "magnitude":  8.5,
-        "month":  10,
-        "day":  11,
-        "category":  "NATURAL",
-        "durationDays":  3
-    },
-    {
         "type":  "disaster_tropical_cyclone",
         "name":  "Cyclone de Calcutta de 1737 (Onde de Tempête Dévastatrice sur le Delta du Bengale, ~300k Décès)",
         "year":  1737,
@@ -4391,19 +4365,6 @@
         "day":  8,
         "category":  "NATURAL",
         "durationDays":  3
-    },
-    {
-        "type":  "disaster_flood",
-        "name":  "Grand Ouragan des Antilles de 1780 (San Calixto, Ouragan Atlantique le Plus Meurtrier, ~27k Morts)",
-        "year":  1780,
-        "latitude":  14.6,
-        "longitude":  -61.0,
-        "depth":  0.0,
-        "magnitude":  8.2,
-        "month":  10,
-        "day":  10,
-        "category":  "NATURAL",
-        "durationDays":  5
     },
     {
         "type":  "disaster_tropical_cyclone",
@@ -5134,32 +5095,6 @@
         "day":  1,
         "category":  "CHRONICLE_MILESTONE",
         "durationDays":  -1
-    },
-    {
-        "type":  "disaster_crop_blight",
-        "name":  "Grande Famine Irlandaise \u0026 d\u0027Europe du Nord de 1845 (Mildiou Phytophthora infestans \u0026 Anéantissement des Pommes de Terre)",
-        "year":  1845,
-        "latitude":  53.3,
-        "longitude":  -7.8,
-        "depth":  0.0,
-        "magnitude":  8.5,
-        "month":  8,
-        "day":  15,
-        "category":  "NATURAL",
-        "durationDays":  365
-    },
-    {
-        "type":  "disaster_famine",
-        "name":  "Grande Famine Irlandaise (Politique Agraire Coloniale \u0026 Mildiou, 1M Morts, 1.5M Émigrés)",
-        "year":  1845,
-        "latitude":  53.35,
-        "longitude":  -6.26,
-        "depth":  0.0,
-        "magnitude":  8.5,
-        "month":  9,
-        "day":  1,
-        "category":  "ANTHROPIC",
-        "durationDays":  1825
     },
     {
         "type":  "disaster_pandemic",
@@ -9088,19 +9023,6 @@
         "day":  1,
         "category":  "CHRONICLE_MILESTONE",
         "durationDays":  -1
-    },
-    {
-        "type":  "disaster_flood",
-        "name":  "Typhon Cataclysmique de Haiphong (Vietnam, Submersion du Delta du Fleuve Rouge, ~300k Morts)",
-        "year":  1881,
-        "latitude":  20.86,
-        "longitude":  106.68,
-        "depth":  0.0,
-        "magnitude":  8.5,
-        "month":  10,
-        "day":  8,
-        "category":  "NATURAL",
-        "durationDays":  3
     },
     {
         "type":  "disaster_tropical_cyclone",
@@ -21963,13 +21885,13 @@
         "pathogenProfile":  "INFLUENZA"
     },
     {
-        "type":  "disaster_nuclear_winter",
+        "type":  "disaster_industrial_accident",
         "name":  "Catastrophe Nucléaire de Kychtym / Complexe Maïak (Explosion Cuve Déchets, URSS, INES 6)",
         "year":  1957,
         "latitude":  55.71,
         "longitude":  60.85,
         "depth":  0.0,
-        "magnitude":  7.5,
+        "magnitude":  4.5,
         "month":  9,
         "day":  29,
         "category":  "ANTHROPIC",
@@ -22705,19 +22627,6 @@
         "durationDays":  14
     },
     {
-        "type":  "disaster_flood",
-        "name":  "Cyclone de Bhola \u0026 Onde de Tempête Catastrophique (Delta du Bengale, ~500k Morts)",
-        "year":  1970,
-        "latitude":  22.0,
-        "longitude":  90.5,
-        "depth":  0.0,
-        "magnitude":  9.0,
-        "month":  11,
-        "day":  12,
-        "category":  "NATURAL",
-        "durationDays":  5
-    },
-    {
         "type":  "disaster_tropical_cyclone",
         "name":  "Cyclone de Bhola de 1970 (Cyclone Tropical le Plus Meurtrier de l\u0027Histoire, 300k-500k Décès au Bangladesh)",
         "year":  1970,
@@ -23057,13 +22966,13 @@
         "durationDays":  3
     },
     {
-        "type":  "disaster_nuclear_winter",
+        "type":  "disaster_industrial_accident",
         "name":  "Catastrophe Nucléaire Majeure de Tchernobyl (Explosion Réacteur 4, URSS/Ukraine, INES 7)",
         "year":  1986,
         "latitude":  51.39,
         "longitude":  30.1,
         "depth":  0.0,
-        "magnitude":  9.0,
+        "magnitude":  5.5,
         "month":  4,
         "day":  26,
         "category":  "ANTHROPIC",
@@ -23593,7 +23502,7 @@
     {
         "category":  "ANTHROPIC",
         "type":  "disaster_war",
-        "name":  "Guerre de Kalinga & Conversion d'Ashoka (Empire Maurya)",
+        "name":  "Guerre de Kalinga \u0026 Conversion d\u0027Ashoka (Empire Maurya)",
         "year":  -261,
         "month":  1,
         "day":  1,
@@ -23634,7 +23543,7 @@
     {
         "category":  "NATURAL",
         "type":  "disaster_pandemic",
-        "name":  "Épidémie de Typhus et Suette en Europe (Guerres d'Italie, Rickettsia prowazekii)",
+        "name":  "Épidémie de Typhus et Suette en Europe (Guerres d\u0027Italie, Rickettsia prowazekii)",
         "year":  1528,
         "month":  6,
         "day":  1,
@@ -23676,7 +23585,7 @@
     {
         "category":  "ANTHROPIC",
         "type":  "disaster_war",
-        "name":  "Bataille de Tondibi & Effondrement de l'Empire Songhaï (Sahel)",
+        "name":  "Bataille de Tondibi \u0026 Effondrement de l\u0027Empire Songhaï (Sahel)",
         "year":  1591,
         "month":  3,
         "day":  13,
@@ -23688,21 +23597,8 @@
     },
     {
         "category":  "NATURAL",
-        "type":  "disaster_volcano",
-        "name":  "Éruption VEI-6 du Huaynaputina (Pérou, Hiver Volcanique Global & Famine Russe 1601-1603)",
-        "year":  1600,
-        "month":  2,
-        "day":  19,
-        "latitude":  -16.61,
-        "longitude":  -70.85,
-        "depth":  8.0,
-        "magnitude":  9.2,
-        "durationDays":  730
-    },
-    {
-        "category":  "NATURAL",
         "type":  "disaster_pandemic",
-        "name":  "Grande Peste de Milan et d'Italie du Nord (1629-1631, Yersinia pestis)",
+        "name":  "Grande Peste de Milan et d\u0027Italie du Nord (1629-1631, Yersinia pestis)",
         "year":  1629,
         "month":  10,
         "day":  1,
@@ -23730,7 +23626,7 @@
     {
         "category":  "NATURAL",
         "type":  "disaster_volcano",
-        "name":  "Éruption Hōei du Mont Fuji & Séisme de Nankai (Japon Tokugawa)",
+        "name":  "Éruption Hōei du Mont Fuji \u0026 Séisme de Nankai (Japon Tokugawa)",
         "year":  1707,
         "month":  12,
         "day":  16,
@@ -23743,7 +23639,7 @@
     {
         "category":  "NATURAL",
         "type":  "disaster_volcano",
-        "name":  "Éruption du Mont Asama & Grande Famine de Tenmei (Japon Tokugawa)",
+        "name":  "Éruption du Mont Asama \u0026 Grande Famine de Tenmei (Japon Tokugawa)",
         "year":  1783,
         "month":  8,
         "day":  5,
@@ -23756,7 +23652,7 @@
     {
         "category":  "ANTHROPIC",
         "type":  "disaster_war",
-        "name":  "Rébellion d'An Lushan (Dynastie Tang, Chine, ~13-36M Morts)",
+        "name":  "Rébellion d\u0027An Lushan (Dynastie Tang, Chine, ~13-36M Morts)",
         "year":  755,
         "month":  12,
         "day":  16,
@@ -23769,7 +23665,7 @@
     {
         "category":  "ANTHROPIC",
         "type":  "disaster_war",
-        "name":  "Sac de Bagdad & Campagnes Mongoles en Eurasie (~30-40M Morts Cumulés)",
+        "name":  "Sac de Bagdad \u0026 Campagnes Mongoles en Eurasie (~30-40M Morts Cumulés)",
         "year":  1258,
         "month":  2,
         "day":  10,
@@ -23782,7 +23678,7 @@
     {
         "category":  "NATURAL",
         "type":  "disaster_pandemic",
-        "name":  "Pestis Secunda — Réintroduction de la Peste Bubonique (Yersinia pestis, Europe & Steppes)",
+        "name":  "Pestis Secunda — Réintroduction de la Peste Bubonique (Yersinia pestis, Europe \u0026 Steppes)",
         "year":  1361,
         "month":  6,
         "day":  1,
@@ -23796,7 +23692,7 @@
     {
         "category":  "ANTHROPIC",
         "type":  "disaster_war",
-        "name":  "Conquêtes de Tamerlan / Empire Timouride (Perse, Asie Centrale & Delhi, ~17M Morts)",
+        "name":  "Conquêtes de Tamerlan / Empire Timouride (Perse, Asie Centrale \u0026 Delhi, ~17M Morts)",
         "year":  1370,
         "month":  4,
         "day":  9,
@@ -23805,19 +23701,6 @@
         "depth":  0.0,
         "magnitude":  9.2,
         "durationDays":  3650
-    },
-    {
-        "category":  "NATURAL",
-        "type":  "disaster_tropical_cyclone",
-        "name":  "Grand Cyclone de Calcutta / Hooghly (Bengale, Inde, ~300k Morts)",
-        "year":  1737,
-        "month":  10,
-        "day":  11,
-        "latitude":  22.57,
-        "longitude":  88.36,
-        "depth":  0.0,
-        "magnitude":  9.0,
-        "durationDays":  14
     },
     {
         "category":  "ANTHROPIC",
@@ -23861,7 +23744,7 @@
     {
         "category":  "ANTHROPIC",
         "type":  "disaster_war",
-        "name":  "Partition des Indes Britanniques (Violences Communautaires & Exode, ~1M Morts)",
+        "name":  "Partition des Indes Britanniques (Violences Communautaires \u0026 Exode, ~1M Morts)",
         "year":  1947,
         "month":  8,
         "day":  15,
@@ -23913,7 +23796,7 @@
     {
         "category":  "NATURAL",
         "type":  "disaster_famine",
-        "name":  "Grande Famine d'Éthiopie (1983-1985, Sécheresse & Conflit, ~1M Morts)",
+        "name":  "Grande Famine d\u0027Éthiopie (1983-1985, Sécheresse \u0026 Conflit, ~1M Morts)",
         "year":  1983,
         "month":  6,
         "day":  1,
@@ -23965,7 +23848,7 @@
     {
         "category":  "NATURAL",
         "type":  "disaster_famine",
-        "name":  "Grande Famine de la Corne de l'Afrique / Somalie (Sécheresse Extrême, ~260k Morts)",
+        "name":  "Grande Famine de la Corne de l\u0027Afrique / Somalie (Sécheresse Extrême, ~260k Morts)",
         "year":  2011,
         "month":  7,
         "day":  20,
@@ -23978,7 +23861,7 @@
     {
         "category":  "ANTHROPIC",
         "type":  "disaster_war",
-        "name":  "Guerre Civile Syrienne (~500-600k Morts & Crise Régionale)",
+        "name":  "Guerre Civile Syrienne (~500-600k Morts \u0026 Crise Régionale)",
         "year":  2011,
         "month":  3,
         "day":  15,
@@ -23991,7 +23874,7 @@
     {
         "category":  "NATURAL",
         "type":  "disaster_pandemic",
-        "name":  "Vague Endémique de Paludisme Méditerranéen (Marais Pontins & Campagne Romaine, Plasmodium falciparum)",
+        "name":  "Vague Endémique de Paludisme Méditerranéen (Marais Pontins \u0026 Campagne Romaine, Plasmodium falciparum)",
         "year":  100,
         "month":  7,
         "day":  1,
@@ -24005,7 +23888,7 @@
     {
         "category":  "NATURAL",
         "type":  "disaster_pandemic",
-        "name":  "Vague Médiévale de Lèpre en Europe (Mycobacterium leprae, Incapacité Chronique & Léproseries)",
+        "name":  "Vague Médiévale de Lèpre en Europe (Mycobacterium leprae, Incapacité Chronique \u0026 Léproseries)",
         "year":  1150,
         "month":  1,
         "day":  1,
@@ -24017,22 +23900,9 @@
         "pathogenProfile":  "LEPROSY"
     },
     {
-        "category":  "ANTHROPIC",
-        "type":  "disaster_urban_fire",
-        "name":  "Grand Incendie de Londres de 1666 (Destruction de 80% du Capital Urbain de la City)",
-        "year":  1666,
-        "month":  9,
-        "day":  2,
-        "latitude":  51.51,
-        "longitude":  -0.09,
-        "depth":  0.0,
-        "magnitude":  7.8,
-        "durationDays":  5
-    },
-    {
         "category":  "NATURAL",
         "type":  "disaster_crop_blight",
-        "name":  "Grande Famine d'Irlande / Mildiou de la Pomme de Terre (Phytophthora infestans, ~1M Morts)",
+        "name":  "Grande Famine d\u0027Irlande / Mildiou de la Pomme de Terre (Phytophthora infestans, ~1M Morts)",
         "year":  1845,
         "month":  9,
         "day":  1,
@@ -24111,7 +23981,7 @@
     {
         "category":  "ANTHROPIC",
         "type":  "disaster_economic_crash",
-        "name":  "Crise Financière Asiatique de 1997 (Choc de Capital & Dévaluation en Asie du Sud-Est)",
+        "name":  "Crise Financière Asiatique de 1997 (Choc de Capital \u0026 Dévaluation en Asie du Sud-Est)",
         "year":  1997,
         "month":  7,
         "day":  2,
@@ -24124,7 +23994,7 @@
     {
         "category":  "NATURAL",
         "type":  "disaster_volcano",
-        "name":  "Éruption de l'Eyjafjallajökull (Islande, Paralysie Aérienne & Logistique Européenne)",
+        "name":  "Éruption de l\u0027Eyjafjallajökull (Islande, Paralysie Aérienne \u0026 Logistique Européenne)",
         "year":  2010,
         "month":  4,
         "day":  14,

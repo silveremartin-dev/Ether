@@ -46,7 +46,14 @@ public final class EventCellularShockHelper {
                     || lowerName.contains("grippe") || lowerName.contains("sars") || lowerName.contains("covid");
             return isRespiratory ? 2200.0 : 1200.0;
         }
-        if (upperType.contains("VOLCANO") || upperType.contains("VOLCANIC") || upperType.contains("NUCLEAR")) {
+        if (upperType.contains("NUCLEAR_WINTER")) {
+            return Math.max(400.0, mag * 200.0);
+        }
+        if (upperType.contains("NUCLEAR_STRIKE") || upperType.contains("NUCLEAR")) {
+            // Single tactical/strategic nuclear strike affects city/metro radius (~40-150 km), not continental 1800 km
+            return Math.max(40.0, mag * 15.0);
+        }
+        if (upperType.contains("VOLCANO") || upperType.contains("VOLCANIC")) {
             return Math.max(250.0, mag * 200.0);
         }
         if (upperType.contains("CLIMATE") || upperType.contains("ICE_AGE") || upperType.contains("DROUGHT")) {
@@ -91,8 +98,11 @@ public final class EventCellularShockHelper {
         switch (shockType) {
             case VOLCANO -> AlbedoClimateEngine.setGlobalSootOpticalDepth(
                     AlbedoClimateEngine.getGlobalSootOpticalDepth() + 0.05 * mag);
-            case NUCLEAR_STRIKE, NUCLEAR_WINTER -> AlbedoClimateEngine.setGlobalSootOpticalDepth(
+            case NUCLEAR_WINTER -> AlbedoClimateEngine.setGlobalSootOpticalDepth(
                     AlbedoClimateEngine.getGlobalSootOpticalDepth() + 0.20 * mag);
+            case NUCLEAR_STRIKE -> {
+                // Single-city nuclear strike does not inject global thermonuclear winter stratospheric soot
+            }
             case METEOR -> AlbedoClimateEngine.setGlobalSootOpticalDepth(
                     AlbedoClimateEngine.getGlobalSootOpticalDepth() + 0.35 * mag);
             case GEOENGINEERING -> AlbedoClimateEngine.setGlobalSaiAerosolLoadingTg(

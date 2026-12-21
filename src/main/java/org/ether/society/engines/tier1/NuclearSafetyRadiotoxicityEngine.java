@@ -39,15 +39,15 @@ public class NuclearSafetyRadiotoxicityEngine extends AbstractSimulationEngine {
     /** Power flux threshold for nuclear D-T fusion energy */
     public static final double FUSION_POWER_THRESHOLD = 50000.0;
 
-    /** Baseline annual core meltdown probability per fission cell */
-    private static double accidentProbability = 0.0005;
+    /** Baseline annual core meltdown probability per fission cell (~1-2 INES-7 events per century globally) */
+    private static double accidentProbability = 0.00005;
     private static long baseSeed = 42L;
 
     /**
      * Resets mutable static state between scenario executions to guarantee isolation.
      */
     public static void resetState() {
-        accidentProbability = 0.0005;
+        accidentProbability = 0.00005;
         baseSeed = 42L;
     }
 
@@ -133,7 +133,8 @@ public class NuclearSafetyRadiotoxicityEngine extends AbstractSimulationEngine {
                 if (accidentProbability >= 1.0 || prng < eventThreshold) {
                     meltdownEvents++;
                     pollutionArr[i] = (float) (pollution + 10000.0);
-                    bioHuman[i] = (float) (bioHuman[i] * 0.70);
+                    double acuteDeaths = bioHuman[i] * 0.005;
+                    bioHuman[i] = (float) Math.max(0.0, bioHuman[i] - acuteDeaths);
                 }
             }
         }

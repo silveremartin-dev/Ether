@@ -149,6 +149,8 @@ public final class DebugDiagnosticsWriter {
         double totalFood = 0.0;
         double sumTemp = 0.0;
         double sumFert = 0.0;
+        double sumLandFert = 0.0;
+        int landCellCount = 0;
         double maxInfoLog = 0.0;
         double meanConductance = 0.0;
         double globalCo2 = (buf != null) ? buf.getGlobalCo2Ppm() : 0.0;
@@ -161,6 +163,7 @@ public final class DebugDiagnosticsWriter {
             float[] bioArr = buf.getBiomassNatural();
             float[] tempArr = buf.getTemperature();
             float[] fertArr = buf.getSoilFertility();
+            float[] elevArr = buf.getElevation();
             float[] infoArr = buf.getInformationBitsLog();
             int[] polityArr = buf.getPolityId();
             float[] condArr = buf.getEdgeConductance();
@@ -189,6 +192,10 @@ public final class DebugDiagnosticsWriter {
                 totalFood += food;
                 sumTemp += temp;
                 sumFert += fert;
+                if (elevArr != null && elevArr[i] > 0.0f) {
+                    sumLandFert += fert;
+                    landCellCount++;
+                }
                 if (info > maxInfoLog) maxInfoLog = info;
                 if (polityArr != null && polityArr[i] >= 0) {
                     distinctPolities.add(polityArr[i]);
@@ -205,6 +212,10 @@ public final class DebugDiagnosticsWriter {
 
         double meanTemp = cellCount > 0 ? sumTemp / cellCount : 0.0;
         double meanFert = cellCount > 0 ? sumFert / cellCount : 0.0;
+        double meanLandFert = landCellCount > 0 ? sumLandFert / landCellCount : meanFert;
+        org.ether.society.core.metrics.MortalityCauseLedger.Snapshot mortSnap = (buf != null && buf.getMortalityLedger() != null)
+                ? buf.getMortalityLedger().snapshot()
+                : new org.ether.society.core.metrics.MortalityCauseLedger.Snapshot(0.0, 0.0, 0.0, 0.0, 0.0);
 
         List<String> alerts = new ArrayList<>();
         if (!seirActive) alerts.add("SEIR_ENGINE_NOT_TIER1_ACTIVE");
@@ -259,9 +270,19 @@ public final class DebugDiagnosticsWriter {
         sb.append(String.format(Locale.US, "    \"totalFoodGj\": %.4e,\n", totalFood));
         sb.append(String.format(Locale.US, "    \"meanTemperatureC\": %.3f,\n", meanTemp));
         sb.append(String.format(Locale.US, "    \"meanSoilFertility\": %.4f,\n", meanFert));
+        sb.append(String.format(Locale.US, "    \"meanLandSoilFertility\": %.4f,\n", meanLandFert));
+        sb.append(String.format(Locale.US, "    \"landCellCount\": %d,\n", landCellCount));
         sb.append(String.format(Locale.US, "    \"globalCo2Ppm\": %.3f,\n", Double.isFinite(globalCo2) ? globalCo2 : 280.0));
         sb.append(String.format(Locale.US, "    \"meanEdgeConductance\": %.4f,\n", meanConductance));
         sb.append(String.format(Locale.US, "    \"maxInformationBitsLog\": %.4f\n", maxInfoLog));
+        sb.append("  },\n");
+        sb.append("  \"mortalityCauseLedger\": {\n");
+        sb.append(String.format(Locale.US, "    \"naturalBaselineDeaths\": %.2f,\n", mortSnap.naturalBaselineDeaths()));
+        sb.append(String.format(Locale.US, "    \"famineCaloricDeaths\": %.2f,\n", mortSnap.famineCaloricDeaths()));
+        sb.append(String.format(Locale.US, "    \"epidemicSeirDeaths\": %.2f,\n", mortSnap.epidemicSeirDeaths()));
+        sb.append(String.format(Locale.US, "    \"warfareCollateralDeaths\": %.2f,\n", mortSnap.warfareCollateralDeaths()));
+        sb.append(String.format(Locale.US, "    \"civilStrifeStateCoercionDeaths\": %.2f,\n", mortSnap.civilStrifeStateCoercionDeaths()));
+        sb.append(String.format(Locale.US, "    \"totalRecordedDeaths\": %.2f\n", mortSnap.totalRecordedDeaths()));
         sb.append("  },\n");
         sb.append("  \"deadSubsystemAlerts\": [");
         for (int i = 0; i < alerts.size(); i++) {
