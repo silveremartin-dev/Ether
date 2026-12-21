@@ -872,4 +872,13 @@ public class WorldBuffer {
     public void setStratosphericAerosolLoadingTg(double tg) { this.stratosphericAerosolLoadingTg = Math.clamp(tg, 0.0, 200.0); }
     public boolean isStaticGeophysicsLoaded() { return staticGeophysicsLoaded; }
     public void setStaticGeophysicsLoaded(boolean loaded) { this.staticGeophysicsLoaded = loaded; }
+
+    /** Cumulative cause-of-death telemetry ledger (natural, famine, epidemic, warfare, civil strife/coercion). */
+    private final org.ether.society.core.metrics.MortalityCauseLedger mortalityLedger =
+            new org.ether.society.core.metrics.MortalityCauseLedger();
+
+    /** @return cumulative cause-of-death telemetry ledger for this world buffer */
+    public org.ether.society.core.metrics.MortalityCauseLedger getMortalityLedger() {
+        return mortalityLedger;
+    }
 }

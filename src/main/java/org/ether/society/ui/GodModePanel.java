@@ -332,7 +332,7 @@ public class GodModePanel extends VBox {
     private void handleMassExtinctionConfirmation() {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle(I18n.getOrDefault("godmode.dialog.extinction_title", "Confirmation d'Extinction Massive"));
-        alert.setHeaderText(I18n.getOrDefault("godmode.dialog.extinction_header", "⚠️ Action Destructive en Mode Dieu"));
+        alert.setHeaderText(I18n.getOrDefault("godmode.dialog.extinction_header", "⚠️ Destructive Action in Intervention Console"));
         alert.setContentText(I18n.getOrDefault("godmode.dialog.extinction_desc",
                 "Are you sure you want to eliminate 50% of world population? This action will be logged irreversibly in the audit trail."));
         alert.showAndWait().ifPresent(response -> {
@@ -370,7 +370,7 @@ public class GodModePanel extends VBox {
      * Updates all localized UI texts and controls across all 5 languages.
      */
     public void updateTexts() {
-        headerLabel.setText(I18n.getOrDefault("godmode.title", "⚡ 5. GOD MODE & CHRONOLOGY"));
+        headerLabel.setText(I18n.getOrDefault("godmode.title", "⚡ 5. FORCING & INTERVENTION CONSOLE & TIMELINE"));
         pauseNoticeLabel.setText(I18n.getOrDefault("godmode.pause_notice", "⏸️ Simulation is automatically paused on this tab to allow peaceful configuration of climatic disturbances without temporal drift."));
 
         lblEventCategory.setText(I18n.getOrDefault("godmode.label.category", "Catégorie :"));

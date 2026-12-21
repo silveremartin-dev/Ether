@@ -124,7 +124,7 @@ public final class GodModeInterventionCoordinator {
             if (engine != null && engine.getEventSystem() != null) {
                 ActiveEvent ae = new ActiveEvent(
                         "GM_" + System.currentTimeMillis(),
-                        "⚡ GOD MODE: " + name,
+                        "⚡ INTERVENTION: " + name,
                         type, lat, lng, targetYear, targetMonth, targetDay,
                         Math.max(15.0, durationDays * 0.5), mag, durationDays
                 );
@@ -145,7 +145,7 @@ public final class GodModeInterventionCoordinator {
                     engine.getHistoryManager().captureWorldSnapshot(engine);
                 }
             }
-            logger.info("God Mode intervention EXECUTED immediately and integrated into scenario chronology (Date {}-{:02d}-{:02d}): {} - {}",
+            logger.info("Forcing Console intervention EXECUTED immediately and integrated into scenario chronology (Date {}-{:02d}-{:02d}): {} - {}",
                     currentYear, currentMonth + 1, currentDay, name, details);
             if (mapCanvas != null) {
                 mapCanvas.flyTo(lat, lng);
@@ -155,7 +155,7 @@ public final class GodModeInterventionCoordinator {
                 timeline.addEntry(targetYear, type, name, details, true, lat, lng, mag, durationDays, category);
             }
             if (onTimelineUpdated != null) onTimelineUpdated.run();
-            logger.info("God Mode intervention SCHEDULED in scenario chronology for Date {}-{:02d}-{:02d}: {} - {}",
+            logger.info("Forcing Console intervention SCHEDULED in scenario chronology for Date {}-{:02d}-{:02d}: {} - {}",
                     targetYear, targetMonth + 1, targetDay, name, details);
         }
     }
@@ -286,14 +286,14 @@ public final class GodModeInterventionCoordinator {
         if (engine != null && engine.getEventSystem() != null) {
             ActiveEvent ae = new ActiveEvent(
                     "GM_" + System.currentTimeMillis(),
-                    "⚡ GOD MODE: " + title,
+                    "⚡ INTERVENTION: " + title,
                     type, lat, lng, currentYear, currentMonth, currentDay,
                     Math.max(15.0, durationDays * 0.5), mag, durationDays
             );
             engine.getEventSystem().recordSpatialEvent(ae);
         }
 
-        logger.info("God Mode intervention recorded at Year {}: {} - {}", currentYear, title, details);
+        logger.info("Forcing Console intervention recorded at Year {}: {} - {}", currentYear, title, details);
     }
 
     /**

@@ -445,6 +445,9 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
 
                 // Post-Battle Camp Epidemics & Morbidity (Zinsser 1935; Smallman-Raynor & Cliff 2004)
                 int totalLosses = militaryLosses + civilianLosses;
+                if (wb != null && totalLosses > 0) {
+                    wb.getMortalityLedger().recordWarfareCollateralDeaths(totalLosses);
+                }
                 if (totalLosses > 10) {
                     double contagionLoad = totalLosses * (0.25 + 0.15 * urbanFactor);
                     int newInfected = Math.max(5, (int) Math.round(contagionLoad));
@@ -491,6 +494,7 @@ public class WarDiplomacyEngine extends AbstractSimulationEngine {
                 if (curPop > 1.0f) {
                     float totalLossFrac = (float) Math.clamp(0.18 * casualtyRate, 0.01, 0.30);
                     float nextPop = Math.max(0.0f, curPop * (1.0f - totalLossFrac));
+                    wb.getMortalityLedger().recordWarfareCollateralDeaths(Math.max(0.0f, curPop - nextPop));
                     wb.getHumanPopulation()[frontSlot] = nextPop;
                     if (nextPop > 50.0f) {
                         var seirMod = org.ether.society.core.engine.SimulationEngineRegistry.getInstance().getEngine("SpatialMetapopulationSEIREngine");

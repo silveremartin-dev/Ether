@@ -32,28 +32,18 @@ import java.util.List;
 
 
 /**
-
- * Predictive Cliodynamic & Thermodynamic Advisor Engine.
-
- * Analyzes current cell telemetry to produce real-time physical warnings and advice.
-
+ * Predictive Cliodynamic &amp; Thermodynamic Telemetry Advisor.
  *
-
+ * <p>Pure read-only telemetry observer (not a dynamical simulation engine) that analyzes
+ * planetary boundary indicators and atmospheric forcing to emit real-time risk alerts.</p>
+ *
  * @author Silvere Martin-Michiellot
-
  * @version 1.0.0-beta.3
-
  */
+public final class CliodynamicAdvisor {
 
-public final class CliodynamicAdvisor extends org.ether.society.core.engine.AbstractSimulationEngine {
-    /** Constructs the CliodynamicAdvisor Tier 2 telemetry module. */
-    public CliodynamicAdvisor() {
-        super("CliodynamicAdvisor", "CliodynamicAdvisor", org.ether.society.core.engine.EngineTier.TIER_2_CLIODYNAMIC);
-    }
-
-    @Override
-    public void tick(org.ether.society.core.dod.WorldBuffer buffer, double dtYears, double dtMonthly) {
-        // Predictive advisor alerts are evaluated on demand by the UI telemetry panel
+    private CliodynamicAdvisor() {
+        // Stateless telemetry utility
     }
 
 
@@ -143,12 +133,6 @@ public final class CliodynamicAdvisor extends org.ether.society.core.engine.Abst
 
         return alerts;
 
-    }
-
-
-    @Override
-    public java.util.Set<String> getSupportedTaxa() {
-        return java.util.Set.of("HOMO_SAPIENS");
     }
 }
 

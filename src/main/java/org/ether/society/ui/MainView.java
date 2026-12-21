@@ -289,7 +289,7 @@ public class MainView extends StackPane {
             statsTab.setText(I18n.getOrDefault("sim.tab.stats", "📊 Stats"));
         }
         if (godModeTab != null) {
-            godModeTab.setText(I18n.getOrDefault("sim.tab.godmode", "⚡ God Mode"));
+            godModeTab.setText(I18n.getOrDefault("sim.tab.godmode", "⚡ Forcing & Intervention Console"));
         }
         if (headlessDashboard != null) {
             headlessDashboard.updateHeadlessTexts();

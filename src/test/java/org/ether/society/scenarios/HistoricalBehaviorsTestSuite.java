@@ -126,23 +126,51 @@ public class HistoricalBehaviorsTestSuite {
 
     @Test
     /*
-     * Test protestant work ethic operation.
-     * <p>
-     * Executes operational logic for {@code HistoricalBehaviorsTestSuite} within the interactive JavaFX visualization and presentation layer.
-     * Enforces physical invariants, state continuity, and deterministic boundary conditions.
-     * </p>
-     *
+     * Test post-1971 fiat credit engine (zero metal debit).
      */
-    public void testProtestantWorkEthic() {
+    public void testMinskyFiatCreditEngineZeroMetalDebit() {
         org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
-        buf.getHumanPopulation()[0] = (float) testCells.get(0).getPopulationOr(0);
-        buf.getResourceCapital()[0] = (float) testCells.get(0).getResourceCapitalOr(0.0);
+        buf.getHumanPopulation()[0] = 50_000.0f;
+        buf.getResourceCapital()[0] = 50_000_000.0f; // k_pc = 1000 kg/cap
+        buf.getCommercialFluxVolume()[0] = 500.0f;
+        buf.getEnergyFire()[0] = 5_000_000.0f; // high exergy surplus -> expansion regime
+        buf.getMetalResource()[0] = 1_000.0f;
+        buf.getInstitutionalComplexity()[0] = 8.0f;
         double initialCapital = buf.getResourceCapital()[0];
+        double initialMetal = buf.getMetalResource()[0];
 
-        new ProtestantWorkEthicEngine().tick(buf, 1.0, 1.0);
+        var acc = new org.ether.society.core.engine.DerivativeAccumulator();
+        new org.ether.society.engines.tier2.theories.MinskyFiatCreditEngine()
+                .accumulateCellularDerivatives(buf, 0, 1.0, 12.0, acc);
 
-        assertTrue(buf.getResourceCapital()[0] > initialCapital,
-            "Protestant Work Ethic: High savings rate should boost capital formation.");
+        assertTrue(acc.dResourceCapital > 0.0f,
+            "MinskyFiatCreditEngine: Solvable fiat economy should expand working capital.");
+        assertEquals(0.0f, acc.dMetalResource, 1e-6f,
+            "MinskyFiatCreditEngine: Post-1971 fiat liquidity must never debit physical metalResource.");
+        assertEquals(initialMetal, buf.getMetalResource()[0], 1e-6,
+            "MinskyFiatCreditEngine: Physical metal stock must remain untouched.");
+        assertTrue(initialCapital > 0.0);
+    }
+
+    @Test
+    public void testEndogenousStateCoercionAndCivilStrifeMortalityLedger() {
+        org.ether.society.core.dod.WorldBuffer buf = new org.ether.society.core.dod.WorldBuffer(1);
+        buf.getHumanPopulation()[0] = 100_000.0f;
+        buf.getResourceCapital()[0] = 50_000_000.0f; // k_pc = 500 kg/cap (modern bureaucratic scale)
+        buf.getFoodResource()[0] = 30_000.0f;        // acute subsistence stress (0.3 GJ/cap)
+        buf.getGiniIndex()[0] = 0.75f;               // highly extractive regime
+        buf.getInstitutionalComplexity()[0] = 6.0f;  // high coercive state capacity
+
+        var acc = new org.ether.society.core.engine.DerivativeAccumulator();
+        new org.ether.society.engines.tier2.theories.TurchinGoldstoneSDTEngine()
+                .accumulateCellularDerivatives(buf, 0, 1.0, 12.0, acc);
+
+        assertTrue(acc.dHumanPopulation < 0.0f,
+            "Extractive high-capacity state under acute PSI must induce endogenous political/coercion mortality.");
+        assertTrue(buf.getMortalityLedger().snapshot().civilStrifeStateCoercionDeaths() > 0.0,
+            "MortalityCauseLedger must record civil strife and state coercion deaths.");
+        assertTrue(acc.dFoodResource < 0.0f,
+            "High state coercion must divert food stocks via forced requisition channel.");
     }
 }
 

@@ -181,7 +181,10 @@ public final class NaturalDisasterHelper {
     }
 
     /**
-     * Checks plague and epidemic emergence gated on physical observables (sedentary capital & population).
+     * Checks zoonotic and epidemic emergence gated strictly on local biophysical observables:
+     * human density, livestock/wild-fauna zoonotic reservoir (Wolfe et al. 2007), and active
+     * commercial trade connectivity ({@code commercialFluxVolume}). Without an active trade
+     * network, outbreaks remain strictly localized zoonoses rather than continental pandemics.
      */
     public void checkPlague(
             int year,
@@ -200,32 +203,71 @@ public final class NaturalDisasterHelper {
         if (totalPopulation > 50_000 && pVal < plagueRisk) {
             float[] popArr = worldBuffer.getHumanPopulation();
             if (popArr == null) return;
-            int targetSlot = pickSlot(worldBuffer.getCapacity(), year, stream + 2L, i -> popArr[i] > 5.0f);
+            float[] liveArr = worldBuffer.getBiomassLivestock();
+            float[] natArr = worldBuffer.getBiomassNatural();
+            float[] tradeArr = worldBuffer.getCommercialFluxVolume();
+
+            // Biophysical zoonotic reservoir weighting: human density * (livestock + wild fauna contact)
+            int n = worldBuffer.getCapacity();
+            double totalWeight = 0.0;
+            for (int i = 0; i < n; i++) {
+                if (popArr[i] <= 5.0f) continue;
+                double live = liveArr != null ? Math.max(0.0, liveArr[i]) : 0.0;
+                double nat = natArr != null ? Math.max(0.0, natArr[i]) : 0.0;
+                if (live < 0.1 && nat < 20.0) continue;
+                double density = worldBuffer.getPopulationDensityPerKm2(i);
+                totalWeight += density * (1.0 + 3.0 * Math.log1p(live) + 0.35 * Math.log1p(nat));
+            }
+            if (totalWeight <= 1e-6) return;
+
+            double targetDraw = DeterministicPRNG.nextDouble(baseSeed, (long) year, stream + 2L, 202L) * totalWeight;
+            int targetSlot = -1;
+            double accum = 0.0;
+            for (int i = 0; i < n; i++) {
+                if (popArr[i] <= 5.0f) continue;
+                double live = liveArr != null ? Math.max(0.0, liveArr[i]) : 0.0;
+                double nat = natArr != null ? Math.max(0.0, natArr[i]) : 0.0;
+                if (live < 0.1 && nat < 20.0) continue;
+                double density = worldBuffer.getPopulationDensityPerKm2(i);
+                accum += density * (1.0 + 3.0 * Math.log1p(live) + 0.35 * Math.log1p(nat));
+                if (accum >= targetDraw) {
+                    targetSlot = i;
+                    break;
+                }
+            }
             if (targetSlot < 0) return;
 
             double lat = worldBuffer.getLatitude(targetSlot);
             double lng = worldBuffer.getLongitude(targetSlot);
-            double targetPop = popArr[targetSlot];
-            double targetCap = worldBuffer.getResourceCapital() != null ? worldBuffer.getResourceCapital()[targetSlot] : 0.0;
-            double targetKpc = targetCap / Math.max(1.0, targetPop);
-            boolean isLowDensityForagerRegime = targetKpc < 20.0 && totalPopulation < 200_000;
+            double targetDensity = worldBuffer.getPopulationDensityPerKm2(targetSlot);
+            double tradeFlux = tradeArr != null ? Math.max(0.0, tradeArr[targetSlot]) : 0.0;
 
             double pMajor = DeterministicPRNG.nextDouble(baseSeed, (long) year, stream + 3L, 203L);
             String msg;
             double mag;
-            if (isLowDensityForagerRegime) {
-                msg = "🤒 ZOONOSE LOCALE : Foyer infectieux animal limité à un campement nomade.";
-                mag = 4.5;
-            } else if (pMajor < 0.25 && targetKpc >= 80.0 && totalPopulation >= 500_000) {
-                msg = "☠️ PANDÉMIE MAJEURE : Une peste dévastatrice ravage les populations sédentaires!";
-                mag = 8.5;
+            double radiusKm;
+            int durationDays;
+            if (tradeFlux < 5.0 || targetDensity < 5.0) {
+                // No active trade network or sparse population: strictly localized zoonotic spillover
+                msg = "🤒 ZOONOSE LOCALE : Foyer zoonotique isolé (absence de réseau commercial dense).";
+                mag = 4.0;
+                radiusKm = 180.0;
+                durationDays = 180;
+            } else if (pMajor < 0.25 && tradeFlux >= 40.0 && targetDensity >= 25.0 && totalPopulation >= 500_000) {
+                // Major pandemic epicenter gated strictly on dense urban-pastoral hub + active trade corridor
+                msg = "☠️ PANDÉMIE MAJEURE : Foyer pandémique à haute connectivité commerciale!";
+                mag = 8.2;
+                radiusKm = 900.0;
+                durationDays = 730;
             } else {
                 msg = "🤒 ÉPIDÉMIE RÉGIONALE : Foyer infectieux propagé le long des voies d'échange.";
-                mag = 6.0;
+                mag = 5.8;
+                radiusKm = 550.0;
+                durationDays = 365;
             }
 
-            eventSystem.recordSpatialEvent(new ActiveEvent("PLAGUE_" + year, msg, "PANDEMIC", lat, lng, year, month, day, 20.0, mag, 730));
-            EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(worldBuffer, agentBuffer, nations, "PANDEMIC", msg, mag, lat, lng, 0.0, 0.0, 730);
+            eventSystem.recordSpatialEvent(new ActiveEvent("PLAGUE_" + year, msg, "PANDEMIC", lat, lng, year, month, day, 20.0, mag, durationDays));
+            EventPhysicalImpactExecutor.applyPhysicalForcingToGrid(worldBuffer, agentBuffer, nations, "PANDEMIC", msg, mag, lat, lng, 0.0, radiusKm, durationDays);
             lastPlagueYear = year;
         }
     }

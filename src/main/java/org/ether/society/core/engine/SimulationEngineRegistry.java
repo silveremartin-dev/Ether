@@ -241,7 +241,6 @@ public final class SimulationEngineRegistry {
      */
     private void registerBuiltInEngines() {
         register(new TradeNetworkRouter());
-        register(new CliodynamicAdvisor());
 
         // --- Discover and register all SPI SimulationEngineModule instances automatically ---
         try {

@@ -9,7 +9,7 @@ import java.util.List;
 import org.ether.society.ui.scenario.ScenarioEngineRegistry.EngineMeta;
 
 /**
- * Canonical catalog of all 86 verified Tier 2 Type B optional simulation engines.
+ * Canonical catalog of all 34 verified Tier 2 Type B optional simulation engines.
  *
  * <p>Every entry in this catalog corresponds 1-to-1 to an executable Java class in
  * {@code org.ether.society.engines} and is governed by explicit Domain Validity Conditions
@@ -25,7 +25,7 @@ final class ScenarioHistoricalEnginesRegistry {
     }
 
     /**
-     * Returns the immutable list of all 86 verified optional Tier 2 Type B simulation engines.
+     * Returns the immutable list of all 34 verified optional Tier 2 Type B simulation engines.
      *
      * @return list of verified optional {@link EngineMeta} descriptors
      */
@@ -70,10 +70,6 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Calcul du point de basculement vers l'effondrement ou la révolution civile par accumulation conjointe de la pression populaire, de l'encombrement des élites et de la faillite de l'État.",
                 "Ref: Goldstone, J. A. (1991). Revolution and Rebellion in the Early Modern World.",
                 "• Potentiel de Crise Démo-Structurelle PSI = MMP · EMP · SFD\n• Déclencheur Révolte si PSI > Seuil_Critique"),
-            new EngineMeta("CliodynamicsEngine", "⚔️ Cliodynamique Séculaire & Asabiyyah Globale (Peter Turchin 2003)",
-                "Dynamique macro-historique des cycles séculaires intégrant la solidarité collective d'Ibn Khaldoun et la mortalité de guerre civile proportionnelle à l'indice de crise politique.",
-                "Ref: Turchin, P. (2003). Historical Dynamics: Why States Rise and Fall. Princeton Univ. Press.",
-                "• Cohésion dS/dt = r_front · (1 - S) · Frontier - δ_core · S · Core\n• Mortalité de Guerre Civile : μ_strife = μ₀ · PSI² · Δt"),
             new EngineMeta("GranovetterThresholdCascadeEngine", "👥 Cascades de Seuil d'Action Collective (Mark Granovetter 1978)",
                 "Émergence non-linéaire des révoltes et mouvements sociaux selon une distribution hétérogène de tolérance au risque individuel.",
                 "Ref: Granovetter, M. (1978). Threshold Models of Collective Behavior. Am. J. Sociol.",
@@ -106,10 +102,6 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Flux de ressources et fuite de valeur des colonies vers les métropoles. Simule la capture de rente et le blocage de l'industrialisation périphérique.",
                 "Ref: Wallerstein, I. (1974). The Modern World-System; Frank, A. G. (1967). Dependency Theory.",
                 "• Capture de Rente : Transfert_Richesse = Termes_Échange_Asym · Export_Matières_Premières"),
-            new EngineMeta("ProtestantWorkEthicEngine", "✝️ Éthique du Travail & Accumulation de Capital (Max Weber 1905)",
-                "Impact des normes d'épargne ascétique sur la formation du capital marchand et industriel. Stimule le réinvestissement des bénéfices dans le capital productif.",
-                "Ref: Weber, M. (1905). Die protestantische Ethik und der Geist des Kapitalismus.",
-                "• Taux d'Épargne Réinvestie : S_épargne = S_base · (1 + α_éthique_travail)"),
             new EngineMeta("InnisStaplesThesisEngine", "🪵 Théorie des Staples & Dépendance Frontalière (Harold Innis 1930)",
                 "Développement des territoires périphériques par l'extraction et l'exportation de matières premières brutes (fourrures, bois, morue, minerais).",
                 "Ref: Innis, H. A. (1930). The Fur Trade in Canada. Univ. of Toronto Press; Mackintosh, W. A. (1923).",
@@ -134,10 +126,10 @@ final class ScenarioHistoricalEnginesRegistry {
                 "La transformation de la terre et du travail en marchandises fictives génère un gain d'efficacité allocative à court terme mais provoque le double mouvement de protection sociale.",
                 "Ref: Polanyi, K. (1944). The Great Transformation: The Political and Economic Origins of Our Time. Beacon Press.",
                 "• Indice de Marchandisation M_com = σ(k_pc - 80, 20) · σ(Trade - 15, 5)\n• Dislocation Sociale : dFriction/dt = +0.05 · M_com · Stress_Subsistance"),
-            new EngineMeta("KondratievSchumpeterLongWaveEngine", "🌊 Ondes Longues de Kondratiev & Destruction Créatrice (1925 / 1939)",
-                "Cycles séculaires de 52 ans de renouvellement des grandes infrastructures matérielles (canaux, rail, électricité) ponctués de phases de destruction créatrice.",
-                "Ref: Kondratiev, N. D. (1925). The Major Economic Cycles; Schumpeter, J. A. (1939). Business Cycles.",
-                "• Phase Cyclique θ(t) = ((Year - 1750) mod 52) / 52.0\n• Modulation d'Investissement W_k = sin(2π · θ(t)) · σ(k_pc - 120, 30)"),
+            new EngineMeta("KondratievSchumpeterLongWaveEngine", "🌊 Ondes d'Innovation Schumpeter-Perez & Destruction Créatrice (1939 / 2002)",
+                "Écart endogène entre stock d'information non-rival (Π_I) et capital physique déployé (Π_K) : phases d'installation, de saturation et de mise au rebut d'actifs obsolètes.",
+                "Ref: Schumpeter, J. A. (1939). Business Cycles; Perez, C. (2002). Technological Revolutions and Financial Capital.",
+                "• Écart Techno-Capital : G_inv = ln(1 + Π_I) - 0.85 · ln(1 + Π_K)\n• Modulation Endogène : W_k = tanh(G_inv / 2.0) · ρ_densité"),
             new EngineMeta("SmilMaterialTransitionsEngine", "🏗️ Transitions Matérielles & Énergétiques (Vaclav Smil 2019)",
                 "Inertie physique des transitions vers l'acier, le béton, l'ammoniac et le plastique. Impose des délais de plusieurs décennies pour remplacer un matériau de base.",
                 "Ref: Smil, V. (2019). Material World & Energy Transitions: History, Requirements.",
@@ -146,38 +138,38 @@ final class ScenarioHistoricalEnginesRegistry {
                 "Les booms d'exportation minérale ou fossile apprécient les coûts des facteurs locaux, évinçant la manufacture et l'agriculture diversifiée.",
                 "Ref: Corden, W. M. & Neary, J. P. (1982). Booming Sector and De-Industrialisation. Econ. J. 92:825-848; Auty, R. (1993).",
                 "• Ratio de Rente R_boom = Rente_Extraction / (Capital_Total + 1)\n• Éviction Manufacturière : Perte_Diversification = -3%/an · σ(R_boom - 0.25, 0.08)"),
-            new EngineMeta("BagehotFractionalReserveEngine", "🏦 Panique de Liquidité & Prêteur en Dernier Ressort (Walter Bagehot 1873)",
-                "Sous réserves fractionnaires, les chocs de confiance provoquent une contraction brutale du crédit privé. La règle de Bagehot enraye la déflation de dette.",
+            new EngineMeta("BagehotFractionalReserveEngine", "🏦 Étalon-Or, Réserves Fractionnaires & Prêteur en Dernier Ressort (Bagehot 1873–1971)",
+                "Sous convertibilité métallique (1873–1971), les chocs de confiance provoquent une contraction brutale du crédit privé. La règle de Bagehot enraye la déflation de dette via les réserves métalliques.",
                 "Ref: Bagehot, W. (1873). Lombard Street: A Description of the Money Market. King & Co; Fisher, I. (1933).",
-                "• Multiplicateur de Crédit M_credit = 1.0 + 0.35 · σ(k_pc - 150, 40)\n• Stabilisation Bagehot : Injection de réserves métalliques contre gages"),
+                "• Activation Bancaire : φ = Trade / (Trade + 15)\n• Stabilisation Bagehot : Injection de réserves métalliques contre gages (1873–1971)"),
+            new EngineMeta("MinskyFiatCreditEngine", "💳 Monnaie Fiduciaire/Électronique & Instabilité Financière (Minsky 1986, 1971+)",
+                "Système monétaire fiduciaire et électronique post-Bretton Woods (zéro débit de métal physique) : fragilité financière endogène face à la solvabilité exergétique réelle et stabilisation par banque centrale.",
+                "Ref: Minsky, H. P. (1986). Stabilizing an Unstable Economy; Keen, S. (1995); Taylor, J. B. (1993).",
+                "• Fragilité Minsky : F = (1 - S_exergie) · (1 + 1.5 · max(0, Gini - 0.35))\n• Banque Centrale Fiduciaire : η_CB = C_inst / (C_inst + 2) [0 métal consommé]"),
             new EngineMeta("LewisDualSectorTurningPointEngine", "🏭 Modèle Dualiste & Point de Basculement de Lewis (W. Arthur Lewis 1954)",
                 "Absorption du surplus de main-d'œuvre rurale par le secteur industriel à bas salaire jusqu'au point de basculement de Lewis déclenchant la hausse des salaires réels et la mécanisation.",
                 "Ref: Lewis, W. A. (1954). Economic Development with Unlimited Supplies of Labour. The Manchester School.",
                 "• Point de Basculement Φ_turning = σ(k_pc - 250, 40) · σ(Trade - 20, 5)\n• Mécanisation Induite : ΔK_deepening = +0.045 · Φ_turning · K · dt"),
 
             // =========================================================================
-            // 5. CONTEMPORARY, GREAT ACCELERATION & PROSPECTIVE ENGINES (13)
+            // 5. CONTEMPORARY, GREAT ACCELERATION & PROSPECTIVE ENGINES (2)
             // =========================================================================
             new EngineMeta("NuclearSafetyRadiotoxicityEngine", "⚛️ Radiotoxicité & Sûreté des Réacteurs Nucléaires (1950)",
                 "Gestion des risques d'accidents électronucléaires et retombées radiotoxiques. Simule la contamination des terres et les coûts de sûreté industrielle.",
                 "Ref: Perrow, C. (1984). Normal Accidents: Living with High-Risk Technologies.",
                 "• Probabilité d'Accident Majeur = 1 - exp(-Taux_Défaillance_Système · Nombre_Réacteurs)"),
-            new EngineMeta("KurzweilAcceleratingReturnsEngine", "🚀 Loi des Rendements Accélérés & Semi-Conducteurs (1990 / 2005)",
-                "Accélération du progrès matériel et informationnel par recombinaison à haute densité de capital et d'infrastructure de calcul.",
-                "Ref: Moore, G. E. (1965); Kurzweil, R. (2005). The Singularity Is Near.",
-                "• Accélération Combinatoire sous Haute Densité Informationnelle"),
-            new EngineMeta("CliodynamicAdvisor", "⚠️ Conseiller Prédictif Multi-Risques & Alertes Cliodynamiques (2020+)",
-                "Moteur de veille cybernétique planétaire. Analyse les gradients de tension sociale, de stress hydrique et d'épuisement des ressources.",
-                "Ref: Turchin, P. (2008). Arise Cliodynamics. Nature; Beer, S. (1972). Brain of the Firm.",
-                "• Indice de Risque Composite R = max(PSI_turchin, Stress_hydrique, Risque_famine)"),
             new EngineMeta("IsruAutarkyAndSpaceColonizationEngine", "🚀 Utilisation des Ressources In-Situ (ISRU) & Autarcie Spatiale (2050+)",
                 "Fermeture thermodynamique des colonies lunaires et martiennes par synthèse d'ergols et d'oxygène in-situ (ISRU) sans dépendance logistique terrestre.",
                 "Ref: Zubrin, R. (1996). The Case for Mars; NASA ISRU Technical Reports.",
                 "• Autarcie ISRU = Min(O2_synthèse / O2_requis, H2O_recyclée / H2O_requise)"),
 
             // =========================================================================
-            // 6. SPECIALIZED REGIONAL, COUNTERFACTUAL & PURE-THEORY SANDBOX ENGINES (14)
+            // 6. SPECIALIZED REGIONAL, COUNTERFACTUAL & PURE-THEORY SANDBOX ENGINES (6)
             // =========================================================================
+            new EngineMeta("KurzweilAcceleratingReturnsEngine", "🚀 Loi des Rendements Accélérés & Semi-Conducteurs (Théorie Pure / Kurzweil 2005)",
+                "Hypothèse prospective d'accélération doublement exponentielle du progrès matériel et informationnel par recombinaison à haute densité de calcul.",
+                "Ref: Moore, G. E. (1965); Kurzweil, R. (2005). The Singularity Is Near.",
+                "• Accélération Combinatoire sous Haute Densité Informationnelle (Bac à sable prospectif)"),
             new EngineMeta("OstromCommonsEngine", "🏞️ Auto-Gouvernance Polycentrique des Communs (Elinor Ostrom 1990)",
                 "Règles institutionnelles locales et surveillance mutuelle pour éviter la tragédie des communs sans privatisation ni coercition centrale.",
                 "Ref: Ostrom, E. (1990). Governing the Commons: The Evolution of Institutions for Collective Action.",
@@ -216,7 +208,7 @@ final class ScenarioHistoricalEnginesRegistry {
             case "ScottAgainstTheGrainEngine" -> -4000L;
             case "DraftAnimalFodderAllocationEngine", "TradeNetworkRouter", "WarDiplomacyEngine",
                  "WestBettencourtAllometryEngine", "TurchinGoldstoneSDTEngine",
-                 "StructuralDemographicBifurcationEngine", "CliodynamicsEngine",
+                 "StructuralDemographicBifurcationEngine",
                  "ArthurCombinatorialTechnologyEngine", "GranovetterThresholdCascadeEngine",
                  "SchellingAxelrodSegregationEngine", "SpatialMetapopulationSEIREngine",
                  "FrontierAsabiyyahEngine", "OstromCommonsEngine", "PinkerViolenceDeclineEngine" -> -3000L;
@@ -225,7 +217,6 @@ final class ScenarioHistoricalEnginesRegistry {
             case "MilitaryTechShockEngine" -> 1200L;
             case "PhysicalMediaPrintingEngine" -> 1450L;
             case "AsymmetricColonialTradeEngine" -> 1492L;
-            case "ProtestantWorkEthicEngine" -> 1550L;
             case "InnisStaplesThesisEngine" -> 1700L;
             case "PomeranzGreatDivergenceEngine", "RicardoDifferentialLandRentEngine" -> 1750L;
             case "KummelAyresExergyEngine", "PolanyiFictitiousCommoditiesEngine",
@@ -234,11 +225,11 @@ final class ScenarioHistoricalEnginesRegistry {
                  "LewisDualSectorTurningPointEngine" -> 1850L;
             case "JevonsParadoxEngine" -> 1865L;
             case "BagehotFractionalReserveEngine" -> 1873L;
+            case "MinskyFiatCreditEngine" -> 1971L;
             case "PhysicalLeontiefInputOutputEngine" -> 1900L;
             case "NuclearSafetyRadiotoxicityEngine", "World3CouplingEngine",
                  "World3Engine", "NordhausDiceEngine", "HandyNasaEngine" -> 1950L;
             case "KurzweilAcceleratingReturnsEngine" -> 1990L;
-            case "CliodynamicAdvisor" -> 2020L;
             case "IsruAutarkyAndSpaceColonizationEngine" -> 2050L;
             default -> -3000000L;
         };

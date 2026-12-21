@@ -148,6 +148,31 @@ public final class SimulationMetricsAggregator {
     /** @return global 7-cohort demographic age pyramid across all active agents */
     public int[] getAgePyramid() { return demographicCalculator.getAgePyramid(); }
 
+    /** @return cumulative cause-of-death breakdown (natural, famine, epidemic, warfare, civil strife/coercion) */
+    public org.ether.society.core.metrics.MortalityCauseLedger.Snapshot getMortalityCauseBreakdown() {
+        return demographicCalculator.getMortalityCauseBreakdown();
+    }
+
+    /** @return cumulative interstate warfare and civilian collateral deaths [persons] */
+    public double getWarfareCollateralDeaths() {
+        return getMortalityCauseBreakdown().warfareCollateralDeaths();
+    }
+
+    /** @return cumulative civil strife, state breakdown, and state coercion / democide deaths [persons] */
+    public double getCivilStrifeAndStateCoercionDeaths() {
+        return getMortalityCauseBreakdown().civilStrifeStateCoercionDeaths();
+    }
+
+    /** @return cumulative epidemic / SEIR deaths [persons] */
+    public double getEpidemicDeaths() {
+        return getMortalityCauseBreakdown().epidemicSeirDeaths();
+    }
+
+    /** @return cumulative caloric / famine deaths [persons] */
+    public double getFamineDeaths() {
+        return getMortalityCauseBreakdown().famineCaloricDeaths();
+    }
+
     // =========================================================================
     // 3. ENVIRONMENTAL & EARTH SYSTEM METRICS
     // =========================================================================
@@ -303,4 +328,19 @@ public final class SimulationMetricsAggregator {
 
     /** @return synthetic emergent technology index from physical exergy and capital density */
     public double getEmergentTechnologyLevel() { return culturalKnowledgeCalculator.getEmergentTechnologyLevel(); }
+
+    // =========================================================================
+    // 7. PREDICTIVE TELEMETRY ADVISOR (READ-ONLY)
+    // =========================================================================
+
+    /**
+     * Evaluates planetary boundary and atmospheric forcing telemetry alerts via
+     * {@link org.ether.society.engines.tier2.theories.CliodynamicAdvisor}.
+     *
+     * @return list of real-time telemetry alerts
+     */
+    public java.util.List<org.ether.society.engines.tier2.theories.CliodynamicAdvisor.CliodynamicAlert> getCliodynamicAdvisorAlerts() {
+        long year = engine.getTimeManager() != null ? engine.getTimeManager().getCurrentYear() : 0L;
+        return org.ether.society.engines.tier2.theories.CliodynamicAdvisor.generateAdvisorAlerts(engine.getCells(), year);
+    }
 }

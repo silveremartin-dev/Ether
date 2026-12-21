@@ -65,29 +65,21 @@ public final class AutoEpochScenarioHelper {
     );
 
     /**
-     * Calibrates the default activation state ({@code true} / {@code false}) for all 86 verified
-     * Tier 2 Type B optional engines according to their documented spatiotemporal, technological,
-     * capital, and geopolitical validity conditions ({@code AGENTS.md} §13 and
+     * Calibrates default activation states for all 34 verified Stratum 3 Type B optional engines
+     * for {@code HOMO_SAPIENS} at the given planet and year according to their documented
+     * spatiotemporal, capital, and geopolitical validity conditions ({@code AGENTS.md} §7 and
      * {@code docs/TYPE_B_ENGINES_VALIDITY_CONDITIONS_CATALOG.md}).
-     *
-     * <p>Engines whose domain validity conditions are not satisfied by the target {@code planetKey}
-     * and {@code year} (spanning from \(-3\,000\,000\text{ BP}\) to prospective futures) are
-     * explicitly unchecked ({@code false}) by default rather than masked by hidden internal sigmoids.</p>
      *
      * @param planetKey canonical planet identifier (e.g. {@code "earth"}, {@code "mars"}, {@code "moon"})
      * @param year      scenario start year in astronomical calendar convention (negative = BCE/BP, positive = CE)
-     * @return map of all 86 verified Type B engine identifiers to their default boolean activation state
-     */
-    /**
-     * Calibrates default activation states for all 66 Stratum 3 Type B institutional engines
-     * for {@code HOMO_SAPIENS} at the given planet and year.
+     * @return map of all 34 verified Type B engine identifiers to their default boolean activation state
      */
     public static Map<String, Boolean> calibrateTypeBEngines(String planetKey, long year) {
         return calibrateTypeBEngines(planetKey, year, OrganismBiophysicalProfile.HOMO_SAPIENS.speciesIdentifier());
     }
 
     /**
-     * Calibrates default activation states for all 66 Stratum 3 Type B institutional engines
+     * Calibrates default activation states for all 34 verified Stratum 3 Type B optional engines
      * according to planet, epoch year, and modeled biological taxon.
      * <p>
      * For non-<i>Homo sapiens</i> taxa (e.g. <i>Homo neanderthalensis</i>, <i>Homo erectus</i>,
@@ -126,7 +118,6 @@ public final class AutoEpochScenarioHelper {
         states.put("WarDiplomacyEngine", isStateEraOrLater);
         states.put("TurchinGoldstoneSDTEngine", isStateEraOrLater);
         states.put("StructuralDemographicBifurcationEngine", false); // H0/H1 debate variant
-        states.put("CliodynamicsEngine", false); // H0/H1 debate variant
         states.put("GranovetterThresholdCascadeEngine", false); // H0/H1 debate variant
         states.put("AxialAgeMoralizingGodsEngine", isEarth && year >= -1000L && withinHorizon);
 
@@ -139,7 +130,6 @@ public final class AutoEpochScenarioHelper {
         // Gutenberg physical paper press (1450 CE) superseded after 2010 CE
         states.put("PhysicalMediaPrintingEngine", isEarth && year >= 1450L && year <= 2010L);
         states.put("AsymmetricColonialTradeEngine", isEarth && year >= 1492L && year <= 1960L);
-        states.put("ProtestantWorkEthicEngine", isEarth && year >= 1550L && year <= 1950L);
         // Raw colonial frontier staple extraction (fur, cod, timber) from 1700 CE to 1960 CE
         states.put("InnisStaplesThesisEngine", isEarth && year >= 1700L && year <= 1960L);
 
@@ -160,24 +150,24 @@ public final class AutoEpochScenarioHelper {
         states.put("CordenNearyDutchDiseaseEngine", isEarth && year >= 1850L && year <= 2060L);
         // Lewis rural peasant labor surplus absorption (1850-2050 CE, completed globally by mid-21st century)
         states.put("LewisDualSectorTurningPointEngine", isEarth && year >= 1850L && year <= 2050L);
-        states.put("BagehotFractionalReserveEngine", isEarth && year >= 1873L && withinHorizon);
+        // Metallic / Bretton Woods gold-convertibility fractional reserve (1873-1971 CE)
+        states.put("BagehotFractionalReserveEngine", isEarth && year >= 1873L && year <= 1971L);
+        // Post-1971 fiat & electronic credit system (Minsky-Keen-Taylor, zero physical metal debit)
+        states.put("MinskyFiatCreditEngine", isEarth && year >= 1971L && withinHorizon);
 
         // =========================================================================
         // 5. CONTEMPORARY, GREAT ACCELERATION & OFF-EARTH HABITAT ENGINES
         // =========================================================================
         states.put("NuclearSafetyRadiotoxicityEngine", (!isEarth || year >= 1950L) && withinHorizon);
-        // MIT Club of Rome World3 model calibrated for the 20th-21st century industrial horizon (1950-2100 CE)
-        // Silicon photolithography Moore's Law up to atomic/Landauer physical limits (1990-2060 CE)
-        states.put("KurzweilAcceleratingReturnsEngine", isEarth && year >= 1990L && year <= 2060L);
-        states.put("CliodynamicAdvisor", isEarth && year >= 2020L && withinHorizon);
         // Off-Earth sealed dome In-Situ Resource Utilization (ISRU): false on Earth, active only on Moon/Mars outposts
         states.put("IsruAutarkyAndSpaceColonizationEngine", !isEarth && withinHorizon);
 
         // =========================================================================
-        // 6. SPECIALIZED REGIONAL, COUNTERFACTUAL, SPECULATIVE & PURE-THEORY ENGINES (16)
+        // 6. SPECIALIZED REGIONAL, COUNTERFACTUAL, SPECULATIVE & PURE-THEORY ENGINES (6)
         // Unchecked (false) by default on general global auto-scenarios; enabled only
         // in dedicated regional/thematic presets or when explicitly checked by the user.
         // =========================================================================
+        states.put("KurzweilAcceleratingReturnsEngine", false);
         states.put("OstromCommonsEngine", false);
         states.put("PinkerViolenceDeclineEngine", false);
         states.put("World3Engine", false);

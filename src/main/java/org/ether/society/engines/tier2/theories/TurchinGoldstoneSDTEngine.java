@@ -131,6 +131,39 @@ public class TurchinGoldstoneSDTEngine extends AbstractSimulationEngine {
             float comp = buffer.getInstitutionalComplexity()[i];
             acc.dInstitutionalComplexity -= (float) (comp * (1.0 - Math.exp(-0.05 * psiStress * dtYears)));
         }
+
+        // Endogenous political mortality:
+        // 1. Civil strife / state breakdown mortality (Goldstone 1991; Turchin & Nefedov 2009)
+        double psiBreakdown = org.ether.society.core.math.SmoothMath.softplus(psi - 3.5, 4.0);
+        double muStrife = 0.012 * (psiBreakdown * psiBreakdown) / (9.0 + psiBreakdown * psiBreakdown);
+
+        // 2. Extractive state coercion / democide & forced requisition (Rummel 1994; Valentino 2004; Acemoglu-Robinson 2012):
+        //    Requires high state administrative capacity * extractive concentration * acute political stress.
+        double cInst = buffer.getInstitutionalComplexity() != null ? Math.max(0.0, buffer.getInstitutionalComplexity()[i]) : 0.0;
+        double stateCoerciveCap = cInst / (cInst + 2.5);
+        double kPerCap = capital / Math.max(1.0, p);
+        double bureauScale = (kPerCap * kPerCap) / (kPerCap * kPerCap + 10_000.0);
+        double giniExcess = org.ether.society.core.math.SmoothMath.softplus(gini - 0.50, 12.0);
+        double extractiveConc = (giniExcess * giniExcess) / (0.01 + giniExcess * giniExcess);
+        double coercionIntensity = stateCoerciveCap * bureauScale * extractiveConc * psiStress;
+        double muDemocide = 0.018 * coercionIntensity;
+
+        double totalPoliticalRate = muStrife + muDemocide;
+        if (totalPoliticalRate > 1e-6) {
+            double deaths = p * (1.0 - Math.exp(-totalPoliticalRate * dtYears));
+            if (deaths > 0.0) {
+                acc.dHumanPopulation -= (float) deaths;
+                buffer.getMortalityLedger().recordCivilStrifeStateCoercionDeaths(deaths);
+            }
+        }
+        // Coercive state requisition channel (politically induced subsistence shock; Law 4 computes resulting caloric mortality)
+        if (coercionIntensity > 0.05 && buffer.getFoodResource() != null) {
+            double food = Math.max(0.0, buffer.getFoodResource()[i]);
+            if (food > 0.0) {
+                double requisitionFrac = 1.0 - Math.exp(-0.08 * coercionIntensity * dtYears);
+                acc.dFoodResource -= (float) (food * requisitionFrac);
+            }
+        }
     }
 
     private static double computeCellPsi(WorldBuffer buffer, int i, float p, float capital, float gini) {
@@ -185,6 +218,23 @@ public class TurchinGoldstoneSDTEngine extends AbstractSimulationEngine {
             }
             if (compArr != null) {
                 compArr[i] = (float) Math.max(0.0, compArr[i] * Math.exp(-0.05 * psiStress * deltaYears));
+            }
+            double psiBreakdown = org.ether.society.core.math.SmoothMath.softplus(psi - 3.5, 4.0);
+            double muStrife = 0.012 * (psiBreakdown * psiBreakdown) / (9.0 + psiBreakdown * psiBreakdown);
+            double cInst = (compArr != null) ? Math.max(0.0, compArr[i]) : 0.0;
+            double stateCoerciveCap = cInst / (cInst + 2.5);
+            double kPerCap = capital / Math.max(1.0, p);
+            double bureauScale = (kPerCap * kPerCap) / (kPerCap * kPerCap + 10_000.0);
+            double giniExcess = org.ether.society.core.math.SmoothMath.softplus(gini - 0.50, 12.0);
+            double extractiveConc = (giniExcess * giniExcess) / (0.01 + giniExcess * giniExcess);
+            double coercionIntensity = stateCoerciveCap * bureauScale * extractiveConc * psiStress;
+            double totalPoliticalRate = muStrife + 0.018 * coercionIntensity;
+            if (totalPoliticalRate > 1e-6) {
+                double deaths = p * (1.0 - Math.exp(-totalPoliticalRate * deltaYears));
+                if (deaths > 0.0) {
+                    popArr[i] = (float) Math.max(0.0, p - deaths);
+                    buffer.getMortalityLedger().recordCivilStrifeStateCoercionDeaths(deaths);
+                }
             }
         }
     }

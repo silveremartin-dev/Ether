@@ -143,21 +143,26 @@ class AutoEpochScenarioTest {
         assertTrue(post1950.get("LewisDualSectorTurningPointEngine")); // Active [1850, 2050 CE]
         assertFalse(post1950.get("NordhausDiceEngine"));
 
-        // Future 2050 CE: Lewis & Kurzweil still active; Earth ISRU stays unchecked (false)
+        // Future 2050 CE: Lewis & post-1971 MinskyFiatCredit active; Bagehot (1873-1971) & Earth ISRU unchecked
         assertTrue(future2050.get("LewisDualSectorTurningPointEngine"));
-        assertTrue(future2050.get("KurzweilAcceleratingReturnsEngine"));
+        assertFalse(future2050.get("BagehotFractionalReserveEngine"));
+        assertTrue(future2050.get("MinskyFiatCreditEngine"));
+        assertFalse(future2050.get("KurzweilAcceleratingReturnsEngine")); // Pure-theory sandbox (default false)
         assertFalse(future2050.get("IsruAutarkyAndSpaceColonizationEngine"));
 
         // Deep Prospective 2200 CE: Transitional 20th/21st-century regimes deactivate; Earth ISRU stays unchecked (false)
         assertFalse(prospective2200.get("LewisDualSectorTurningPointEngine")); // Ends 2050 CE
         assertFalse(prospective2200.get("CordenNearyDutchDiseaseEngine")); // Ends 2060 CE
-        assertFalse(prospective2200.get("KurzweilAcceleratingReturnsEngine")); // Ends 2060 CE
+        assertFalse(prospective2200.get("KurzweilAcceleratingReturnsEngine")); // Pure-theory sandbox
+        assertFalse(prospective2200.get("BagehotFractionalReserveEngine")); // Ends 1971 CE
+        assertTrue(prospective2200.get("MinskyFiatCreditEngine")); // Active [1971, 2200 CE]
         assertFalse(prospective2200.get("IsruAutarkyAndSpaceColonizationEngine"));
         // On Mars, sealed-dome ISRU autarky is active
         assertTrue(mars.get("IsruAutarkyAndSpaceColonizationEngine"));
 
         // Category VI: Pure-theory sandbox engines ALWAYS unchecked by default
         for (Map<String, Boolean> cfg : List.of(plio, paleo, medieval, earlyModern, industrial1800, post1950, future2050, prospective2200, mars)) {
+            assertFalse(cfg.get("KurzweilAcceleratingReturnsEngine"));
             assertFalse(cfg.get("World3Engine"));
             assertFalse(cfg.get("HandyNasaEngine"));
             assertFalse(cfg.get("NordhausDiceEngine"));
@@ -171,15 +176,18 @@ class AutoEpochScenarioTest {
         List<EngineMeta> uiCatalog = ScenarioEngineRegistry.getOptionalEngines();
         Map<String, Boolean> calibrated = AutoEpochScenarioHelper.calibrateTypeBEngines("earth", 1800L);
 
-        assertEquals(36, uiCatalog.size(), "UI Optional Engines Catalog must contain the 36 cultural/institutional & H0/H1 debate engines");
-        assertEquals(36, calibrated.size(), "AutoEpochScenarioHelper must calibrate the 36 cultural/institutional & H0/H1 debate engines");
+        assertEquals(34, uiCatalog.size(), "UI Optional Engines Catalog must contain the 34 cultural/institutional & H0/H1 debate engines");
+        assertEquals(34, calibrated.size(), "AutoEpochScenarioHelper must calibrate the 34 cultural/institutional & H0/H1 debate engines");
 
         Set<String> uiIds = uiCatalog.stream().map(EngineMeta::id).collect(Collectors.toSet());
-        assertEquals(36, uiIds.size(), "UI Optional Engines Catalog must not contain duplicate engine IDs");
+        assertEquals(34, uiIds.size(), "UI Optional Engines Catalog must not contain duplicate engine IDs");
         assertEquals(uiIds, calibrated.keySet(), "UI Optional Engines Catalog IDs and AutoEpochScenarioHelper keys must match 1-to-1");
 
-        // Verify deleted/phantom engines are completely absent
+        // Verify deleted/phantom engines and read-only telemetry observers are completely absent
         List<String> deletedEngines = List.of(
+                "ProtestantWorkEthicEngine",
+                "CliodynamicAdvisor",
+                "CliodynamicsEngine",
                 "PsychohistoryPureEngine",
                 "KardashevPureEngine",
                 "TechnologicalSingularityEngine",

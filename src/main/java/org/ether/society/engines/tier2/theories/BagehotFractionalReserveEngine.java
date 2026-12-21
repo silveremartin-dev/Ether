@@ -21,7 +21,9 @@ import org.slf4j.LoggerFactory;
  * Walter Bagehot Fractional-Reserve Liquidity &amp; Lender of Last Resort Engine.
  *
  * <p>Implements Walter Bagehot's foundational central banking and financial stability doctrine
- * (1873, <i>Lombard Street: A Description of the Money Market</i>):</p>
+ * (1873, <i>Lombard Street: A Description of the Money Market</i>) for the metallic/gold-standard
+ * and Bretton Woods convertibility era (1873–1971 CE; superseded post-1971 by
+ * {@link MinskyFiatCreditEngine}):</p>
  * <ul>
  *   <li><b>Fractional-Reserve Banking Expansion:</b> Advanced commercial economies ($k_{\text{pc}} \ge 150$,
  *       trade network $\ge 20$) expand liquid working capital through credit circulation, amplifying

@@ -15,9 +15,11 @@ Unlike **Level 0** planetary physics and **Level 1** cross-taxa biophysical laws
 
 Per **`AGENTS.md §2, §7`**:
 1. **Strict 1-to-1 Bijection Between Catalog, UI Checkboxes, and Java Classes**:
-   Every single optional engine exposed in `ScenarioOptionalEnginesRegistry.getOptionalEngines()` and calibrated in `AutoEpochScenarioHelper.calibrateTypeBEngines(planetKey, year, taxonId)` corresponds **strictly 1-to-1** to an executable Java class in `src/main/java/org/ether/society/engines/`: **36 optional Type B engines** (**28 orthogonal cultural/institutional/off-Earth/sandbox engines** + **8 opt-in $H_0/H_1$ falsification debate engines**, each declaring `getSupportedTaxa() = HOMO_SAPIENS_ONLY`).
+   Every single optional engine exposed in `ScenarioOptionalEnginesRegistry.getOptionalEngines()` and calibrated in `AutoEpochScenarioHelper.calibrateTypeBEngines(planetKey, year, taxonId)` corresponds **strictly 1-to-1** to an executable Java class in `src/main/java/org/ether/society/engines/`: **34 optional Type B engines** (**21 orthogonal cultural/institutional/off-Earth engines** + **7 opt-in $H_0/H_1$ falsification debate engines** + **6 pure-theory / prospective sandbox engines**, each declaring `getSupportedTaxa() = HOMO_SAPIENS_ONLY`).
+   - `CliodynamicAdvisor` is a pure read-only telemetry observer exposed via `SimulationMetricsAggregator.getCliodynamicAdvisorAlerts()` rather than a dynamical Type B engine.
+   - Legacy `CliodynamicsEngine` has been consolidated into **Law 6 (`PolityEvolutionEngine`)** and `TurchinGoldstoneSDTEngine` (which now owns both civil-strife and extractive state-coercion mortality).
    - Legacy utility/helper classes still invoked by calibration or event subsystems are explicitly guarded against double-counting by `TypeBEnginePassRunner.CONSOLIDATED_BY_STRATUM_2` (16 internal helpers) and excluded from the UI optional catalog.
-   - All **7 $H_0/H_1$ debate engines** (`BoserupAgriculturalIntensificationEngine`, `CliodynamicsEngine`, `GranovetterThresholdCascadeEngine`, `KummelAyresExergyEngine`, `SmilMaterialTransitionsEngine`, `StructuralDemographicBifurcationEngine`, `TasmanianCulturalRegressionEngine`) plus `PomeranzGreatDivergenceEngine` are **exposed in the UI catalog**, **NOT masked** by `CONSOLIDATED_BY_STRATUM_2`, and **default to `false`** in `AutoEpochScenarioHelper` so users and `ScientificModelFalsificationAndValidationSuite` can toggle them directly without polluting baseline runs.
+   - All **7 $H_0/H_1$ debate engines** (`BoserupAgriculturalIntensificationEngine`, `GranovetterThresholdCascadeEngine`, `KummelAyresExergyEngine`, `PomeranzGreatDivergenceEngine`, `SmilMaterialTransitionsEngine`, `StructuralDemographicBifurcationEngine`, `TasmanianCulturalRegressionEngine`) are **exposed in the UI catalog**, **NOT masked** by `CONSOLIDATED_BY_STRATUM_2`, and **default to `false`** in `AutoEpochScenarioHelper` so users and `ScientificModelFalsificationAndValidationSuite` can toggle them directly without polluting baseline runs.
 2. **Full Deep-Time to Multi-Century Prospective Horizon Coverage ($-3\,000\,000\text{ BP}$ to $2200\text{ CE}$)**:
    Ether spans the complete chronological continuum from **$-3\,000\,000\text{ BP}$** through the empirical historical baseline ($2025\text{ CE}$) and into the **multi-century prospective horizon up to $2200\text{ CE}$** (`SSP1`–`SSP5`, `ETHER_CALIBRATED`, and off-Earth ISRU/terraforming trajectories).
 3. **Prohibition of Artificial Cross-Epoch Overfitting**:
@@ -56,8 +58,7 @@ Per **`AGENTS.md §2, §7`**:
 | 10 | `MilitaryTechShockEngine` | `tier2.historical` | Parker (1988); McNeill (1982) | $[1200\text{ CE}, 2200\text{ CE}]$ | Earth | Saltpeter chemistry, artillery metallurgy, mechanized defense | `true` if `isEarth && year >= 1200 && year <= 2200` |
 | 11 | `PhysicalMediaPrintingEngine` | `tier2.theories` | Eisenstein (1979); Buringh & van Zanden (2009) | $[1450\text{ CE}, 2010\text{ CE}]$ | Earth | Movable metal type, paper mills, printing presses | `true` if `isEarth && year >= 1450 && year <= 2010` |
 | 12 | `AsymmetricColonialTradeEngine` | `tier2.historical` | Wallerstein (1974); Frank (1967) | $[1492\text{ CE}, 1960\text{ CE}]$ | Trans-oceanic colonial empires | Ocean-going navigation & core-periphery unequal exchange | `true` if `isEarth && year >= 1492 && year <= 1960` |
-| 14 | `ProtestantWorkEthicEngine` | `tier2.historical` | Weber (1905); Becker & Woessmann (2009) | $[1550\text{ CE}, 1950\text{ CE}]$ | Early Modern & industrializing economies | Print literacy & commercial capital reinvestment norms | `true` if `isEarth && year >= 1550 && year <= 1950` |
-| 15 | `InnisStaplesThesisEngine` | `tier2.theories` | Innis (1930, 1940); Watkins (1963) | $[1700\text{ CE}, 1960\text{ CE}]$ | Resource-rich continental frontiers | High raw staple-to-population export ratio | `true` if `isEarth && year >= 1700 && year <= 1960` |
+| 13 | `InnisStaplesThesisEngine` | `tier2.theories` | Innis (1930, 1940); Watkins (1963) | $[1700\text{ CE}, 1960\text{ CE}]$ | Resource-rich continental frontiers | High raw staple-to-population export ratio | `true` if `isEarth && year >= 1700 && year <= 1960` |
 
 ---
 
@@ -70,35 +71,34 @@ Per **`AGENTS.md §2, §7`**:
 | 18 | `PolanyiFictitiousCommoditiesEngine` | `tier2.theories` | Polanyi (1944) | $[1800\text{ CE}, 2200\text{ CE}]$ | Market-industrial societies | Commodification of land, labor, and money | `true` if `isEarth && year >= 1800 && year <= 2200` |
 | 19 | `CordenNearyDutchDiseaseEngine` | `tier2.theories` | Corden & Neary (1982); Auty (1993) | $[1850\text{ CE}, 2060\text{ CE}]$ | Resource-exporting nations | Hydrocarbon/mineral export windfalls vs manufacturing | `true` if `isEarth && year >= 1850 && year <= 2060` |
 | 20 | `LewisDualSectorTurningPointEngine` | `tier2.theories` | Lewis (1954) | $[1850\text{ CE}, 2050\text{ CE}]$ | Industrializing economies | Rural subsistence labor surplus migrating to urban factories | `true` if `isEarth && year >= 1850 && year <= 2050` |
-| 21 | `BagehotFractionalReserveEngine` | `tier2.theories` | Bagehot (1873); Bernanke (1983) | $[1873\text{ CE}, 2200\text{ CE}]$ | Modern banking systems | Fractional-reserve banks & Central Bank Lender of Last Resort | `true` if `isEarth && year >= 1873 && year <= 2200` |
-| 22 | `NuclearSafetyRadiotoxicityEngine` | `tier1` | Perrow (1984); IAEA | $[1950\text{ CE}, 2200\text{ CE}]$ (or off-Earth) | Nuclear-powered grids | Enriched fissile actinides & fission/fusion reactors | `true` if `(!isEarth \|\| year >= 1950) && year <= 2200` |
-| 23 | `KurzweilAcceleratingReturnsEngine` | `tier2.theories` | Moore (1965); Kurzweil (2005) | $[1990\text{ CE}, 2060\text{ CE}]$ | High-tech semiconductor economies | Silicon photolithography & cellular `WorldBuffer.informationBits` | `true` if `isEarth && year >= 1990 && year <= 2060` |
-| 24 | `CliodynamicAdvisor` | `tier2.theories` | Turchin (2008); Early-warning telemetry | $[2020\text{ CE}, 2200\text{ CE}]$ | Contemporary & prospective Earth | Global statistical monitoring | `true` if `isEarth && year >= 2020 && year <= 2200` |
-| 25 | `IsruAutarkyAndSpaceColonizationEngine` | `tier2.theories` | Zubrin (1996); NASA ISRU | Off-Earth ($[1969\text{ CE}, 2200\text{ CE}]$) | Off-Earth outposts (`moon`, `mars`, exoplanets) | Sealed pressurized domes (`HabitatType != NONE`) | `true` if `!isEarth && year <= 2200` |
+| 21 | `BagehotFractionalReserveEngine` | `tier2.theories` | Bagehot (1873); Fisher (1933) | $[1873\text{ CE}, 1971\text{ CE}]$ | Metallic / Bretton Woods banking systems | Fractional-reserve banks & specie-backed Lender of Last Resort | `true` if `isEarth && year >= 1873 && year <= 1971` |
+| 22 | `MinskyFiatCreditEngine` | `tier2.theories` | Minsky (1986); Keen (1995); Taylor (1993) | $[1971\text{ CE}, 2200\text{ CE}]$ | Post-Bretton Woods fiat & electronic banking | Electronic credit intermediation & fiat Central Bank (zero metal debit) | `true` if `isEarth && year >= 1971 && year <= 2200` |
+| 23 | `NuclearSafetyRadiotoxicityEngine` | `tier1` | Perrow (1984); IAEA | $[1950\text{ CE}, 2200\text{ CE}]$ (or off-Earth) | Nuclear-powered grids | Enriched fissile actinides & fission/fusion reactors | `true` if `(!isEarth \|\| year >= 1950) && year <= 2200` |
+| 24 | `IsruAutarkyAndSpaceColonizationEngine` | `tier2.theories` | Zubrin (1996); NASA ISRU | Off-Earth ($[1969\text{ CE}, 2200\text{ CE}]$) | Off-Earth outposts (`moon`, `mars`, exoplanets) | Sealed pressurized domes (`HabitatType != NONE`) | `true` if `!isEarth && year <= 2200` |
 
 ---
 
-## 6. Category V: Opt-In $H_0/H_1$ Falsification Debate Engines (Always `false` by Default — 8 Engines)
+## 6. Category V: Opt-In $H_0/H_1$ Falsification Debate Engines (Always `false` by Default — 7 Engines)
 
-These 8 engines are explicitly exposed in the UI catalog and **not masked** by `CONSOLIDATED_BY_STRATUM_2`, so users and `ScientificModelFalsificationAndValidationSuite` can toggle them directly for paired $H_0$ vs. $H_1$ paradigm testing. They default to **`false`** in `AutoEpochScenarioHelper` because their baseline universal dynamics are already governed by the 6 Core Laws (`ThermodynamicCapitalKernel`, `NetworkFlowKernel`, `PolityEvolutionEngine`) or `TurchinGoldstoneSDTEngine`.
+These 7 engines are explicitly exposed in the UI catalog and **not masked** by `CONSOLIDATED_BY_STRATUM_2`, so users and `ScientificModelFalsificationAndValidationSuite` can toggle them directly for paired $H_0$ vs. $H_1$ paradigm testing. They default to **`false`** in `AutoEpochScenarioHelper` because their baseline universal dynamics are already governed by the 6 Core Laws (`ThermodynamicCapitalKernel`, `NetworkFlowKernel`, `PolityEvolutionEngine`) or `TurchinGoldstoneSDTEngine`.
 
 | # | Engine Key (`Class`) | Package | Literature Provenance | Debate Axis ($H_0$ vs. $H_1$) |
 | :--- | :--- | :--- | :--- | :--- |
 | 26 | `TasmanianCulturalRegressionEngine` | `tier2.historical` | Henrich (2004) *American Antiquity* | Demographic bottleneck skill loss vs. static cultural retention |
 | 27 | `BoserupAgriculturalIntensificationEngine` | `tier2.theories` | Boserup (1965) | Endogenous demographic intensification ($H_1$) vs. Malthusian ceiling ($H_0$) |
 | 28 | `StructuralDemographicBifurcationEngine` | `tier2.theories` | Goldstone (1991); Turchin (2016) | Sharp PSI state-collapse bifurcation vs. continuous SDT stress |
-| 29 | `CliodynamicsEngine` | `tier2.theories` | Turchin (2003) *Historical Dynamics* | Standalone macro-Asabiyyah secular cycle variant |
-| 30 | `GranovetterThresholdCascadeEngine` | `tier2.theories` | Granovetter (1978) *Am. J. Sociol.* | Heterogeneous threshold rebellion cascades vs. continuous instability |
+| 29 | `GranovetterThresholdCascadeEngine` | `tier2.theories` | Granovetter (1978) *Am. J. Sociol.* | Heterogeneous threshold rebellion cascades vs. continuous instability |
 | 31 | `PomeranzGreatDivergenceEngine` | `tier2.theories` | Pomeranz (2000); Allen (2009) | Coal + transoceanic ghost acreage ($H_1$) vs. institutions-only ($H_0$); Law 3 owns baseline coal/wood relative prices |
 | 32 | `KummelAyresExergyEngine` | `tier2.theories` | Kümmel (1982); Ayres & Warr (2005) | LINEX useful-work production ($H_1$) vs. neoclassical Solow/DICE ($H_0$) |
 | 33 | `SmilMaterialTransitionsEngine` | `tier2.historical` | Smil (2014, 2019) | Heavy material-pillar inertia (cement, steel, ammonia, plastics) vs. rapid substitution |
 
 ---
 
-## 7. Category VI: Specialized Regional, Counterfactual, Speculative & Pure-Theory Sandbox Engines (Always `false` by Default — 5 Engines)
+## 7. Category VI: Specialized Regional, Counterfactual, Speculative & Pure-Theory Sandbox Engines (Always `false` by Default — 6 Engines)
 
 | # | Engine Key (`Class`) | Package | Literature Provenance | Valid Domain / Purpose | Why Unchecked (`false`) by Default |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| 37 | `KurzweilAcceleratingReturnsEngine` | `tier2.theories` | Moore (1965); Kurzweil (2005) | Speculative double-exponential information returns ($[1990\text{ CE}, 2060\text{ CE}]$) | Speculative prospective hypothesis; pure-theory sandbox opt-in |
 | 38 | `OstromCommonsEngine` | `tier2.historical` | Ostrom (1990) | Polycentric commons governance ($[-3\,000\text{ BCE}, 2200\text{ CE}]$) | Pure-theory benchmark contrasting Ostrom vs. Hardin tragedy of the commons |
 | 39 | `PinkerViolenceDeclineEngine` | `tier2.historical` | Pinker (2011) | Leviathan pacification hypothesis ($[-3\,000\text{ BCE}, 2200\text{ CE}]$) | Pure-theory benchmark contrasting secular violence decline vs. Turchin SDT |
 | 40 | `World3Engine` | `tier2.historical` | Meadows et al. (1972) | Uncoupled homogeneous World3 ODEs ($[1950\text{ CE}, 2100\text{ CE}]$) | Pure-theory benchmark disabling spatial H3 heterogeneity |

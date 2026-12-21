@@ -42,7 +42,7 @@ public class CliodynamicsEngineTest {
 
         double initialAsabiyyah = Polity.getAsabiyyah();
 
-        CliodynamicsEngine.updateCliodynamics(List.of(Polity), List.of(cell1, cell2), 1.0 / 12.0);
+        Polity.updateCliodynamicsCycle(1.0 / 12.0);
 
         assertTrue(Polity.getAsabiyyah() <= initialAsabiyyah, "Asabiyyah should decay under inequality and large territory");
         assertTrue(Polity.getEliteOverproduction() > 0.0, "Elite overproduction should increase with high Gini index");

@@ -115,6 +115,20 @@ public final class DemographicMetricsHelper {
     }
 
     /**
+     * Returns the cumulative cause-of-death breakdown across natural/age, famine/caloric,
+     * epidemic/SEIR, interstate warfare/collateral, and civil strife/state coercion channels.
+     *
+     * @return immutable {@link MortalityCauseLedger.Snapshot}
+     */
+    public MortalityCauseLedger.Snapshot getMortalityCauseBreakdown() {
+        WorldBuffer wb = engine.getWorldBuffer();
+        if (wb != null && wb.getMortalityLedger() != null) {
+            return wb.getMortalityLedger().snapshot();
+        }
+        return new MortalityCauseLedger.Snapshot(0.0, 0.0, 0.0, 0.0, 0.0);
+    }
+
+    /**
      * Aggregates global demographic age distribution across 7 standardized cohorts:
      * [0-4, 5-14, 15-24, 25-49, 50-64, 65-79, 80+].
      *

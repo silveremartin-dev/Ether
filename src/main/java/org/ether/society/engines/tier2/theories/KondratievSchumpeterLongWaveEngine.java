@@ -19,24 +19,23 @@ import org.slf4j.LoggerFactory;
 
 
 /**
- * Nikolai Kondratiev &amp; Joseph Schumpeter Infrastructure Long-Wave &amp; Creative Destruction Engine.
+ * Endogenous Schumpeter-Perez Technological Surge &amp; Creative Destruction Engine.
  *
- * <p>Implements the secular 50-year macroeconomic infrastructure lifecycle and creative destruction
- * dynamics formulated by Nikolai Kondratiev (1925, <i>The Major Economic Cycles</i>),
- * Joseph Schumpeter (1939, <i>Business Cycles</i>), and Carlota Perez (2002):</p>
+ * <p>Implements endogenous infrastructural installation, maturity, and creative destruction
+ * dynamics formulated by Joseph Schumpeter (1939, <i>Business Cycles</i>) and Carlota Perez
+ * (2002, <i>Technological Revolutions and Financial Capital</i>), driven purely by the gap
+ * between accumulated non-rival information (\(\Pi_I\)) and deployed physical capital (\(\Pi_K\))
+ * with zero exogenous calendar clocks:</p>
  * <ul>
- *   <li><b>Infrastructural Capital Durability:</b> Foundational macro-infrastructures (canals, steam railways,
- *       electrical grids, telecommunication backbones) possess a 45–60 year physical depreciation cycle.</li>
- *   <li><b>Installation &amp; Deployment Phases:</b> In the first half of the cycle, newly deployed infrastructure
- *       drastically reduces transport/communication friction, expanding capital productivity.</li>
- *   <li><b>Maturity, Exhaustion &amp; Creative Destruction:</b> As infrastructure reaches physical fatigue,
- *       diminishing returns set in, culminating in capital liquidation and creative destruction that clears
- *       obsolete fixed assets to make way for the next infrastructural surge.</li>
+ *   <li><b>Installation &amp; Deployment Surge (\(G_{\text{inv}} &gt; 0\)):</b> When accumulated
+ *       knowledge outpaces physical capital, investment accelerates and transport friction declines.</li>
+ *   <li><b>Saturation &amp; Creative Destruction (\(G_{\text{inv}} &lt; 0\)):</b> When physical
+ *       capital saturates relative to innovation, obsolete fixed assets are scrapped with bounded
+ *       Lavoisier-compliant metal recovery (&le; 4%).</li>
  * </ul>
  *
  * @author Silvere Martin-Michiellot
  * @version 1.0.0-beta.3
- * @see <a href="https://doi.org/10.2307/1928486">Kondratiev, N. D. (1935), The Review of Economics and Statistics</a>
  * @see ArthurCombinatorialTechnologyEngine
  * @see KummelAyresExergyEngine
  */
@@ -45,11 +44,7 @@ public class KondratievSchumpeterLongWaveEngine extends AbstractSimulationEngine
         super("KondratievSchumpeterLongWaveEngine", "KondratievSchumpeterLongWaveEngine", EngineTier.TIER_2_CLIODYNAMIC);
     }
 
-
-    /** Canonical wavelength of Kondratiev infrastructural wave (years). */
-    public static final double KONDRATIEV_CYCLE_YEARS = 52.0;
-
-    /** Minimum capital per capita threshold where complex infrastructure waves emerge (kg/cap). */
+    /** Minimum capital per capita reference where complex infrastructure waves emerge (kg/cap). */
     public static final double INFRASTRUCTURE_KPC_FLOOR = 120.0;
 
     @Override

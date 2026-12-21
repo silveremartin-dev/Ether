@@ -208,12 +208,12 @@ public final class MainViewSimulationTabBuilder {
 
         Tab controlTab = new Tab(I18n.getOrDefault("sim.tab.controls", "🎛️ 3D Render & Controls"), controlScroll);
         Tab statsTab = new Tab(I18n.getOrDefault("sim.tab.stats", "📊 Stats"), statsScroll);
-        Tab godModeTab = new Tab(I18n.getOrDefault("sim.tab.godmode", "⚡ Mode Dieu"), godScroll);
+        Tab godModeTab = new Tab(I18n.getOrDefault("sim.tab.godmode", "⚡ Forcing & Intervention Console"), godScroll);
         leftSidebar.getTabs().addAll(controlTab, statsTab, godModeTab);
 
         leftSidebar.getSelectionModel().selectedItemProperty().addListener((obs, oldSubTab, newSubTab) -> {
             if (newSubTab == godModeTab) {
-                logger.info("Auto-pausing simulation due to switching to God Mode / Climate Event tab");
+                logger.info("Auto-pausing simulation due to switching to Forcing & Intervention Console tab");
                 if (engine != null && engine.isRunning()) {
                     engine.pause();
                     if (controlPanel != null) {

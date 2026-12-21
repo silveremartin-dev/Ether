@@ -8,7 +8,6 @@ package org.ether.society.falsification.debates;
 
 import org.ether.society.database.H3Cell;
 import org.ether.society.database.Polity;
-import org.ether.society.engines.tier2.theories.CliodynamicsEngine;
 import org.ether.society.engines.tier2.theories.LanguageLinguisticEngine;
 import org.ether.society.engines.tier2.theories.WarDiplomacyEngine;
 import org.ether.society.model.Scenario;
@@ -132,7 +131,8 @@ final class GrataloupBoundaryDebateHelper {
         double borderFriction = WarDiplomacyEngine.calculateBoundaryFriction(romeCapital, alpinePass);
 
         for (int tick = 0; tick < 20; tick++) {
-            CliodynamicsEngine.updateCliodynamics(List.of(romanEmpire, chiefdom), grid, 1.0 / 12.0);
+            romanEmpire.updateCliodynamicsCycle(1.0 / 12.0);
+            chiefdom.updateCliodynamicsCycle(1.0 / 12.0);
             WarDiplomacyEngine.processGeopoliticalConflicts(List.of(romanEmpire, chiefdom), romanScenario);
         }
 
@@ -219,8 +219,10 @@ final class GrataloupBoundaryDebateHelper {
         int initialMountainDefenderCells = feudalMountainDefender.getTerritory().size();
 
         for (int tick = 0; tick < 25; tick++) {
-            CliodynamicsEngine.updateCliodynamics(List.of(feudalPlainsAggressor, feudalPlainsDefender), grid, 1.0 / 12.0);
-            CliodynamicsEngine.updateCliodynamics(List.of(feudalMountainAggressor, feudalMountainDefender), grid, 1.0 / 12.0);
+            feudalPlainsAggressor.updateCliodynamicsCycle(1.0 / 12.0);
+            feudalPlainsDefender.updateCliodynamicsCycle(1.0 / 12.0);
+            feudalMountainAggressor.updateCliodynamicsCycle(1.0 / 12.0);
+            feudalMountainDefender.updateCliodynamicsCycle(1.0 / 12.0);
             WarDiplomacyEngine.processGeopoliticalConflicts(List.of(feudalPlainsAggressor, feudalPlainsDefender), feudalScenario);
             WarDiplomacyEngine.processGeopoliticalConflicts(List.of(feudalMountainAggressor, feudalMountainDefender), feudalScenario);
         }
