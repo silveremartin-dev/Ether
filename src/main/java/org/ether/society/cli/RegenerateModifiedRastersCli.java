@@ -139,7 +139,6 @@ public final class RegenerateModifiedRastersCli {
         BufferedImage elevImg = EtopoGeoTiffReader.renderGrayscaleElevationImage(
                 etopo, HistoricalMapGenerator.WIDTH, HistoricalMapGenerator.HEIGHT);
         byte[] elevPng = encodePng(elevImg);
-        Files.write(earthDir.resolve("earth_elevation.png"), elevPng);
         HistoricalMapGenerator.loadElevationMask();
 
         // Warm caches for shared HYDE empirical epochs

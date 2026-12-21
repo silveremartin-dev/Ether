@@ -338,7 +338,7 @@ public final class HistoricalMapRasterRepository {
             }
 
             Path elevPath = earthDir.resolve("earth_" + year + "_elevation.png");
-            File srcElev = org.ether.society.config.EtherPaths.getEarthDir().resolve("earth_elevation.png").toFile();
+            File srcElev = org.ether.society.config.EtherPaths.getEarthDir().resolve("2025/earth_2025_elevation.png").toFile();
             if (!srcElev.exists()) srcElev = org.ether.society.config.EtherPaths.getEarthDir().resolve("2026/earth_2026_elevation.png").toFile();
             if (!srcElev.exists()) srcElev = org.ether.society.config.EtherPaths.getEarthDir().resolve("-100000/earth_-100000_elevation.png").toFile();
             if (srcElev.exists()) {
