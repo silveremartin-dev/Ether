@@ -13,6 +13,9 @@ import org.ether.society.data.H3RasterAggregator;
 import org.ether.society.data.H3RasterBinningCoordinator;
 import org.ether.society.data.Hyde34GridReader;
 import org.ether.society.data.Hyde34LandUseReader;
+import org.ether.society.data.RasterBounds;
+import org.ether.society.data.RegionalRasterTileRepository;
+import org.ether.society.model.PhysicalConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -83,7 +86,6 @@ public final class RegionalRasterBenchmarkExtractor {
 
     /**
      * Parses serialized regional window bounds from {@link SimulationRunRecord#getParameterMatrix()}.
-     *
      * @param run simulation run record
      * @return {@code double[]{minLat, maxLat, minLng, maxLng}} if windowed regional bounds exist, else {@code null}
      */
@@ -94,10 +96,8 @@ public final class RegionalRasterBenchmarkExtractor {
         String[] parts = raw.replace("[", "").replace("]", "").trim().split(",");
         if (parts.length != 4) return null;
         try {
-            double minLat = Double.parseDouble(parts[0].trim());
-            double maxLat = Double.parseDouble(parts[1].trim());
-            double minLng = Double.parseDouble(parts[2].trim());
-            double maxLng = Double.parseDouble(parts[3].trim());
+            double minLat = Double.parseDouble(parts[0].trim()), maxLat = Double.parseDouble(parts[1].trim());
+            double minLng = Double.parseDouble(parts[2].trim()), maxLng = Double.parseDouble(parts[3].trim());
             if (minLat >= maxLat || minLng >= maxLng) return null;
             if (minLat <= -89.9 && maxLat >= 89.9 && minLng <= -179.9 && maxLng >= 179.9) return null;
             return new double[]{minLat, maxLat, minLng, maxLng};
@@ -144,16 +144,7 @@ public final class RegionalRasterBenchmarkExtractor {
         };
     }
 
-    /**
-     * Sums conserved regional population inside {@code [minLat, maxLat, minLng, maxLng]} from a count raster.
-     *
-     * @param counts conserved headcount matrix {@code [y][x]}
-     * @param minLat southern latitude bound in degrees
-     * @param maxLat northern latitude bound in degrees
-     * @param minLng western longitude bound in degrees
-     * @param maxLng eastern longitude bound in degrees
-     * @return exact regional population headcount integral
-     */
+    /** Sums conserved regional population inside {@code [minLat, maxLat, minLng, maxLng]} from a count raster. */
     public static double sumConservedRegion(float[][] counts,
                                             double minLat, double maxLat,
                                             double minLng, double maxLng) {
@@ -219,15 +210,20 @@ public final class RegionalRasterBenchmarkExtractor {
         if (cached != null) return cached;
 
         NavigableMap<Integer, Double> anchors = new TreeMap<>();
-        NavigableSet<Integer> precomputedEpochs = resolvePrecomputedEarthEpochs();
-        if (!precomputedEpochs.isEmpty()) {
-            int startAnchor = precomputedEpochs.floor(minYr) != null ? precomputedEpochs.floor(minYr) : precomputedEpochs.first();
-            int endAnchor = precomputedEpochs.ceiling(maxYr) != null ? precomputedEpochs.ceiling(maxYr) : precomputedEpochs.last();
-            for (int ep : precomputedEpochs.subSet(startAnchor, true, endAnchor, true)) {
-                RegionalRasterRatios ratios = computeOrGetEpochRatios(ep, minLat, maxLat, minLng, maxLng);
-                if (ratios != null) {
-                    double val = evaluateRegionalObservableAtEpoch(benchKey, ep, ratios);
-                    if (Double.isFinite(val)) anchors.put(ep, val);
+        if ("worldPopulation".equals(benchKey) || "population".equals(benchKey)) {
+            extractHighResRegionalPopulationAnchors(benchKey, minLat, maxLat, minLng, maxLng, anchors);
+        }
+        if (anchors.isEmpty()) {
+            NavigableSet<Integer> precomputedEpochs = resolvePrecomputedEarthEpochs();
+            if (!precomputedEpochs.isEmpty()) {
+                int startAnchor = precomputedEpochs.floor(minYr) != null ? precomputedEpochs.floor(minYr) : precomputedEpochs.first();
+                int endAnchor = precomputedEpochs.ceiling(maxYr) != null ? precomputedEpochs.ceiling(maxYr) : precomputedEpochs.last();
+                for (int ep : precomputedEpochs.subSet(startAnchor, true, endAnchor, true)) {
+                    RegionalRasterRatios ratios = computeOrGetEpochRatios(ep, minLat, maxLat, minLng, maxLng);
+                    if (ratios != null) {
+                        double val = evaluateRegionalObservableAtEpoch(benchKey, ep, ratios);
+                        if (Double.isFinite(val)) anchors.put(ep, val);
+                    }
                 }
             }
         }
@@ -391,6 +387,49 @@ public final class RegionalRasterBenchmarkExtractor {
             LOGGER.debug("Failed reading precomputed rasters for epoch {}: {}", epochYear, ex.getMessage());
             return null;
         }
+    }
+
+    private static void extractHighResRegionalPopulationAnchors(
+            String benchKey, double minLat, double maxLat, double minLng, double maxLng,
+            NavigableMap<Integer, Double> outAnchors) {
+        Path root = RegionalRasterTileRepository.resolveRegionsRoot("earth");
+        List<RegionalRasterTileRepository.RegionDescriptor> covering =
+                RegionalRasterTileRepository.findCoveringRegions(root, null, minLat, maxLat, minLng, maxLng);
+        if (covering.isEmpty()) return;
+        for (long ep : covering.get(0).epochs()) {
+            var raster = RegionalRasterTileRepository.loadRegionalLayer(root, null, minLat, maxLat, minLng, maxLng, ep, "density");
+            if (raster == null || raster.image() == null) continue;
+            double headcount = integrateBoundedDensityHeadcount(raster, minLat, maxLat, minLng, maxLng);
+            if (Double.isFinite(headcount) && headcount > 0.0) {
+                outAnchors.put((int) ep, "worldPopulation".equals(benchKey) ? (headcount / 1_000_000.0) : headcount);
+            }
+        }
+    }
+
+    private static double integrateBoundedDensityHeadcount(
+            RegionalRasterTileRepository.BoundedRaster raster,
+            double minLat, double maxLat, double minLng, double maxLng) {
+        var buf = raster.toArgbBuffer();
+        if (buf == null || buf.width() <= 0 || buf.height() <= 0) return Double.NaN;
+        RasterBounds b = raster.bounds();
+        int w = buf.width(), h = buf.height();
+        int[] px = buf.argb();
+        double dLat = b.latSpan() / h, dLngRad = Math.toRadians(b.lngSpan() / w);
+        double r2 = PhysicalConstants.EARTH_RADIUS_KM * PhysicalConstants.EARTH_RADIUS_KM;
+        int yMin = Math.clamp((int) Math.floor(((b.maxLat() - maxLat) / b.latSpan()) * h), 0, h - 1);
+        int yMax = Math.clamp((int) Math.floor(((b.maxLat() - minLat) / b.latSpan()) * h), 0, h - 1);
+        int xMin = Math.clamp((int) Math.floor(((minLng - b.minLng()) / b.lngSpan()) * w), 0, w - 1);
+        int xMax = Math.clamp((int) Math.floor(((maxLng - b.minLng()) / b.lngSpan()) * w), 0, w - 1);
+        double sum = 0.0;
+        for (int y = yMin; y <= yMax; y++) {
+            double pxAreaKm2 = r2 * dLngRad * Math.abs(Math.sin(Math.toRadians(b.maxLat() - y * dLat))
+                    - Math.sin(Math.toRadians(b.maxLat() - (y + 1) * dLat)));
+            for (int x = xMin, rowOff = y * w; x <= xMax; x++) {
+                double rho = H3RasterBinningCoordinator.argbToDensityKm2(px[rowOff + x]);
+                if (rho > 0.0 && Double.isFinite(rho)) sum += rho * pxAreaKm2;
+            }
+        }
+        return sum;
     }
 
     private static BufferedImage readOptionalPng(Path path) {

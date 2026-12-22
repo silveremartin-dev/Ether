@@ -390,4 +390,49 @@ class FourthAuditHardeningIntegrityTest {
         assertTrue(PreComputePhase.computeCellHabitability(nile) > 0.9,
                 "Alluvial Nile cell with 250 water must have high dasymetric habitability");
     }
+
+    @Test
+    @DisplayName("Category A Remediation: Unmined ore conservation, metallurgy dt-invariance, and high-res regional 1D reference")
+    void testCategoryAMetalConservationDtInvarianceAndRegionalReference() {
+        // A1: EntropicMetalDissipationEngine must conserve unmined geological ore when resourceCapital == 0
+        org.ether.society.engines.tier1.EntropicMetalDissipationEngine diss =
+                new org.ether.society.engines.tier1.EntropicMetalDissipationEngine();
+        org.ether.society.engines.tier1.EntropicMetalDissipationEngine.resetState();
+        WorldBuffer oreBuf = new WorldBuffer(2);
+        oreBuf.getMetalResource()[0] = 50_000.0f;
+        oreBuf.getResourceCapital()[0] = 0.0f; // Uninhabited geological ore deposit
+        oreBuf.getMetalResource()[1] = 50_000.0f;
+        oreBuf.getResourceCapital()[1] = 2_000_000.0f; // 2,000 t capital -> 100 t Krausmann in-use metal
+        org.ether.society.core.engine.DerivativeAccumulator unminedAcc = new org.ether.society.core.engine.DerivativeAccumulator();
+        org.ether.society.core.engine.DerivativeAccumulator inUseAcc = new org.ether.society.core.engine.DerivativeAccumulator();
+        diss.accumulateCellularDerivatives(oreBuf, 0, 1.0, 12.0, unminedAcc);
+        diss.accumulateCellularDerivatives(oreBuf, 1, 1.0, 12.0, inUseAcc);
+        assertEquals(0.0f, unminedAcc.dMetalResource, 1e-9f,
+                "Unmined geological metal ore in uninhabited cells must experience zero entropic dissipation");
+        assertTrue(inUseAcc.dMetalResource < 0.0f && Math.abs(inUseAcc.dMetalResource) < 2.0f,
+                "In-use metal dissipation must scale with Krausmann 5% capital stock (~1.49 t/yr), got " + inUseAcc.dMetalResource);
+
+        // A2: MetallurgyEnthalpyEngine ore extraction cap must be dt-invariant (5%/yr, so <= 0.05/12 per monthly tick)
+        org.ether.society.engines.tier1.MetallurgyEnthalpyEngine met = new org.ether.society.engines.tier1.MetallurgyEnthalpyEngine();
+        WorldBuffer metBuf = new WorldBuffer(1);
+        metBuf.getHumanPopulation()[0] = 500_000.0f;
+        metBuf.getResourceCapital()[0] = 200_000_000.0f;
+        metBuf.getMetalResource()[0] = 100.0f; // Small ore deposit so ore-cap binds
+        metBuf.getWoodResource()[0] = 1_000_000.0f;
+        metBuf.getEnergyFire()[0] = 50_000_000.0f;
+        org.ether.society.core.engine.DerivativeAccumulator monthAcc = new org.ether.society.core.engine.DerivativeAccumulator();
+        met.accumulateCellularDerivatives(metBuf, 0, 1.0 / 12.0, 1.0, monthAcc);
+        double maxMonthlyOreTonnes = 100.0 * (0.05 / 12.0) + 1e-4;
+        assertTrue(-monthAcc.dMetalResource <= maxMonthlyOreTonnes,
+                "Monthly ore extraction must not exceed 5%/12 of ore stock; got " + (-monthAcc.dMetalResource));
+
+        // A4: RegionalRasterBenchmarkExtractor must use high-res ancient_egypt density raster when available
+        double[] egyptBounds = {21.0, 32.0, 24.0, 36.0};
+        java.util.Map<Integer, Double> series = org.ether.society.analytics.RegionalRasterBenchmarkExtractor
+                .extractRegionalSeries("worldPopulation", egyptBounds, java.util.List.of(-3000));
+        if (!series.isEmpty()) {
+            assertTrue(series.get(-3000) > 0.85,
+                    "Ancient Egypt -3000 regional reference must reflect high-res HYDE 3.4 (> 0.85M), got " + series.get(-3000));
+        }
+    }
 }

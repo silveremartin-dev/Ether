@@ -66,8 +66,15 @@ public class EntropicMetalDissipationEngine extends AbstractSimulationEngine {
         double metal = buffer.getMetalResource()[i];
         if (metal <= 0.0) return;
 
-        double remainingMetal = Math.max(0.0, metal * Math.exp(-annualDissipationRate * dtYears));
-        double dissipated = metal - remainingMetal;
+        // Bihouix (2014) entropic metal dissipation applies strictly to refined/in-use anthropogenic metal stocks
+        // (~5% Krausmann et al. 2017 metal mass fraction of physical capital), never to unmined geological ore
+        // reserves buried in uninhabited crust.
+        float[] capArr = buffer.getResourceCapital();
+        double capitalKg = (capArr != null && i < capArr.length) ? Math.max(0.0, capArr[i]) : 0.0;
+        if (capitalKg <= 0.0) return;
+        double inUseMetalTonnes = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(capitalKg) * 0.05;
+        double exposedMetalTonnes = Math.min(metal, inUseMetalTonnes);
+        double dissipated = exposedMetalTonnes * (1.0 - Math.exp(-annualDissipationRate * dtYears));
         if (dissipated > 0.0) {
             acc.dMetalResource -= (float) dissipated;
             acc.dPollutionLevel += (float) (org.ether.society.model.SpatialSurfaceHelper.resolveArealDensityPerKm2(buffer, i, dissipated) * 0.1);

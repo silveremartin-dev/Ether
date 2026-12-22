@@ -54,7 +54,7 @@ The core simulation loop couples **Six Pure-Flux Laws** operating strictly by fl
      $$R_{\text{Allen-Wrigley}} = \frac{w_{\text{real}}}{\max(0.4, p_{\text{fuel}})} \left(1 + 0.90\!\left(1 - \tanh\!\frac{W_{\text{wood}} + 0.15 B_{\text{nat}}}{8 N}\right)\right) f_{\text{metal}}\,\sigma(\ln(1+\Pi_I); 5.4, 0.55)$$
      At $t_0$, `WorldBuffer.ensureBiClassCapitalInitialized()` initializes $\psi_{\text{conv}}$, `informationBitsLog`, and the reversible $\Delta^5$ activity simplex smoothly ($C^1$) from empirical standing crops and $\Pi_K$, while `ThermodynamicCapitalKernel.initializeEquilibriumFluxes()` seeds instantaneous steady-state combustion and work fluxes with zero stock debit. Law 3 also directly owns cellular Hamilton-Milanovic inequality relaxation (`giniIndex` $G_i^* = 0.14(1 - 0.6\,r_{\text{kin}}) + (1 - r_{\text{kin}})S_{\text{surplus}}\max(0.15, 0.44\tanh(\Pi_K/6) - 0.22\,\sigma(\ln(1+\Pi_I); 5.5, 1.2))$), eliminating duplicate capital drag (`Contract 4`).
 4. **Law 4 — Metabolic Demography, Epidemiological Transition & Unified Growth Theory (`DemographicKernel`, `demographic.rs`)**:
-   - DEB + 4-stage Leslie + Kleiber/Brown MTE + cross-taxa `OrganismBiophysicalProfile`, coupled to Malthus (1798) / Wrigley-Schofield (1981) unconstrained agrarian desired surviving children $(2.75 + 0.25\min(1, \tilde{q}_0/0.25))$ equilibrated at $R_0 = 1.0$ near $P^* \approx 0.74\text{--}0.79\,K$ by the Hill preventive check $(1 + (P/0.94)^4)^{-1}$, **Chesnais (1992) & Lee (2003) generational perception lag** with Coale-Demeny proportional child/adult mortality scaling ($\tilde{\mu}_{\text{child}} = \max(\mu_{\text{child}},\, 0.065\,\tilde{q}_0/s_{\text{life}})$, zero artificial $2.5\times$ clamp), Galor & Weil (2000) sigmoid-free rational quantity-quality trade-off ($1 - 0.36\,(h_i/9.5)^2/(1 + (h_i/9.5)^2)$) driven by `humanCapital` $h_i$ [yr] converging smoothly to replacement ($\sim 2.0$) at post-industrial schooling ($h_i \to 14\,\text{yr}$), scale-invariant urban crowding disease hazard, and non-rival biomedical knowledge diffusion (Omran 1971; Cutler, Deaton & Lleras-Muney 2006) plus Green Revolution carrying-capacity expansion ($\sigma(\Pi_K; 10.0, 4.0)$):
+   - DEB + 4-stage Leslie + Kleiber/Brown MTE + cross-taxa `OrganismBiophysicalProfile`, coupled to **Chesnais (1992) & Lee (2003) generational perception lag** with Coale-Demeny proportional child/adult mortality scaling ($\tilde{\mu}_{\text{child}} = \max(\mu_{\text{child}},\, 0.065\,\tilde{q}_0/s_{\text{life}})$, zero artificial $2.5\times$ clamp), Galor & Weil (2000) sigmoid-free rational quantity-quality trade-off ($1 - 0.30\,(h_i/9.5)^2/(1 + (h_i/9.5)^2)$) driven by `humanCapital` $h_i$ [yr], scale-invariant urban crowding disease hazard, and non-rival biomedical knowledge diffusion (Omran 1971; Cutler, Deaton & Lleras-Muney 2006) plus Green Revolution carrying-capacity expansion ($\sigma(\Pi_K; 10.0, 4.0)$):
      $$f_{\text{med}} = \sigma(\log_{10}(1+\Pi_I); 3.35, 0.30)\,\sigma(\Pi_K; 20.0, 6.0), \qquad f_{\text{clean}} = \min\!\left(1,\; \frac{\Pi_K}{\Pi_K + 35}\,w_{\text{sec}} + 0.55\,f_{\text{med}}\right), \qquad f_{\text{sewer}} = \frac{\Pi_K^2}{\Pi_K^2 + 45^2}$$
      $$\mu_{\text{crowd}} = 0.016\,\tanh\!\left(\frac{\rho_{\text{pop}}}{65.0}\right)(1 - f_{\text{sewer}})(1 - 0.85\,f_{\text{med}})$$
    - Stores instantaneous annualized metabolic intake (`energyFoodConsumed` [$\text{GJ/yr}$], zeroed each tick and normalized by $\Delta t_{\text{yr}}$ per Contract 2) and exact abridged life-table $e_0$ (`lifespan` [yr], read directly by telemetry).
@@ -851,15 +851,14 @@ The numerical solver architecture partitions differential systems based on their
 
 #### 32. Entropic Metal Corrosion & Material Dissipation (`EntropicMetalDissipationEngine`)
 * **Model Classification**: Tier 1 (Fundamental Invariant Physics)
-* **Academic Literature Reference**: Fontana, M. G. (1986). *Corrosion Engineering*. McGraw-Hill; Ashby, M. F. (2012). *Materials and the Environment: Eco-Informed Material Choice*. Butterworth-Heinemann.
+* **Academic Literature Reference**: Bihouix, P. (2014). *L'Âge des low tech*; Krausmann, F., et al. (2017). Global socioeconomic material stocks rise 23-fold over the 20th century and require half of annual resource use. *PNAS*, 114(8), 1880–1885; Ashby, M. F. (2012). *Materials and the Environment*.
 * **Governing Equations**:
-  $$\frac{d M_{\text{metal}}}{dt} = -k_{\text{corrosion}}(\text{Salinity}, \text{Humidity}) \cdot M_{\text{metal}} - \delta_{\text{abrasion}} M_{\text{metal}}$$
-  $$k_{\text{corrosion}} = k_0 \cdot \exp\left( -\frac{E_a}{R T} \right) \cdot (1.0 + 3.0 f_{\text{salinity}}) \cdot f_{\text{humidity}}$$
+  $$M_{\text{in-use},i} = 0.05\,\frac{K_i}{1000}, \qquad \Delta M_{\text{diss},i} = \min\!\left(M_{\text{metal},i},\; M_{\text{in-use},i}\right)\!\left(1 - e^{-\lambda_{\text{diss}}\Delta t_{\text{yr}}}\right)$$
+  $$\Delta P_i = 0.10\,\frac{\Delta M_{\text{diss},i}}{A_{\text{cell},i}}$$
 * **Parameters & Physical Units**:
-  * $M_{\text{metal}}$: Physical stock of structural iron, bronze, or copper tools [$\text{kg}$].
-  * $k_{\text{corrosion}}$: Arrhenius chemical corrosion degradation rate [$\text{year}^{-1}$].
-  * $E_a = 45.0\text{ kJ/mol}$: Activation energy for oxidative rust kinetics.
-  * $\delta_{\text{abrasion}}$: Mechanical wear rate during agricultural and mining labor [$\text{year}^{-1}$].
+  * $M_{\text{in-use},i}$: Anthropogenic in-use metal stock embodied in physical capital $K_i$ [$\text{t}$] (unmined geological ore in uninhabited cells with $K_i = 0$ experiences zero dissipation).
+  * $\lambda_{\text{diss}} = 0.015\,\text{yr}^{-1}$: Irreversible annual entropic dissipation fraction.
+  * $\Delta P_i$: Resolution-invariant areal metallic pollution increment [$\text{t}\cdot\text{km}^{-2}$].
 * **Computational Complexity**: $O(1)$ per cell.
 
 #### 33. Ore Grade Exergy Degradation & Extraction Work (`OreGradeThermodynamicsEngine`)

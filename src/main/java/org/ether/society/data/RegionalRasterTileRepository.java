@@ -215,7 +215,7 @@ public final class RegionalRasterTileRepository {
         }
     }
 
-    static List<RegionDescriptor> findCoveringRegions(
+    public static List<RegionDescriptor> findCoveringRegions(
             Path regionsRoot, String presetKey, double minLat, double maxLat, double minLng, double maxLng) {
         List<RegionDescriptor> descriptors = discoverRegions(regionsRoot);
         List<RegionDescriptor> matching = new ArrayList<>();

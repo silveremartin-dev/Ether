@@ -78,7 +78,7 @@ public class MetallurgyEnthalpyEngine extends AbstractSimulationEngine {
             double enthalpyMJPerKg = (1.0 - ironRegimeWeight) * BRONZE_SMELTING_ENTHALPY_MJ_PER_KG + ironRegimeWeight * IRON_SMELTING_ENTHALPY_MJ_PER_KG;
 
             double woodBiomassKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(woodBiomass);
-            double maxWoodHarvestKg = Math.min(woodBiomassKg * 0.10 * (dtYears * 12.0), woodBiomassKg * 0.40);
+            double maxWoodHarvestKg = Math.min(woodBiomassKg * 0.10 * dtYears, woodBiomassKg * 0.40);
             double woodSmeltingEnergyMJ = maxWoodHarvestKg * 18.5 * 0.15;
             double cokingGate = SmoothMath.sigmoid(coalReserve / areaScale, 1.0, 0.4) * SmoothMath.sigmoid(capPerCapita, 80.0, 25.0);
             double coalReserveKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(coalReserve);
@@ -87,7 +87,8 @@ public class MetallurgyEnthalpyEngine extends AbstractSimulationEngine {
 
             double maxFuelRefinedKg = (woodSmeltingEnergyMJ + coalSmeltingEnergyMJ) / Math.max(1.0, enthalpyMJPerKg);
             double rawMetalOreKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(rawMetalOre);
-            double refinedKg = Math.min(rawMetalOreKg * 0.05, Math.min(maxLaborRefinedKg, maxFuelRefinedKg));
+            double maxOreHarvestKg = rawMetalOreKg * Math.min(0.40, 0.05 * dtYears);
+            double refinedKg = Math.min(maxOreHarvestKg, Math.min(maxLaborRefinedKg, maxFuelRefinedKg));
             if (refinedKg > 0.01) {
                 double oreConsumed = org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(refinedKg);
                 acc.dMetalResource -= (float) oreConsumed;
