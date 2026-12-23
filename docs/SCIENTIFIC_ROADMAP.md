@@ -24,8 +24,8 @@
 
 This matrix catalogs the **emergent physical, ecological, and historical risks** observed or projected across time horizons. Each risk serves as a concrete prompt to search peer-reviewed literature for missing mechanistic ODEs/PDEs (`AGENTS.md §2` & `§8.3`).
 
-> [!IMPORTANT]
-> **Holocene & Neolithic Verification Gap**: No full Neolithic or early-Holocene scenario (`-10,000` to `-5,000 BCE`) has been re-executed since the Law 1–6 consolidation, high-resolution regional raster suite (`data-maps v1.0.1`), and Category A metal/telemetry fixes (`e3cf3333`). All projections for the `5,000–10,000 yr` horizon below are **hypotheses to be empirically tested** in the next verification batch, not verified outcomes.
+> [!NOTE]
+> **Fresh Early-Holocene / Neolithic Baseline (`earth_-8000_fertile_crescent`, `-8000..-5000 BCE`, Res 7)**: Re-verified over 3,000 simulated years (`0` warnings, `nonFiniteCells = 0`). Population tracks HYDE 3.4 with **$r = +0.963$** (`154k → 92k → 285k`, 2D Dice `67.4%`), while revealing three concrete Category B research targets: (1) premature Bronze-Age threshold leakage (`k_pc > 65 kg/cap` triggering metallurgy, literacy, coinage, `Gini = 0.46`, and `68 km/day` courier speed in `-7500 BCE`), (2) coastal humid concentration (Mount Lebanon vs. Upper Mesopotamia), and (3) `+1.69 °C` orbital warming sensitivity and steep-slope Res-7 soil erosion. Global planetary events (`-6200` 8.2 ka BP cooling, VEI-7 super-eruptions) now bypass regional bounding-box clipping.
 
 | Horizon | Observed / Projected Risk | Empirical Signal (Where Tested) | Missing Historical / Biophysical Mechanism to Research | Candidate Literature / Equation Family |
 |---|---|---|---|---|

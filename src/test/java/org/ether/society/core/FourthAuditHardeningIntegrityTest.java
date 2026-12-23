@@ -434,5 +434,67 @@ class FourthAuditHardeningIntegrityTest {
             assertTrue(series.get(-3000) > 0.85,
                     "Ancient Egypt -3000 regional reference must reflect high-res HYDE 3.4 (> 0.85M), got " + series.get(-3000));
         }
+
+        // A5: RegionalRasterBenchmarkExtractor must clamp asabiyyahSocialCohesion to [0.0, 1.0]
+        double[] fertileBounds = {30.0, 38.5, 34.0, 46.5};
+        java.util.Map<Integer, Double> asabSeries = org.ether.society.analytics.RegionalRasterBenchmarkExtractor
+                .extractRegionalSeries("asabiyyahSocialCohesion", fertileBounds, java.util.List.of(-8000, -6500, -5000));
+        for (double v : asabSeries.values()) {
+            assertTrue(v >= 0.0 && v <= 1.0,
+                    "Regional asabiyyahSocialCohesion reference must stay in [0.0, 1.0]; got " + v);
+        }
+
+        // A6: Global atmospheric events (8.2 ka BP climate cooling, VEI-7 volcano) must fire in windowed regional scenarios
+        double prevSoot = org.ether.society.engines.tier1.AlbedoClimateEngine.getGlobalSootOpticalDepth();
+        try {
+            org.ether.society.engines.tier1.AlbedoClimateEngine.setGlobalSootOpticalDepth(0.0);
+            org.ether.society.model.Scenario clipped = new org.ether.society.model.Scenario();
+            clipped.setName("Clipped Fertile Crescent");
+            clipped.setClippingEnabled(true);
+            clipped.setMinLat(30.0);
+            clipped.setMaxLat(38.5);
+            clipped.setMinLng(34.0);
+            clipped.setMaxLng(46.5);
+            clipped.setHistoricalNaturalEventsEnabled(true);
+            org.ether.society.model.ClimateEvent cooling82ka = new org.ether.society.model.ClimateEvent();
+            cooling82ka.setName("8.2 ka BP Cooling");
+            cooling82ka.setType("disaster_climate");
+            cooling82ka.setYear(-6200);
+            cooling82ka.setMonth(1);
+            cooling82ka.setDay(1);
+            cooling82ka.setLatitude(50.0);
+            cooling82ka.setLongitude(-50.0);
+            cooling82ka.setMagnitude(7.5);
+            cooling82ka.setDurationDays(3650);
+            cooling82ka.setCategory(org.ether.society.model.EventCategory.NATURAL);
+            org.ether.society.model.ClimateEvent remoteQuake = new org.ether.society.model.ClimateEvent();
+            remoteQuake.setName("Remote Quake");
+            remoteQuake.setType("disaster_earthquake");
+            remoteQuake.setYear(-6200);
+            remoteQuake.setMonth(1);
+            remoteQuake.setDay(1);
+            remoteQuake.setLatitude(50.0);
+            remoteQuake.setLongitude(-50.0);
+            remoteQuake.setMagnitude(7.5);
+            remoteQuake.setDurationDays(3);
+            remoteQuake.setCategory(org.ether.society.model.EventCategory.NATURAL);
+            clipped.setClimateEvents(java.util.List.of(cooling82ka, remoteQuake));
+            SimulationTimeCoordinator timeCoord = new SimulationTimeCoordinator(-6200);
+            java.util.Set<String> fired = new java.util.HashSet<>();
+            org.ether.society.events.EventSystem evtSys = new org.ether.society.events.EventSystem();
+            WorldBuffer wbEvt = new WorldBuffer(1);
+            wbEvt.getLatitudes()[0] = 34.0f;
+            wbEvt.getLongitudes()[0] = 39.0f;
+            H3BufferAndEventCoordinator.checkScenarioClimateEvents(
+                    clipped, timeCoord, 1L, fired, evtSys, wbEvt, new org.ether.society.core.dod.AgentBuffer(1));
+            assertTrue(fired.contains(cooling82ka.computeScenarioEventKey()),
+                    "Global 8.2 ka BP climate cooling must fire even when epicenter is outside clipped regional window");
+            assertFalse(fired.contains(remoteQuake.computeScenarioEventKey()),
+                    "Local out-of-bounds earthquake must still be skipped in clipped regional window");
+            assertTrue(org.ether.society.engines.tier1.AlbedoClimateEngine.getGlobalSootOpticalDepth() > 0.0,
+                    "8.2 ka BP global climate event must inject atmospheric cooling forcing");
+        } finally {
+            org.ether.society.engines.tier1.AlbedoClimateEngine.setGlobalSootOpticalDepth(prevSoot);
+        }
     }
 }

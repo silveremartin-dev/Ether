@@ -91,6 +91,26 @@ public final class EventCellularShockHelper {
     }
 
     /**
+     * Returns {@code true} when a physical shock injects planetary/hemispheric stratospheric aerosols,
+     * soot, or global radiative cooling that affects windowed regional domains even when its epicenter
+     * lies outside the regional bounding box (e.g. VEI-6+/7+ super-eruptions, 8.2 ka BP climate cooling,
+     * asteroid winters, nuclear winter, geoengineering).
+     *
+     * @param shockType canonical physical shock type
+     * @param mag       event magnitude
+     * @return {@code true} if the event has planetary atmospheric reach
+     */
+    public static boolean hasGlobalAtmosphericReach(PhysicalShockType shockType, double mag) {
+        if (shockType == null) return false;
+        return switch (shockType) {
+            case NUCLEAR_WINTER, METEOR, GEOENGINEERING, ICE_AGE -> true;
+            case VOLCANO -> mag >= 6.0;
+            case CLIMATE_ANOMALY -> mag >= 7.0;
+            default -> false;
+        };
+    }
+
+    /**
      * Applies atmospheric aerosol injection, volcanic sulfur loading, and nuclear winter optical depth forcing.
      */
     public static void applyAtmosphericGlobalForcing(PhysicalShockType shockType, double mag, int durationDays) {
@@ -98,6 +118,12 @@ public final class EventCellularShockHelper {
         switch (shockType) {
             case VOLCANO -> AlbedoClimateEngine.setGlobalSootOpticalDepth(
                     AlbedoClimateEngine.getGlobalSootOpticalDepth() + 0.05 * mag);
+            case CLIMATE_ANOMALY, ICE_AGE -> {
+                if (mag >= 7.0) {
+                    AlbedoClimateEngine.setGlobalSootOpticalDepth(
+                            AlbedoClimateEngine.getGlobalSootOpticalDepth() + 0.04 * mag);
+                }
+            }
             case NUCLEAR_WINTER -> AlbedoClimateEngine.setGlobalSootOpticalDepth(
                     AlbedoClimateEngine.getGlobalSootOpticalDepth() + 0.20 * mag);
             case NUCLEAR_STRIKE -> {

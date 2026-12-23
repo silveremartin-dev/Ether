@@ -296,7 +296,10 @@ public final class H3BufferAndEventCoordinator {
                     continue;
                 }
             }
-            if (currentScenario.isClippingEnabled() && !currentScenario.isCoordinateWithinBounds(evt.getLatitude(), evt.getLongitude())) {
+            org.ether.society.model.PhysicalShockType shockType = org.ether.society.model.PhysicalShockType.fromString(evt.getType());
+            boolean globalReach = EventCellularShockHelper.hasGlobalAtmosphericReach(shockType, evt.getMagnitude());
+            if (currentScenario.isClippingEnabled() && !globalReach
+                    && !currentScenario.isCoordinateWithinBounds(evt.getLatitude(), evt.getLongitude())) {
                 continue;
             }
             if (evt.isDue(currentYear, currentMonth, currentDay)) {
