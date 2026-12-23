@@ -125,8 +125,9 @@ Simulation engines MUST contain **zero ad-hoc geometrical, calendar, or dimensio
 ---
 
 ## 📄 8. Tri-Document Scientific Documentation & Calibration Discipline
-1. **Strict English & Complete Javadoc Mandate**:
-   * ALL source code, comments, Javadoc (`@param`, `@return`, `@throws`, SI units, $\LaTeX$ equations), `README.md`, and `docs/*.md` files MUST be written strictly in **English**.
+1. **Strict English Master Language, 5-Language UI I18n & Complete Javadoc Mandate**:
+   * **English is the sole master language** across ALL source code, log statements (`logger.*`), comments, Javadoc (`@param`, `@return`, `@throws`, SI units, $\LaTeX$ equations), `README.md`, `docs/*.md`, and canonical data files (`data/history/**`, `data/presets/**`).
+   * **Zero hardcoded linguistic strings in Java code**: every string that can appear in the UI MUST be resolved via `I18n` with complete translations across all 5 languages (`EN`, `FR`, `DE`, `ES`, `ZH` + default `messages.properties`); logs remain strictly in English.
    * Curated specifications live in `docs/`; transient test, benchmark, and audit reports MUST be written to `target/reports/` (never polluting `docs/` or `scratch/`).
 2. **Strict Tri-Document Epistemic Architecture (Zero Version History — Git Holds History)**:
    * **`docs/SIMULATION_EQUATIONS_AND_VARIABLES.md` (Doc 1 — Exhaustive Equations Encyclopedia, Zero Exceptions)**: Must contain **every single equation** executed by the engine without exception — down to the smallest auxiliary law across Level 0 physics, Level 1 biophysics, Level 2 cliodynamics, collective operators, and telemetry — with SI units, standard constants, and literature citations.

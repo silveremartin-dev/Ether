@@ -309,13 +309,13 @@ public final class H3BufferAndEventCoordinator {
                     String type = evt.getType() != null ? evt.getType().toLowerCase() : "";
                     String displayTitle;
                     if (cat == org.ether.society.model.EventCategory.CHRONICLE_MILESTONE || type.contains("milestone") || type.contains("hist")) {
-                        displayTitle = "📜 REPÈRE : " + evt.getName();
+                        displayTitle = org.ether.society.i18n.I18n.get("event.prefix.milestone") + " " + evt.getName();
                     } else if (type.contains("nuclear") || type.contains("strike")) {
-                        displayTitle = "☢️ FRAPPE NUCLÉAIRE : " + evt.getName() + " (Mag: " + evt.getMagnitude() + ")";
+                        displayTitle = org.ether.society.i18n.I18n.get("event.prefix.nuclear") + " " + evt.getName() + " (Mag: " + evt.getMagnitude() + ")";
                     } else if (cat == org.ether.society.model.EventCategory.ANTHROPIC) {
-                        displayTitle = "🏭 CATASTROPHE ANTHROPIQUE : " + evt.getName() + " (Mag: " + evt.getMagnitude() + ")";
+                        displayTitle = org.ether.society.i18n.I18n.get("event.prefix.anthropic") + " " + evt.getName() + " (Mag: " + evt.getMagnitude() + ")";
                     } else {
-                        displayTitle = "🌋 ÉVÉNEMENT NATUREL : " + evt.getName() + " (" + evt.getType() + " - Mag: " + evt.getMagnitude() + ")";
+                        displayTitle = org.ether.society.i18n.I18n.get("event.prefix.natural") + " " + evt.getName() + " (" + evt.getType() + " - Mag: " + evt.getMagnitude() + ")";
                     }
                     ActiveEvent ae = new ActiveEvent(
                             "SCENARIO_EVT_" + currentYear + "_" + evt.getMonth() + "_" + evt.getDay() + "_" + tickCounter,
