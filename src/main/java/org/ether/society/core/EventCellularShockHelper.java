@@ -112,11 +112,13 @@ public final class EventCellularShockHelper {
 
     /**
      * Returns {@code true} when a physical shock has stratospheric or planetary-circulation reach
-     * (VEI-6+ eruptions, multi-year climate regime shifts {@code >= 5 yr}, asteroid/nuclear winters,
-     * geoengineering), excluding short tropospheric regional weather snaps (e.g. 90-day 1709 European winter).
+     * (VEI-6+ stratospheric eruptions with catalog severity {@code >= 8.0} and multi-month forcing {@code >= 180 d},
+     * multi-year climate regime shifts {@code >= 5 yr}, asteroid/nuclear winters, geoengineering),
+     * excluding regional VEI-3/4/5 eruptions (e.g. Vesuvius 79 CE, Nevado del Ruiz 1985) and short
+     * tropospheric weather snaps (e.g. 90-day 1709 European winter).
      *
      * @param shockType    canonical physical shock type
-     * @param mag          event magnitude
+     * @param mag          event magnitude (1-10 catalog severity scale)
      * @param durationDays event duration in days
      * @return {@code true} if the event has planetary or hemispheric atmospheric reach
      */
@@ -124,7 +126,7 @@ public final class EventCellularShockHelper {
         if (shockType == null) return false;
         return switch (shockType) {
             case NUCLEAR_WINTER, METEOR, GEOENGINEERING, ICE_AGE -> true;
-            case VOLCANO -> mag >= 6.0;
+            case VOLCANO -> mag >= 8.0 && durationDays >= 180;
             case CLIMATE_ANOMALY -> mag >= 7.0 && durationDays >= 1825;
             default -> false;
         };
@@ -152,7 +154,11 @@ public final class EventCellularShockHelper {
             PhysicalShockType shockType, double mag, int durationDays, double epicenterLat, double epicenterLon) {
         if (shockType == null) return;
         switch (shockType) {
-            case VOLCANO -> AlbedoClimateEngine.addHemisphericStratosphericOpticalDepth(0.05 * mag, epicenterLat);
+            case VOLCANO -> {
+                if (mag >= 8.0 && durationDays >= 180) {
+                    AlbedoClimateEngine.addHemisphericStratosphericOpticalDepth(0.05 * mag, epicenterLat);
+                }
+            }
             case CLIMATE_ANOMALY, ICE_AGE -> {
                 if (shockType == PhysicalShockType.ICE_AGE || (mag >= 7.0 && durationDays >= 1825)) {
                     boolean isNorthAtlanticAmoc = epicenterLat >= 40.0 && epicenterLon >= -65.0 && epicenterLon <= 10.0;

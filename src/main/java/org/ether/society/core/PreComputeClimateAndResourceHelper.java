@@ -279,12 +279,24 @@ final class PreComputeClimateAndResourceHelper {
             logger.info("Preserving existing resource distributions (Food, Water, Wood, Minerals) from configuration/raster maps");
             for (H3Cell cell : cells) {
                 if (cell == null) continue;
-                if (cell.getBiomassNatural() == null && cell.getFoodResource() != null) {
-                    cell.setBiomassNatural(cell.getFoodResource() / 17.5);
+                Biome biome = cell.getBiome() != null ? cell.getBiome() : Biome.PLAINS;
+                double areaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, planetRadiusKm);
+                double areaScale = Math.max(0.05, areaKm2 / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
+                double cellNpp = calculateMiamiNPP(cell.getTemperatureOr(15.0), cell.getRainfallOr(500.0));
+                if (biome == Biome.OCEAN || biome == Biome.DEEP_OCEAN || biome == Biome.GLACIER || cellNpp <= 0.0) {
+                    cell.setBiomassNatural(0.0);
+                } else {
+                    // Initialize natural standing biomass on the canonical climatic PNV physical scale [tonnes]
+                    // (agricultural land clearing is applied in PreComputeBiophysicalInitHelper once population is distributed).
+                    double sphericalAreaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(
+                            cell.getH3Index() != null ? cell.getH3Index() : 0L, planetRadiusKm);
+                    double pnvTonnes = org.ether.society.core.dod.EnvironmentalKernel.computePotentialNaturalBiomassTonnes(
+                            cell.getTemperatureOr(15.0), cell.getRainfallOr(500.0), sphericalAreaKm2);
+                    if (cell.getBiomassNatural() == null || cell.getBiomassNatural() < pnvTonnes * 0.15) {
+                        cell.setBiomassNatural(pnvTonnes);
+                    }
                 }
                 if (cell.getBiomassLivestock() == null || cell.getBiomassLivestock() <= 0.0) {
-                    double areaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(cell, planetRadiusKm);
-                    double areaScale = Math.max(0.05, areaKm2 / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2);
                     double wildPasture = calculateHerbaceousPastureCarryingCapacity(
                             cell.getTemperatureOr(15.0), cell.getRainfallOr(500.0), cell.getElevationOr(0.0), areaScale);
                     int p = cell.getPopulation() != null ? cell.getPopulation() : 0;
@@ -329,9 +341,11 @@ final class PreComputeClimateAndResourceHelper {
             }
 
             cell.setFoodResource(wildFood);
+            double sphericalAreaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(
+                    cell.getH3Index() != null ? cell.getH3Index() : 0L, planetRadiusKm);
             double standingWildBiomassTons = (biome == Biome.OCEAN || biome == Biome.DEEP_OCEAN || biome == Biome.GLACIER || npp <= 0.0)
                     ? 0.0
-                    : Math.clamp(npp * areaKm2 * 0.12, 150.0 * areaScale, 9000.0 * areaScale);
+                    : org.ether.society.core.dod.EnvironmentalKernel.computePotentialNaturalBiomassTonnes(temp, rain, sphericalAreaKm2);
             cell.setBiomassNatural(standingWildBiomassTons);
 
             double wildLivestock = calculateHerbaceousPastureCarryingCapacity(temp, rain, elev, areaScale);

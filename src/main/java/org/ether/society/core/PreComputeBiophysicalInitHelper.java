@@ -284,6 +284,36 @@ final class PreComputeBiophysicalInitHelper {
                 double grainKgPerPerson = 620.0 * neolithicShare * (1.0 + 0.05 * SmoothMath.softplus(effectiveKPerCapita - 500.0, 200.0));
                 c.setBiomassAgriculture(pop > 0 ? (pop * grainKgPerPerson) : 0.0);
             }
+            // Apply physical t0 agricultural land-clearing conservation between wild canopy and tilled farmland
+            // using the exact same climatic PNV equilibrium as EnvironmentalKernel (zero phantom biomass on sterile worlds).
+            if (!isWaterOrIce && planetarySocScale > 0.0 && PreComputePhase.calculateMiamiNPP(temp, rain) > 0.0) {
+                double pRadiusKm = (scenario != null && scenario.getPlanetPreset() != null && scenario.getPlanetPreset().radiusKm() > 0.0)
+                        ? scenario.getPlanetPreset().radiusKm()
+                        : (scenario != null ? scenario.getPlanetRadiusKm() : 0.0);
+                long h3Idx = c.getH3Index() != null ? c.getH3Index() : 0L;
+                double cellAreaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(h3Idx, pRadiusKm);
+                double pnvTonnes = org.ether.society.core.dod.EnvironmentalKernel.computePotentialNaturalBiomassTonnes(
+                        temp, rain, cellAreaKm2);
+                double farmers = pop * 0.65 * neolithicShare;
+                double workedFrac = 0.0;
+                if (farmers > 0.001) {
+                    double posElev = Math.max(0.0, c.getElevationOr(0.0));
+                    double elevNorm = posElev / 1800.0;
+                    double slopeRetention = 1.0 / (1.0 + elevNorm * elevNorm);
+                    double frostFactor = SmoothMath.sigmoid(temp, -4.0, 2.5);
+                    double cellSoc = c.getSoilOrganicCarbon() != null ? Math.max(0.0, c.getSoilOrganicCarbon()) : 0.0;
+                    double soilFert = cellSoc > 0.0
+                            ? Math.clamp(0.35 + 0.75 * Math.tanh(cellSoc / 55.0), 0.25, 1.0)
+                            : 0.65;
+                    double arableFrac = Math.clamp(slopeRetention * frostFactor * (0.25 + 0.75 * soilFert), 0.02, 0.85);
+                    double haPerFarmer = 0.8 + 1.8 * Math.tanh(effectiveKPerCapita / 120.0);
+                    double cellHa = Math.max(1.0, cellAreaKm2 * 100.0);
+                    workedFrac = Math.min(1.0, (farmers * haPerFarmer) / Math.max(1.0, cellHa * arableFrac));
+                }
+                double landClearingFactor = Math.clamp(1.0 - 0.85 * workedFrac, 0.15, 1.0);
+                double foragerFloor = (effectiveKPerCapita < 500.0) ? (pop * 48.0 * (1.0 - neolithicShare)) : 0.0;
+                c.setBiomassNatural(Math.max(pnvTonnes * landClearingFactor, foragerFloor));
+            }
             if (pop > 0 && (c.getEnergyFire() == null || c.getEnergyFire() <= 0.0)) {
                 double exosomaticWattsPerCap = ThermodynamicPrimeMoversEngine
                         .computeInitialExosomaticPowerWattsPerCapita(c);

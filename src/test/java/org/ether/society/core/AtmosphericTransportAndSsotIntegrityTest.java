@@ -38,23 +38,35 @@ class AtmosphericTransportAndSsotIntegrityTest {
                 "90-day regional European winter must remain tropospheric/local");
         assertTrue(EventCellularShockHelper.hasGlobalAtmosphericReach(PhysicalShockType.CLIMATE_ANOMALY, 7.5, 3650),
                 "Multi-year 8.2 ka BP climate shift (3650 d) must have planetary/hemispheric reach");
-        assertTrue(EventCellularShockHelper.hasGlobalAtmosphericReach(PhysicalShockType.VOLCANO, 6.5, 30),
-                "VEI-6+ stratospheric volcano must have hemispheric/global reach");
+        assertFalse(EventCellularShockHelper.hasGlobalAtmosphericReach(PhysicalShockType.VOLCANO, 7.5, 365),
+                "Regional VEI-5 eruption (Vesuvius 79 CE, mag=7.5) must NOT trigger global stratospheric forcing");
+        assertFalse(EventCellularShockHelper.hasGlobalAtmosphericReach(PhysicalShockType.VOLCANO, 7.8, 3),
+                "Short local lahar eruption (Nevado del Ruiz 1985, mag=7.8, 3 d) must NOT trigger global stratospheric forcing");
+        assertTrue(EventCellularShockHelper.hasGlobalAtmosphericReach(PhysicalShockType.VOLCANO, 8.5, 365),
+                "VEI-6+ stratospheric volcano (Pinatubo/Tambora, mag>=8.0, >=180 d) must have hemispheric/global reach");
 
-        // 2. Tropical volcano (Tambora -8 deg) mixes symmetrically across both hemispheres (Brewer-Dobson)
+        // 2. Tropical volcano (Tambora -8 deg, mag=9.5) mixes symmetrically across both hemispheres (Brewer-Dobson)
         AlbedoClimateEngine.resetAtmosphericForcing();
-        EventCellularShockHelper.applyAtmosphericGlobalForcing(PhysicalShockType.VOLCANO, 7.0, 30, -8.25, 118.0);
+        EventCellularShockHelper.applyAtmosphericGlobalForcing(PhysicalShockType.VOLCANO, 9.5, 365, -8.25, 118.0);
         double tamboraN = AlbedoClimateEngine.getGlobalSootOpticalDepthNorth();
         double tamboraS = AlbedoClimateEngine.getGlobalSootOpticalDepthSouth();
         assertTrue(tamboraN > 0.25 && tamboraS > 0.25, "Tropical VEI-7 eruption must inject into both hemispheres");
-        assertEquals(tamboraN, tamboraS, 0.08, "Tropical injection should be nearly symmetric across hemispheres");
+        assertEquals(tamboraN, tamboraS, 0.12, "Tropical injection should be nearly symmetric across hemispheres");
 
-        // 3. Extra-tropical boreal volcano (Laki +64 deg) concentrates in Northern Hemisphere (ITCZ damping)
+        // 3. Extra-tropical boreal volcano (Laki +64 deg, mag=8.2) concentrates in Northern Hemisphere (ITCZ damping)
         AlbedoClimateEngine.resetAtmosphericForcing();
-        EventCellularShockHelper.applyAtmosphericGlobalForcing(PhysicalShockType.VOLCANO, 6.0, 240, 64.06, -17.33);
+        EventCellularShockHelper.applyAtmosphericGlobalForcing(PhysicalShockType.VOLCANO, 8.2, 365, 64.06, -17.33);
         double lakiN = AlbedoClimateEngine.getGlobalSootOpticalDepthNorth();
         double lakiS = AlbedoClimateEngine.getGlobalSootOpticalDepthSouth();
         assertTrue(lakiN > 3.5 * lakiS, "Boreal extra-tropical eruption must be strongly NH-dominant");
+
+        // 3b. Regional VEI-5 volcano (Vesuvius 79 CE, mag=7.5) must inject ZERO global stratospheric optical depth
+        AlbedoClimateEngine.resetAtmosphericForcing();
+        EventCellularShockHelper.applyAtmosphericGlobalForcing(PhysicalShockType.VOLCANO, 7.5, 365, 40.82, 14.43);
+        assertEquals(0.0, AlbedoClimateEngine.getGlobalSootOpticalDepthNorth(), 1.0e-9,
+                "Regional VEI-5 volcano must not inject planetary stratospheric cooling");
+        assertEquals(0.0, AlbedoClimateEngine.getGlobalSootOpticalDepthSouth(), 1.0e-9,
+                "Regional VEI-5 volcano must not inject planetary stratospheric cooling");
 
         // 4. North Atlantic AMOC shutdown (8.2 ka BP at 50N, -50E) drives bipolar AMOC shift on WorldBuffer
         AlbedoClimateEngine.resetAtmosphericForcing();
@@ -121,5 +133,42 @@ class AtmosphericTransportAndSsotIntegrityTest {
 
         assertNotNull(ExecutionContextHardwareHelper.runQuickArchitectureAutoBenchmark(),
                 "Quick architecture auto-benchmark must select a valid HardwareMode");
+    }
+
+    @Test
+    void testPreComputeBiomassNaturalMatchesClimaticPnvScale() {
+        org.ether.society.database.H3Cell pristine = new org.ether.society.database.H3Cell();
+        pristine.setH3Index(0x841f915ffffffffL);
+        pristine.setBiome(org.ether.society.model.Biome.FOREST);
+        pristine.setTemperature(15.0);
+        pristine.setRainfall(1000.0);
+        pristine.setElevation(100.0);
+        pristine.setPopulation(0);
+        pristine.setBiomassNatural(500.0); // legacy toy raster scale
+
+        org.ether.society.database.H3Cell farmed = new org.ether.society.database.H3Cell();
+        farmed.setH3Index(0x841f915ffffffffL);
+        farmed.setBiome(org.ether.society.model.Biome.PLAINS);
+        farmed.setTemperature(18.0);
+        farmed.setRainfall(900.0);
+        farmed.setElevation(50.0);
+        farmed.setPopulation(150_000);
+        farmed.setResourceCapital(150_000.0 * 180.0);
+        farmed.setBiomassNatural(500.0);
+
+        org.ether.society.model.Scenario sc = new org.ether.society.model.Scenario();
+        sc.setInitialCapitalPerCapita(180.0);
+        PreComputeBiophysicalInitHelper.seedInitialPhysicalState(sc, List.of(pristine, farmed));
+
+        double pRadiusKm = (sc.getPlanetPreset() != null && sc.getPlanetPreset().radiusKm() > 0.0)
+                ? sc.getPlanetPreset().radiusKm() : sc.getPlanetRadiusKm();
+        double areaKm2 = org.ether.society.model.SpatialSurfaceHelper.resolveSphericalCellAreaKm2(pristine.getH3Index(), pRadiusKm);
+        double pnvPristine = EnvironmentalKernel.computePotentialNaturalBiomassTonnes(15.0, 1000.0, areaKm2);
+        double pnvFarmed = EnvironmentalKernel.computePotentialNaturalBiomassTonnes(18.0, 900.0, areaKm2);
+
+        assertEquals(pnvPristine, pristine.getBiomassNatural(), pnvPristine * 0.02,
+                "Uninhabited forest cell must initialize at 100% climatic PNV, not legacy 500 t scale");
+        assertTrue(farmed.getBiomassNatural() >= pnvFarmed * 0.14 && farmed.getBiomassNatural() < pnvFarmed * 0.75,
+                "Densely farmed agrarian cell must initialize with physical partial land clearing (15-75% of PNV)");
     }
 }

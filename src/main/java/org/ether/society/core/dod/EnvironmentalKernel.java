@@ -347,7 +347,10 @@ public class EnvironmentalKernel {
                     float clearAlpha = 1.0f - (float) Math.exp(-0.12 * dtInYears);
                     bioNatArr[i] = bioNatArr[i] + (natCeiling - bioNatArr[i]) * clearAlpha;
                 } else {
-                    bioNatArr[i] = Math.min(natCeiling, bioNatArr[i] + naturalProd * 0.5f * landClearingFactor);
+                    // L-stable ecological succession recovery toward climatic PNV ceiling at physical woody residence time
+                    double residenceYrs = computeWoodyResidenceYears(tempC, effectiveMoisture);
+                    float regrowAlpha = 1.0f - (float) Math.exp(-(dtInYears / residenceYrs) * Math.clamp(biophysicalClimateFactor, 0.25f, 1.5f));
+                    bioNatArr[i] = Math.min(natCeiling, bioNatArr[i] + (natCeiling - bioNatArr[i]) * regrowAlpha);
                 }
             }
             if (bioAgriArr != null && i < bioAgriArr.length) {
@@ -394,13 +397,17 @@ public class EnvironmentalKernel {
      * @param cellAreaKm2         geodesic cell area (\(\text{km}^2\))
      * @return undisturbed climatic PNV standing biomass in metric tonnes
      */
+    private static double computeWoodyResidenceYears(double tempC, double effectiveMoistureMm) {
+        double forestAffinity = SmoothMath.sigmoid(Math.max(0.0, effectiveMoistureMm), 450.0, 166.67)
+                * SmoothMath.sigmoid(tempC, 2.0, 4.0);
+        return 25.0 * forestAffinity + 4.0 * (1.0 - forestAffinity);
+    }
+
     public static double computePotentialNaturalBiomassTonnes(double tempC, double effectiveMoistureMm, double cellAreaKm2) {
         double safeAreaKm2 = Math.max(1.0e-3, cellAreaKm2);
         double areaScale = Math.clamp(safeAreaKm2 / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2, 1.0e-5, 20.0);
         double npp = calculateMiamiNPP((float) tempC, (float) Math.max(0.0, effectiveMoistureMm));
-        double forestAffinity = SmoothMath.sigmoid(Math.max(0.0, effectiveMoistureMm), 450.0, 166.67)
-                * SmoothMath.sigmoid(tempC, 2.0, 4.0);
-        double residenceYears = 25.0 * forestAffinity + 4.0 * (1.0 - forestAffinity);
+        double residenceYears = computeWoodyResidenceYears(tempC, effectiveMoistureMm);
         return Math.max(10000.0 * areaScale, npp * safeAreaKm2 * residenceYears * 0.025);
     }
 

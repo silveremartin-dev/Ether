@@ -2597,7 +2597,7 @@
         "latitude":  63.96,
         "longitude":  -18.61,
         "depth":  0.0,
-        "magnitude":  7.0,
+        "magnitude":  8.1,
         "month":  1,
         "day":  1,
         "category":  "NATURAL",
@@ -3693,7 +3693,7 @@
         "latitude":  -16.61,
         "longitude":  -71.35,
         "depth":  0.0,
-        "magnitude":  7.8,
+        "magnitude":  8.2,
         "month":  2,
         "day":  19,
         "category":  "NATURAL",
@@ -23633,7 +23633,7 @@
         "latitude":  35.36,
         "longitude":  138.73,
         "depth":  10.0,
-        "magnitude":  8.6,
+        "magnitude":  7.4,
         "durationDays":  180
     },
     {
@@ -23646,7 +23646,7 @@
         "latitude":  36.41,
         "longitude":  138.52,
         "depth":  5.0,
-        "magnitude":  8.0,
+        "magnitude":  7.2,
         "durationDays":  540
     },
     {
