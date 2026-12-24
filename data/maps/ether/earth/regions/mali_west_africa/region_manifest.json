@@ -11,7 +11,7 @@
   "height": 880,
   "arcSecondsPerPixel": 90.0,
   "scenarios": ["earth_+1324_mali_empire"],
-  "epochs": [1324, 1400, 1500, 1600],
+  "epochs": [1324, 1400, 1450, 1500, 1550, 1600],
   "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
   "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
 }

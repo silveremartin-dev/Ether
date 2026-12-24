@@ -10,7 +10,6 @@ import javafx.animation.Timeline;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.geometry.Insets;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Spinner;
@@ -98,8 +97,6 @@ public class ExecutionContextPanel extends BorderPane {
 
     // 1. Hardware Engine Controls
     Label hardwareSectionHeader;
-    CheckBox autoBenchmarkCheckBox;
-    Label autoBenchmarkDescLabel;
     ToggleGroup hardwareGroup;
     RadioButton rustNativeRadio;
     RadioButton gpuShadersRadio;
@@ -264,7 +261,6 @@ public class ExecutionContextPanel extends BorderPane {
         ExecutionContextI18nHelper.updatePanelTexts(
                 titleHeader, liveBannerLabel,
                 hardwareSectionHeader, topologySectionHeader, renderingSectionHeader,
-                autoBenchmarkCheckBox, autoBenchmarkDescLabel,
                 rustNativeRadio, rustNativeDescLabel,
                 gpuShadersRadio, gpuShadersDescLabel,
                 javaVectorSimdRadio, javaVectorSimdDescLabel,

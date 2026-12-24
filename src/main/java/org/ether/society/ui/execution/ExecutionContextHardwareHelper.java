@@ -31,7 +31,6 @@ public final class ExecutionContextHardwareHelper {
 
     private static final Preferences prefs = Preferences.userNodeForPackage(PreferencesPanel.class);
     private static final String PREF_HARDWARE_MODE_KEY = "ether_hardware_mode";
-    private static final String PREF_AUTO_BENCHMARK_KEY = "ether_hardware_auto_benchmark";
     private static volatile String cachedGpuName = null;
     private static volatile HardwareMode cachedBenchmarkedMode = null;
 
@@ -59,16 +58,6 @@ public final class ExecutionContextHardwareHelper {
         } catch (Throwable t) {
             return false;
         }
-    }
-
-    /** @return {@code true} if architecture auto-benchmark backend selection is enabled (default {@code true}) */
-    public static boolean isAutoBenchmarkEnabled() {
-        return prefs.getBoolean(PREF_AUTO_BENCHMARK_KEY, true);
-    }
-
-    /** Persists the architecture auto-benchmark toggle. */
-    public static void setAutoBenchmarkEnabled(boolean enabled) {
-        prefs.putBoolean(PREF_AUTO_BENCHMARK_KEY, enabled);
     }
 
     /**
@@ -161,9 +150,6 @@ public final class ExecutionContextHardwareHelper {
      * @return active hardware mode
      */
     public static HardwareMode getActiveHardwareMode() {
-        if (isAutoBenchmarkEnabled()) {
-            return getRecommendedHardwareMode();
-        }
         String savedMode = prefs.get(PREF_HARDWARE_MODE_KEY, null);
         if (savedMode != null) {
             try {

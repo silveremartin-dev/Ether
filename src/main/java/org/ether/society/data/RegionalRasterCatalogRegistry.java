@@ -104,7 +104,7 @@ public final class RegionalRasterCatalogRegistry {
                         7, 60.0,
                         new RasterBounds(17.0, 37.0, 23.0, 43.0),
                         List.of("earth_-1279_ramesses_ii"),
-                        List.of(-1279L, -1200L)),
+                        List.of(-1279L, -1240L, -1200L)),
                 new RegionSpec(
                         "tokugawa_japan",
                         "Tokugawa Japan (Edo Archipelago)",
@@ -130,18 +130,18 @@ public final class RegionalRasterCatalogRegistry {
                         List.of(-300L, -200L, -100L, 0L, 100L)),
                 new RegionSpec(
                         "roman_mediterranean",
-                        "Roman Mediterranean & Western Europe",
+                        "Mediterranean Basin & Western Europe (Bronze Age to Late Antiquity)",
                         6, 120.0,
                         new RasterBounds(24.0, 56.0, -11.0, 46.0),
                         List.of("earth_+0_pax_romana_augustus_0", "earth_+0_roman_empire", "earth_+165_antonine_plague_165"),
-                        List.of(-50L, 0L, 40L, 60L, 100L, 150L, 160L, 180L, 200L, 300L, 400L, 480L)),
+                        List.of(-1800L, -1500L, -1200L, -1000L, -800L, -500L, -300L, -150L, -50L, 0L, 40L, 60L, 100L, 150L, 160L, 180L, 200L, 300L, 400L, 480L)),
                 new RegionSpec(
                         "mali_west_africa",
                         "Mali Empire (West African Sahel & Niger Bend)",
                         6, 90.0,
                         new RasterBounds(4.0, 26.0, -19.0, 16.0),
                         List.of("earth_+1324_mali_empire"),
-                        List.of(1324L, 1400L, 1500L, 1600L)),
+                        List.of(1324L, 1400L, 1450L, 1500L, 1550L, 1600L)),
 
                 // --- H3 Resolution 5 (150-240 arc-seconds = ~4.6-7.4 km/px) ---
                 new RegionSpec(
