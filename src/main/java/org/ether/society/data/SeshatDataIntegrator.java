@@ -45,15 +45,16 @@ public class SeshatDataIntegrator {
     private static JsonNode cliodynamicBenchmarkJson = null;
 
     static {
-        // Load embedded cliodynamic benchmarks JSON
-        try (InputStream is = SeshatDataIntegrator.class.getResourceAsStream("/historical_cliodynamic_benchmarks.json")) {
-            if (is != null) {
+        // Load canonical historical 1D benchmarks JSON from Single Source of Truth (data/variables/historical/)
+        java.io.File ssotFile = new java.io.File("data/variables/historical/hyde_maddison_historical_1d.json");
+        if (ssotFile.exists() && ssotFile.isFile()) {
+            try {
                 ObjectMapper mapper = org.ether.society.persistence.EtherJsonHelper.getMapper();
-                cliodynamicBenchmarkJson = mapper.readTree(is);
-                logger.info("Loaded 20-Variable Cliodynamic Benchmark Suite from historical_cliodynamic_benchmarks.json");
+                cliodynamicBenchmarkJson = mapper.readTree(ssotFile);
+                logger.info("Loaded 29-Variable Cliodynamic Benchmark Suite from {}", ssotFile.getPath());
+            } catch (Exception e) {
+                logger.warn("Failed to load {}: {}", ssotFile.getPath(), e.getMessage());
             }
-        } catch (Exception e) {
-            logger.warn("Failed to load historical_cliodynamic_benchmarks.json: {}", e.getMessage());
         }
 
         // Initialize default Seshat polity benchmarks

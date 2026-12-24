@@ -99,6 +99,72 @@
                                                        "2080":  39.0,
                                                        "2090":  35.0,
                                                        "2100":  32.0
-                                                   }
+                                                   },
+                      "literacyRate":  {
+                                           "2026":  87.5
+                                       },
+                      "currencyDebasement":  {
+                                                 "2026":  5.0
+                                             },
+                      "eliteOverproductionIndex":  {
+                                                       "2026":  2.6
+                                                   },
+                      "realUnskilledWage":  {
+                                                "2026":  1500.0
+                                            },
+                      "politicalStressIndex":  {
+                                                   "2026":  72.0
+                                               },
+                      "asabiyyahSocialCohesion":  {
+                                                      "2026":  0.45
+                                                  },
+                      "sociopoliticalInstability":  {
+                                                        "2026":  55.0
+                                                    },
+                      "giniInequality":  {
+                                             "2026":  0.65
+                                         },
+                      "sovereignDebtBurden":  {
+                                                  "2026":  105.0
+                                              },
+                      "globalTradeVolume":  {
+                                                "2026":  2500.0
+                                            },
+                      "soilErosionRate":  {
+                                              "2026":  68.0
+                                          },
+                      "agriculturalEroei":  {
+                                                "2026":  10.2
+                                            },
+                      "deforestationRate":  {
+                                                "2026":  34.0
+                                            },
+                      "informationSpeed":  {
+                                               "2026":  300000000
+                                           },
+                      "megafaunaIndex":  {
+                                             "2026":  1.5
+                                         },
+                      "milankovitchInsolation":  {
+                                                     "2026":  458.5
+                                                 },
+                      "zeroContainmentScore":  {
+                                                   "2026":  0.04
+                                               },
+                      "lifeExpectancyAtBirth":  {
+                                                    "2026":  73.5
+                                                },
+                      "metalSmeltingPerCapita":  {
+                                                     "2026":  255.0
+                                                 },
+                      "shippingFreightCostIndex":  {
+                                                       "2026":  20.0
+                                                   },
+                      "inequalityExtractionRatio":  {
+                                                        "2026":  45.0
+                                                    },
+                      "eliteWealthMultiple":  {
+                                                  "2026":  3000000.0
+                                              }
                   }
 }

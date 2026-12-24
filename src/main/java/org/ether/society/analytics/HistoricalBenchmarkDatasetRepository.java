@@ -157,92 +157,84 @@ final class HistoricalBenchmarkDatasetRepository {
     }
 
     /**
-     * Loads historical empirical benchmark datasets from classpath JSON resource.
+     * Loads historical empirical benchmark datasets strictly from the canonical Single Source of Truth
+     * files under {@code data/variables/}:
+     * <ol>
+     *   <li>{@code data/variables/historical/paleo_sources_1d.json} (\(-3\,000\,000\text{ BP}\) to \(-10\,001\text{ BP}\))</li>
+     *   <li>{@code data/variables/historical/hyde_maddison_historical_1d.json} (\(-10\,000\text{ BP}\) to \(2025\text{ CE}\), HYDE 3.4)</li>
+     *   <li>{@code data/variables/projections/ssp2_middle_of_road_1d.json} (\(2026\text{ CE}\) to \(2100\text{ CE}\), UN WPP / SSP2)</li>
+     * </ol>
      */
     private static void loadJsonBenchmarksResource() {
-        try (InputStream is = HistoricalValidationKernel.class.getClassLoader()
-                .getResourceAsStream("historical_cliodynamic_benchmarks.json")) {
-            if (is != null) {
-                JsonNode root = org.ether.society.persistence.EtherJsonHelper.getMapper().readTree(is);
+        Map<String, TreeMap<Integer, Double>> mergedSeries = new LinkedHashMap<>();
+        Map<String, String[]> metaFields = new LinkedHashMap<>();
+
+        List<File> ssotSources = List.of(
+                new File("data/variables/historical/paleo_sources_1d.json"),
+                new File("data/variables/historical/hyde_maddison_historical_1d.json"),
+                new File("data/variables/projections/ssp2_middle_of_road_1d.json")
+        );
+
+        int loadedFiles = 0;
+        ObjectMapper mapper = org.ether.society.persistence.EtherJsonHelper.getMapper();
+        for (File srcFile : ssotSources) {
+            if (!srcFile.exists() || !srcFile.isFile()) {
+                logger.warn("⚠️ Canonical SSOT variable file not found: {}", srcFile.getPath());
+                continue;
+            }
+            try {
+                JsonNode root = mapper.readTree(srcFile);
                 JsonNode variablesNode = root.get("variables");
+                if (variablesNode == null || !variablesNode.isObject()) continue;
+                Iterator<Map.Entry<String, JsonNode>> fields = variablesNode.fields();
+                while (fields.hasNext()) {
+                    Map.Entry<String, JsonNode> entry = fields.next();
+                    String varKey = entry.getKey();
+                    JsonNode varObj = entry.getValue();
+                    if (varObj == null || !varObj.isObject()) continue;
 
-                if (variablesNode != null && variablesNode.isObject()) {
-                    Iterator<Map.Entry<String, JsonNode>> fields = variablesNode.fields();
-                    while (fields.hasNext()) {
-                        Map.Entry<String, JsonNode> entry = fields.next();
-                        String varKey = entry.getKey();
-                        JsonNode dataNode = entry.getValue().get("data");
-
-                        TreeMap<Integer, Double> timeSeries = new TreeMap<>();
-                        if (dataNode != null && dataNode.isObject()) {
-                            Iterator<Map.Entry<String, JsonNode>> points = dataNode.fields();
-                            while (points.hasNext()) {
-                                Map.Entry<String, JsonNode> point = points.next();
-                                timeSeries.put(Integer.parseInt(point.getKey()), point.getValue().asDouble());
+                    JsonNode dataNode = varObj.has("data") && varObj.get("data").isObject()
+                            ? varObj.get("data") : varObj;
+                    TreeMap<Integer, Double> ts = mergedSeries.computeIfAbsent(varKey, k -> new TreeMap<>());
+                    Iterator<Map.Entry<String, JsonNode>> points = dataNode.fields();
+                    while (points.hasNext()) {
+                        Map.Entry<String, JsonNode> pt = points.next();
+                        try {
+                            int yr = Integer.parseInt(pt.getKey());
+                            if (pt.getValue().isNumber()) {
+                                ts.put(yr, pt.getValue().asDouble());
                             }
-                        }
-                        BENCHMARK_DATASETS.put(varKey, Collections.unmodifiableMap(timeSeries));
-
-                        String name = entry.getValue().path("name").asText(varKey);
-                        String unit = entry.getValue().path("unit").asText("");
-                        String window = entry.getValue().path("window").asText("");
-                        String desc = entry.getValue().path("description").asText("");
-                        String source = entry.getValue().path("source").asText("");
-                        int minYear = timeSeries.isEmpty() ? 0 : timeSeries.firstKey();
-                        int maxYear = timeSeries.isEmpty() ? 2026 : timeSeries.lastKey();
-                        BENCHMARK_METADATA.put(varKey, new BenchmarkVariableMeta(
-                                varKey, name, unit, window, desc, source, minYear, maxYear));
-                    }
-                    logger.info("✅ Successfully loaded Historical Benchmarks ({} variables) from JSON resource.",
-                            BENCHMARK_DATASETS.size());
-                }
-            } else {
-                logger.warn("⚠️ historical_cliodynamic_benchmarks.json resource not found, initializing fallback datasets.");
-            }
-            overlayCanonicalHydeMaddisonSeries();
-        } catch (Exception e) {
-            logger.error("❌ Failed to parse historical_cliodynamic_benchmarks.json", e);
-        }
-    }
-
-    /**
-     * Enforces Single Source of Truth (SSOT) by overlaying canonical HYDE 3.4 / Maddison historical points
-     * from {@code data/variables/historical/hyde_maddison_historical_1d.json} onto the benchmark map whenever
-     * present on disk, eliminating any split-brain between scenario initialization and audit reporting.
-     */
-    private static void overlayCanonicalHydeMaddisonSeries() {
-        File hydeFile = new File("data/variables/historical/hyde_maddison_historical_1d.json");
-        if (!hydeFile.exists()) {
-            return;
-        }
-        try {
-            JsonNode root = org.ether.society.persistence.EtherJsonHelper.getMapper().readTree(hydeFile);
-            JsonNode varsNode = root.get("variables");
-            if (varsNode == null || !varsNode.isObject()) {
-                return;
-            }
-            JsonNode wpData = varsNode.path("worldPopulation").path("data");
-            if (wpData.isObject()) {
-                Map<Integer, Double> existing = BENCHMARK_DATASETS.get("worldPopulation");
-                TreeMap<Integer, Double> merged = new TreeMap<>();
-                if (existing != null) {
-                    // Keep deep-time (< -10000) and future (> 2025) anchors from the extended benchmark
-                    for (Map.Entry<Integer, Double> e : existing.entrySet()) {
-                        if (e.getKey() < -10000 || e.getKey() > 2025) {
-                            merged.put(e.getKey(), e.getValue());
+                        } catch (NumberFormatException ignored) {
+                            // Metadata key inside flat variable object
                         }
                     }
+
+                    String[] existingMeta = metaFields.get(varKey);
+                    String name = varObj.path("name").asText(existingMeta != null ? existingMeta[0] : varKey);
+                    String unit = varObj.path("unit").asText(existingMeta != null ? existingMeta[1] : "");
+                    String window = varObj.path("window").asText(existingMeta != null ? existingMeta[2] : "");
+                    String desc = varObj.path("description").asText(existingMeta != null ? existingMeta[3] : "");
+                    String source = varObj.path("source").asText(existingMeta != null ? existingMeta[4] : "");
+                    metaFields.put(varKey, new String[]{name, unit, window, desc, source});
                 }
-                Iterator<Map.Entry<String, JsonNode>> pts = wpData.fields();
-                while (pts.hasNext()) {
-                    Map.Entry<String, JsonNode> pt = pts.next();
-                    merged.put(Integer.parseInt(pt.getKey()), pt.getValue().asDouble());
-                }
-                BENCHMARK_DATASETS.put("worldPopulation", Collections.unmodifiableMap(merged));
+                loadedFiles++;
+            } catch (Exception e) {
+                logger.error("❌ Failed to parse SSOT variable file {}", srcFile.getPath(), e);
             }
-        } catch (Exception e) {
-            logger.warn("Could not overlay canonical HYDE 3.4 series from {}: {}", hydeFile.getPath(), e.getMessage());
         }
+
+        for (Map.Entry<String, TreeMap<Integer, Double>> e : mergedSeries.entrySet()) {
+            String varKey = e.getKey();
+            TreeMap<Integer, Double> ts = e.getValue();
+            BENCHMARK_DATASETS.put(varKey, Collections.unmodifiableMap(ts));
+            String[] mf = metaFields.getOrDefault(varKey, new String[]{varKey, "", "", "", ""});
+            int minYear = ts.isEmpty() ? 0 : ts.firstKey();
+            int maxYear = ts.isEmpty() ? 2026 : ts.lastKey();
+            BENCHMARK_METADATA.put(varKey, new BenchmarkVariableMeta(
+                    varKey, mf[0], mf[1], mf[2], mf[3], mf[4], minYear, maxYear));
+        }
+        logger.info("✅ Successfully loaded Historical Benchmarks ({} variables across {} canonical SSOT files in data/variables/).",
+                BENCHMARK_DATASETS.size(), loadedFiles);
     }
 
     private static final Map<String, String> CANONICAL_ALIASES = Map.ofEntries(
