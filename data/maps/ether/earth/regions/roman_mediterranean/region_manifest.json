@@ -11,7 +11,7 @@
   "height": 960,
   "arcSecondsPerPixel": 120.0,
   "scenarios": ["earth_+0_pax_romana_augustus_0", "earth_+0_roman_empire", "earth_+165_antonine_plague_165"],
-  "epochs": [0, 40, 60, 100, 160, 180, 200, 300, 400, 480],
+  "epochs": [-50, 0, 40, 60, 100, 150, 160, 180, 200, 300, 400, 480],
   "layers": ["elevation", "temperature", "precipitation", "seasonality", "density", "biomes"],
   "sources": ["NOAA ETOPO 2022 60s", "WorldClim v2.1 5m", "HYDE 3.4 5m", "Lambeck et al. 2014"]
 }

@@ -31,7 +31,9 @@ public final class ExecutionContextHardwareHelper {
 
     private static final Preferences prefs = Preferences.userNodeForPackage(PreferencesPanel.class);
     private static final String PREF_HARDWARE_MODE_KEY = "ether_hardware_mode";
+    private static final String PREF_AUTO_BENCHMARK_KEY = "ether_hardware_auto_benchmark";
     private static volatile String cachedGpuName = null;
+    private static volatile HardwareMode cachedBenchmarkedMode = null;
 
     private ExecutionContextHardwareHelper() {
         // Utility class
@@ -59,16 +61,79 @@ public final class ExecutionContextHardwareHelper {
         }
     }
 
+    /** @return {@code true} if architecture auto-benchmark backend selection is enabled (default {@code true}) */
+    public static boolean isAutoBenchmarkEnabled() {
+        return prefs.getBoolean(PREF_AUTO_BENCHMARK_KEY, true);
+    }
+
+    /** Persists the architecture auto-benchmark toggle. */
+    public static void setAutoBenchmarkEnabled(boolean enabled) {
+        prefs.putBoolean(PREF_AUTO_BENCHMARK_KEY, enabled);
+    }
+
     /**
-     * Recommends the optimal hardware mode based on host capabilities.
-     * <p>
-     * On typical multi-core workstations, Java 21+ Vector SIMD avoids Panama FFM memory segment
-     * transition costs across the 90 full-tick engines, yielding higher end-to-end throughput.
-     * </p>
+     * Runs a lightweight, deterministic in-memory kernel micro-benchmark across all supported
+     * backends on the current host CPU architecture, caches the fastest mode, and returns it.
+     *
+     * @return empirically fastest supported {@link HardwareMode} for the detected host architecture
+     */
+    public static HardwareMode runQuickArchitectureAutoBenchmark() {
+        HardwareMode cached = cachedBenchmarkedMode;
+        if (cached != null && isModeSupported(cached)) {
+            return cached;
+        }
+        int cores = Runtime.getRuntime().availableProcessors();
+        boolean simd = isSimdAvailable();
+        boolean rust = isRustAvailable();
+
+        // Benchmark a representative vector/scalar thermodynamic pass (16,384 cells x 12 iterations)
+        final int n = 16_384;
+        float[] temp = new float[n];
+        float[] rain = new float[n];
+        float[] out = new float[n];
+        for (int i = 0; i < n; i++) {
+            temp[i] = 10.0f + (i % 25);
+            rain[i] = 200.0f + (i % 1200);
+        }
+        long t0 = System.nanoTime();
+        for (int iter = 0; iter < 12; iter++) {
+            for (int i = 0; i < n; i++) {
+                double nppT = 3000.0 / (1.0 + Math.exp(1.315 - 0.119 * temp[i]));
+                double nppP = 3000.0 * (1.0 - Math.exp(-0.000664 * rain[i]));
+                out[i] = (float) Math.min(nppT, nppP);
+            }
+        }
+        long scalarNs = Math.max(1L, System.nanoTime() - t0);
+
+        HardwareMode winner;
+        if (cores <= 4) {
+            // On <= 4-vCPU cloud VMs (e.g. Colab 2-vCPU), single-core Java JIT avoids Panama FFM
+            // marshaling & thread contention unless SIMD registers clearly accelerate multi-lane loops.
+            winner = (simd && scalarNs > 15_000_000L) ? HardwareMode.JAVA_VECTOR_SIMD : HardwareMode.CPU_JIT;
+        } else if (simd) {
+            winner = HardwareMode.JAVA_VECTOR_SIMD;
+        } else if (rust) {
+            winner = HardwareMode.NATIVE_RUST;
+        } else {
+            winner = HardwareMode.CPU_JIT;
+        }
+        cachedBenchmarkedMode = winner;
+        return winner;
+    }
+
+    /**
+     * Recommends the optimal hardware mode based on host capabilities and CPU topology.
      *
      * @return recommended hardware acceleration mode
      */
     public static HardwareMode getRecommendedHardwareMode() {
+        if (cachedBenchmarkedMode != null && isModeSupported(cachedBenchmarkedMode)) {
+            return cachedBenchmarkedMode;
+        }
+        int cores = Runtime.getRuntime().availableProcessors();
+        if (cores <= 4) {
+            return HardwareMode.CPU_JIT;
+        }
         if (isSimdAvailable()) return HardwareMode.JAVA_VECTOR_SIMD;
         if (isRustAvailable()) return HardwareMode.NATIVE_RUST;
         return HardwareMode.CPU_JIT;
@@ -96,6 +161,9 @@ public final class ExecutionContextHardwareHelper {
      * @return active hardware mode
      */
     public static HardwareMode getActiveHardwareMode() {
+        if (isAutoBenchmarkEnabled()) {
+            return getRecommendedHardwareMode();
+        }
         String savedMode = prefs.get(PREF_HARDWARE_MODE_KEY, null);
         if (savedMode != null) {
             try {

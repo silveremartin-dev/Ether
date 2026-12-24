@@ -297,7 +297,7 @@ public final class H3BufferAndEventCoordinator {
                 }
             }
             org.ether.society.model.PhysicalShockType shockType = org.ether.society.model.PhysicalShockType.fromString(evt.getType());
-            boolean globalReach = EventCellularShockHelper.hasGlobalAtmosphericReach(shockType, evt.getMagnitude());
+            boolean globalReach = EventCellularShockHelper.hasGlobalAtmosphericReach(shockType, evt.getMagnitude(), evt.getDurationDays());
             if (currentScenario.isClippingEnabled() && !globalReach
                     && !currentScenario.isCoordinateWithinBounds(evt.getLatitude(), evt.getLongitude())) {
                 continue;

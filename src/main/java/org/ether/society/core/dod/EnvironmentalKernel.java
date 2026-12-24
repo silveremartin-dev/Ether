@@ -336,12 +336,9 @@ public class EnvironmentalKernel {
             }
 
             if (bioNatArr != null && i < bioNatArr.length) {
-                double forestAffinity = SmoothMath.sigmoid(effectiveMoisture, 450.0, 166.67)
-                        * SmoothMath.sigmoid(tempC, 2.0, 4.0);
-                float residenceYears = (float) (25.0 * forestAffinity + 4.0 * (1.0 - forestAffinity));
                 float landClearingFactor = (float) Math.clamp(1.0 - 0.85 * workedFrac, 0.15, 1.0);
-                float analyticalCapacityTons = Math.max(10000.0f * areaScale, npp * refAreaKm2 * areaScale * residenceYears * 0.025f)
-                        * landClearingFactor;
+                float analyticalCapacityTons = (float) (computePotentialNaturalBiomassTonnes(tempC, effectiveMoisture, world.getCellAreaKm2(i))
+                        * landClearingFactor);
                 float foragerDependence = hasCap ? (1.0f - (float) Math.tanh(capPerCap / 25.0f)) : 1.0f;
                 float minForagerBiomassTons = humanPop * 48.0f * foragerDependence;
                 float natCeiling = Math.max(analyticalCapacityTons, minForagerBiomassTons);
@@ -385,6 +382,26 @@ public class EnvironmentalKernel {
                 socArr[i] = (float) Math.clamp(socArr[i] + (socEquilibrium - socArr[i]) * socAlpha, 10.0, 120.0);
             }
         }
+    }
+
+    /**
+     * Computes undisturbed climatic Potential Natural Vegetation (PNV) standing biomass in metric tonnes
+     * for a land cell from Lieth (1975) Miami NPP and climate-modulated woody residence time
+     * (zero anthropogenic clearing, {@code landClearingFactor = 1.0}).
+     *
+     * @param tempC               mean surface air temperature (°C)
+     * @param effectiveMoistureMm effective annual moisture (mm/yr)
+     * @param cellAreaKm2         geodesic cell area (\(\text{km}^2\))
+     * @return undisturbed climatic PNV standing biomass in metric tonnes
+     */
+    public static double computePotentialNaturalBiomassTonnes(double tempC, double effectiveMoistureMm, double cellAreaKm2) {
+        double safeAreaKm2 = Math.max(1.0e-3, cellAreaKm2);
+        double areaScale = Math.clamp(safeAreaKm2 / org.ether.society.model.SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2, 1.0e-5, 20.0);
+        double npp = calculateMiamiNPP((float) tempC, (float) Math.max(0.0, effectiveMoistureMm));
+        double forestAffinity = SmoothMath.sigmoid(Math.max(0.0, effectiveMoistureMm), 450.0, 166.67)
+                * SmoothMath.sigmoid(tempC, 2.0, 4.0);
+        double residenceYears = 25.0 * forestAffinity + 4.0 * (1.0 - forestAffinity);
+        return Math.max(10000.0 * areaScale, npp * safeAreaKm2 * residenceYears * 0.025);
     }
 
     /**

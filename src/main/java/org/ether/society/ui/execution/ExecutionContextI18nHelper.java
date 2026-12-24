@@ -4,6 +4,7 @@
  */
 package org.ether.society.ui.execution;
 
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Spinner;
@@ -60,6 +61,7 @@ public final class ExecutionContextI18nHelper {
             Label hardwareSectionHeader,
             Label topologySectionHeader,
             Label renderingSectionHeader,
+            CheckBox autoBenchmarkCheckBox, Label autoBenchmarkDescLabel,
             RadioButton rustNativeRadio, Label rustNativeDescLabel,
             RadioButton gpuShadersRadio, Label gpuShadersDescLabel,
             RadioButton javaVectorSimdRadio, Label javaVectorSimdDescLabel,
@@ -82,6 +84,16 @@ public final class ExecutionContextI18nHelper {
         }
 
         hardwareSectionHeader.setText(I18n.getOrDefault("exec.section.hardware", "1. 🖥️ COMPUTE ENGINE & HARDWARE ACCELERATION"));
+        if (autoBenchmarkCheckBox != null) {
+            autoBenchmarkCheckBox.setText(I18n.getOrDefault("exec.hardware.auto_benchmark",
+                    "⚡ Auto-Benchmark & Select Fastest Backend for Detected CPU Architecture"));
+            autoBenchmarkCheckBox.setTooltip(new Tooltip(I18n.getOrDefault("exec.hardware.auto_benchmark.tooltip",
+                    "Automatically benchmarks available compute engines for this machine's CPU topology and selects the fastest deterministic backend.")));
+        }
+        if (autoBenchmarkDescLabel != null) {
+            autoBenchmarkDescLabel.setText(I18n.getOrDefault("exec.hardware.auto_benchmark.desc",
+                    "Automatically selects the empirically fastest backend (CPU JIT on <=4-vCPU cloud VMs, Java Vector SIMD or Native Rust on multi-core workstations)."));
+        }
         topologySectionHeader.setText(I18n.getOrDefault("exec.section.topology", "2. 🌐 EXECUTION TOPOLOGY & PERSISTENCE"));
         renderingSectionHeader.setText(I18n.getOrDefault("exec.section.rendering", "3. 🚀 RENDERING & DISPLAY MODE (GUI VS HEADLESS)"));
 

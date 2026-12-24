@@ -167,7 +167,7 @@ public class EventSystemIntegrityAndCausalityTest {
     @Test
     @DisplayName("2. All Scenario Presets: valid JSON, monotonic dates, non-UNKNOWN embedded events, What-If isolation flags")
     void testAllScenarioPresetsIntegrityAndShockTypes() throws Exception {
-        Path presetsDir = Path.of("src/main/resources/data/presets/scenarios");
+        Path presetsDir = Path.of("data/presets/scenarios");
         assertTrue(Files.isDirectory(presetsDir), "Scenario presets directory must exist");
 
         List<Path> presetFiles;

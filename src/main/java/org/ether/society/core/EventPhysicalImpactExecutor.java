@@ -223,7 +223,7 @@ public final class EventPhysicalImpactExecutor {
 
         double effectiveRadiusKm = radiusKm > 0.0 ? radiusKm : calculateDefaultRadiusKm(upperType, lowerName, mag);
 
-        applyAtmosphericGlobalForcing(upperType, mag, durationDays);
+        applyAtmosphericGlobalForcing(upperType, mag, durationDays, lat, lng);
 
         float[] cellSurvival = null;
         double totalEventDeaths = 0.0;

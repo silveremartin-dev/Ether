@@ -173,10 +173,13 @@ public class SoilNutrientNPKEngine extends AbstractSimulationEngine {
             }
             double synthesizedN = baselineN + bioFixationN + (industrialBonusN * realizedHaberBoschShare);
             double effectiveSoilN = soilNBase + synthesizedN;
+            // Mineral phosphorus (P) and potassium (K) derive from crustal/pedogenic mineral pools
+            // (floor 0.85 prevents double-crushing crop yield when SOC drops, since EnvironmentalKernel applies socFactor directly).
             double soc = (buffer.getSoilOrganicCarbon() != null && i < buffer.getSoilOrganicCarbon().length)
                     ? Math.max(5.0, buffer.getSoilOrganicCarbon()[i]) : 30.0;
-            double effectiveSoilP = soilPBase * Math.clamp(soc / 30.0, 0.35, 1.8);
-            double effectiveSoilK = soilKBase * Math.clamp(soc / 30.0, 0.35, 1.8);
+            double mineralAvail = Math.clamp(soc / 30.0, 0.85, 1.80);
+            double effectiveSoilP = soilPBase * mineralAvail;
+            double effectiveSoilK = soilKBase * mineralAvail;
 
             double liebigFactor = Math.clamp(
                     Math.min(effectiveSoilN / nNorm, Math.min(effectiveSoilP / pNorm, effectiveSoilK / kNorm)),

@@ -291,11 +291,24 @@ public final class CompiledTelemetryPlan {
                 if (waterArr != null && waterArr[i] > 0.0f) waterSum += waterArr[i];
                 if (aquiferArr != null && aquiferArr[i] > 0.0f) waterSum += aquiferArr[i];
                 if (bioNatArr != null && bioNatArr[i] > 0.0f) bioNatSum += bioNatArr[i];
-                if (bioNatArr != null && baseBioNatArr != null) {
-                    float b0 = baseBioNatArr[i];
-                    if (!Float.isNaN(b0) && b0 > 0.0f) {
-                        baselineBioNatSum += b0;
-                        curBioNatForBaselineSum += Math.max(0.0, bioNatArr[i]);
+                if (bioNatArr != null) {
+                    boolean isOceanBio = biomesArr != null && (biomesArr[i] == Biome.OCEAN.ordinal() || biomesArr[i] == Biome.DEEP_OCEAN.ordinal());
+                    boolean isLandBio = !isOceanBio && (elevArr == null || elevArr[i] >= 0.0f);
+                    if (isLandBio && tempArr != null && !Float.isNaN(tempArr[i])) {
+                        float[] rainArrBio = world.getRainfall();
+                        double cellRainBio = (rainArrBio != null && i < rainArrBio.length) ? Math.max(0.0, rainArrBio[i]) : 500.0;
+                        double pnvTonnes = org.ether.society.core.dod.EnvironmentalKernel.computePotentialNaturalBiomassTonnes(
+                                tempArr[i], cellRainBio, world.getCellAreaKm2(i));
+                        if (pnvTonnes > 0.0) {
+                            baselineBioNatSum += pnvTonnes;
+                            curBioNatForBaselineSum += Math.min(pnvTonnes, Math.max(0.0, bioNatArr[i]));
+                        }
+                    } else if (baseBioNatArr != null) {
+                        float b0 = baseBioNatArr[i];
+                        if (!Float.isNaN(b0) && b0 > 0.0f) {
+                            baselineBioNatSum += b0;
+                            curBioNatForBaselineSum += Math.max(0.0, bioNatArr[i]);
+                        }
                     }
                 }
                 if (bioAgrArr != null && bioAgrArr[i] > 0.0f) bioAgrSum += bioAgrArr[i];

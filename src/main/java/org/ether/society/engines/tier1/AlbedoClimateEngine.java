@@ -37,16 +37,71 @@ import java.util.List;
 public class AlbedoClimateEngine extends AbstractSimulationEngine {
     /** Pending event-injected stratospheric soot optical depth (tau) synced into WorldBuffer on next tick. */
     private static volatile double globalSootOpticalDepth = 0.0;
+    /** Pending Northern Hemisphere stratospheric aerosol/soot optical depth (tau_NH). */
+    private static volatile double globalSootOpticalDepthNorth = 0.0;
+    /** Pending Southern Hemisphere stratospheric aerosol/soot optical depth (tau_SH). */
+    private static volatile double globalSootOpticalDepthSouth = 0.0;
+    /** Pending event-injected AMOC North Atlantic cooling pulse (°C) synced into WorldBuffer on next tick. */
+    private static volatile double pendingAmocNorthPulseC = 0.0;
+    /** Pending event-injected AMOC Southern Ocean bipolar seesaw pulse (°C) synced into WorldBuffer on next tick. */
+    private static volatile double pendingAmocSouthPulseC = 0.0;
     /** Pending event-injected stratospheric SO2 aerosol loading (Tg, Crutzen 2006) synced into WorldBuffer on next tick. */
     private static volatile double globalSaiAerosolLoadingTg = 0.0;
 
     public static double getGlobalSootOpticalDepth() { return globalSootOpticalDepth; }
-    public static void setGlobalSootOpticalDepth(double tau) { globalSootOpticalDepth = Math.clamp(tau, 0.0, 15.0); }
+    public static double getGlobalSootOpticalDepthNorth() { return globalSootOpticalDepthNorth; }
+    public static double getGlobalSootOpticalDepthSouth() { return globalSootOpticalDepthSouth; }
+    public static void setGlobalSootOpticalDepth(double tau) {
+        double clamped = Math.clamp(tau, 0.0, 15.0);
+        globalSootOpticalDepth = clamped;
+        globalSootOpticalDepthNorth = clamped;
+        globalSootOpticalDepthSouth = clamped;
+    }
+
+    /**
+     * Injects stratospheric optical depth anchored to the event epicenter latitude \(\phi_0\).
+     * Tropical injections (\(|\phi_0| < 25^\circ\)) enter the Brewer-Dobson upwelling and mix
+     * symmetrically across both hemispheres; extra-tropical injections (\(|\phi_0| \ge 25^\circ\))
+     * circulate zonally around the source hemisphere while the ITCZ barrier damps cross-equatorial
+     * transport (\(\sim 85\%\) source hemisphere, \(\sim 15\%\) opposite hemisphere), conserving
+     * global mean optical depth \(\frac{1}{2}(\Delta\tau_{\text{NH}} + \Delta\tau_{\text{SH}}) = \Delta\tau\).
+     *
+     * @param deltaTauGlobal global-mean stratospheric optical depth increment (\(\ge 0\))
+     * @param epicenterLatDeg event epicenter latitude in degrees (\([-90, +90]\))
+     */
+    public static void addHemisphericStratosphericOpticalDepth(double deltaTauGlobal, double epicenterLatDeg) {
+        if (deltaTauGlobal <= 0.0) return;
+        double cosLat = Math.cos(Math.toRadians(Math.clamp(epicenterLatDeg, -90.0, 90.0)));
+        double tropicalWeight = cosLat * cosLat * cosLat * cosLat;
+        double sourceFrac = 0.50 * tropicalWeight + 0.85 * (1.0 - tropicalWeight);
+        double oppFrac = 1.0 - sourceFrac;
+        double dNorth = (epicenterLatDeg >= 0.0) ? (2.0 * sourceFrac * deltaTauGlobal) : (2.0 * oppFrac * deltaTauGlobal);
+        double dSouth = (epicenterLatDeg >= 0.0) ? (2.0 * oppFrac * deltaTauGlobal) : (2.0 * sourceFrac * deltaTauGlobal);
+        globalSootOpticalDepthNorth = Math.clamp(globalSootOpticalDepthNorth + dNorth, 0.0, 15.0);
+        globalSootOpticalDepthSouth = Math.clamp(globalSootOpticalDepthSouth + dSouth, 0.0, 15.0);
+        globalSootOpticalDepth = 0.5 * (globalSootOpticalDepthNorth + globalSootOpticalDepthSouth);
+    }
+
+    /**
+     * Injects a bipolar AMOC thermohaline slowdown pulse (e.g., Younger Dryas or 8.2 ka BP freshwater meltwater pulse).
+     *
+     * @param northShiftC North Atlantic cooling anomaly (°C, negative)
+     * @param southShiftC Southern Ocean bipolar seesaw anomaly (°C, positive)
+     */
+    public static void addAmocEventForcing(double northShiftC, double southShiftC) {
+        pendingAmocNorthPulseC = Math.clamp(pendingAmocNorthPulseC + northShiftC, -12.0, 6.0);
+        pendingAmocSouthPulseC = Math.clamp(pendingAmocSouthPulseC + southShiftC, -6.0, 6.0);
+    }
+
     public static double getGlobalSaiAerosolLoadingTg() { return globalSaiAerosolLoadingTg; }
     public static void setGlobalSaiAerosolLoadingTg(double tg) { globalSaiAerosolLoadingTg = Math.clamp(tg, 0.0, 200.0); }
 
     public static void resetAtmosphericForcing() {
         globalSootOpticalDepth = 0.0;
+        globalSootOpticalDepthNorth = 0.0;
+        globalSootOpticalDepthSouth = 0.0;
+        pendingAmocNorthPulseC = 0.0;
+        pendingAmocSouthPulseC = 0.0;
         globalSaiAerosolLoadingTg = 0.0;
     }
 
@@ -87,19 +142,38 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
         byte deepOceanOrd = (byte) Biome.DEEP_OCEAN.ordinal();
 
         // Consume any one-shot static forcing injection into WorldBuffer and clear static hooks to prevent cross-run leakage
-        double tau = Math.max(buf.getStratosphericSootOpticalDepth(), globalSootOpticalDepth);
-        double saiTg = Math.max(buf.getStratosphericAerosolLoadingTg(), globalSaiAerosolLoadingTg);
-        globalSootOpticalDepth = 0.0;
-        globalSaiAerosolLoadingTg = 0.0;
-        double aerosolCooling = 0.0;
-        if (tau > 0.001) {
-            double transmittance = Math.exp(-0.85 * tau);
-            aerosolCooling += -12.0 * (1.0 - transmittance);
-            double nextTau = tau * Math.exp(-0.693 * dtSafe);
-            buf.setStratosphericSootOpticalDepth(nextTau);
+        double tauNorth = Math.max(buf.getStratosphericSootOpticalDepthNorth(), globalSootOpticalDepthNorth);
+        double tauSouth = Math.max(buf.getStratosphericSootOpticalDepthSouth(), globalSootOpticalDepthSouth);
+        if (tauNorth <= 0.0 && tauSouth <= 0.0) {
+            double legacyTau = Math.max(buf.getStratosphericSootOpticalDepth(), globalSootOpticalDepth);
+            tauNorth = legacyTau;
+            tauSouth = legacyTau;
         }
+        double saiTg = Math.max(buf.getStratosphericAerosolLoadingTg(), globalSaiAerosolLoadingTg);
+        if (Math.abs(pendingAmocNorthPulseC) > 1.0e-4 || Math.abs(pendingAmocSouthPulseC) > 1.0e-4) {
+            buf.setGlobalAmocNorthShiftC(buf.getGlobalAmocNorthShiftC() + pendingAmocNorthPulseC);
+            buf.setGlobalAmocSouthShiftC(buf.getGlobalAmocSouthShiftC() + pendingAmocSouthPulseC);
+            pendingAmocNorthPulseC = 0.0;
+            pendingAmocSouthPulseC = 0.0;
+        }
+        globalSootOpticalDepth = 0.0;
+        globalSootOpticalDepthNorth = 0.0;
+        globalSootOpticalDepthSouth = 0.0;
+        globalSaiAerosolLoadingTg = 0.0;
+
+        // Cross-equatorial Brewer-Dobson stratospheric mixing (tau_mix ~ 2 yr) + gravitational settling decay (half-life ~ 1 yr)
+        boolean hasStratosphericSoot = (tauNorth > 0.001 || tauSouth > 0.001);
+        if (hasStratosphericSoot) {
+            double tauMean = 0.5 * (tauNorth + tauSouth);
+            double mixFactor = Math.exp(-0.50 * dtSafe);
+            double settleFactor = Math.exp(-0.693 * dtSafe);
+            double nextNorth = (tauMean + (tauNorth - tauMean) * mixFactor) * settleFactor;
+            double nextSouth = (tauMean + (tauSouth - tauMean) * mixFactor) * settleFactor;
+            buf.setHemisphericStratosphericOpticalDepth(nextNorth, nextSouth);
+        }
+        double saiCooling = 0.0;
         if (saiTg > 0.001) {
-            aerosolCooling += -Math.min(4.5, 0.30 * saiTg);
+            saiCooling = -Math.min(4.5, 0.30 * saiTg);
             double nextSai = saiTg * Math.exp(-0.50 * dtSafe);
             buf.setStratosphericAerosolLoadingTg(nextSai);
         }
@@ -186,7 +260,13 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
                 albedoAnomaly = (baselineAlbedoCache[i] - albedo) * 6.0;
             }
 
-            double targetTemp = baselineTemp + ghgShiftC + localOrbitalShift + localAmocShift + albedoAnomaly + aerosolCooling;
+            double cellAerosolCooling = saiCooling;
+            if (hasStratosphericSoot) {
+                double nhWeight = 0.5 * (1.0 + Math.sin(Math.toRadians(lat)));
+                double localTau = nhWeight * tauNorth + (1.0 - nhWeight) * tauSouth;
+                cellAerosolCooling += -12.0 * (1.0 - Math.exp(-0.85 * localTau));
+            }
+            double targetTemp = baselineTemp + ghgShiftC + localOrbitalShift + localAmocShift + albedoAnomaly + cellAerosolCooling;
             double updatedTemp = currentTemp + (targetTemp - currentTemp) * thermalRelaxationFactor;
             tempArr[i] = (float) Math.clamp(updatedTemp, -250.0, 600.0);
         }

@@ -87,50 +87,88 @@ public final class EventCellularShockHelper {
      * Applies atmospheric stratospheric aerosol or soot optical depth to global climate engines.
      */
     public static void applyAtmosphericGlobalForcing(String type, double mag, int durationDays) {
-        applyAtmosphericGlobalForcing(PhysicalShockType.fromString(type), mag, durationDays);
+        applyAtmosphericGlobalForcing(PhysicalShockType.fromString(type), mag, durationDays, 0.0, 0.0);
+    }
+
+    /**
+     * Applies epicenter-anchored atmospheric stratospheric aerosol/soot or AMOC forcing to climate engines.
+     */
+    public static void applyAtmosphericGlobalForcing(String type, double mag, int durationDays, double epicenterLat, double epicenterLon) {
+        applyAtmosphericGlobalForcing(PhysicalShockType.fromString(type), mag, durationDays, epicenterLat, epicenterLon);
     }
 
     /**
      * Returns {@code true} when a physical shock injects planetary/hemispheric stratospheric aerosols,
-     * soot, or global radiative cooling that affects windowed regional domains even when its epicenter
-     * lies outside the regional bounding box (e.g. VEI-6+/7+ super-eruptions, 8.2 ka BP climate cooling,
-     * asteroid winters, nuclear winter, geoengineering).
+     * soot, or multi-year AMOC/radiative cooling that affects windowed regional domains even when its epicenter
+     * lies outside the regional bounding box.
      *
      * @param shockType canonical physical shock type
      * @param mag       event magnitude
-     * @return {@code true} if the event has planetary atmospheric reach
+     * @return {@code true} if the event has planetary atmospheric reach (assumes multi-year duration)
      */
     public static boolean hasGlobalAtmosphericReach(PhysicalShockType shockType, double mag) {
+        return hasGlobalAtmosphericReach(shockType, mag, 3650);
+    }
+
+    /**
+     * Returns {@code true} when a physical shock has stratospheric or planetary-circulation reach
+     * (VEI-6+ eruptions, multi-year climate regime shifts {@code >= 5 yr}, asteroid/nuclear winters,
+     * geoengineering), excluding short tropospheric regional weather snaps (e.g. 90-day 1709 European winter).
+     *
+     * @param shockType    canonical physical shock type
+     * @param mag          event magnitude
+     * @param durationDays event duration in days
+     * @return {@code true} if the event has planetary or hemispheric atmospheric reach
+     */
+    public static boolean hasGlobalAtmosphericReach(PhysicalShockType shockType, double mag, int durationDays) {
         if (shockType == null) return false;
         return switch (shockType) {
             case NUCLEAR_WINTER, METEOR, GEOENGINEERING, ICE_AGE -> true;
             case VOLCANO -> mag >= 6.0;
-            case CLIMATE_ANOMALY -> mag >= 7.0;
+            case CLIMATE_ANOMALY -> mag >= 7.0 && durationDays >= 1825;
             default -> false;
         };
     }
 
     /**
-     * Applies atmospheric aerosol injection, volcanic sulfur loading, and nuclear winter optical depth forcing.
+     * Applies atmospheric aerosol injection, volcanic sulfur loading, and nuclear winter optical depth forcing
+     * (equatorial default when epicenter is unspecified).
      */
     public static void applyAtmosphericGlobalForcing(PhysicalShockType shockType, double mag, int durationDays) {
+        applyAtmosphericGlobalForcing(shockType, mag, durationDays, 0.0, 0.0);
+    }
+
+    /**
+     * Applies epicenter-anchored stratospheric aerosol/soot forcing (Brewer-Dobson tropical mixing vs.
+     * extra-tropical Ferrel/ITCZ hemispheric confinement) and North Atlantic AMOC bipolar seesaw forcing.
+     *
+     * @param shockType    canonical physical shock type
+     * @param mag          event magnitude
+     * @param durationDays event duration in days
+     * @param epicenterLat event epicenter latitude in degrees
+     * @param epicenterLon event epicenter longitude in degrees
+     */
+    public static void applyAtmosphericGlobalForcing(
+            PhysicalShockType shockType, double mag, int durationDays, double epicenterLat, double epicenterLon) {
         if (shockType == null) return;
         switch (shockType) {
-            case VOLCANO -> AlbedoClimateEngine.setGlobalSootOpticalDepth(
-                    AlbedoClimateEngine.getGlobalSootOpticalDepth() + 0.05 * mag);
+            case VOLCANO -> AlbedoClimateEngine.addHemisphericStratosphericOpticalDepth(0.05 * mag, epicenterLat);
             case CLIMATE_ANOMALY, ICE_AGE -> {
-                if (mag >= 7.0) {
-                    AlbedoClimateEngine.setGlobalSootOpticalDepth(
-                            AlbedoClimateEngine.getGlobalSootOpticalDepth() + 0.04 * mag);
+                if (shockType == PhysicalShockType.ICE_AGE || (mag >= 7.0 && durationDays >= 1825)) {
+                    boolean isNorthAtlanticAmoc = epicenterLat >= 40.0 && epicenterLon >= -65.0 && epicenterLon <= 10.0;
+                    if (isNorthAtlanticAmoc) {
+                        AlbedoClimateEngine.addAmocEventForcing(-0.45 * mag, 0.12 * mag);
+                        AlbedoClimateEngine.addHemisphericStratosphericOpticalDepth(0.02 * mag, epicenterLat);
+                    } else {
+                        AlbedoClimateEngine.addHemisphericStratosphericOpticalDepth(0.03 * mag, epicenterLat);
+                    }
                 }
             }
-            case NUCLEAR_WINTER -> AlbedoClimateEngine.setGlobalSootOpticalDepth(
-                    AlbedoClimateEngine.getGlobalSootOpticalDepth() + 0.20 * mag);
+            case NUCLEAR_WINTER -> AlbedoClimateEngine.addHemisphericStratosphericOpticalDepth(0.20 * mag, epicenterLat);
             case NUCLEAR_STRIKE -> {
                 // Single-city nuclear strike does not inject global thermonuclear winter stratospheric soot
             }
-            case METEOR -> AlbedoClimateEngine.setGlobalSootOpticalDepth(
-                    AlbedoClimateEngine.getGlobalSootOpticalDepth() + 0.35 * mag);
+            case METEOR -> AlbedoClimateEngine.addHemisphericStratosphericOpticalDepth(0.35 * mag, epicenterLat);
             case GEOENGINEERING -> AlbedoClimateEngine.setGlobalSaiAerosolLoadingTg(
                     AlbedoClimateEngine.getGlobalSaiAerosolLoadingTg() + 1.5 * mag);
             default -> {}

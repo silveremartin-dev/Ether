@@ -228,6 +228,7 @@ final class TelemetryDagNodeHelper {
                 }
                 yield CliodynamicFormulasRegistry.computeForestCoverRemaining(c.phiExergy());
             }
+            case "forestBiomassGt" -> Math.max(0.0, c.bioNatSum) / 1.0e9;
             case "wildBiodiversity" -> {
                 double totalBioTonnes = c.bioNatSum
                         + org.ether.society.model.PhysicalUnitsHelper.kgToMetricTonnes(c.bioAgrSum)
@@ -274,10 +275,11 @@ final class TelemetryDagNodeHelper {
             }
             case "shippingFreightCostIndex" -> {
                 if (c.meanMaritimeConductance > 0.0 && c.meanConverterPsiConv > 0.0) {
-                    // Harley (1988) / North (1958): freight cost index (1913 CE = 100, medieval sail ~ 900)
-                    double efficiencyTerm = 1.0 + 0.85 * Math.tanh(c.meanMaritimeConductance / 1.5)
-                            + 8.5 * Math.tanh(c.meanConverterPsiConv / 120.0);
-                    yield Math.clamp(1250.0 / efficiencyTerm, 20.0, 1250.0);
+                    // Harley (1988) / North (1958): uncapped physical power-density & maritime-conductance freight index
+                    // (1913 CE steamship = 100, pre-industrial sail ~ 1100-1400, modern container ~ 25-30)
+                    double efficiencyTerm = (1.0 + 0.25 * c.meanMaritimeConductance)
+                            * (1.0 + c.meanConverterPsiConv / 14.0);
+                    yield Math.max(10.0, 1418.0 / efficiencyTerm);
                 }
                 yield CliodynamicFormulasRegistry.computeShippingFreightCostIndex(c.phiExergy());
             }

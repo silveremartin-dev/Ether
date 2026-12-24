@@ -94,7 +94,8 @@ public final class TelemetryAstCompiler {
         reg("soilErosionRate", MASK_POP_FOOD_WATER | MASK_ENV_BIOME_SOIL, "avgTechLevel");
         reg("agriculturalEroei", 0, "avgTechLevel");
         reg("netSurplus", 0, "agriculturalEroei");
-        reg("deforestationRate", MASK_POP_FOOD_WATER, "avgTechLevel");
+        reg("deforestationRate", MASK_POP_FOOD_WATER | MASK_ENV_BIOME_SOIL, "avgTechLevel");
+        reg("forestBiomassGt", MASK_POP_FOOD_WATER);
         reg("wildBiodiversity", MASK_POP_FOOD_WATER);
         reg("wetBulbSafety", MASK_ENV_BIOME_SOIL);
         reg("carryingCapacitySat", MASK_POP_FOOD_WATER);

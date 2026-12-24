@@ -134,7 +134,7 @@ public final class RegionalRasterCatalogRegistry {
                         6, 120.0,
                         new RasterBounds(24.0, 56.0, -11.0, 46.0),
                         List.of("earth_+0_pax_romana_augustus_0", "earth_+0_roman_empire", "earth_+165_antonine_plague_165"),
-                        List.of(0L, 40L, 60L, 100L, 160L, 180L, 200L, 300L, 400L, 480L)),
+                        List.of(-50L, 0L, 40L, 60L, 100L, 150L, 160L, 180L, 200L, 300L, 400L, 480L)),
                 new RegionSpec(
                         "mali_west_africa",
                         "Mali Empire (West African Sahel & Niger Bend)",

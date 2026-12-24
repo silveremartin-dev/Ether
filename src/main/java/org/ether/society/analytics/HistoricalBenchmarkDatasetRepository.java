@@ -199,8 +199,49 @@ final class HistoricalBenchmarkDatasetRepository {
             } else {
                 logger.warn("⚠️ historical_cliodynamic_benchmarks.json resource not found, initializing fallback datasets.");
             }
+            overlayCanonicalHydeMaddisonSeries();
         } catch (Exception e) {
             logger.error("❌ Failed to parse historical_cliodynamic_benchmarks.json", e);
+        }
+    }
+
+    /**
+     * Enforces Single Source of Truth (SSOT) by overlaying canonical HYDE 3.4 / Maddison historical points
+     * from {@code data/variables/historical/hyde_maddison_historical_1d.json} onto the benchmark map whenever
+     * present on disk, eliminating any split-brain between scenario initialization and audit reporting.
+     */
+    private static void overlayCanonicalHydeMaddisonSeries() {
+        File hydeFile = new File("data/variables/historical/hyde_maddison_historical_1d.json");
+        if (!hydeFile.exists()) {
+            return;
+        }
+        try {
+            JsonNode root = org.ether.society.persistence.EtherJsonHelper.getMapper().readTree(hydeFile);
+            JsonNode varsNode = root.get("variables");
+            if (varsNode == null || !varsNode.isObject()) {
+                return;
+            }
+            JsonNode wpData = varsNode.path("worldPopulation").path("data");
+            if (wpData.isObject()) {
+                Map<Integer, Double> existing = BENCHMARK_DATASETS.get("worldPopulation");
+                TreeMap<Integer, Double> merged = new TreeMap<>();
+                if (existing != null) {
+                    // Keep deep-time (< -10000) and future (> 2025) anchors from the extended benchmark
+                    for (Map.Entry<Integer, Double> e : existing.entrySet()) {
+                        if (e.getKey() < -10000 || e.getKey() > 2025) {
+                            merged.put(e.getKey(), e.getValue());
+                        }
+                    }
+                }
+                Iterator<Map.Entry<String, JsonNode>> pts = wpData.fields();
+                while (pts.hasNext()) {
+                    Map.Entry<String, JsonNode> pt = pts.next();
+                    merged.put(Integer.parseInt(pt.getKey()), pt.getValue().asDouble());
+                }
+                BENCHMARK_DATASETS.put("worldPopulation", Collections.unmodifiableMap(merged));
+            }
+        } catch (Exception e) {
+            logger.warn("Could not overlay canonical HYDE 3.4 series from {}: {}", hydeFile.getPath(), e.getMessage());
         }
     }
 

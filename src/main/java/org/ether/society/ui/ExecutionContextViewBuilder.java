@@ -7,6 +7,7 @@ package org.ether.society.ui;
 
 import javafx.application.Platform;
 import javafx.geometry.Pos;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
@@ -83,6 +84,27 @@ final class ExecutionContextViewBuilder {
 
     private static VBox buildHardwareSection(ExecutionContextPanel p) {
         p.hardwareSectionHeader = createSectionHeader("");
+        p.autoBenchmarkCheckBox = new CheckBox();
+        p.autoBenchmarkCheckBox.setSelected(ExecutionContextHardwareHelper.isAutoBenchmarkEnabled());
+        p.autoBenchmarkCheckBox.setStyle("-fx-font-weight: bold; -fx-text-fill: #38bdf8;");
+        p.autoBenchmarkDescLabel = createDescLabel();
+        p.autoBenchmarkCheckBox.setOnAction(e -> {
+            boolean enabled = p.autoBenchmarkCheckBox.isSelected();
+            ExecutionContextHardwareHelper.setAutoBenchmarkEnabled(enabled);
+            if (enabled) {
+                Thread benchThread = new Thread(() -> {
+                    HardwareMode winner = ExecutionContextHardwareHelper.runQuickArchitectureAutoBenchmark();
+                    Platform.runLater(() -> {
+                        selectHardwareRadio(p, winner);
+                        ExecutionContextPanel.prefs.put(ExecutionContextPanel.PREF_HARDWARE_MODE_KEY, winner.name());
+                        p.updateTexts();
+                        p.notifyLiveConfigChange(winner);
+                    });
+                }, "Ether-AutoBenchmark");
+                benchThread.setDaemon(true);
+                benchThread.start();
+            }
+        });
         p.hardwareGroup = new ToggleGroup();
 
         p.rustNativeRadio = createGroupRadio(p.hardwareGroup);
@@ -126,6 +148,7 @@ final class ExecutionContextViewBuilder {
         p.determinismDisclaimerCard.setStyle("-fx-background-color: rgba(30, 41, 59, 0.7); -fx-border-color: rgba(56, 189, 248, 0.4); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 10 14;");
 
         return createCardSection(p.hardwareSectionHeader, new VBox(10,
+                new VBox(4, p.autoBenchmarkCheckBox, p.autoBenchmarkDescLabel),
                 createRadioCard(p.rustNativeRadio, p.rustNativeDescLabel),
                 createRadioCard(p.gpuShadersRadio, p.gpuShadersDescLabel),
                 createRadioCard(p.javaVectorSimdRadio, p.javaVectorSimdDescLabel),
@@ -134,8 +157,22 @@ final class ExecutionContextViewBuilder {
                 p.determinismDisclaimerCard));
     }
 
+    private static void selectHardwareRadio(ExecutionContextPanel p, HardwareMode mode) {
+        switch (mode) {
+            case NATIVE_RUST -> p.rustNativeRadio.setSelected(true);
+            case GPU_SHADERS -> p.gpuShadersRadio.setSelected(true);
+            case JAVA_VECTOR_SIMD -> p.javaVectorSimdRadio.setSelected(true);
+            case CPU_JIT -> p.cpuJitRadio.setSelected(true);
+            case GPU_OFF -> p.gpuOffRadio.setSelected(true);
+        }
+    }
+
     private static void bindHardwareRadio(ExecutionContextPanel p, RadioButton radio, HardwareMode mode, boolean gpuEnabled, String logName) {
         radio.setOnAction(e -> {
+            if (p.autoBenchmarkCheckBox != null && p.autoBenchmarkCheckBox.isSelected()) {
+                p.autoBenchmarkCheckBox.setSelected(false);
+                ExecutionContextHardwareHelper.setAutoBenchmarkEnabled(false);
+            }
             ExecutionContextPanel.prefs.put(ExecutionContextPanel.PREF_HARDWARE_MODE_KEY, mode.name());
             ExecutionContextPanel.prefs.putBoolean(ExecutionContextPanel.PREF_GPU_KEY, gpuEnabled);
             ExecutionContextPanel.logger.info("Hardware acceleration mode set to {}", logName);

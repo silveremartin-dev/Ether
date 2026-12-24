@@ -179,6 +179,8 @@ public class WorldBuffer {
     private long simulationTick = 0L;
     private boolean hostileEnvironment = false;
     private double stratosphericSootOpticalDepth = 0.0;
+    private double stratosphericSootOpticalDepthNorth = 0.0;
+    private double stratosphericSootOpticalDepthSouth = 0.0;
     private double stratosphericAerosolLoadingTg = 0.0;
 
     /**
@@ -867,7 +869,19 @@ public class WorldBuffer {
     public double getAfricanMonsoonIndex() { return africanMonsoonIndex; }
     public void setAfricanMonsoonIndex(double africanMonsoonIndex) { this.africanMonsoonIndex = Math.clamp(africanMonsoonIndex, 0.0, 1.0); }
     public double getStratosphericSootOpticalDepth() { return stratosphericSootOpticalDepth; }
-    public void setStratosphericSootOpticalDepth(double tau) { this.stratosphericSootOpticalDepth = Math.clamp(tau, 0.0, 15.0); }
+    public void setStratosphericSootOpticalDepth(double tau) {
+        double clamped = Math.clamp(tau, 0.0, 15.0);
+        this.stratosphericSootOpticalDepth = clamped;
+        this.stratosphericSootOpticalDepthNorth = clamped;
+        this.stratosphericSootOpticalDepthSouth = clamped;
+    }
+    public double getStratosphericSootOpticalDepthNorth() { return stratosphericSootOpticalDepthNorth; }
+    public double getStratosphericSootOpticalDepthSouth() { return stratosphericSootOpticalDepthSouth; }
+    public void setHemisphericStratosphericOpticalDepth(double tauNorth, double tauSouth) {
+        this.stratosphericSootOpticalDepthNorth = Math.clamp(tauNorth, 0.0, 15.0);
+        this.stratosphericSootOpticalDepthSouth = Math.clamp(tauSouth, 0.0, 15.0);
+        this.stratosphericSootOpticalDepth = 0.5 * (this.stratosphericSootOpticalDepthNorth + this.stratosphericSootOpticalDepthSouth);
+    }
     public double getStratosphericAerosolLoadingTg() { return stratosphericAerosolLoadingTg; }
     public void setStratosphericAerosolLoadingTg(double tg) { this.stratosphericAerosolLoadingTg = Math.clamp(tg, 0.0, 200.0); }
     public boolean isStaticGeophysicsLoaded() { return staticGeophysicsLoaded; }
