@@ -170,6 +170,8 @@ public class WorldBuffer {
 
     /** Empirical baseline temperature snapshot per cell (^{\circ}\text{C}), NaN until captured on first encounter. */
     private final float[] baselineTemperature;
+    /** Empirical baseline annual rainfall snapshot per cell (\(\text{mm/yr}\)), NaN until captured at \(t = t_0\). */
+    private final float[] baselineRainfall;
     private final float[] cellAreaKm2;
     private final float[] latitudes;
     private final float[] longitudes;
@@ -244,8 +246,10 @@ public class WorldBuffer {
         this.metalExtractionFlux = new float[capacity];
         this.baselineBiomassNatural = new float[capacity];
         this.baselineTemperature = new float[capacity];
+        this.baselineRainfall = new float[capacity];
         this.cellAreaKm2 = new float[capacity];
         java.util.Arrays.fill(this.baselineTemperature, Float.NaN);
+        java.util.Arrays.fill(this.baselineRainfall, Float.NaN);
         java.util.Arrays.fill(this.baselineBiomassNatural, Float.NaN);
 
         // Ether v2 static geophysics, allocation simplex, bi-class capital & direct flux buffers
@@ -576,6 +580,8 @@ public class WorldBuffer {
     public float[] getCommercialFluxVolume() { return commercialFluxVolume; }
     /** @return empirical cell baseline temperature array (NaN until initialized) */
     public float[] getBaselineTemperature() { return baselineTemperature; }
+    /** @return empirical cell baseline annual rainfall array (\(\text{mm/yr}\)), NaN until captured at \(t = t_0\) */
+    public float[] getBaselineRainfall() { return baselineRainfall; }
     /** @return non-rival accumulated cultural/technical information density array (\(\text{bits/individual}\)) */
     public float[] getInformationBits() { return informationBits; }
     /** @return canonical $O(1)$ log-space non-rival information array \(L_i = \ln(1 + I_i / I_0)\) (\(\text{nats}\)) */
@@ -647,6 +653,9 @@ public class WorldBuffer {
         for (int i = 0; i < capacity; i++) {
             if (Float.isNaN(baselineBiomassNatural[i])) {
                 baselineBiomassNatural[i] = Math.max(0.0f, biomassNatural[i]);
+            }
+            if (Float.isNaN(baselineRainfall[i])) {
+                baselineRainfall[i] = Math.max(0.0f, rainfall[i]);
             }
         }
         initialBiomassNaturalCaptured = true;

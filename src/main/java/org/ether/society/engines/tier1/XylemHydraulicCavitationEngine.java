@@ -79,6 +79,14 @@ public class XylemHydraulicCavitationEngine extends AbstractSimulationEngine {
     public static final double MAX_CANOPY_DIEBACK_RATE = 0.40;
 
     /**
+     * Native wild flora evolutionary hydraulic safety margin below local baseline climate water potential
+     * (\(\Delta\Psi_{\text{margin}} \approx 1.50\text{ MPa}\); Choat et al. 2012, <i>Nature</i> 491, Fig. 2).
+     * Prevents spurious permanent dieback under normal baseline semi-arid climates while preserving
+     * acute cavitation mortality during drought or warming anomalies.
+     */
+    public static final double NATIVE_HYDRAULIC_SAFETY_MARGIN_MPA = 1.50;
+
+    /**
      * Estimates soil matric water potential \(\Psi_{\text{soil}}\) in \(\text{MPa}\) from soil water saturation.
      *
      * @param moistureFraction relative soil moisture saturation \(S_w \in [0.01, 1.0]\)
@@ -143,6 +151,13 @@ public class XylemHydraulicCavitationEngine extends AbstractSimulationEngine {
         return true;
     }
 
+    private static double computeEffectiveMoisture(double rainfallMm, double waterAvail) {
+        return org.ether.society.core.math.SmoothMath.softmax(
+                rainfallMm,
+                org.ether.society.core.math.SmoothMath.softmin(1500.0, rainfallMm + waterAvail * 0.8, 0.02),
+                0.05);
+    }
+
     @Override
     public void accumulateCellularDerivatives(WorldBuffer buffer, int i, double dtYears, double dtMonthly, DerivativeAccumulator acc) {
         if (buffer == null || acc == null || dtYears <= 0.0) return;
@@ -156,10 +171,7 @@ public class XylemHydraulicCavitationEngine extends AbstractSimulationEngine {
         double rainfall = buffer.getRainfall()[i];
         float[] waterArr = buffer.getWaterResource();
         double waterAvail = (waterArr != null && i < waterArr.length) ? Math.max(0.0, waterArr[i]) : 0.0;
-        double effectiveMoisture = org.ether.society.core.math.SmoothMath.softmax(
-                rainfall,
-                org.ether.society.core.math.SmoothMath.softmin(1500.0, rainfall + waterAvail * 0.8, 0.02),
-                0.05);
+        double effectiveMoisture = computeEffectiveMoisture(rainfall, waterAvail);
         double tempC = buffer.getTemperature()[i];
         double petDemand = Math.max(100.0, (tempC + 10.0) * 25.0);
         double moistureSaturation = Math.clamp((effectiveMoisture / petDemand) * 0.75, 0.02, 1.0);
@@ -184,6 +196,21 @@ public class XylemHydraulicCavitationEngine extends AbstractSimulationEngine {
             double psi50 = aridWeight * PSI_50_ARID_SHRUB_MPA
                     + borealWeight * PSI_50_BOREAL_FOREST_MPA
                     + temperateWeight * PSI_50_TEMPERATE_FOREST_MPA;
+            // Choat et al. (2012): native wild vegetation is evolutionarily acclimated to local baseline aridity
+            // (baseline PNV already accounts for mean precipitation via Lieth Miami NPP); fatal canopy cavitation
+            // triggers only when drought/warming pushes psi_soil below the native hydraulic safety margin.
+            float[] baseRainArr = buffer.getBaselineRainfall();
+            if (baseRainArr != null && i < baseRainArr.length && !Float.isNaN(baseRainArr[i])) {
+                float[] baseTempArr = buffer.getBaselineTemperature();
+                double baseTemp = (baseTempArr != null && i < baseTempArr.length && !Float.isNaN(baseTempArr[i]))
+                        ? baseTempArr[i] : tempC;
+                double baseRain = Math.max(0.0, baseRainArr[i]);
+                double baseEffMoist = computeEffectiveMoisture(baseRain, waterAvail);
+                double basePet = Math.max(100.0, (baseTemp + 10.0) * 25.0);
+                double baseSat = Math.clamp((baseEffMoist / basePet) * 0.75, 0.02, 1.0);
+                double psiSoilBase = estimateSoilWaterPotentialMPa(baseSat);
+                psi50 = Math.min(psi50, psiSoilBase - NATIVE_HYDRAULIC_SAFETY_MARGIN_MPA);
+            }
             double plcForest = calculatePLC(psiSoil, psi50, VULNERABILITY_SHAPE_EXPONENT);
             double forestExcess = org.ether.society.core.math.SmoothMath.softplus(plcForest - 50.0, 5.0);
             if (forestExcess > 1e-4) {

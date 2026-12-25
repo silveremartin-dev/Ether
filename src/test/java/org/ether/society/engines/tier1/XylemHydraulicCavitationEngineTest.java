@@ -134,6 +134,40 @@ public class XylemHydraulicCavitationEngineTest {
         }
     }
 
+    @Test
+    @DisplayName("1.5 Native Wild Flora Baseline Acclimation vs Acute Drought Anomaly")
+    public void testNativeFloraAcclimationPreventsBaselineSemiAridDiebackButFiresOnDrought() {
+        WorldBuffer buf = new WorldBuffer(2);
+        // Cell 0: normal semi-arid Fertile Crescent baseline (250 mm/yr, 20 C) — must NOT suffer 40%/yr permanent dieback
+        buf.getH3Indexes()[0] = 0x841f915ffffffffL;
+        buf.getBiomes()[0] = (byte) Biome.PLAINS.ordinal();
+        buf.getTemperature()[0] = 20.0f;
+        buf.getRainfall()[0] = 250.0f;
+        buf.getBiomassNatural()[0] = 100_000.0f;
+
+        // Cell 1: same semi-arid baseline (250 mm/yr) that then suffers an acute megadrought (-60% rainfall -> 100 mm/yr)
+        buf.getH3Indexes()[1] = 0x841f915ffffffffL;
+        buf.getBiomes()[1] = (byte) Biome.PLAINS.ordinal();
+        buf.getTemperature()[1] = 20.0f;
+        buf.getRainfall()[1] = 250.0f;
+        buf.getBiomassNatural()[1] = 100_000.0f;
+
+        // Capture t0 baseline rainfall/biomass as in real simulation
+        buf.captureInitialBiomassNaturalIfUnset();
+        // Now impose severe drought anomaly on Cell 1 only
+        buf.getRainfall()[1] = 100.0f;
+
+        XylemHydraulicCavitationEngine engine = new XylemHydraulicCavitationEngine();
+        for (int yr = 0; yr < 5; yr++) {
+            engine.tick(buf, 1.0, 12.0);
+        }
+
+        assertTrue(buf.getBiomassNatural()[0] > 95_000.0f,
+                "Native semi-arid flora under normal baseline climate must retain >95% canopy, got: " + buf.getBiomassNatural()[0]);
+        assertTrue(buf.getBiomassNatural()[1] < 85_000.0f,
+                "Acute -60% megadrought anomaly must trigger real hydraulic cavitation dieback, got: " + buf.getBiomassNatural()[1]);
+    }
+
     private WorldBuffer createTestDomain(int count) {
         WorldBuffer buf = new WorldBuffer(count);
         for (int i = 0; i < count; i++) {
