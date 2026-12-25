@@ -226,4 +226,40 @@ class AtmosphericTransportAndSsotIntegrityTest {
         assertEquals(wbB.getTemperature()[0], wbA.getTemperature()[0], 0.05,
                 "Surface temperature trajectory must be invariant to Albedo vs Milankovitch execution order");
     }
+
+    @Test
+    void testReferenceDatasetAnchorIntegrityGuardrail() {
+        var pchip = HistoricalValidationKernel.InterpolationMethod.PCHIP_MONOTONE_CUBIC;
+
+        // 1. globalTradeVolume is indexed at 1913 = 100; 1914 WWI onset cannot spike to 265
+        double trade1913 = HistoricalValidationKernel.getInterpolatedBenchmarkValue("globalTradeVolume", 1913, pchip);
+        double trade1914 = HistoricalValidationKernel.getInterpolatedBenchmarkValue("globalTradeVolume", 1914, pchip);
+        assertEquals(100.0, trade1913, 1.0, "globalTradeVolume(1913) must equal 100.0 reference index");
+        assertTrue(trade1914 <= 105.0 && trade1914 >= 60.0,
+                "globalTradeVolume(1914) must reflect WWI contraction, not corrupted 265 spike, got: " + trade1914);
+
+        // 2. informationSpeed must be strictly monotonically non-decreasing across modern communication revolutions
+        int[] speedYears = {1800, 1850, 1900, 1914, 1950, 2000};
+        double prevSpeed = 0.0;
+        for (int yr : speedYears) {
+            double spd = HistoricalValidationKernel.getInterpolatedBenchmarkValue("informationSpeed", yr, pchip);
+            assertTrue(spd >= prevSpeed, "informationSpeed must not regress between modern eras at year " + yr
+                    + " (prev=" + prevSpeed + ", cur=" + spd + ")");
+            prevSpeed = spd;
+        }
+
+        // 3. Maddison 1990 GK USD GWP per capita must exceed biological subsistence (~$350/cap) across 1..2025 CE
+        int[] gwpYears = {1, 1000, 1500, 1700, 1820, 1870, 1950, 2020};
+        for (int yr : gwpYears) {
+            double gwpB = HistoricalValidationKernel.getInterpolatedBenchmarkValue("grossWorldProduct", yr, pchip);
+            double popM = HistoricalValidationKernel.getInterpolatedBenchmarkValue("worldPopulation", yr, pchip);
+            double gwpPerCap = (gwpB * 1000.0) / popM;
+            assertTrue(gwpPerCap >= 350.0,
+                    "Maddison 1990 GK$ GWP/capita at " + yr + " CE must be >= $350, got: " + gwpPerCap);
+        }
+
+        // 4. Pre-dispersal Pleistocene megafauna baseline must equal 100% (not corrupted 20-25%)
+        double mega300k = HistoricalValidationKernel.getInterpolatedBenchmarkValue("megafaunaIndex", -300000, pchip);
+        assertEquals(100.0, mega300k, 1.0, "Middle Pleistocene megafauna baseline (-300 ka BP) must be 100%");
+    }
 }

@@ -316,9 +316,9 @@
                                              "unit":  "Percentage (%) of Late Pleistocene Baseline Biomass",
                                              "description":  "Global terrestrial megafauna (\u003e44 kg) biomass retention.",
                                              "data":  {
-                                                          "-3000000":  25,
-                                                          "-1000000":  22,
-                                                          "-300000":  20,
+                                                          "-3000000":  100.0,
+                                                          "-1000000":  100.0,
+                                                          "-300000":  100.0,
                                                           "-100000":  100,
                                                           "-50000":  95,
                                                           "-30000":  80,
