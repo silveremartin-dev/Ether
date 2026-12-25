@@ -405,7 +405,7 @@ public class EventSystemIntegrityAndCausalityTest {
                     "1492-1650 historical scenario must schedule >= 15 physical catalog events; got " + scheduled.size());
             assertTrue(scheduled.stream().anyMatch(e -> e.getYear() == 1495 && e.getName().toLowerCase().contains("syphilis")),
                     "1492-1650 must include 1495 Naples Syphilis outbreak");
-            assertTrue(scheduled.stream().anyMatch(e -> e.getYear() == 1520 && e.getName().toLowerCase().contains("variole")),
+            assertTrue(scheduled.stream().anyMatch(e -> e.getYear() == 1520 && e.getName().toLowerCase().contains("smallpox")),
                     "1492-1650 must include 1520 Americas Smallpox outbreak");
             assertTrue(scheduled.stream().anyMatch(e -> e.getYear() == 1600 && e.getName().toLowerCase().contains("huaynaputina")),
                     "1492-1650 must include 1600 Huaynaputina VEI-6 eruption");
