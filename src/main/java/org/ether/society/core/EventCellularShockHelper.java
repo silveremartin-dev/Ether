@@ -71,6 +71,14 @@ public final class EventCellularShockHelper {
         if (upperType.contains("CYCLONE") || upperType.contains("HURRICANE") || upperType.contains("TYPHOON")) {
             return Math.max(200.0, mag * 150.0);
         }
+        if (upperType.contains("URBAN_FIRE") || upperType.contains("INDUSTRIAL_ACCIDENT")) {
+            // Metropolitan / facility-scale disaster (~15-45 km), never continental 800 km
+            return Math.clamp(mag * 5.0, 15.0, 45.0);
+        }
+        if (upperType.contains("DAM_FAILURE")) {
+            // Downstream river-basin flood corridor (~30-120 km)
+            return Math.clamp(mag * 12.0, 30.0, 120.0);
+        }
         if (upperType.contains("WILDFIRE")) {
             return Math.max(150.0, mag * 120.0);
         }

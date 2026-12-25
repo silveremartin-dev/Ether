@@ -171,4 +171,19 @@ class AtmosphericTransportAndSsotIntegrityTest {
         assertTrue(farmed.getBiomassNatural() >= pnvFarmed * 0.14 && farmed.getBiomassNatural() < pnvFarmed * 0.75,
                 "Densely farmed agrarian cell must initialize with physical partial land clearing (15-75% of PNV)");
     }
+
+    @Test
+    void testUrbanFireAndDamFailureDefaultRadiiAreCityOrBasinScale() {
+        double meirekiRadius = EventCellularShockHelper.calculateDefaultRadiusKm("disaster_urban_fire", "Great Fire of Meireki", 8.0);
+        assertTrue(meirekiRadius >= 15.0 && meirekiRadius <= 45.0,
+                "Urban fire radius must be metropolitan scale (15-45 km), not continental 800 km, got: " + meirekiRadius);
+
+        double indRadius = EventCellularShockHelper.calculateDefaultRadiusKm("disaster_industrial_accident", "Bhopal", 8.5);
+        assertTrue(indRadius >= 15.0 && indRadius <= 45.0,
+                "Industrial accident radius must be facility/metro scale (15-45 km), got: " + indRadius);
+
+        double damRadius = EventCellularShockHelper.calculateDefaultRadiusKm("disaster_dam_failure", "Banqiao", 8.5);
+        assertTrue(damRadius >= 30.0 && damRadius <= 120.0,
+                "Dam failure radius must be river-basin corridor scale (30-120 km), got: " + damRadius);
+    }
 }

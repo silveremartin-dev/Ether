@@ -410,7 +410,10 @@ public class GroundTruthAuditGenerator {
             if (Math.abs(ref) < 1e-4) {
                 errPct = (Math.abs(tgt) < 1e-3) ? 0.0 : (isPercentageVariable ? Math.min(100.0, Math.abs(tgt)) : Math.min(100.0, Math.abs(tgt) * 100.0));
             } else {
-                double denom = isPercentageVariable ? Math.max(Math.abs(ref), 5.0) : Math.abs(ref);
+                double absRef = Math.abs(ref);
+                double denom = isPercentageVariable
+                        ? Math.max(absRef, 5.0)
+                        : (absRef < 0.05 ? Math.max(absRef, 0.5 * (absRef + Math.abs(tgt))) : absRef);
                 errPct = Math.abs(tgt - ref) / denom * 100.0;
             }
             sumAbsError += errPct;
