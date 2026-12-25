@@ -186,4 +186,44 @@ class AtmosphericTransportAndSsotIntegrityTest {
         assertTrue(damRadius >= 30.0 && damRadius <= 120.0,
                 "Dam failure radius must be river-basin corridor scale (30-120 km), got: " + damRadius);
     }
+
+    @Test
+    void testAlbedoClimateEngineOrderInvarianceAtHoloceneOptimum() {
+        // Order A: AlbedoClimateEngine runs BEFORE MilankovitchOrbitalEngine (the previous bug case at -8000 BCE)
+        WorldBuffer wbA = new WorldBuffer(1);
+        wbA.setCurrentYear(-8000.0);
+        wbA.getBiomes()[0] = (byte) org.ether.society.model.Biome.PLAINS.ordinal();
+        wbA.getElevation()[0] = 200.0f;
+        wbA.getTemperature()[0] = 18.0f;
+        wbA.getRainfall()[0] = 350.0f;
+        wbA.getBiomassNatural()[0] = 50_000.0f;
+
+        AlbedoClimateEngine albedoA = new AlbedoClimateEngine();
+        org.ether.society.engines.tier1.MilankovitchOrbitalEngine milanA = new org.ether.society.engines.tier1.MilankovitchOrbitalEngine();
+        for (int yr = 0; yr < 5; yr++) {
+            albedoA.tick(wbA, 1.0, 12.0);
+            milanA.tick(wbA, 1.0, 12.0);
+        }
+
+        // Order B: MilankovitchOrbitalEngine runs BEFORE AlbedoClimateEngine
+        WorldBuffer wbB = new WorldBuffer(1);
+        wbB.setCurrentYear(-8000.0);
+        wbB.getBiomes()[0] = (byte) org.ether.society.model.Biome.PLAINS.ordinal();
+        wbB.getElevation()[0] = 200.0f;
+        wbB.getTemperature()[0] = 18.0f;
+        wbB.getRainfall()[0] = 350.0f;
+        wbB.getBiomassNatural()[0] = 50_000.0f;
+
+        AlbedoClimateEngine albedoB = new AlbedoClimateEngine();
+        org.ether.society.engines.tier1.MilankovitchOrbitalEngine milanB = new org.ether.society.engines.tier1.MilankovitchOrbitalEngine();
+        for (int yr = 0; yr < 5; yr++) {
+            milanB.tick(wbB, 1.0, 12.0);
+            albedoB.tick(wbB, 1.0, 12.0);
+        }
+
+        assertEquals(18.0, wbA.getTemperature()[0], 0.05,
+                "Albedo->Milankovitch order at -8000 BCE must not inject phantom +2 C orbital jump");
+        assertEquals(wbB.getTemperature()[0], wbA.getTemperature()[0], 0.05,
+                "Surface temperature trajectory must be invariant to Albedo vs Milankovitch execution order");
+    }
 }

@@ -461,7 +461,8 @@ public class ThermodynamicCapitalKernel {
             // Robert Allen (2009) & E.A. Wrigley (2010) Relative Factor-Price & Wood-Scarcity Wedge:
             // Cheap labor + abundant timber (Antiquity, Middle Ages) -> build K_struct; high wages + deforested
             // timber scarcity + cheap coal/oil + metal + know-how (18th/19th c. Britain/Ruhr) -> build K_conv!
-            double localFuelAccess = Math.tanh((coalT + oilT * 1.5 + gasT * 1.5) / (25.0 * pop + 50.0));
+            double localFuelAccess = Math.tanh(
+                    (coalT * deepMiningAccess + (oilT + gasT) * 1.5 * oilEngineAccess) / (25.0 * pop + 50.0));
             double fuelPriceIndex = 3.5 - 2.8 * localFuelAccess; // Low fuel price near coal/oil basins
             double woodPerCapT = (woodArr[i] + bioNatArr[i] * 0.15) / Math.max(1.0, pop);
             double woodScarcityPremium = 1.0 + 0.90 * (1.0 - Math.tanh(woodPerCapT / 8.0));
@@ -485,7 +486,9 @@ public class ThermodynamicCapitalKernel {
 
             // --- 4. Continuous Wright's Law / Smil Power-to-Mass Vintage Evolution psi_conv [W/kg] ---
             // Michaelis-Menten saturation toward Carnot/materials limit (15,000 W/kg), strictly reversible if fuels vanish.
-            double highDensityFuelAccess = Math.tanh((coalT + 1.5 * (oilT + gasT) + 50.0 * uranT) / (10.0 * pop + 20.0));
+            double highDensityFuelAccess = Math.tanh(
+                    (coalT * deepMiningAccess + 1.5 * (oilT + gasT) * oilEngineAccess + 50.0 * uranT * nuclearAccess)
+                            / (10.0 * pop + 20.0));
             double rawVintagePsi = 2.0
                     * Math.exp(Math.min(10.0, 0.42 * logPiI))
                     * (0.25 + 0.75 * metalAvailability)

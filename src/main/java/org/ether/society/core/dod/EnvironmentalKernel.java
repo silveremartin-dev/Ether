@@ -235,7 +235,8 @@ public class EnvironmentalKernel {
             // Charney (1975) & Eltahir-Bras (1996) continental forest evapotranspiration precipitation recycling:
             // intact canopy maintains baseline precipitation (~1.00); severe deforestation reduces local rainfall by ~22%.
             double curBioNat = (bioNatArr != null && i < bioNatArr.length) ? Math.max(0.0, bioNatArr[i]) : 0.0;
-            double forestCoverRatio = curBioNat / (curBioNat + 50_000.0 * areaScale);
+            double pnvRefTonnes = computePotentialNaturalBiomassTonnes(tempC, Math.max(0.0, rain[i]), world.getCellAreaKm2(i));
+            double forestCoverRatio = Math.clamp(curBioNat / Math.max(1.0, pnvRefTonnes), 0.0, 1.0);
             double charneyRainFactor = Math.clamp(0.78 + 0.26 * forestCoverRatio, 0.78, 1.04);
 
             // Hasselmann (1976) deterministic red-noise interannual climate variability (3-yr autocorrelation, +-12% rain):

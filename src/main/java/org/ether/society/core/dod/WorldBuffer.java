@@ -148,8 +148,10 @@ public class WorldBuffer {
     private double globalCo2Ppm = 280.0;
     /** Active global greenhouse surface temperature anomaly (\(\Delta T_{\text{GHG}}\) in \(^\circ\text{C}\)). */
     private double globalGreenhouseDeltaTC = 0.0;
+    private boolean greenhouseDeltaTPublished = false;
     /** Active global Milankovitch orbital temperature anomaly (\(\Delta T_{\text{orb}}\) in \(^\circ\text{C}\)). */
     private double globalOrbitalDeltaTC = 0.0;
+    private boolean orbitalDeltaTPublished = false;
     /** Active North Atlantic AMOC cooling/warming anomaly (\(\Delta T_{\text{AMOC,N}}\) in \(^\circ\text{C}\)). */
     private double globalAmocNorthShiftC = 0.0;
     /** Active Southern Ocean AMOC bipolar seesaw anomaly (\(\Delta T_{\text{AMOC,S}}\) in \(^\circ\text{C}\)). */
@@ -846,12 +848,22 @@ public class WorldBuffer {
     public void setGlobalCo2Ppm(double globalCo2Ppm) { this.globalCo2Ppm = Math.clamp(globalCo2Ppm, 150.0, 2000.0); }
     /** @return active global greenhouse surface temperature anomaly (\(\Delta T_{\text{GHG}}\) in \(^\circ\text{C}\)) */
     public double getGlobalGreenhouseDeltaTC() { return globalGreenhouseDeltaTC; }
+    /** @return {@code true} once GreenhouseRadiativeEngine has published at least one value on this buffer */
+    public boolean isGreenhouseDeltaTPublished() { return greenhouseDeltaTPublished; }
     /** @param deltaTC global greenhouse surface temperature anomaly in \(^\circ\text{C}\) */
-    public void setGlobalGreenhouseDeltaTC(double deltaTC) { this.globalGreenhouseDeltaTC = Math.clamp(deltaTC, -15.0, 25.0); }
+    public void setGlobalGreenhouseDeltaTC(double deltaTC) {
+        this.globalGreenhouseDeltaTC = Math.clamp(deltaTC, -15.0, 25.0);
+        this.greenhouseDeltaTPublished = true;
+    }
     /** @return active global Milankovitch orbital temperature anomaly (\(\Delta T_{\text{orb}}\) in \(^\circ\text{C}\)) */
     public double getGlobalOrbitalDeltaTC() { return globalOrbitalDeltaTC; }
+    /** @return {@code true} once MilankovitchOrbitalEngine has published at least one value on this buffer */
+    public boolean isOrbitalDeltaTPublished() { return orbitalDeltaTPublished; }
     /** @param deltaTC global orbital temperature anomaly in \(^\circ\text{C}\) */
-    public void setGlobalOrbitalDeltaTC(double deltaTC) { this.globalOrbitalDeltaTC = Math.clamp(deltaTC, -15.0, 15.0); }
+    public void setGlobalOrbitalDeltaTC(double deltaTC) {
+        this.globalOrbitalDeltaTC = Math.clamp(deltaTC, -15.0, 15.0);
+        this.orbitalDeltaTPublished = true;
+    }
     /** @return active North Atlantic AMOC temperature shift in \(^\circ\text{C}\) */
     public double getGlobalAmocNorthShiftC() { return globalAmocNorthShiftC; }
     /** @param shiftC North Atlantic AMOC temperature shift in \(^\circ\text{C}\) */

@@ -184,18 +184,22 @@ public class AlbedoClimateEngine extends AbstractSimulationEngine {
         }
 
         // Unified single surface temperature integrator: sums GHG + polar-amplified Milankovitch + AMOC + albedo + aerosols
-        // Relative to t0 baseline offsets so empirical non-Holocene t0 rasters (e.g. LGM 185 ppm or 2025 420 ppm) never jump at t0.
+        // Relative to t0 baseline offsets so empirical non-Holocene t0 rasters (e.g. -8000 BCE) never jump at t0.
+        // Order-invariant orbital offset: capture t0OrbitalShiftC strictly upon first value published by MilankovitchOrbitalEngine.
         float[] baseTempArr = buf.getBaselineTemperature();
         double rawGhgShiftC = buf.getGlobalGreenhouseDeltaTC();
-        double rawOrbitalShiftC = buf.getGlobalOrbitalDeltaTC();
         if (Double.isNaN(t0GhgShiftC)) {
             t0GhgShiftC = rawGhgShiftC;
         }
-        if (Double.isNaN(t0OrbitalShiftC)) {
-            t0OrbitalShiftC = rawOrbitalShiftC;
-        }
         double ghgShiftC = rawGhgShiftC - t0GhgShiftC;
-        double orbitalShiftC = rawOrbitalShiftC - t0OrbitalShiftC;
+        double orbitalShiftC = 0.0;
+        if (buf.isOrbitalDeltaTPublished()) {
+            double rawOrbitalShiftC = buf.getGlobalOrbitalDeltaTC();
+            if (Double.isNaN(t0OrbitalShiftC)) {
+                t0OrbitalShiftC = rawOrbitalShiftC;
+            }
+            orbitalShiftC = rawOrbitalShiftC - t0OrbitalShiftC;
+        }
         double amocNorthShiftC = buf.getGlobalAmocNorthShiftC();
         double amocSouthShiftC = buf.getGlobalAmocSouthShiftC();
         boolean hasAmocShift = Math.abs(amocNorthShiftC) > 1.0e-4 || Math.abs(amocSouthShiftC) > 1.0e-4;
