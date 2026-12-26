@@ -136,12 +136,12 @@
                                                 "unit":  "Index (100 = Subsistence Basket Baseline)",
                                                 "description":  "Purchasing power of unskilled urban/rural laborers relative to subsistence needs.",
                                                 "data":  {
-                                                             "-3000000":  1,
-                                                             "-1000000":  1,
-                                                             "-300000":  1,
-                                                             "-100000":  1,
-                                                             "-50000":  1,
-                                                             "-20000":  1
+                                                             "-3000000":  100,
+                                                             "-1000000":  100,
+                                                             "-300000":  100,
+                                                             "-100000":  100,
+                                                             "-50000":  100,
+                                                             "-20000":  100
                                                          },
                                                 "source":  "Robert C. Allen (2001) \u0027The Great Divergence in European Wages and Prices\u0027",
                                                 "window":  "EARLY_MODERN_500YR"
@@ -238,7 +238,7 @@
                                             },
                       "temperatureAnomaly":  {
                                                  "name":  "Global Surface Temperature Anomaly",
-                                                 "unit":  "Degrees Celsius (Ã‚Â°C) relative to 1850-1900 pre-industrial baseline",
+                                                 "unit":  "Degrees Celsius (°C) relative to 1850-1900 pre-industrial baseline",
                                                  "description":  "Global mean surface temperature deviation.",
                                                  "data":  {
                                                               "-3000000":  2.5,
@@ -329,9 +329,9 @@
                                              "window":  "DEEP_HORIZON"
                                          },
                       "milankovitchInsolation":  {
-                                                     "name":  "Milankovitch Summer Insolation 65Ã‚Â°N",
-                                                     "unit":  "Watts per Square Meter (W/mÃ‚Â²)",
-                                                     "description":  "Mid-June solar radiative forcing at 65Ã‚Â°N driving Quaternary glacial-interglacial cycles.",
+                                                     "name":  "Milankovitch Summer Insolation 65°N",
+                                                     "unit":  "Watts per Square Meter (W/m²)",
+                                                     "description":  "Mid-June solar radiative forcing at 65°N driving Quaternary glacial-interglacial cycles.",
                                                      "data":  {
                                                                   "-3000000":  478.2,
                                                                   "-1000000":  472.5,

@@ -261,5 +261,62 @@ class AtmosphericTransportAndSsotIntegrityTest {
         // 4. Pre-dispersal Pleistocene megafauna baseline must equal 100% (not corrupted 20-25%)
         double mega300k = HistoricalValidationKernel.getInterpolatedBenchmarkValue("megafaunaIndex", -300000, pchip);
         assertEquals(100.0, mega300k, 1.0, "Middle Pleistocene megafauna baseline (-300 ka BP) must be 100%");
+
+        // 5. Paleolithic realUnskilledWage must use the canonical 100-index subsistence baseline (not fractional 1.0)
+        double wage50k = HistoricalValidationKernel.getInterpolatedBenchmarkValue("realUnskilledWage", -50000, pchip);
+        double wage20k = HistoricalValidationKernel.getInterpolatedBenchmarkValue("realUnskilledWage", -20000, pchip);
+        assertEquals(100.0, wage50k, 1.0, "Paleolithic realUnskilledWage(-50000) must be on 100-index scale");
+        assertEquals(100.0, wage20k, 1.0, "Paleolithic realUnskilledWage(-20000) must be on 100-index scale");
+    }
+
+    @Test
+    void testMegafaunaEcosystemEngineDoesNotDepleteUninhabitedSteppe() {
+        WorldBuffer wb = new WorldBuffer(1);
+        wb.getH3Indexes()[0] = 0x872d10a10ffffffL;
+        wb.getElevation()[0] = 350.0f;
+        wb.getTemperature()[0] = 19.0f;
+        wb.getRainfall()[0] = 280.0f;
+        wb.getBiomes()[0] = (byte) org.ether.society.model.Biome.PLAINS.ordinal();
+        wb.getHumanPopulation()[0] = 0.0f;
+        wb.getBiomassNatural()[0] = 684.0f;
+        wb.getSoilOrganicCarbon()[0] = 45.0f;
+
+        var engine = new org.ether.society.engines.tier1.MegafaunaEcosystemEngine();
+        var acc = new org.ether.society.core.engine.DerivativeAccumulator();
+        engine.accumulateCellularDerivatives(wb, 0, 1.0, 1.0 / 12.0, acc);
+
+        assertTrue(Math.abs(acc.dBiomassNatural) < 1.0f,
+                "Uninhabited open steppe must suffer near-zero hunting depletion, got dBiomassNatural=" + acc.dBiomassNatural);
+        assertTrue(Math.abs(acc.dSoilOrganicCarbon) < 0.1f,
+                "Uninhabited open steppe must suffer near-zero SOC depletion, got dSoilOrganicCarbon=" + acc.dSoilOrganicCarbon);
+    }
+
+    @Test
+    void testPandemicSeirMagnitudeScalingSeparatesThirdPlagueFromBlackDeath() {
+        WorldBuffer wbThird = new WorldBuffer(1);
+        wbThird.getHumanPopulation()[0] = 100_000.0f;
+        wbThird.getResourceCapital()[0] = 20_000_000.0f;
+        var seirThird = new org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine();
+        seirThird.seedInfection(0, 1_000.0f,
+                org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine.PathogenProfile.PLAGUE, 7.4);
+
+        WorldBuffer wbBlackDeath = new WorldBuffer(1);
+        wbBlackDeath.getHumanPopulation()[0] = 100_000.0f;
+        wbBlackDeath.getResourceCapital()[0] = 20_000_000.0f;
+        var seirBlackDeath = new org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine();
+        seirBlackDeath.seedInfection(0, 1_000.0f,
+                org.ether.society.engines.tier2.theories.SpatialMetapopulationSEIREngine.PathogenProfile.PLAGUE, 9.8);
+
+        for (int m = 0; m < 24; m++) {
+            seirThird.tick(wbThird, 1.0 / 12.0, 1.0 / 12.0);
+            seirBlackDeath.tick(wbBlackDeath, 1.0 / 12.0, 1.0 / 12.0);
+        }
+        double lossThirdPct = 100.0 * (100_000.0 - wbThird.getHumanPopulation()[0]) / 100_000.0;
+        double lossBlackDeathPct = 100.0 * (100_000.0 - wbBlackDeath.getHumanPopulation()[0]) / 100_000.0;
+
+        assertTrue(lossBlackDeathPct > 20.0,
+                "Black Death (mag 9.8) must remain catastrophic (>20% mortality), got: " + lossBlackDeathPct);
+        assertTrue(lossThirdPct < 5.0 && lossThirdPct < lossBlackDeathPct * 0.25,
+                "Third Plague (mag 7.4) must be far milder (<5%) than Black Death, got: " + lossThirdPct);
     }
 }

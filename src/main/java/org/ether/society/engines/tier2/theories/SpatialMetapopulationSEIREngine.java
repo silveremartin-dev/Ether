@@ -218,6 +218,20 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
      * @param profile   pathogen-specific epidemiological profile
      */
     public void seedInfection(int cellIndex, float count, PathogenProfile profile) {
+        seedInfection(cellIndex, count, profile, 9.5);
+    }
+
+    /**
+     * Seeds initial infectious cases using a pathogen profile modulated by the historical event magnitude
+     * so localized city outbreaks (mag ~7.0) and modern quarantined pandemics (mag ~7.4-7.8) do not trigger
+     * full medieval Black-Death (mag >= 9.5) continental extinction waves.
+     *
+     * @param cellIndex      target cell buffer index
+     * @param count          number of initial active infectious cases
+     * @param profile        pathogen-specific epidemiological profile
+     * @param eventMagnitude historical catalog magnitude (6.0-10.0)
+     */
+    public void seedInfection(int cellIndex, float count, PathogenProfile profile, double eventMagnitude) {
         PathogenProfile p = (profile != null) ? profile : PathogenProfile.DEFAULT;
         boolean isEndemicZoonosis = "SMALLPOX".equals(p.id()) || "MEASLES".equals(p.id());
         if (isEndemicZoonosis && !this.activeEndemicZoonosis) {
@@ -225,7 +239,14 @@ public class SpatialMetapopulationSEIREngine extends AbstractSimulationEngine {
         }
         this.activeEndemicZoonosis = isEndemicZoonosis;
         this.activeWaterBorne = "CHOLERA".equals(p.id());
-        seedInfection(cellIndex, count, p.beta(), p.sigma(), p.gamma(), p.muV(), p.waningPerYear(), p.morbidityBurden());
+        double severity = Math.clamp((eventMagnitude - 6.0) / 3.5, 0.15, 1.0);
+        double baseRemoval = Math.max(1e-6, p.gamma() + p.muV());
+        double r0Base = p.beta() / baseRemoval;
+        double effMuV = (r0Base > 1.1) ? (p.muV() * severity * severity) : (p.muV() * Math.max(0.35, severity));
+        double effBeta = (r0Base > 1.1)
+                ? (p.gamma() + effMuV) * (1.0 + (r0Base - 1.0) * Math.pow(severity, 1.5))
+                : p.beta();
+        seedInfection(cellIndex, count, effBeta, p.sigma(), p.gamma(), effMuV, p.waningPerYear(), p.morbidityBurden());
     }
 
     /**

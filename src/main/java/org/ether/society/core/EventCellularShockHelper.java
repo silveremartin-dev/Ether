@@ -348,7 +348,7 @@ public final class EventCellularShockHelper {
                     lostPop = (int) Math.round(prevPop * (1.0 - Math.exp(-0.25 * virulence * (mag / 10.0) * attenuation)));
                     int activeInfectedSeed = (int) Math.round(prevPop * Math.min(0.15, Math.max(0.01, 0.30 * virulence) * attenuation));
                     if (seirEngine != null && activeInfectedSeed > 0) {
-                        seirEngine.seedInfection(i, (float) Math.min(prevPop - lostPop, activeInfectedSeed), profile);
+                        seirEngine.seedInfection(i, (float) Math.min(prevPop - lostPop, activeInfectedSeed), profile, mag);
                     }
                 }
                 scaleCellCapital(wb, i, Math.exp(-0.04 * attenuation * Math.min(1.0, virulence * 3.0)));

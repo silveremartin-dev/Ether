@@ -45,7 +45,8 @@ public class MegafaunaEcosystemEngine extends AbstractSimulationEngine {
         double domesticLivestock = buffer.getBiomassLivestock()[i];
         double wildGameReliance = 1.0 / (1.0 + (domesticLivestock / Math.max(1.0, humanPop * 0.5)));
         double huntingPressureRatio = (humanPop * wildGameReliance) / Math.max(10.0 * areaScale, naturalBiomass);
-        double excessPressure = org.ether.society.core.math.SmoothMath.softplus(huntingPressureRatio - 0.10, 0.05) * openHabitatWeight;
+        // SmoothMath.softplus(x, sharpness) takes inverse width k = 1/s (k = 20.0 -> transition width s = 0.05)
+        double excessPressure = org.ether.society.core.math.SmoothMath.softplus(huntingPressureRatio - 0.10, 20.0) * openHabitatWeight;
         if (excessPressure > 1e-4) {
             double annualDepletionRate = Math.min(0.20, excessPressure * 0.02);
             double retention = Math.exp(-annualDepletionRate * safeDt);
