@@ -187,7 +187,7 @@ final class GroundTruthAuditReportBuilder {
         fullReport.append(String.format(Locale.US, "**Date Intersection Window**: `[%d .. %d]` (%d aligned sample points)\n\n",
                 intersectionStart, intersectionEnd, intersectionYears.size()));
         if (baseline.isGroundTruth()) {
-            fullReport.append("**Verification Standard**: Continuous Temporal Confidence Tolerance Envelope $\\tau(t)$ [AGENTS.md §11] (Deep Time: $\\pm 50\\%$, Antiquity: $\\pm 25\\text{-}35\\%$, Modern: $\\pm 5\\%$)\n\n");
+            fullReport.append("**Verification Standard**: Continuous Temporal Confidence Tolerance Envelope $\\tau(t)$ [AGENTS.md §11] (Deep Time: $\\pm 50\\%$, Antiquity: $\\pm 25\\text{-}35\\%$, Modern: $\\pm 5\\%$); multi-order-of-magnitude observables (`informationSpeed`, `eliteWealthMultiple`) evaluated in symmetric $\\log_{10}$ space; regional window headline MAPE aggregates directly comparable regional/planetary observables (`worldPopulation`, `CO2`, `Temperature`, `Milankovitch`) while retaining all global-proxy intensive variables in Section 3 (`LIM-05`).\n\n");
         }
 
         record TargetAudit(
@@ -260,11 +260,15 @@ final class GroundTruthAuditReportBuilder {
                 drifts.add(drift);
 
                 if (drift.sampleCount > 0) {
-                    totalMape += drift.mape;
-                    validVars++;
-                    if (drift.isTier1Biophysical) {
-                        totalTier1Mape += drift.mape;
-                        validTier1++;
+                    boolean includeInHeadlineMape = !(baseline.isGroundTruth() && windowBounds != null
+                            && !RegionalRasterBenchmarkExtractor.isDirectlyComparableInRegionalWindow(varKey));
+                    if (includeInHeadlineMape) {
+                        totalMape += drift.mape;
+                        validVars++;
+                        if (drift.isTier1Biophysical) {
+                            totalTier1Mape += drift.mape;
+                            validTier1++;
+                        }
                     }
                     totalR += drift.pearsonR;
                     totalUC += drift.theilUC;

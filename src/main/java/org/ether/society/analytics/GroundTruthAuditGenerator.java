@@ -204,6 +204,43 @@ public class GroundTruthAuditGenerator {
     }
 
     /**
+     * Identifies observables spanning 6–8 orders of magnitude across deep time where linear MAPE
+     * is severely asymmetric and distorted by exponential takeoff timing; evaluated in symmetric
+     * \(\log_{10}\) space instead.
+     *
+     * @param benchKey canonical benchmark key
+     * @return {@code true} if evaluated in symmetric \(\log_{10}\) space
+     */
+    public static boolean isLogScaleMultiOrderMetric(String benchKey) {
+        return "informationSpeed".equals(benchKey) || "eliteWealthMultiple".equals(benchKey);
+    }
+
+    static double computeNormalizedErrorPct(String benchKey, double ref, double tgt) {
+        if (isLogScaleMultiOrderMetric(benchKey)) {
+            double logRef = Math.log10(Math.max(1.0, Math.abs(ref)));
+            double logTgt = Math.log10(Math.max(1.0, Math.abs(tgt)));
+            return (Math.abs(logTgt - logRef) / Math.max(1.0, Math.abs(logRef))) * 100.0;
+        }
+        boolean isPercentageVariable = "temperatureAnomaly".equals(benchKey)
+                || "fossilSharePrimaryEnergy".equals(benchKey)
+                || "urbanizationRate".equals(benchKey)
+                || "literacyRate".equals(benchKey)
+                || "currencyDebasement".equals(benchKey)
+                || "sovereignDebtBurden".equals(benchKey)
+                || "soilErosionRate".equals(benchKey)
+                || "deforestationRate".equals(benchKey);
+        if (Math.abs(ref) < 1e-4) {
+            return (Math.abs(tgt) < 1e-3) ? 0.0
+                    : (isPercentageVariable ? Math.min(100.0, Math.abs(tgt)) : Math.min(100.0, Math.abs(tgt) * 100.0));
+        }
+        double absRef = Math.abs(ref);
+        double denom = isPercentageVariable
+                ? Math.max(absRef, 5.0)
+                : (absRef < 0.05 ? Math.max(absRef, 0.5 * (absRef + Math.abs(tgt))) : absRef);
+        return Math.abs(tgt - ref) / denom * 100.0;
+    }
+
+    /**
      * Computes statistical drift parameters for a single state variable.
      *
      * @param label      display label
@@ -319,21 +356,7 @@ public class GroundTruthAuditGenerator {
             }
             sim = GroundTruthStatisticsKernel.normalizeSimulatedUnits(benchKey, sim);
 
-            boolean isPercentageVariable = "temperatureAnomaly".equals(benchKey)
-                    || "fossilSharePrimaryEnergy".equals(benchKey)
-                    || "urbanizationRate".equals(benchKey)
-                    || "literacyRate".equals(benchKey)
-                    || "currencyDebasement".equals(benchKey)
-                    || "sovereignDebtBurden".equals(benchKey)
-                    || "soilErosionRate".equals(benchKey)
-                    || "deforestationRate".equals(benchKey);
-            double errPct;
-            if (Math.abs(obs) < 1e-4) {
-                errPct = (Math.abs(sim) < 1e-3) ? 0.0 : (isPercentageVariable ? Math.min(100.0, Math.abs(sim)) : Math.min(100.0, Math.abs(sim) * 100.0));
-            } else {
-                double denom = isPercentageVariable ? Math.max(Math.abs(obs), 5.0) : Math.abs(obs);
-                errPct = Math.abs(sim - obs) / denom * 100.0;
-            }
+            double errPct = computeNormalizedErrorPct(benchKey, obs, sim);
 
             sumAbsError += errPct;
             count++;
@@ -391,31 +414,13 @@ public class GroundTruthAuditGenerator {
         List<Double> obsList = new ArrayList<>();
         List<Double> simList = new ArrayList<>();
 
-        boolean isPercentageVariable = "temperatureAnomaly".equals(benchKey)
-                || "fossilSharePrimaryEnergy".equals(benchKey)
-                || "urbanizationRate".equals(benchKey)
-                || "literacyRate".equals(benchKey)
-                || "currencyDebasement".equals(benchKey)
-                || "sovereignDebtBurden".equals(benchKey)
-                || "soilErosionRate".equals(benchKey)
-                || "deforestationRate".equals(benchKey);
-
         for (int yr : commonYears) {
             double ref = refExtractor.applyAsDouble(yr);
             double tgt = targetExtractor.applyAsDouble(yr);
             if (Double.isNaN(ref) || Double.isNaN(tgt) || Double.isInfinite(ref) || Double.isInfinite(tgt)) {
                 continue;
             }
-            double errPct;
-            if (Math.abs(ref) < 1e-4) {
-                errPct = (Math.abs(tgt) < 1e-3) ? 0.0 : (isPercentageVariable ? Math.min(100.0, Math.abs(tgt)) : Math.min(100.0, Math.abs(tgt) * 100.0));
-            } else {
-                double absRef = Math.abs(ref);
-                double denom = isPercentageVariable
-                        ? Math.max(absRef, 5.0)
-                        : (absRef < 0.05 ? Math.max(absRef, 0.5 * (absRef + Math.abs(tgt))) : absRef);
-                errPct = Math.abs(tgt - ref) / denom * 100.0;
-            }
+            double errPct = computeNormalizedErrorPct(benchKey, ref, tgt);
             sumAbsError += errPct;
             count++;
             errorList.add(errPct);

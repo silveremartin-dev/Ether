@@ -46,9 +46,9 @@ $$\tau(t) = \tau_{\text{mod}} + \frac{\tau_{\text{paleo}} - \tau_{\text{mod}}}{1
 * **Physical Distinction**: Core equations are mathematically scale-invariant (`Contract 3`, $<0.2\%$ divergence Res 3 $\leftrightarrow$ Res 5 on homogeneous terrain), whereas input geography is not when a valley, strait, or desert oasis (Damascus/Ghouta, Valley of Mexico) is narrower than a Res 3/Res 4 cell. Mitigated across all 17 regional scenarios via high-resolution windowed rasters (`data/maps/ether/earth/regions/`).
 * **Cross-Resolution Protocol**: 2D comparisons (`CellularMapComparisonMetrics`) aggregate finer meshes onto $\min(\text{res}_A, \text{res}_B)$; rigorous $H_0$/$H_1$ twins must be executed at identical H3 resolution.
 
-### LIM-05: Windowed (Regional) vs. Global Domain Comparison & 1D Benchmark Mismatch
+### LIM-05: Windowed (Regional) vs. Global Domain Comparison & 1D Benchmark Protocol
 * **Boundary Topology**: Ocean-isolated windows (*Americas, Madagascar, Tasmania, Sakoku Japan, Iceland*) match global spheres to `coreMAPE ~ 1–2%` ($r > 0.99$, except globally mixed `globalCo2Ppm`). Open continental windows (*Nile, Mediterranean, Europe, China*) require excluding the 8% tagged rim (`isBoundaryCell = true`).
-* **1D Audit Mismatch**: Localized regional windows (`ancient_egypt`, `fertile_crescent`, `maurya`, `pax_romana`) are currently audited against **global planetary** 1D averages (`HISTORICAL_GROUND_TRUTH`), inflating apparent MAPEs for geographically specialized variables (desert forest cover, alluvial silt replenishment, local urbanization/literacy).
+* **1D Audit Protocol**: On windowed regional runs, `GroundTruthAuditReportBuilder` computes headline MAPE strictly over directly comparable regional/planetary observables (`worldPopulation` from 2D HYDE rasters, `co2Concentration`, `temperatureAnomaly`, `milankovitchInsolation`), while retaining all global-average intensive proxy variables in Section 3 for full diagnostic transparency. Multi-order-of-magnitude observables (`informationSpeed`, `eliteWealthMultiple`) are evaluated in symmetric $\log_{10}$ space (`GroundTruthAuditGenerator.isLogScaleMultiOrderMetric`).
 
 ---
 

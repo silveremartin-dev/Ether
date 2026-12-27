@@ -144,6 +144,24 @@ public final class RegionalRasterBenchmarkExtractor {
         };
     }
 
+    /**
+     * Indicates whether a benchmark metric has an authoritative regional 2D ground-truth raster
+     * ({@code worldPopulation}) or is a globally uniform planetary/astronomical observable
+     * ({@code co2Concentration}, {@code temperatureAnomaly}, {@code milankovitchInsolation})
+     * suitable for inclusion in a regional window's headline MAPE without {@code LIM-05} global-average bias.
+     *
+     * @param benchKey canonical benchmark key
+     * @return {@code true} if directly comparable in a regional window
+     */
+    public static boolean isDirectlyComparableInRegionalWindow(String benchKey) {
+        if (benchKey == null) return false;
+        return switch (benchKey) {
+            case "worldPopulation", "population",
+                 "co2Concentration", "temperatureAnomaly", "milankovitchInsolation" -> true;
+            default -> false;
+        };
+    }
+
     /** Sums conserved regional population inside {@code [minLat, maxLat, minLng, maxLng]} from a count raster. */
     public static double sumConservedRegion(float[][] counts,
                                             double minLat, double maxLat,

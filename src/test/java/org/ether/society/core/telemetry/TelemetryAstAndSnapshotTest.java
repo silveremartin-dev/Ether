@@ -341,4 +341,28 @@ class TelemetryAstAndSnapshotTest {
         assertEquals(expectedCarbon, indRes.getMetric("carbonFootprint"), 1.0e-6,
                 "carbonFootprint must divide fossilSharePrimaryEnergy (%) by 100 (zero 100x unit bug)");
     }
+
+    @Test
+    @DisplayName("Point 3 audit honesty: log10 scoring on multi-order metrics and regional window comparable filter")
+    void testLogScaleMultiOrderErrorAndRegionalWindowFilter() {
+        assertTrue(GroundTruthAuditGenerator.isLogScaleMultiOrderMetric("informationSpeed"));
+        assertTrue(GroundTruthAuditGenerator.isLogScaleMultiOrderMetric("eliteWealthMultiple"));
+        assertFalse(GroundTruthAuditGenerator.isLogScaleMultiOrderMetric("worldPopulation"));
+
+        // 1e5 vs 1e4 (1 order of magnitude) -> |4 - 5| / 5 * 100 = 20.0% (not 90% or 900%)
+        var speedDrift = GroundTruthAuditGenerator.computePairwiseDrift(
+                "Information Speed", "informationSpeed", List.of(1950, 2000),
+                yr -> yr == 1950 ? 1.0e5 : 1.0e8,
+                yr -> yr == 1950 ? 1.0e4 : 1.0e7);
+        assertEquals(16.25, speedDrift.mape, 0.05,
+                "Expected mean log10 error (20.0% + 12.5%)/2 = 16.25%, got " + speedDrift.mape);
+
+        // Regional window headline comparability filter (LIM-05)
+        assertTrue(RegionalRasterBenchmarkExtractor.isDirectlyComparableInRegionalWindow("worldPopulation"));
+        assertTrue(RegionalRasterBenchmarkExtractor.isDirectlyComparableInRegionalWindow("co2Concentration"));
+        assertTrue(RegionalRasterBenchmarkExtractor.isDirectlyComparableInRegionalWindow("temperatureAnomaly"));
+        assertTrue(RegionalRasterBenchmarkExtractor.isDirectlyComparableInRegionalWindow("milankovitchInsolation"));
+        assertFalse(RegionalRasterBenchmarkExtractor.isDirectlyComparableInRegionalWindow("deforestationRate"));
+        assertFalse(RegionalRasterBenchmarkExtractor.isDirectlyComparableInRegionalWindow("literacyRate"));
+    }
 }
