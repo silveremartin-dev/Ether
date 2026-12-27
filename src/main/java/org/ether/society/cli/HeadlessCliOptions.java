@@ -88,6 +88,7 @@ public final class HeadlessCliOptions {
 
     public boolean saveEnabled = true;
     public String customSaveName = null;
+    public String resumeFromPath = null;
     public boolean generateReport = true;
     public boolean computeEngineContributions = false;
     public boolean debug = false;
@@ -303,6 +304,10 @@ public final class HeadlessCliOptions {
             } else if ((a.equals("--save") || a.equals("--save-name")) && i + 1 < args.length && !args[i + 1].startsWith("-")) {
                 o.customSaveName = args[++i].trim();
                 o.saveEnabled = true;
+            } else if (a.startsWith("--resume=")) {
+                o.resumeFromPath = arg.substring("--resume=".length()).trim();
+            } else if (a.equals("--resume") && i + 1 < args.length && !args[i + 1].startsWith("-")) {
+                o.resumeFromPath = args[++i].trim();
             } else if (a.equals("--no-save")) {
                 o.saveEnabled = false;
             } else if (a.equals("--report")) {
@@ -391,6 +396,7 @@ public final class HeadlessCliOptions {
         System.out.println("  --parallel[=true|false] / --spatial-truncation[=true|false]");
         System.out.println("\nScenario, Spatial & Chronological Options:");
         System.out.println("  --scenario=<NAME>, -s <NAME>                  Scenario preset");
+        System.out.println("  --resume=<DIR_OR_SNAPSHOT>                    Resume from latest intact WorldBuffer checkpoint");
         System.out.println("  --ticks=<N>, -t <N>                           Target number of simulation ticks");
         System.out.println("  --start-year=<YEAR> / --end-year=<YEAR> / --dt=<DAYS>");
         System.out.println("  --initial-pop=<N> / --initial-tech=<N> / --seed=<LONG>");

@@ -133,19 +133,41 @@ public class HeadlessRunner {
             // Re-apply CLI performance config AFTER initializeFromScenario so explicit RUST_NATIVE / threadCount / snapshotPolicy are preserved
             engine.setPerformanceConfig(effectivePerfConfig);
             if (engine.getHistoryManager() != null) {
+                if (opts.saveEnabled) {
+                    String saveTarget = opts.customSaveName != null ? opts.customSaveName : "Headless_" + opts.scenarioName;
+                    java.nio.file.Path liveSnapDir = org.ether.society.config.EtherPaths.getSavesDir()
+                            .resolve(saveTarget).resolve("snapshots");
+                    engine.getHistoryManager().setSnapshotsDiskDir(liveSnapDir);
+                }
                 engine.getHistoryManager().configureSnapshotPolicy(snapshotPolicy, ticksToRun, cells.size());
             }
             // Always-on tick-by-tick full telemetry decoupled from spatial SnapshotPolicy
             engine.setTelemetrySubscription(org.ether.society.core.telemetry.TelemetrySubscription.allCanonicalBenchmarks(1));
 
+            int remainingTicks = ticksToRun;
+            if (opts.resumeFromPath != null && !opts.resumeFromPath.isBlank()) {
+                java.nio.file.Path resumePath = java.nio.file.Paths.get(opts.resumeFromPath);
+                if (!java.nio.file.Files.exists(resumePath)) {
+                    resumePath = org.ether.society.config.EtherPaths.getSavesDir().resolve(opts.resumeFromPath);
+                }
+                HeadlessCheckpointResumeHelper.ResumeResult resumed =
+                        HeadlessCheckpointResumeHelper.resumeEngineFromCheckpoint(engine, scenario, resumePath);
+                remainingTicks = Math.max(0, ticksToRun - (int) resumed.resumedTick());
+                System.out.printf("Resumed from '%s' at Tick %,d (Year %d, %,d prior telemetry rows); %,d ticks remaining.%n",
+                        resumed.snapshotFile().getFileName(), resumed.resumedTick(), resumed.resumedYear(),
+                        resumed.restoredTelemetryRows(), remainingTicks);
+            }
+
             SimulationProfiler profiler = engine.getProfiler();
             profiler.reset();
 
-            System.out.printf("Starting Headless Execution for %,d Ticks...%n", ticksToRun);
+            System.out.printf("Starting Headless Execution for %,d Ticks...%n", remainingTicks);
             long startNanos = System.nanoTime();
-            engine.stepForward(ticksToRun);
+            if (remainingTicks > 0) {
+                engine.stepForward(remainingTicks);
+            }
             double totalSec = (System.nanoTime() - startNanos) / 1_000_000_000.0;
-            double actualTPS = ticksToRun / Math.max(0.0001, totalSec);
+            double actualTPS = remainingTicks / Math.max(0.0001, totalSec);
 
             System.out.println("\n--------------------------------------------------------------------------------");
             System.out.printf("Headless Execution Completed in %.3f seconds!%n", totalSec);
