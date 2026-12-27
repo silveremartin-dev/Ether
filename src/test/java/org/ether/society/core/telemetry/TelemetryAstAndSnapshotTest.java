@@ -17,7 +17,10 @@ import org.ether.society.core.dod.StatisticsKernel;
 import org.ether.society.core.dod.WorldBuffer;
 import org.ether.society.database.H3Cell;
 import org.ether.society.model.Biome;
-import org.ether.society.network.codec.CellTopologyWireCodec;
+import org.ether.society.core.dod.WorldBuffer;
+import org.ether.society.data.DODDataGenerator;
+import org.ether.society.network.codec.WorldBufferWireCodec;
+import org.ether.society.persistence.SimulationSaveIOHelper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -151,7 +154,9 @@ class TelemetryAstAndSnapshotTest {
     void testSnapshotTelemetryExtractor1DAnd2DMaps(@TempDir Path tempDir) throws Exception {
         List<H3Cell> cells = buildSampleWorld();
         Path snapFile = tempDir.resolve("snapshot_tick_0000000010.bin.gz");
-        CellTopologyWireCodec.saveToFile(snapFile, cells);
+        WorldBuffer wb = new WorldBuffer(cells.size());
+        DODDataGenerator.populateWorldBuffer(cells, wb, false);
+        SimulationSaveIOHelper.writeGzipBytes(snapFile, WorldBufferWireCodec.encodeChunk(wb, 0, cells.size(), 10L));
 
         TelemetrySubscription sub = new TelemetrySubscription(
                 Set.of("population", "grossWorldProduct", "gini"),

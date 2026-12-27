@@ -91,7 +91,7 @@ public final class H3BufferSyncHelper {
      * @param cells             H3 cell list
      * @param performanceConfig performance configuration controlling parallel execution
      */
-    static void syncBufferToCells(
+    public static void syncBufferToCells(
             WorldBuffer worldBuffer,
             List<H3Cell> cells,
             SimulationPerformanceConfig performanceConfig) {

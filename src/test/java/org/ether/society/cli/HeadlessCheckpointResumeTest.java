@@ -81,10 +81,29 @@ class HeadlessCheckpointResumeTest {
         int expectedYear = engineA.getTimeManager().getCurrentYear();
         double expectedPop = engineA.getWorldBuffer().getHumanPopulation()[0];
         double expectedCo2 = engineA.getWorldBuffer().getGlobalCo2Ppm();
+
+        // Verify single canonical ETHR snapshot file (zero duplicate wb_snapshot_tick_* files)
+        Path canonicalSnap = snapDir.resolve(String.format("snapshot_tick_%010d.bin.gz", expectedTick));
+        assertTrue(Files.exists(canonicalSnap), "Canonical snapshot_tick_*.bin.gz must exist on disk");
+        assertTrue(org.ether.society.network.codec.WorldBufferWireCodec.hasMagicHeader(
+                org.ether.society.persistence.SimulationSaveIOHelper.readGzipBytes(canonicalSnap)),
+                "Canonical snapshot must use ETHR WorldBufferWireCodec format");
+        try (var stream = Files.list(snapDir)) {
+            long legacyCount = stream.filter(p -> p.getFileName().toString().startsWith("wb_snapshot_tick_")).count();
+            assertEquals(0L, legacyCount, "No duplicate wb_snapshot_tick_* files should be written");
+        }
+
+        // Verify disk round-trip from ETHR snapshot back to List<H3Cell> after RAM cache eviction
+        engineA.getHistoryManager().purgeMemoryCache();
+        List<H3Cell> roundTripped = engineA.getHistoryManager().getWorldSnapshot(expectedTick);
+        assertNotNull(roundTripped, "getWorldSnapshot must decode canonical ETHR snapshot from disk");
+        assertEquals(1, roundTripped.size());
+        assertEquals(expectedPop, roundTripped.get(0).getHumanPopulation(), 1.0,
+                "Disk-decoded ETHR cell population must match live WorldBuffer");
         engineA.shutdown();
 
         // Simulate a Colab crash mid-write on a newer tick file: must be skipped automatically
-        Files.write(snapDir.resolve("wb_snapshot_tick_0000000099.bin.gz"), new byte[]{1, 2, 3, 4});
+        Files.write(snapDir.resolve("snapshot_tick_0000000099.bin.gz"), new byte[]{1, 2, 3, 4});
 
         // Fresh engine initialized from t0, then resumed from checkpoint directory
         SimulationPipeline.resetGlobalSimulationState();

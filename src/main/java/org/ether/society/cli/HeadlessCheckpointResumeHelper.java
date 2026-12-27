@@ -40,7 +40,7 @@ import java.util.zip.GZIPInputStream;
  * Self-contained checkpoint resume helper for {@link HeadlessRunner}.
  * <p>
  * Restores full simulation state directly from the canonical {@link WorldBufferWireCodec}
- * binary snapshots ({@code wb_snapshot_tick_XXXXXXXXXX.bin.gz} or {@code state.bin.gz})
+ * binary snapshots ({@code snapshot_tick_XXXXXXXXXX.bin.gz} or {@code state.bin.gz})
  * and the lossless {@code telemetry_full.csv.gz} stream, with zero auxiliary metadata files
  * and automatic fallback to the previous intact snapshot if the newest file was truncated
  * during an unexpected shutdown.
@@ -52,7 +52,7 @@ import java.util.zip.GZIPInputStream;
 public final class HeadlessCheckpointResumeHelper {
 
     private static final Logger logger = LoggerFactory.getLogger(HeadlessCheckpointResumeHelper.class);
-    private static final Pattern WB_SNAP_PATTERN = Pattern.compile("^wb_snapshot_tick_(\\d+)\\.bin\\.gz$");
+    private static final Pattern SNAP_PATTERN = Pattern.compile("^snapshot_tick_(\\d+)\\.bin\\.gz$");
     private static final int TELEMETRY_BASE_COLS = 28;
 
     private HeadlessCheckpointResumeHelper() {
@@ -87,7 +87,7 @@ public final class HeadlessCheckpointResumeHelper {
         }
         List<Path> candidates = discoverSnapshotCandidates(resumePath);
         if (candidates.isEmpty()) {
-            throw new IOException("No WorldBuffer checkpoint (wb_snapshot_tick_*.bin.gz or state.bin.gz) found under: "
+            throw new IOException("No WorldBuffer checkpoint (snapshot_tick_*.bin.gz or state.bin.gz) found under: "
                     + resumePath.toAbsolutePath());
         }
 
@@ -175,7 +175,7 @@ public final class HeadlessCheckpointResumeHelper {
             try (Stream<Path> s = Files.list(dir)) {
                 s.filter(Files::isRegularFile).forEach(p -> {
                     String name = p.getFileName().toString();
-                    Matcher m = WB_SNAP_PATTERN.matcher(name);
+                    Matcher m = SNAP_PATTERN.matcher(name);
                     if (m.matches()) {
                         tickSnaps.add(new TickPath(Long.parseLong(m.group(1)), p));
                     }

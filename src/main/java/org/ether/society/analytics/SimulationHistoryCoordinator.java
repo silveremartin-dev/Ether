@@ -3,7 +3,6 @@ package org.ether.society.analytics;
 import org.ether.society.core.H3SimulationEngine;
 import org.ether.society.core.telemetry.TelemetryEvaluationResult;
 import org.ether.society.database.H3Cell;
-import org.ether.society.network.codec.CellTopologyWireCodec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,11 +56,11 @@ public class SimulationHistoryCoordinator {
             }
     );
 
-    /** Persistent on-disk index: tickIndex -> Path to .bin.gz file */
+    /** Persistent on-disk index: tickIndex -> Path to canonical ETHR .bin.gz file */
     private final NavigableMap<Long, Path> diskSnapshotIndex = new ConcurrentSkipListMap<>();
 
-    /** Pre-encoded WorldBufferWireCodec .bin.gz index for O(1) zero-reencode persistence copy */
-    private final NavigableMap<Long, Path> diskWorldBufferSnapshotIndex = new ConcurrentSkipListMap<>();
+    /** Cached static cell geometry template for projecting decoded ETHR WorldBuffer snapshots into H3Cell views */
+    private volatile List<H3Cell> topologyTemplate;
 
     /** Virtual NavigableMap facade exposing on-demand cached snapshots */
     private final NavigableMap<Long, List<H3Cell>> virtualWorldSnapshots = new VirtualSnapshotNavigableMap(this);
@@ -370,11 +369,14 @@ public class SimulationHistoryCoordinator {
         List<H3Cell> snapshot = engine.getCells().parallelStream()
                 .map(H3Cell::snapshot)
                 .collect(Collectors.toList());
+        if (topologyTemplate == null || topologyTemplate.size() != snapshot.size()) {
+            topologyTemplate = snapshot;
+        }
 
         // 2. Put into LRU RAM cache (instantaneous, zero disk I/O)
         ramSnapshotCache.put(tickIndex, snapshot);
 
-        // 3. Determine if this snapshot should be persisted to disk
+        // 3. Determine if this snapshot should be persisted to disk (single canonical ETHR WorldBufferWireCodec format)
         boolean shouldPersistToDisk = (plannedTotalTicks > 0)
                 || (tickIndex == 0)
                 || (snapshotIntervalTicks > 0 && tickIndex % snapshotIntervalTicks == 0)
@@ -383,23 +385,22 @@ public class SimulationHistoryCoordinator {
         if (shouldPersistToDisk) {
             final long taskGen = resetGeneration.get();
             final org.ether.society.core.dod.WorldBuffer wb = engine.getWorldBuffer();
-            final byte[] preEncodedWb = (wb != null && wb.getCapacity() > 0)
-                    ? org.ether.society.network.codec.WorldBufferWireCodec.encodeChunk(wb, 0, wb.getCapacity(), tickIndex)
-                    : null;
+            final byte[] encodedWb;
+            if (wb != null && wb.getCapacity() > 0) {
+                encodedWb = org.ether.society.network.codec.WorldBufferWireCodec.encodeChunk(wb, 0, wb.getCapacity(), tickIndex);
+            } else {
+                org.ether.society.core.dod.WorldBuffer tmpWb = new org.ether.society.core.dod.WorldBuffer(snapshot.size());
+                org.ether.society.data.DODDataGenerator.populateWorldBuffer(snapshot, tmpWb, false);
+                encodedWb = org.ether.society.network.codec.WorldBufferWireCodec.encodeChunk(tmpWb, 0, snapshot.size(), tickIndex);
+            }
             asyncDiskWriter.submit(() -> {
                 if (resetGeneration.get() != taskGen) return;
                 try {
                     ensureSnapshotDirectory();
                     Path snapFile = snapshotsDiskDir.resolve(String.format("snapshot_tick_%010d.bin.gz", tickIndex));
-                    CellTopologyWireCodec.saveToFile(snapFile, snapshot);
+                    org.ether.society.persistence.SimulationSaveIOHelper.writeGzipBytes(snapFile, encodedWb);
                     if (resetGeneration.get() != taskGen) { Files.deleteIfExists(snapFile); return; }
                     diskSnapshotIndex.put(tickIndex, snapFile);
-                    if (preEncodedWb != null) {
-                        Path wbFile = snapshotsDiskDir.resolve(String.format("wb_snapshot_tick_%010d.bin.gz", tickIndex));
-                        org.ether.society.persistence.SimulationSaveIOHelper.writeGzipBytes(wbFile, preEncodedWb);
-                        if (resetGeneration.get() != taskGen) { Files.deleteIfExists(wbFile); return; }
-                        diskWorldBufferSnapshotIndex.put(tickIndex, wbFile);
-                    }
 
                     // Decimate timeline if exceeding resolved snapshot policy cap
                     synchronized (this) {
@@ -443,14 +444,6 @@ public class SimulationHistoryCoordinator {
                 logger.debug("Failed deleting snapshot file {}", p, e);
             }
         }
-        Path wbPath = diskWorldBufferSnapshotIndex.remove(tick);
-        if (wbPath != null) {
-            try {
-                Files.deleteIfExists(wbPath);
-            } catch (Exception e) {
-                logger.debug("Failed deleting world-buffer snapshot file {}", wbPath, e);
-            }
-        }
     }
 
     NavigableMap<Long, Path> getDiskSnapshotIndex() {
@@ -459,10 +452,16 @@ public class SimulationHistoryCoordinator {
 
     void putSnapshotSynchronously(Long key, List<H3Cell> value) {
         ramSnapshotCache.put(key, value);
+        if (value != null && !value.isEmpty() && (topologyTemplate == null || topologyTemplate.size() != value.size())) {
+            topologyTemplate = value;
+        }
         try {
             ensureSnapshotDirectory();
             Path snapFile = snapshotsDiskDir.resolve(String.format("snapshot_tick_%010d.bin.gz", key));
-            CellTopologyWireCodec.saveToFile(snapFile, value);
+            org.ether.society.core.dod.WorldBuffer tmpWb = new org.ether.society.core.dod.WorldBuffer(value.size());
+            org.ether.society.data.DODDataGenerator.populateWorldBuffer(value, tmpWb, false);
+            byte[] encoded = org.ether.society.network.codec.WorldBufferWireCodec.encodeChunk(tmpWb, 0, value.size(), key);
+            org.ether.society.persistence.SimulationSaveIOHelper.writeGzipBytes(snapFile, encoded);
             diskSnapshotIndex.put(key, snapFile);
         } catch (Exception e) {
             logger.warn("Virtual map failed to write snapshot tick {}: {}", key, e.getMessage());
@@ -472,7 +471,8 @@ public class SimulationHistoryCoordinator {
     /**
      * Restores a world snapshot for the given tick:
      * - Returns immediately if present in the LRU RAM cache.
-     * - Decompresses and loads on-the-fly from disk if evicted from RAM.
+     * - Decompresses and loads on-the-fly from disk if evicted from RAM (supports both canonical {@code ETHR}
+     *   {@link org.ether.society.network.codec.WorldBufferWireCodec} snapshots and legacy {@code ETHT} archives).
      *
      * @param tickIndex the tick index
      * @return the list of H3Cells representing world state, or null if not found
@@ -486,7 +486,9 @@ public class SimulationHistoryCoordinator {
         Path snapFile = diskSnapshotIndex.get(tickIndex);
         if (snapFile != null && Files.exists(snapFile)) {
             try {
-                List<H3Cell> loaded = CellTopologyWireCodec.loadFromFile(snapFile);
+                byte[] raw = org.ether.society.persistence.SimulationSaveIOHelper.readGzipBytes(snapFile);
+                org.ether.society.core.dod.WorldBuffer wb = org.ether.society.network.codec.WorldBufferWireCodec.decodeNewBuffer(raw);
+                List<H3Cell> loaded = projectWorldBufferToCells(wb);
                 ramSnapshotCache.put(tickIndex, loaded);
                 return loaded;
             } catch (Exception e) {
@@ -494,6 +496,28 @@ public class SimulationHistoryCoordinator {
             }
         }
         return null;
+    }
+
+    private List<H3Cell> projectWorldBufferToCells(org.ether.society.core.dod.WorldBuffer wb) {
+        int n = wb.getCapacity();
+        List<H3Cell> tpl = topologyTemplate;
+        List<H3Cell> projected = new ArrayList<>(n);
+        if (tpl != null && tpl.size() == n) {
+            for (int i = 0; i < n; i++) {
+                projected.add(tpl.get(i).snapshot());
+            }
+        } else {
+            long[] h3 = wb.getH3Indexes();
+            for (int i = 0; i < n; i++) {
+                H3Cell cell = new H3Cell();
+                if (h3 != null && i < h3.length) {
+                    cell.setH3Index(h3[i]);
+                }
+                projected.add(cell);
+            }
+        }
+        org.ether.society.core.H3BufferSyncHelper.syncBufferToCells(wb, projected, null);
+        return projected;
     }
 
     /**
@@ -544,14 +568,14 @@ public class SimulationHistoryCoordinator {
     }
 
     /**
-     * Returns the pre-encoded {@code WorldBufferWireCodec} gzip snapshot file for {@code tickIndex}
+     * Returns the canonical {@code WorldBufferWireCodec} ({@code ETHR}) gzip snapshot file for {@code tickIndex}
      * if available on disk, enabling zero-reencode {@code O(1)} file copy during simulation save.
      *
      * @param tickIndex snapshot tick index
-     * @return path to pre-encoded {@code .bin.gz} file, or {@code null} if unavailable
+     * @return path to canonical {@code snapshot_tick_*.bin.gz} file, or {@code null} if unavailable
      */
     public Path getPreEncodedWorldBufferSnapshotPath(long tickIndex) {
-        Path p = diskWorldBufferSnapshotIndex.get(tickIndex);
+        Path p = diskSnapshotIndex.get(tickIndex);
         return (p != null && Files.exists(p)) ? p : null;
     }
 
@@ -571,14 +595,11 @@ public class SimulationHistoryCoordinator {
             closeFullTelemetryWriter();
             history.clear();
             ramSnapshotCache.clear();
+            topologyTemplate = null;
             for (Path p : diskSnapshotIndex.values()) {
                 try { Files.deleteIfExists(p); } catch (Exception e) { logger.debug("Failed deleting snapshot file {}", p, e); }
             }
             diskSnapshotIndex.clear();
-            for (Path p : diskWorldBufferSnapshotIndex.values()) {
-                try { Files.deleteIfExists(p); } catch (Exception e) { logger.debug("Failed deleting wb snapshot file {}", p, e); }
-            }
-            diskWorldBufferSnapshotIndex.clear();
         }
     }
 

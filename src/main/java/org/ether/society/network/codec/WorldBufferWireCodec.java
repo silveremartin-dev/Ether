@@ -27,7 +27,6 @@ import java.util.Base64;
 public class WorldBufferWireCodec {
 
     private static final int MAGIC_HEADER = 0x45544852; // "ETHR"
-    private static final byte PROTOCOL_VERSION_LEGACY = 2;
     private static final byte PROTOCOL_VERSION = 3;
     private static final int V2_FLOAT_ARRAYS = 26;
     private static final int V3_EXTRA_FLOAT_ARRAYS = 13;
@@ -201,7 +200,7 @@ public class WorldBufferWireCodec {
         }
 
         byte version = byteBuffer.get();
-        if (version != PROTOCOL_VERSION_LEGACY && version != PROTOCOL_VERSION) {
+        if (version != PROTOCOL_VERSION) {
             throw new IllegalArgumentException("Unsupported WorldBufferWireCodec protocol version: " + version);
         }
         long tickId = byteBuffer.getLong();
@@ -210,11 +209,10 @@ public class WorldBufferWireCodec {
         if (start < 0 || count < 0 || (long) start + (long) count > Integer.MAX_VALUE) {
             throw new IllegalArgumentException("Invalid chunk bounds: start=" + start + ", count=" + count);
         }
-        long expectedCellBytes = (version == PROTOCOL_VERSION)
-                ? ((long) (V2_FLOAT_ARRAYS + V3_EXTRA_FLOAT_ARRAYS) * Float.BYTES + Byte.BYTES + Long.BYTES + Integer.BYTES)
-                : ((long) V2_FLOAT_ARRAYS * Float.BYTES + Byte.BYTES + Long.BYTES);
+        long expectedCellBytes = (long) (V2_FLOAT_ARRAYS + V3_EXTRA_FLOAT_ARRAYS) * Float.BYTES
+                + Byte.BYTES + Long.BYTES + Integer.BYTES;
         long expectedTotal = 21L + (long) count * expectedCellBytes
-                + (version == PROTOCOL_VERSION ? (long) V3_GLOBAL_DOUBLES * Double.BYTES : 0L);
+                + (long) V3_GLOBAL_DOUBLES * Double.BYTES;
         if (data.length < expectedTotal) {
             throw new IllegalArgumentException("Truncated WorldBufferWireCodec v" + version
                     + " payload: got " + data.length + " bytes, expected >= " + expectedTotal);
@@ -308,6 +306,43 @@ public class WorldBufferWireCodec {
         }
 
         return new ChunkPayload(tickId, start, count, data);
+    }
+
+    /**
+     * Checks whether raw uncompressed wire bytes start with the canonical {@code ETHR} magic header.
+     *
+     * @param data raw uncompressed bytes
+     * @return {@code true} if the payload carries the {@link #MAGIC_HEADER} signature
+     */
+    public static boolean hasMagicHeader(byte[] data) {
+        if (data == null || data.length < 21) {
+            return false;
+        }
+        return ByteBuffer.wrap(data, 0, 4).order(ByteOrder.LITTLE_ENDIAN).getInt() == MAGIC_HEADER;
+    }
+
+    /**
+     * Allocates a new {@link WorldBuffer} sized to fit the encoded chunk and decodes the payload into it.
+     *
+     * @param data raw uncompressed {@code ETHR} wire payload
+     * @return newly allocated and populated {@link WorldBuffer}
+     */
+    public static WorldBuffer decodeNewBuffer(byte[] data) {
+        if (!hasMagicHeader(data)) {
+            throw new IllegalArgumentException("Payload does not carry valid ETHR WorldBufferWireCodec header");
+        }
+        ByteBuffer hdr = ByteBuffer.wrap(data, 0, 21).order(ByteOrder.LITTLE_ENDIAN);
+        hdr.getInt(); // magic
+        hdr.get();    // version
+        hdr.getLong(); // tickId
+        int start = hdr.getInt();
+        int count = hdr.getInt();
+        if (start < 0 || count <= 0 || (long) start + (long) count > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Invalid WorldBuffer chunk bounds: start=" + start + ", count=" + count);
+        }
+        WorldBuffer wb = new WorldBuffer(start + count);
+        decodeChunkInto(data, wb, true);
+        return wb;
     }
 
     /**

@@ -13,7 +13,8 @@ import org.ether.society.core.telemetry.TelemetryEvaluationResult;
 import org.ether.society.core.telemetry.TelemetrySubscription;
 import org.ether.society.data.DODDataGenerator;
 import org.ether.society.database.H3Cell;
-import org.ether.society.network.codec.CellTopologyWireCodec;
+import org.ether.society.network.codec.WorldBufferWireCodec;
+import org.ether.society.persistence.SimulationSaveIOHelper;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -121,8 +122,41 @@ public final class SnapshotTelemetryExtractor {
         if (snapshotFile == null || !Files.exists(snapshotFile) || subscription == null || subscription.isEmpty()) {
             return TelemetryEvaluationResult.EMPTY;
         }
-        List<H3Cell> cells = CellTopologyWireCodec.loadFromFile(snapshotFile);
-        return extractFromCells(cells, subscription, tick, year);
+        byte[] raw = SimulationSaveIOHelper.readGzipBytes(snapshotFile);
+        WorldBuffer wb = WorldBufferWireCodec.decodeNewBuffer(raw);
+        CompiledTelemetryPlan plan = TelemetryAstCompiler.compile(subscription);
+        if (plan.isNoOp()) {
+            return TelemetryEvaluationResult.EMPTY;
+        }
+        List<H3Cell> cells = List.of();
+        if (!subscription.getSpatialQueries().isEmpty()) {
+            int n = wb.getCapacity();
+            long[] h3 = wb.getH3Indexes();
+            java.util.ArrayList<H3Cell> projected = new java.util.ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                H3Cell cell = new H3Cell();
+                if (h3 != null && i < h3.length) {
+                    cell.setH3Index(h3[i]);
+                }
+                cell.setLatitude(wb.getLatitude(i));
+                cell.setLongitude(wb.getLongitude(i));
+                projected.add(cell);
+            }
+            org.ether.society.core.H3BufferSyncHelper.syncBufferToCells(wb, projected, null);
+            cells = projected;
+        }
+        return plan.execute(
+                wb,
+                null,
+                cells,
+                List.of(),
+                new StatisticsKernel(),
+                tick,
+                year,
+                -1L,
+                wb.getGlobalCo2Ppm(),
+                0.0,
+                0.0);
     }
 
     /**
