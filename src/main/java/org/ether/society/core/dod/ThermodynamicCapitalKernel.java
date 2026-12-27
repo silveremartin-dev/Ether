@@ -250,7 +250,11 @@ public class ThermodynamicCapitalKernel {
         double basalInfo = Math.max(1.0, organism.basalInformationBitsPerIndividual());
         double rKin = organism.meanKinRelatedness();
         double giniRelax = 1.0 - Math.exp(-0.08 * dtYears);
-        double embodiedGjPerKg = PhysicalUnitsHelper.megajoulesToGigajoules(15.0);
+        // Bi-class composite embodied energy (Hammond & Jones ICE v2.0; Smil 2017; Krausmann et al. 2017):
+        // K_struct (78% stone/concrete aggregates, 10% clay/brick, 7% timber, 5% structural metal) ~ 2.5 MJ/kg;
+        // K_conv (active prime movers, turbines, engines, steel/copper machinery) ~ 25.0 MJ/kg.
+        double embodiedStructGjPerKg = PhysicalUnitsHelper.megajoulesToGigajoules(2.5);
+        double embodiedConvGjPerKg = PhysicalUnitsHelper.megajoulesToGigajoules(25.0);
         double fluxRelax = 1.0 - Math.exp(-2.0 * dtYears);
 
         float[] elevArr = world.getElevation();
@@ -412,16 +416,33 @@ public class ThermodynamicCapitalKernel {
             double deltaConv = 0.045 + 0.055 * maintDeficit + 0.25 * fMob * fMob * fMob;
 
             // --- 3. Pure-Flux Physical Investment (Zero kStar) & Allen (2009) Relative-Price Split ---
-            // Leontief harmonic minimum of craft-labor throughput and useful exergy surplus (Smil 2017; Krausmann 2017):
-            // guarantees strictly sub-unitary feedback gain while sustaining positive net capital deepening (+0.2..2%/yr).
+            // Robert Allen (2009) & E.A. Wrigley (2010) Relative Factor-Price & Wood-Scarcity Wedge:
+            // Cheap labor + abundant timber (Antiquity, Middle Ages) -> build K_struct; high wages + deforested
+            // timber scarcity + cheap coal/oil + metal + know-how (18th/19th c. Britain/Ruhr) -> build K_conv.
+            double localFuelAccess = Math.tanh(
+                    (coalT * deepMiningAccess + (oilT + gasT) * 1.5 * oilEngineAccess) / (25.0 * pop + 50.0));
+            double fuelPriceIndex = 3.5 - 2.8 * localFuelAccess; // Low fuel price near coal/oil basins
+            double woodPerCapT = (woodArr[i] + bioNatArr[i] * 0.15) / Math.max(1.0, pop);
+            double woodScarcityPremium = 1.0 + 0.90 * (1.0 - Math.tanh(woodPerCapT / 8.0));
+            double metalAvailability = metalArr[i] / (metalArr[i] + 2.0);
+            double allenRatio = (realWage / Math.max(0.4, fuelPriceIndex)) * woodScarcityPremium
+                    * metalAvailability * SmoothMath.sigmoid(logPiI, 5.4, 0.55);
+            double phiConv = 0.02 + 0.36 * SmoothMath.sigmoid(allenRatio, 1.35, 0.45);
+
+            // Bi-class mass-weighted embodied exergy e_eff(phiConv) [GJ/kg] & net exergy surplus above somatic subsistence
+            // (Ayres & Warr 2009; Smil 2017; Krausmann et al. 2017): somatic muscle work sustains food/subsistence first,
+            // while net exergy surplus allocated by craft share tCraft funds physical capital deepening across all epochs.
+            double embodiedEffGjPerKg = (1.0 - phiConv) * embodiedStructGjPerKg + phiConv * embodiedConvGjPerKg;
             double usefulWPerCap = totalUsefulW / Math.max(1.0, pop);
+            double somaticGJPerYr = PhysicalUnitsHelper.wattsToGjPerYear(somaticWorkW);
+            double netUsefulGJPerYr = Math.max(0.0, usefulGJPerYr - 0.85 * somaticGJPerYr);
             // Zero artificial craft floor: nomadic foragers with tCraft -> 0 build negligible permanent structures,
-            // while sedentary/industrial societies (tCraft = 0.15..0.40) mobilize full craft & exergy surplus.
+            // while sedentary/industrial societies (tCraft = 0.12..0.40) mobilize full craft & net exergy surplus.
             double craftWorkers = pop * 0.55 * tCraft;
-            double workSurplusGJ = Math.max(0.0, usefulGJPerYr * Math.min(0.45, 1.35 * tCraft)) * dtYears;
+            double workSurplusGJ = netUsefulGJPerYr * Math.min(0.40, tCraft) * dtYears;
             double laborBuildKg = craftWorkers * (340.0 + 180.0 * Math.tanh(humanCapArr[i] / 6.0))
                     * (1.0 + 0.55 * Math.pow(Math.max(0.0, usefulWPerCap / 15.0), 0.72)) * dtYears;
-            double exergyBuildKg = workSurplusGJ / embodiedGjPerKg;
+            double exergyBuildKg = workSurplusGJ / embodiedEffGjPerKg;
             double grossInvestKg = (exergyBuildKg * laborBuildKg) / (exergyBuildKg + laborBuildKg + 1.0e-6);
 
             // Strict Lavoisier Krausmann (2017) material closure with structural timber <-> mudbrick/clay substitutability:
@@ -457,19 +478,7 @@ public class ThermodynamicCapitalKernel {
             clayArr[i] = (float) Math.max(0.0, clayArr[i] - usedClayT);
             double annualMetalT = usedMetalT / Math.max(1.0e-6, dtYears);
             metalFluxArr[i] += (float) ((annualMetalT - metalFluxArr[i]) * fluxRelax);
-
-            // Robert Allen (2009) & E.A. Wrigley (2010) Relative Factor-Price & Wood-Scarcity Wedge:
-            // Cheap labor + abundant timber (Antiquity, Middle Ages) -> build K_struct; high wages + deforested
-            // timber scarcity + cheap coal/oil + metal + know-how (18th/19th c. Britain/Ruhr) -> build K_conv!
-            double localFuelAccess = Math.tanh(
-                    (coalT * deepMiningAccess + (oilT + gasT) * 1.5 * oilEngineAccess) / (25.0 * pop + 50.0));
-            double fuelPriceIndex = 3.5 - 2.8 * localFuelAccess; // Low fuel price near coal/oil basins
-            double woodPerCapT = (woodArr[i] + bioNatArr[i] * 0.15) / Math.max(1.0, pop);
-            double woodScarcityPremium = 1.0 + 0.90 * (1.0 - Math.tanh(woodPerCapT / 8.0));
-            double metalAvailability = metalArr[i] / (metalArr[i] + 2.0);
-            double allenRatio = (realWage / Math.max(0.4, fuelPriceIndex)) * woodScarcityPremium
-                    * metalAvailability * SmoothMath.sigmoid(logPiI, 5.4, 0.55);
-            double phiConv = 0.02 + 0.36 * SmoothMath.sigmoid(allenRatio, 1.35, 0.45);
+            metalAvailability = metalArr[i] / (metalArr[i] + 2.0);
 
             double investStruct = realizedInvestKg * (1.0 - phiConv);
             double investConv = realizedInvestKg * phiConv;

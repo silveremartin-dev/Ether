@@ -70,12 +70,22 @@ public class MetallurgyEnthalpyEngine extends AbstractSimulationEngine {
 
         if (furnaceGate > 1e-3) {
             double metallurgists = pop * Math.clamp(0.005 + 0.02 * (capPerCapita / (capPerCapita + 100.0)), 0.003, 0.05);
-            double annualThroughputKgPerWorker = 100.0 * Math.clamp(0.4 + 1.8 * Math.log1p(powerW / 100.0), 0.35, 50.0);
-            double maxLaborRefinedKg = metallurgists * annualThroughputKgPerWorker * furnaceGate * dtYears;
 
             double ironRegimeWeight = SmoothMath.sigmoid(
                     SmoothMath.softplus(powerW - 340.0, 0.05) / 100.0 + capPerCapita / 80.0, 1.5, 0.35);
             double enthalpyMJPerKg = (1.0 - ironRegimeWeight) * BRONZE_SMELTING_ENTHALPY_MJ_PER_KG + ironRegimeWeight * IRON_SMELTING_ENTHALPY_MJ_PER_KG;
+
+            // Thermodynamic smelting throughput per metallurgist (Smil 2016; Ayres & Warr 2009):
+            // bloomery manual baseline (120 kg/yr) + enthalpy-divided furnace thermal power P_furnace / DeltaH,
+            // scaling continuously from bloomery (~250 kg/worker/yr) to coke blast furnace (~2-5 t/yr) to BOF/EAF (~35 t/yr),
+            // strictly bounded below by finite ore and fuel enthalpy debits.
+            double psiConv = Math.max(1.5, buffer.getConverterPowerDensity()[i]);
+            double exergyW = Math.max(0.0, powerW - 100.0);
+            double furnacePowerPerWorkerW = exergyW * (0.40 + 0.035 * psiConv);
+            double annualThroughputKgPerWorker = 120.0
+                    + (org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(furnacePowerPerWorkerW) * 1000.0)
+                    / Math.max(1.0, enthalpyMJPerKg);
+            double maxLaborRefinedKg = metallurgists * annualThroughputKgPerWorker * furnaceGate * dtYears;
 
             double woodBiomassKg = org.ether.society.model.PhysicalUnitsHelper.metricTonnesToKg(woodBiomass);
             double maxWoodHarvestKg = Math.min(woodBiomassKg * 0.10 * dtYears, woodBiomassKg * 0.40);

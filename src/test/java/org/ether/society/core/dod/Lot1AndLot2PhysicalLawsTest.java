@@ -1,0 +1,208 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2024-2026 Silvere Martin-Michiellot
+ * AUTHOR: Silvere Martin-Michiellot
+ */
+package org.ether.society.core.dod;
+
+import org.ether.society.core.SimulationTimeStep;
+import org.ether.society.core.engine.DerivativeAccumulator;
+import org.ether.society.core.telemetry.CompiledTelemetryPlan;
+import org.ether.society.core.telemetry.TelemetryAstCompiler;
+import org.ether.society.core.telemetry.TelemetryEvaluationResult;
+import org.ether.society.core.telemetry.TelemetrySubscription;
+import org.ether.society.database.Polity;
+import org.ether.society.engines.tier1.MetallurgyEnthalpyEngine;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Multi-epoch physical causality tests for Lot 1 (H-14 bi-class embodied exergy & clay reserve)
+ * and Lot 2 (H-08 three-regime informationSpeed, H-12 enthalpy metallurgy, H-01 Khaldun-Turchin Asabiyyah).
+ */
+class Lot1AndLot2PhysicalLawsTest {
+
+    @Test
+    @DisplayName("H-14: Bi-class embodied exergy sustains 1950 capital deepening while keeping Paleolithic/Medieval bounded")
+    void testBiClassEmbodiedExergyAcrossEpochs() {
+        WorldBuffer wb = new WorldBuffer(3);
+        // Slot 0: Paleolithic nomadic band
+        wb.getElevation()[0] = 200f;
+        wb.getTemperature()[0] = 16f;
+        wb.getHumanPopulation()[0] = 500f;
+        wb.getResourceCapital()[0] = 500f * 6f;
+        wb.getThetaForage()[0] = 0.90f;
+        wb.getThetaCraft()[0] = 0.02f;
+        wb.getWoodResource()[0] = 50_000f;
+        wb.getBiomassNatural()[0] = 200_000f;
+        wb.getClayResource()[0] = 5_000_000f;
+        wb.getMetalResource()[0] = 0f;
+        wb.getRealWageBasket()[0] = 1.0f;
+
+        // Slot 1: 1347 Medieval agrarian cell
+        wb.getElevation()[1] = 150f;
+        wb.getTemperature()[1] = 13f;
+        wb.getHumanPopulation()[1] = 50_000f;
+        wb.getResourceCapital()[1] = 50_000f * 180f;
+        wb.getThetaCraft()[1] = 0.12f;
+        wb.getThetaExtract()[1] = 0.03f;
+        wb.getHumanCapital()[1] = 0.8f;
+        wb.getBiomassLivestock()[1] = 25_000f;
+        wb.getWoodResource()[1] = 500_000f;
+        wb.getBiomassNatural()[1] = 800_000f;
+        wb.getClayResource()[1] = 8_000_000f;
+        wb.getMetalResource()[1] = 10_000f;
+        wb.getRealWageBasket()[1] = 1.2f;
+
+        // Slot 2: 1950 Dense industrial metropolis (2M inhabitants, k_pc = 5,200 kg/cap)
+        wb.getElevation()[2] = 80f;
+        wb.getTemperature()[2] = 12f;
+        wb.getHumanPopulation()[2] = 2_000_000f;
+        wb.getResourceCapital()[2] = 2_000_000f * 5_200f;
+        wb.getThetaCraft()[2] = 0.28f;
+        wb.getThetaExtract()[2] = 0.06f;
+        wb.getHumanCapital()[2] = 7.0f;
+        wb.getWoodResource()[2] = 100_000f;
+        wb.getBiomassNatural()[2] = 150_000f;
+        wb.getClayResource()[2] = 8_850_000f; // Realistic 5,000 t/km2 sedimentary reserve
+        wb.getMetalResource()[2] = 5_000_000f;
+        wb.getResourceCoal()[2] = 500_000_000f;
+        wb.getResourceOil()[2] = 200_000_000f;
+        wb.getResourceGas()[2] = 200_000_000f;
+        wb.getRealWageBasket()[2] = 6.0f;
+        wb.getLifespan()[2] = 65f;
+
+        ThermodynamicCapitalKernel kernel = new ThermodynamicCapitalKernel();
+        ThermodynamicCapitalKernel.initializeEquilibriumFluxes(wb);
+        SimulationTimeStep step = SimulationTimeStep.ofDays(30.4375);
+
+        for (int m = 0; m < 120; m++) { // 10 simulated years
+            kernel.tick(wb, step);
+        }
+
+        double paleoKpc = wb.getResourceCapital()[0] / wb.getHumanPopulation()[0];
+        double medievalKpc = wb.getResourceCapital()[1] / wb.getHumanPopulation()[1];
+        double modernKpc = wb.getResourceCapital()[2] / wb.getHumanPopulation()[2];
+
+        assertTrue(paleoKpc < 25.0, "Paleolithic portable toolkit must stay bounded (< 25 kg/cap), got " + paleoKpc);
+        assertTrue(medievalKpc > 100.0 && medievalKpc < 900.0,
+                "Medieval agrarian capital must remain bounded (100..900 kg/cap), got " + medievalKpc);
+        assertTrue(modernKpc > 5_200.0,
+                "1950 dense industrial metropolis must achieve positive capital deepening (> 5,200 kg/cap), got " + modernKpc);
+    }
+
+    @Test
+    @DisplayName("H-12: MetallurgyEnthalpyEngine scales thermodynamically from bloomery to modern BOF/EAF")
+    void testThermodynamicMetallurgyScaling() {
+        WorldBuffer wb = new WorldBuffer(2);
+        // Slot 0: Medieval bloomery
+        wb.getHumanPopulation()[0] = 100_000f;
+        wb.getResourceCapital()[0] = 100_000f * 200f;
+        wb.getConverterPowerDensity()[0] = 10f;
+        wb.getEnergyFire()[0] = (float) org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(100_000.0 * 220.0);
+        wb.getWoodResource()[0] = 2_000_000f;
+        wb.getMetalResource()[0] = 500_000f;
+        wb.getCellAreaKm2Array()[0] = 1770.49f;
+
+        // Slot 1: Modern steelworks
+        wb.getHumanPopulation()[1] = 100_000f;
+        wb.getResourceCapital()[1] = 100_000f * 8_000f;
+        wb.getConverterPowerDensity()[1] = 450f;
+        wb.getEnergyFire()[1] = (float) org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(100_000.0 * 2_000.0);
+        wb.getResourceCoal()[1] = 50_000_000f;
+        wb.getMetalResource()[1] = 10_000_000f;
+        wb.getCellAreaKm2Array()[1] = 1770.49f;
+
+        MetallurgyEnthalpyEngine engine = new MetallurgyEnthalpyEngine();
+        DerivativeAccumulator acc0 = new DerivativeAccumulator();
+        DerivativeAccumulator acc1 = new DerivativeAccumulator();
+        engine.accumulateCellularDerivatives(wb, 0, 1.0, 12.0, acc0);
+        engine.accumulateCellularDerivatives(wb, 1, 1.0, 12.0, acc1);
+
+        double medievalKgPerCap = (-acc0.dMetalResource * 1000.0) / 100_000.0;
+        double modernKgPerCap = (-acc1.dMetalResource * 1000.0) / 100_000.0;
+
+        assertTrue(medievalKgPerCap > 0.5 && medievalKgPerCap < 10.0,
+                "Medieval bloomery smelting should be ~1-5 kg/cap/yr, got " + medievalKgPerCap);
+        assertTrue(modernKgPerCap > 50.0,
+                "Modern BOF/EAF smelting should exceed 50 kg/cap/yr, got " + modernKgPerCap);
+        assertTrue(acc1.dResourceCoal < 0.0f, "Modern smelting must debit coal reserve strictly");
+    }
+
+    @Test
+    @DisplayName("H-08: Three-regime informationSpeed spans pedestrian (<10), equestrian (30-90), and electromagnetic (>1e8)")
+    void testThreeRegimeInformationSpeed() {
+        TelemetrySubscription sub = new TelemetrySubscription(Set.of("informationSpeed"), List.of(), 1);
+        CompiledTelemetryPlan plan = TelemetryAstCompiler.compile(sub);
+        StatisticsKernel stats = new StatisticsKernel();
+
+        double paleoSpeed = evalSpeed(plan, stats, 2.0f, 0.0f);
+        double antiquitySpeed = evalSpeed(plan, stats, 13.0f, 0.0f);
+        double modernSpeed = evalSpeed(plan, stats, 450.0f, 0.85f);
+
+        assertTrue(paleoSpeed >= 4.0 && paleoSpeed < 10.0,
+                "Paleolithic pedestrian speed should be 4..10 km/day, got " + paleoSpeed);
+        assertTrue(antiquitySpeed > 30.0 && antiquitySpeed < 95.0,
+                "Antiquity equestrian/maritime speed should be 30..95 km/day, got " + antiquitySpeed);
+        assertTrue(modernSpeed > 1.0e8,
+                "Modern electromagnetic telecom speed should exceed 1e8 km/day, got " + modernSpeed);
+    }
+
+    private static double evalSpeed(CompiledTelemetryPlan plan, StatisticsKernel stats, float psiConv, float fossilShare) {
+        WorldBuffer wb = new WorldBuffer(1);
+        wb.getElevation()[0] = 100f;
+        wb.getHumanPopulation()[0] = 10_000f;
+        wb.getConverterPowerDensity()[0] = psiConv;
+        wb.getUsefulWorkFlux()[0] = 50_000f;
+        wb.getEnergyFire()[0] = 100_000f;
+        wb.getFossilEnergyFlux()[0] = 100_000f * fossilShare;
+        TelemetryEvaluationResult res = plan.execute(wb, null, List.of(), List.of(), stats, 1L, 0L, 10_000L, 280.0, 1.0, 0.0);
+        return res.getMetric("informationSpeed");
+    }
+
+    @Test
+    @DisplayName("H-01: Urban commercialization and elite overproduction erode Asabiyyah in PolityEvolutionEngine")
+    void testAsabiyyahUrbanAtomizationAndEliteFracture() {
+        WorldBuffer wb = new WorldBuffer(2);
+        wb.getElevation()[0] = 100f;
+        wb.getElevation()[1] = 100f;
+        wb.getCellAreaKm2Array()[0] = 1770.49f;
+        wb.getCellAreaKm2Array()[1] = 1770.49f;
+        wb.getHumanPopulation()[0] = 100_000f;
+        wb.getHumanPopulation()[1] = 100_000f;
+        wb.getUsefulWorkFlux()[0] = 100_000f;
+        wb.getUsefulWorkFlux()[1] = 1_000_000f;
+        wb.getGiniIndex()[0] = 0.35f;
+        wb.getGiniIndex()[1] = 0.55f;
+        wb.getThetaCraft()[0] = 0.04f; // Frontier agrarian polity
+        wb.getThetaCraft()[1] = 0.28f; // Commercialized urban polity
+        wb.getConverterPowerDensity()[0] = 10f;
+        wb.getConverterPowerDensity()[1] = 400f;
+        wb.getPolityId()[0] = 0;
+        wb.getPolityId()[1] = 1;
+
+        Polity frontier = new Polity("Frontier", 0xFF3333, null);
+        frontier.setAsabiyyah(0.75);
+        frontier.setEliteOverproduction(0.9);
+        Polity urban = new Polity("Urban", 0x3333FF, null);
+        urban.setAsabiyyah(0.75);
+        urban.setEliteOverproduction(1.8);
+
+        List<Polity> polities = new java.util.ArrayList<>(List.of(frontier, urban));
+        for (int y = 0; y < 30; y++) {
+            PolityEvolutionEngine.tick(polities, wb, java.util.Map.of(), y, 1.0);
+        }
+
+        assertTrue(frontier.getAsabiyyah() > urban.getAsabiyyah() + 0.15,
+                "Commercialized urban polity with elite overproduction must have significantly lower Asabiyyah ("
+                        + urban.getAsabiyyah() + ") than frontier polity (" + frontier.getAsabiyyah() + ")");
+        assertTrue(urban.getAsabiyyah() < 0.58,
+                "Modern commercialized polity Asabiyyah should decline below 0.58, got " + urban.getAsabiyyah());
+    }
+}

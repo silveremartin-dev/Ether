@@ -230,11 +230,18 @@ public final class PolityEvolutionEngine {
             double nextDebt = Math.clamp(pol.getSovereignDebtGJ() * decay + warDeficit * deficitScale, 0.0, annualOutputGJ * 2.2);
             pol.setSovereignDebtGJ(nextDebt);
 
-            // Ibn Khaldun Asabiyyah & Turchin SDT (bounded hyperbolic overextension from real radius R = sqrt(A/pi))
+            // Ibn Khaldun (1377) Asabiyyah & Turchin (2003) SDT:
+            // Frontier pressure builds collective solidarity, while territorial overextension, wealth inequality,
+            // sedentary urban commercialization (meanCraft), and intra-elite overproduction erode it.
             double polityRadiusKm = Math.sqrt(Math.max(1.0, polAreaKm2[pid]) / Math.PI);
             double overextension = Math.tanh(Math.max(0.0, polityRadiusKm / Math.max(150.0, lProj) - 0.85));
             double debtStress = Math.min(1.0, nextDebt / annualOutputGJ);
-            double targetAsab = Math.clamp(0.76 - 0.28 * overextension - 0.25 * Math.max(0.0, meanGini - 0.35) + 0.10 * borderThreat, 0.20, 0.92);
+            double urbanAtomization = 0.22 * Math.tanh(meanCraft * 3.5);
+            double eliteFracture = 0.14 * Math.tanh(Math.max(0.0, pol.getEliteOverproduction() - 1.0));
+            double targetAsab = Math.clamp(
+                    0.78 - 0.28 * overextension - 0.25 * Math.max(0.0, meanGini - 0.35)
+                            - urbanAtomization - eliteFracture + 0.10 * borderThreat,
+                    0.20, 0.92);
             pol.setAsabiyyah(pol.getAsabiyyah() + (targetAsab - pol.getAsabiyyah()) * relax);
 
             double targetEoi = Math.clamp(0.75 + 1.8 * Math.max(0.0, meanGini - 0.30) * (1.0 - 0.45 * pol.getInstitutionalInclusiveness()) + 0.45 * overextension, 0.4, 3.5);

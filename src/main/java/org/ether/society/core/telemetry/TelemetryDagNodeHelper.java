@@ -240,18 +240,20 @@ final class TelemetryDagNodeHelper {
                         ? Math.clamp((c.totalFossilGJ / c.totalPrimaryGJ) * 100.0, 0.0, 95.0)
                         : CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(c.phiExergy());
                 if (c.meanConverterPsiConv > 0.0) {
-                    // Physical carrier speed [km/day] from active converter power density psi_conv [W/kg] & electrification:
-                    // foot (~20) -> equestrian/sail (~120) -> steam/rail (~600) -> telegraph/radio/fiber (electronic regime)
-                    double courierKmDay = 20.0 + 130.0 * Math.tanh(c.meanConverterPsiConv / 25.0)
-                            + 650.0 * SmoothMath.sigmoid(c.meanConverterPsiConv, 75.0, 20.0);
-                    double elecFactor = SmoothMath.sigmoid(c.meanConverterPsiConv, 240.0, 45.0)
-                            * SmoothMath.sigmoid(fosPct, 45.0, 12.0);
-                    // Geometric (log-space) transition between physical courier speed and electronic carrier speed:
-                    // avoids linear sigmoid-tail leakage (+3,000 km/day in pre-industrial eras when elecFactor ~ 1e-4).
+                    // Three-regime physical carrier speed [km/day] from converter power density psi_conv [W/kg] & electrification:
+                    // pedestrian (~4-8 km/d) -> equestrian/maritime relay (~45-120 km/d) -> steam/rail (~650 km/d)
+                    // -> electromagnetic telegraph/radio/fiber network (~2.5e8 km/d).
+                    double courierKmDay = 4.0
+                            + 120.0 * SmoothMath.sigmoid(c.meanConverterPsiConv, 14.0, 3.0)
+                            + 650.0 * SmoothMath.sigmoid(c.meanConverterPsiConv, 65.0, 10.0);
+                    double elecFactor = SmoothMath.sigmoid(c.meanConverterPsiConv, 160.0, 40.0)
+                            * SmoothMath.sigmoid(fosPct, 35.0, 12.0);
+                    // Geometric (log-space) transition between physical courier speed and electromagnetic carrier speed:
+                    // avoids linear sigmoid-tail leakage in pre-industrial eras when elecFactor ~ 1e-4.
                     double speedKmDay = Math.exp(
-                            Math.log(Math.max(5.0, courierKmDay)) * (1.0 - elecFactor)
-                                    + Math.log(2.5e7) * elecFactor);
-                    yield Math.clamp(speedKmDay, 5.0, 2.5e7);
+                            Math.log(Math.max(4.0, courierKmDay)) * (1.0 - elecFactor)
+                                    + Math.log(2.5e8) * elecFactor);
+                    yield Math.clamp(speedKmDay, 4.0, 2.5e8);
                 }
                 yield CliodynamicFormulasRegistry.computeInformationTravelSpeed(c.phiExergy(), fosPct);
             }

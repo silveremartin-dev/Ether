@@ -144,7 +144,9 @@ final class PreComputeBiophysicalInitHelper {
             double totPop = 0.0;
             for (int idx = 0; idx < cells.size(); idx++) {
                 H3Cell c = cells.get(idx);
-                double w = 0.20 + 1.60 * Math.pow(Math.clamp(rawTech[idx], 0.0, 1.0), 1.5);
+                // Uncompressed empirical spatial capital gradient from technology.png (Maddison 1950 ~15-20x North-South
+                // contrast while preserving exact population-weighted global mean capitalK0; uniform rasters yield 1.0).
+                double w = 0.04 + 0.96 * Math.pow(Math.clamp(rawTech[idx], 0.0, 1.0), 2.0);
                 techWeights[idx] = w;
                 if (c != null && c.getPopulation() != null && c.getPopulation() > 0) {
                     wPopSum += c.getPopulation() * w;
@@ -213,11 +215,11 @@ final class PreComputeBiophysicalInitHelper {
                         : (scenario != null ? scenario.getPlanetRadiusKm() : 0.0);
                 double areaKm2 = Math.max(1.0, SpatialSurfaceHelper.resolveEffectiveCellAreaKm2(c, planetRadiusKm));
                 double areaScale = areaKm2 / SpatialSurfaceHelper.CANONICAL_EARTH_RES4_AREA_KM2;
-                // Extractable surficial clay/silt reserve [metric tonnes] (USGS/Krausmann 2017):
-                // ~200 t/km^2 (~0.012% of a 1 m clay/alluvium stratum; ~350,000 t per Res-4 1,770 km^2 cell),
-                // preventing artificial clay exhaustion in arid hydraulic civilizations (Nile, Mesopotamia, Indus)
+                // Extractable surficial clay/limestone/silicate reserve [metric tonnes] (USGS/Krausmann 2017):
+                // ~5,000 t/km^2 (~0.3% of a 1 m sedimentary stratum; ~8.85 Mt per Res-4 1,770 km^2 cell),
+                // preventing artificial clay exhaustion in dense industrial metropolises and arid hydraulic basins
                 // while remaining a strictly finite conserved crustal stock.
-                double physicalClayFloor = Math.clamp(depthM * Math.max(0.15, weathering) * 350_000.0 * areaScale, 5_000.0 * areaScale, 1_200_000.0 * areaScale);
+                double physicalClayFloor = Math.clamp(depthM * Math.max(0.15, weathering) * 8_850_000.0 * areaScale, 125_000.0 * areaScale, 30_000_000.0 * areaScale);
                 if (c.getResourceClay() == null || c.getResourceClay() < physicalClayFloor * 0.05) {
                     c.setResourceClay(physicalClayFloor);
                 }
