@@ -150,8 +150,11 @@ public class NetworkFlowKernel {
                 }
             }
             if (hasActiveFossilExtraction) {
-                diffuseCommodityConservative(world, world.getResourceCoal(), 24.0, tradeRate * 0.15, dtYears, commFlux, fossilFlux, 1.0 / 24.0);
-                diffuseCommodityConservative(world, world.getResourceOil(), 42.0, tradeRate * 0.20, dtYears, commFlux, fossilFlux, 1.0 / 42.0);
+                // Transport extractable fossil reserves (coal, oil, gas) from producer basins to industrial hubs
+                // bounded by Hubbert geological extraction capacity * edge access (not local domestic combustion!).
+                diffuseFossilConservative(world, world.getResourceCoal(), 24.0, tradeRate * 0.45, dtYears, commFlux, false);
+                diffuseFossilConservative(world, world.getResourceOil(), 42.0, tradeRate * 0.65, dtYears, commFlux, true);
+                diffuseFossilConservative(world, world.getResourceGas(), 50.0, tradeRate * 0.55, dtYears, commFlux, true);
             }
         }
 
@@ -472,6 +475,25 @@ public class NetworkFlowKernel {
                     }
                 }
             }
+            // 3b. Strictly conservative transoceanic fossil fuel trade (coal bulk carriers, oil tankers, LNG carriers)
+            // gated by the higher port's industrial extraction/transport technology (zero pre-industrial leakage).
+            float[] psiArrPort = world.getConverterPowerDensity();
+            double psiEdgePort = (psiArrPort != null)
+                    ? Math.max(Math.max(1.5, psiArrPort[bestPort]), Math.max(1.5, psiArrPort[i]))
+                    : 1.5;
+            double logEdgePort = Math.max(portL, localL);
+            ThermodynamicCapitalKernel.FuelAccessProfile portAccess =
+                    ThermodynamicCapitalKernel.computeFuelAccessProfile(psiEdgePort, logEdgePort, 0.0, 288.0);
+            if (portAccess.deepMiningAccess() > 1.0e-3) {
+                tradeMaritimeFossil(world.getResourceCoal(), bestPort, i, pop, 24.0,
+                        contactStrength * portAccess.deepMiningAccess(), dtYears, commFlux);
+            }
+            if (portAccess.oilEngineAccess() > 1.0e-3) {
+                tradeMaritimeFossil(world.getResourceOil(), bestPort, i, pop, 42.0,
+                        contactStrength * portAccess.oilEngineAccess(), dtYears, commFlux);
+                tradeMaritimeFossil(world.getResourceGas(), bestPort, i, pop, 50.0,
+                        contactStrength * portAccess.oilEngineAccess(), dtYears, commFlux);
+            }
         }
 
         for (int i = 0; i < cap; i++) {
@@ -635,6 +657,112 @@ public class NetworkFlowKernel {
         }
     }
 
+    private static void tradeMaritimeFossil(float[] stock, int portA, int portB, float[] pop,
+                                            double lhvGjPerT, double effectiveCoupling, double dtYears,
+                                            float[] commFlux) {
+        if (stock == null || effectiveCoupling <= 1.0e-5) {
+            return;
+        }
+        double sA = Math.max(0.0, stock[portA]);
+        double sB = Math.max(0.0, stock[portB]);
+        if (sA <= 1.0 && sB <= 1.0) {
+            return;
+        }
+        double hubbertCap = Math.min(0.04, 0.025 * Math.max(0.01, dtYears)) * effectiveCoupling;
+        double concA = sA / (pop[portA] + 10.0);
+        double concB = sB / (pop[portB] + 10.0);
+        double raw = (concA - concB) * Math.min(pop[portA] + 10.0, pop[portB] + 10.0) * 0.04 * effectiveCoupling;
+        double flux = Math.clamp(raw, -sB * hubbertCap, sA * hubbertCap);
+        if (Math.abs(flux) > 1.0e-3) {
+            stock[portA] = (float) Math.max(0.0, sA - flux);
+            stock[portB] = (float) Math.max(0.0, sB + flux);
+            if (commFlux != null) {
+                float halfCf = (float) (0.5 * (Math.abs(flux) * lhvGjPerT) / Math.max(0.01, dtYears));
+                commFlux[portA] += halfCf;
+                commFlux[portB] += halfCf;
+            }
+        }
+    }
+
+    private void diffuseFossilConservative(WorldBuffer world, float[] stock, double lhvGjPerT,
+                                           double rate, double dtYears, float[] commFlux, boolean isHydrocarbon) {
+        if (stock == null || rate <= 0.0) {
+            return;
+        }
+        int cap = world.getCapacity();
+        int[] nbrs = world.getNeighborIndexes();
+        float[] cond = world.getEdgeConductance();
+        float[] pop = world.getHumanPopulation();
+        float[] elev = world.getElevation();
+        float[] psiArr = world.getConverterPowerDensity();
+        if (nbrs == null || cond == null || pop == null || elev == null || psiArr == null) {
+            return;
+        }
+        double seaLevelM = world.getDynamicSeaLevelM();
+        double hubbertEdgeFrac = Math.min(0.14, 0.03 * Math.max(0.01, dtYears));
+        java.util.Arrays.fill(deltaBuf, 0, cap, 0.0f);
+
+        for (int i = 0; i < cap; i++) {
+            if (elev[i] <= seaLevelM) {
+                continue;
+            }
+            int base = i * 6;
+            if (base + 6 > nbrs.length) {
+                continue;
+            }
+            float pA = pop[i];
+            double sA = Math.max(0.0, stock[i]);
+            double psiA = Math.max(1.5, psiArr[i]);
+            double logA = world.resolveInformationLogNats(i);
+            double concA = sA / (pA + 10.0);
+            for (int d = 0; d < 6; d++) {
+                int j = nbrs[base + d];
+                if (j < 0 || j >= cap || i >= j || elev[j] <= seaLevelM) {
+                    continue;
+                }
+                float pB = pop[j];
+                if (pA <= 0.001f && pB <= 0.001f) {
+                    continue;
+                }
+                float g = cond[base + d];
+                if (g <= 1.0e-4f) {
+                    continue;
+                }
+                double sB = Math.max(0.0, stock[j]);
+                if (sA <= 1.0 && sB <= 1.0) {
+                    continue;
+                }
+                double psiEdge = Math.max(psiA, Math.max(1.5, psiArr[j]));
+                double logEdge = Math.max(logA, world.resolveInformationLogNats(j));
+                ThermodynamicCapitalKernel.FuelAccessProfile access =
+                        ThermodynamicCapitalKernel.computeFuelAccessProfile(psiEdge, logEdge, 0.0, 288.0);
+                double edgeAccess = isHydrocarbon ? access.oilEngineAccess() : access.deepMiningAccess();
+                if (edgeAccess <= 1.0e-3) {
+                    continue;
+                }
+                double concB = sB / (pB + 10.0);
+                double grad = concA - concB;
+                if (Math.abs(grad) < 1.0e-4) {
+                    continue;
+                }
+                double raw = grad * Math.min(pA + 10.0, pB + 10.0) * Math.min(0.14, 0.05 * g * rate * edgeAccess);
+                double maxOutA = sA * hubbertEdgeFrac * edgeAccess;
+                double maxOutB = sB * hubbertEdgeFrac * edgeAccess;
+                double flux = Math.clamp(raw, -maxOutB, maxOutA);
+                deltaBuf[i] -= (float) flux;
+                deltaBuf[j] += (float) flux;
+                if (commFlux != null && Math.abs(flux) > 1.0e-4) {
+                    float halfCf = (float) (0.5 * (Math.abs(flux) * lhvGjPerT) / Math.max(0.01, dtYears));
+                    commFlux[i] += halfCf;
+                    commFlux[j] += halfCf;
+                }
+            }
+        }
+        for (int i = 0; i < cap; i++) {
+            stock[i] = Math.max(0.0f, stock[i] + deltaBuf[i]);
+        }
+    }
+
     private void advectHumanMigrationConservative(WorldBuffer world, int cap, double dtYears) {
         float[] pop = world.getHumanPopulation();
         float[] elev = world.getElevation();
@@ -776,13 +904,13 @@ public class NetworkFlowKernel {
                     ? (org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(usefulArr[i]) / Math.max(1.0, p))
                     : 0.0;
             // Shannon-Landauer thermodynamic information capacity in nats (Shannon 1948; Landauer 1961; Chaisson 2001):
-            // Strictly decoupled from circular converter power density psi_conv (resolving H-05 multi-millennial runaway):
-            // bounded purely by connected network size N_net, human capital h_i, and real per-capita useful work flux U/N,
-            // agnostic to energy carrier (biomass, hydro, coal, surface oil, geothermal, nuclear, or exoplanet power).
+            // Strictly decoupled from circular converter power density psi_conv (preserving H-05 non-runaway):
+            // bounded purely by connected network size N_net, formal human capital h_i, and real per-capita useful work U/N,
+            // scaling from ~3.0 nats (Paleolithic) -> ~4.7 (Medieval) -> ~6.6 (1800) -> ~10.2 (1950-2023).
             double logChannelCeiling = 1.0
-                    + 0.20 * logNet
-                    + 0.85 * Math.tanh(Math.max(0.0, humanCap[i]) / 8.0)
-                    + 1.85 * Math.log1p(Math.max(0.0, usefulWPerCap) / 80.0);
+                    + 0.22 * logNet
+                    + 2.40 * Math.tanh(Math.max(0.0, humanCap[i]) / 10.0)
+                    + 2.20 * Math.log1p(Math.max(0.0, usefulWPerCap) / 30.0);
             double ceilingL = Math.max(logBasalFloor + 0.25, logChannelCeiling);
             double headroom = Math.max(0.0, 1.0 - (curL / ceilingL));
 

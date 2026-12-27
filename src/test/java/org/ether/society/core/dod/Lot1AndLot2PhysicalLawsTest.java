@@ -144,7 +144,7 @@ class Lot1AndLot2PhysicalLawsTest {
 
         double paleoSpeed = evalSpeed(plan, stats, 2.0f, 1.0f);
         double antiquitySpeed = evalSpeed(plan, stats, 13.0f, 4.5f);
-        double midCenturySpeed = evalSpeed(plan, stats, 300.0f, 7.8f);
+        double midCenturySpeed = evalSpeed(plan, stats, 300.0f, 8.6f);
         double digitalSpeed = evalSpeed(plan, stats, 450.0f, 9.8f);
 
         assertTrue(paleoSpeed >= 4.0 && paleoSpeed < 10.0,
@@ -207,5 +207,55 @@ class Lot1AndLot2PhysicalLawsTest {
                         + urban.getAsabiyyah() + ") than frontier polity (" + frontier.getAsabiyyah() + ")");
         assertTrue(urban.getAsabiyyah() < 0.58,
                 "Modern commercialized polity Asabiyyah should decline below 0.58, got " + urban.getAsabiyyah());
+    }
+
+    @Test
+    @DisplayName("Fossil transport: lightly-populated oil/gas basin exports conservatively to dense industrial hub and 1950 L_I grows")
+    void testConservativeFossilExportAndModernKnowledgeGrowth() {
+        WorldBuffer wb = new WorldBuffer(2);
+        // Cell 0: lightly populated producer basin (e.g. Persian Gulf / Siberia) with zero local fossil combustion
+        wb.getElevation()[0] = 100f;
+        wb.getElevation()[1] = 100f;
+        wb.getCellAreaKm2Array()[0] = 1770.49f;
+        wb.getCellAreaKm2Array()[1] = 1770.49f;
+        wb.getHumanPopulation()[0] = 20_000f;
+        wb.getHumanPopulation()[1] = 2_000_000f;
+        wb.getResourceOil()[0] = 100_000_000f;
+        wb.getResourceOil()[1] = 100_000f;
+        wb.getResourceGas()[0] = 80_000_000f;
+        wb.getResourceGas()[1] = 50_000f;
+        wb.getFossilEnergyFlux()[0] = 0f; // Zero local combustion in producer cell!
+        wb.getFossilEnergyFlux()[1] = 1.0e8f; // Active industrial hub
+        wb.getConverterPowerDensity()[0] = 15f;
+        wb.getConverterPowerDensity()[1] = 400f;
+        wb.getInformationBitsLog()[0] = 5.0f;
+        wb.getInformationBitsLog()[1] = 8.4f; // 1950 North t0 baseline
+        wb.getHumanCapital()[1] = 8.0f;
+        wb.getUsefulWorkFlux()[1] = (float) org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(2_000_000.0 * 200.0);
+        wb.getCapitalConverter()[1] = 2_000_000f * 2_500f;
+        wb.setNeighborIndex(0, 0, 1);
+        wb.setNeighborIndex(1, 0, 0);
+
+        double initOilSum = wb.getResourceOil()[0] + wb.getResourceOil()[1];
+        double initGasSum = wb.getResourceGas()[0] + wb.getResourceGas()[1];
+        double initInfoLog1 = wb.getInformationBitsLog()[1];
+
+        NetworkFlowKernel nfk = new NetworkFlowKernel();
+        SimulationTimeStep step = SimulationTimeStep.ofDays(365.25);
+        for (int y = 0; y < 5; y++) {
+            nfk.tick(wb, step);
+        }
+
+        double finalOilSum = wb.getResourceOil()[0] + wb.getResourceOil()[1];
+        double finalGasSum = wb.getResourceGas()[0] + wb.getResourceGas()[1];
+
+        assertEquals(initOilSum, finalOilSum, 50.0, "Oil transport must strictly conserve total mass");
+        assertEquals(initGasSum, finalGasSum, 50.0, "Gas transport must strictly conserve total mass");
+        assertTrue(wb.getResourceOil()[1] > 500_000.0,
+                "Dense industrial hub must import oil from lightly-populated producer basin, got " + wb.getResourceOil()[1]);
+        assertTrue(wb.getResourceGas()[1] > 300_000.0,
+                "Dense industrial hub must import gas from lightly-populated producer basin, got " + wb.getResourceGas()[1]);
+        assertTrue(wb.getInformationBitsLog()[1] > initInfoLog1,
+                "1950 industrial hub informationBitsLog must grow above t0 (" + initInfoLog1 + "), got " + wb.getInformationBitsLog()[1]);
     }
 }

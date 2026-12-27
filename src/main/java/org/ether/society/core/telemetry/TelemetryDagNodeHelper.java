@@ -240,14 +240,14 @@ final class TelemetryDagNodeHelper {
                     // Three-regime physical carrier speed [km/day] in log-space:
                     // Material couriers driven by mechanical power density psi_conv [W/kg]:
                     //   pedestrian (~4-8 km/d) -> equestrian/maritime relay (~45-120 km/d) -> steam/rail (~650 km/d)
-                    // Electromagnetic telecom/digital network driven by Shannon-Landauer informationBitsLog L_I [nats]
-                    //   once electrical generation is active (psi_conv >= 80 W/kg):
-                    //   telegraph/radio (~1e4-5e5 km/d at L_I ~ 7.0-7.8) -> fiber/Internet (~2.5e8 km/d at L_I >= 9.5).
+                    // Electromagnetic telecom/digital network driven by frontier Shannon-Landauer informationBitsLog L_I [nats]
+                    //   of connected urban hubs once electrical generation is active (psi_conv >= 80 W/kg):
+                    //   telegraph/radio (~1e4-5e5 km/d at L_I ~ 7.5-8.6) -> fiber/Internet (~2.5e8 km/d at L_I >= 9.8).
                     double courierKmDay = 4.0
                             + 120.0 * SmoothMath.sigmoid(c.meanConverterPsiConv, 14.0, 3.0)
                             + 650.0 * SmoothMath.sigmoid(c.meanConverterPsiConv, 65.0, 10.0);
                     double elecFactor = SmoothMath.sigmoid(c.meanConverterPsiConv, 80.0, 20.0)
-                            * SmoothMath.sigmoid(c.meanInformationBitsLog, 8.2, 0.65);
+                            * SmoothMath.sigmoid(c.frontierInformationBitsLog, 8.6, 0.45);
                     double speedKmDay = Math.exp(
                             Math.log(Math.max(4.0, courierKmDay)) * (1.0 - elecFactor)
                                     + Math.log(2.5e8) * elecFactor);

@@ -536,7 +536,7 @@ public class ThermodynamicCapitalKernel {
         }
     }
 
-    private record FuelAccessProfile(
+    record FuelAccessProfile(
             double steamEngineAccess,
             double deepMiningAccess,
             double oilEngineAccess,
@@ -557,7 +557,7 @@ public class ThermodynamicCapitalKernel {
      * Steep cooperative Hill-6 / Hill-10 exponents guarantee zero medieval steam leakage while
      * remaining strictly \(C^\infty\) with zero sigmoids.
      */
-    private static FuelAccessProfile computeFuelAccessProfile(double psiConv, double logPiI, double outcropShare, double tempK) {
+    static FuelAccessProfile computeFuelAccessProfile(double psiConv, double logPiI, double outcropShare, double tempK) {
         double p = Math.max(0.0, psiConv);
         double l = Math.max(0.0, logPiI);
         double steamAccess = hill(p, 34.0, 6) * hill(l, 5.85, 10);
