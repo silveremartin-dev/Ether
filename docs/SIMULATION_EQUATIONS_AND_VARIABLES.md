@@ -1806,7 +1806,7 @@ Per `AGENTS.md` §2 and §5, all piecewise `if/else` cliffs, discrete `switch(bi
 | `PermafrostThawEngine` | `SNOW/TUNDRA` biome check & `T > 0` cliff | $r_{\text{thaw}} = (1 - \sigma(T_{\text{base}}; -1^\circ\text{C}, 2))\,\sigma(T; 0^\circ\text{C}, 1)$, $SOC_{k+1} = 5 + (SOC_k - 5)e^{-0.02 r_{\text{thaw}}\Delta t}$ | Schuur et al. (2015) |
 | `GlacialThermodynamicMeltEngine` | `GLACIER/SNOW/TUNDRA` biome check & `T > 0` cliff | $w_{\text{glac}} = \max(1 - \sigma(T_{\text{base}}; -2^\circ\text{C}, 2), \sigma(z; 2500\,\text{m}, 400))$; $T_{\text{eff}} = \text{softplus}_1(T)$ | Hock (2003) PDD Melt |
 | `GlacialIsostaticAdjustmentEngine` | `Biome.GLACIER` binary `1000 m / 0 m` | $h_{\text{ice}}(T) = 1000\,(1 - \sigma(T; -6^\circ\text{C}, 2.5))\,[\text{m}]$ | Peltier (2004) |
-| `MegafaunaEcosystemEngine` | `SNOW/TUNDRA/PLAINS` check & `pressure > 0.10` | $w_{\text{hab}} = \sigma(P; 150, 60)(1 - \sigma(P; 900, 200))$; $\text{softplus}_{0.05}(\rho_{\text{hunt}} - 0.10)$ + $e^{-\lambda\Delta t}$ | Zimov et al. (2012) |
+| `MegafaunaEcosystemEngine` | `SNOW/TUNDRA/PLAINS` check & `pressure > 0.10` | $w_{\text{hab}} = \sigma(P; 150, 60)(1 - \sigma(P; 900, 200))$; $\text{softplus}_{20.0}(\rho_{\text{hunt}} - 0.10)$ + $e^{-\lambda\Delta t}$ | Zimov et al. (2012) |
 | `AlbedoClimateEngine` | `Biome.DESERT` discrete albedo & coastal capital wipeout | $\alpha = (1 - \sigma(P; 250, 80))\cdot 0.35 + \sigma(P; 250, 80)\,\alpha_{\text{veg}}$ (capital depreciation solely in `ThermodynamicCapitalKernel`) | Charney (1975); Claussen et al. (1999) |
 | `StreamPowerErosionEngine` | `MOUNTAINS/HILLS` biome slope switch & tonnes+kg bug | $S(z) = 0.005 + 0.145\tanh(z/1800)$; $B_{\text{tot}} = (B_{\text{nat}} + 10^{-3} B_{\text{agri}}) / A_{\text{cell}}$ [$\text{t/km}^2$]; net topsoil SOC loss above pedogenic balance $P_{\text{soil}} = 10^{-4}\,\text{m/yr}$ | Whipple & Tucker (1999); Heimsath et al. (1997); Montgomery (2007) |
 | `UrbanThermodynamicsEngine` | `popEq < 5000 / > 50000` cliffs & cumulative $\Delta T$ drift | $w_{\text{UHI}} = \sigma(p_{\text{eq}}; 5000, 1500)$; $w_{\text{aq}} = \sigma(p_{\text{eq}}; 50000, 10000)$; $T$ anchored to $T_{\text{base}}$ | Oke (1973) |
@@ -1844,8 +1844,8 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
 * **Model Classification**: Tier 1/2 Physical Diagnostic Observables (Zero 0D $\Phi_{\text{exergy}}$ Proxy Standard)
 * **Governing Equations**:
   1. **Global Trade Volume Index (Scale-Invariant Linear Normalization)**:
-     $$T_{\text{global}} = \operatorname{clamp}\!\left(\frac{\sum_i \max(0, \Phi_{\text{comm},i}) + 0.25\,V_{\text{oceanic}}}{18\,500.0} \times 100,\; 0,\; 3500\right)$$
-     where $\Phi_{\text{comm},i}$ is `WorldBuffer.commercialFluxVolume[i]` and $V_{\text{oceanic}}$ is active maritime corridor flux from `TradeNetworkRouter`.
+     $$T_{\text{global}} = \operatorname{clamp}\!\left(\frac{\sum_i \max(0, \Phi_{\text{comm},i}) + 0.25\,V_{\text{oceanic}}}{4.5\times 10^9} \times 100,\; 0,\; 3500\right)$$
+     where $\Phi_{\text{comm},i}$ is `WorldBuffer.commercialFluxVolume[i]` [$\text{GJ/yr}$], $V_{\text{oceanic}}$ is active maritime corridor flux from `TradeNetworkRouter`, and $4.5\times 10^9\,\text{GJ/yr} \approx 10\%$ of 1913 CE global primary energy (Smil 2017).
   2. **Per-Capita Metal Smelting Output**:
      $$M_{\text{cap}} = \operatorname{clamp}\!\left(\frac{1000 \sum_i \max(0, \dot{m}_{\text{metal},i})}{N_{\text{tot}}},\; 0,\; 350\right) \quad [\text{kg/cap/yr}]$$
      where $\dot{m}_{\text{metal},i}$ is `WorldBuffer.metalExtractionFlux[i]` [$\text{t/yr}$], converted via `PhysicalUnitsHelper.metricTonnesToKg`.
@@ -1859,6 +1859,12 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
   5. **Real Unskilled Wage Index & Agricultural EROEI**:
      $$W_{\text{real}} = \operatorname{clamp}\!\left(100 \cdot \frac{\sum_i N_i w_{\text{basket},i}}{\sum_i N_i},\; 50,\; 1000\right), \qquad \text{EROEI}_{\text{agr}} = \operatorname{clamp}\!\left(\frac{\sum_i N_i \cdot \text{netEroi}_i}{\sum_i N_i},\; 1,\; 60\right)$$
      aggregated directly in the single $O(N)$ `CompiledTelemetryPlan` pass from `WorldBuffer.realWageBasket` (Allen 2001 welfare ratio) and `WorldBuffer.netEroi` (Hall 2014), falling back to `CliodynamicFormulasRegistry` only on unpopulated static unit-test snapshots ($\sum_i U_i \le 10^{-3}$).
+  6. **Climatic Potential Natural Vegetation Forest Cover (`deforestationRate` & `forestBiomassGt`)**:
+     $$F_{\text{cover}} = \operatorname{clamp}\!\left(\frac{\sum_i B_{\text{nat},i}}{\sum_i B_{\text{PNV},i}} \times 100,\; 0,\; 100\right)\;[\%], \qquad B_{\text{forest,Gt}} = \frac{\sum_i B_{\text{nat},i}}{10^9}\;[\text{Gt}]$$
+     where $B_{\text{PNV},i}$ is undisturbed climatic Potential Natural Vegetation (`EnvironmentalKernel.computePotentialNaturalBiomassTonnes`, `landClearingFactor = 1.0`).
+  7. **Three-Regime Physical Information Speed & Uncapped Harley Maritime Freight (`informationSpeed`, `shippingFreightCostIndex`)**:
+     $$v_{\text{courier}} = 4 + 120\,\sigma(\bar{\psi}_{\text{conv}}; 14, 3) + 650\,\sigma(\bar{\psi}_{\text{conv}}; 65, 10)\;[\text{km/d}], \qquad f_{\text{em}} = \sigma(\bar{\psi}_{\text{conv}}; 160, 40)\,\sigma(\text{fosPct}; 35, 12)$$
+     $$v_{\text{info}} = \exp\!\left((1 - f_{\text{em}})\ln v_{\text{courier}} + f_{\text{em}}\ln(2.5\times 10^8)\right), \qquad C_{\text{freight}} = \max\!\left(10,\; \frac{1418}{(1 + 0.25\,\bar{G}_{\text{mar}})(1 + \bar{\psi}_{\text{conv}}/14)}\right)$$
 * **Computational Complexity**: $O(N)$ fused into the existing single-pass `CompiledTelemetryPlan` loop (zero additional heap allocations).
 
 #### 19. Continuous First-Principles Transport, Information Capacity & Converter Vintage Laws (`NetworkFlowKernel`, `ThermodynamicCapitalKernel`)
@@ -1879,6 +1885,6 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
   5. **Single-Writer Ownership & Lavoisier Closure** (Contract 4): `AlbedoClimateEngine` (Java) is the sole surface-temperature integrator in both Java and Rust runs (`tier1_batch.rs` executes MEP, Manning-Strickler, and Stream Power only), `AtmosphericCirculationHadleyEngine` owns `energyWind`, `RenewableEnergyPhysicsEngine` owns `energySolar`, `EnvironmentalKernel` owns `biomassNatural`, and `WorldBuffer.adjustCapitalMass` preserves bi-class `capitalStructural + capitalConverter == resourceCapital` closure across all kernels and engines.
   6. **Continuous Exosomatic Trophic Ratio, Hill Fuel Access & Zero-Masking Tier 2 Literature Laws** (`DemographicKernel`/`demographic.rs`, `ThermodynamicCapitalKernel`, `StatisticsKernel`, Tier 2 Type B engines):
      - Trophic mobilization: $R_{\text{trophic}}(\Pi_K) = R_{\text{forager}} + 6.82\,\frac{\Pi_K}{\Pi_K + 14.0}$ (synchronized 1-to-1 in Java and Rust).
-     - Hill-2 / Hill-4 fuel accessibility (`ThermodynamicCapitalKernel.computeFuelAccessProfile`): single-source-of-truth continuous Hill functions shared between $t_0$ equilibrium seeding and tick integration.
+     - Hill-6 / Hill-10 fuel accessibility (`ThermodynamicCapitalKernel.computeFuelAccessProfile`): single-source-of-truth continuous Hill functions shared between $t_0$ equilibrium seeding and tick integration.
      - Log-saturating surplus Gini (`StatisticsKernel`): $G = \operatorname{clamp}\!\left(0.19 + 0.46\frac{\ln(1 + \bar{k}_{\text{pc}}/25)}{\ln(1 + \bar{k}_{\text{pc}}/25) + 2.2} + 0.08\,G_{\text{spatial}}\frac{\bar{k}_{\text{pc}}}{\bar{k}_{\text{pc}} + 200},\; 0.15,\; 0.78\right)$.
      - All Tier 2 Type B engines (`AcemogluRobinson`, `AxialAge`, `Bagehot`, `Barfield`, `DraftAnimal`, `Granovetter`, `KinSelection`, `KondratievSchumpeter`, `Lenski`, `Lewis`, `PhysicalLeontief`, `Pinker`, `Polanyi`, `Pomeranz`, `Ricardo`, `SchellingAxelrod`, `WarDiplomacy`) use direct physical/literature ratios with **zero** internal `k_pc`/`piK` masking sigmoids and **zero** hand-rolled `1/(1 + exp(...))` sigmoids, enforced by `ArchitectureIntegrityAuditTest`.
