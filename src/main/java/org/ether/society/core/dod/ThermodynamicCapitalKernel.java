@@ -251,9 +251,9 @@ public class ThermodynamicCapitalKernel {
         double rKin = organism.meanKinRelatedness();
         double giniRelax = 1.0 - Math.exp(-0.08 * dtYears);
         // Bi-class composite embodied energy (Hammond & Jones ICE v2.0; Smil 2017; Krausmann et al. 2017):
-        // K_struct (78% stone/concrete aggregates, 10% clay/brick, 7% timber, 5% structural metal) ~ 2.5 MJ/kg;
-        // K_conv (active prime movers, turbines, engines, steel/copper machinery) ~ 25.0 MJ/kg.
-        double embodiedStructGjPerKg = PhysicalUnitsHelper.megajoulesToGigajoules(2.5);
+        // K_struct (engineered structural fabric: brick, timber, concrete, structural steel) ~ 6.0 MJ/kg;
+        // K_conv (active prime movers, turbines, engines, precision steel/copper machinery) ~ 25.0 MJ/kg.
+        double embodiedStructGjPerKg = PhysicalUnitsHelper.megajoulesToGigajoules(6.0);
         double embodiedConvGjPerKg = PhysicalUnitsHelper.megajoulesToGigajoules(25.0);
         double fluxRelax = 1.0 - Math.exp(-2.0 * dtYears);
 
@@ -429,21 +429,15 @@ public class ThermodynamicCapitalKernel {
                     * metalAvailability * SmoothMath.sigmoid(logPiI, 5.4, 0.55);
             double phiConv = 0.02 + 0.36 * SmoothMath.sigmoid(allenRatio, 1.35, 0.45);
 
-            // Bi-class mass-weighted embodied exergy e_eff(phiConv) [GJ/kg] & net exergy surplus above somatic subsistence
-            // (Ayres & Warr 2009; Smil 2017; Krausmann et al. 2017): somatic muscle work sustains food/subsistence first,
-            // while net exergy surplus allocated by craft share tCraft funds physical capital deepening across all epochs.
+            // Pure First-Law Solow (1956) / Ayres & Warr (2009) / Krausmann et al. (2017) physical capital formation:
+            // usefulWorkFlux U_i is already labor-bounded via operatorCapW; net useful exergy above somatic subsistence
+            // allocated by active craft workforce share (0.55 * tCraft) converts into capital mass at composite embodied
+            // exergy e_eff(phiConv) [GJ/kg] (zero duplicate labor ceiling or harmonic penalty).
             double embodiedEffGjPerKg = (1.0 - phiConv) * embodiedStructGjPerKg + phiConv * embodiedConvGjPerKg;
-            double usefulWPerCap = totalUsefulW / Math.max(1.0, pop);
             double somaticGJPerYr = PhysicalUnitsHelper.wattsToGjPerYear(somaticWorkW);
             double netUsefulGJPerYr = Math.max(0.0, usefulGJPerYr - 0.85 * somaticGJPerYr);
-            // Zero artificial craft floor: nomadic foragers with tCraft -> 0 build negligible permanent structures,
-            // while sedentary/industrial societies (tCraft = 0.12..0.40) mobilize full craft & net exergy surplus.
-            double craftWorkers = pop * 0.55 * tCraft;
-            double workSurplusGJ = netUsefulGJPerYr * Math.min(0.40, tCraft) * dtYears;
-            double laborBuildKg = craftWorkers * (340.0 + 180.0 * Math.tanh(humanCapArr[i] / 6.0))
-                    * (1.0 + 0.55 * Math.pow(Math.max(0.0, usefulWPerCap / 15.0), 0.72)) * dtYears;
-            double exergyBuildKg = workSurplusGJ / embodiedEffGjPerKg;
-            double grossInvestKg = (exergyBuildKg * laborBuildKg) / (exergyBuildKg + laborBuildKg + 1.0e-6);
+            double workSurplusGJ = netUsefulGJPerYr * Math.min(0.45, tCraft) * dtYears;
+            double grossInvestKg = workSurplusGJ / embodiedEffGjPerKg;
 
             // Strict Lavoisier Krausmann (2017) material closure with structural timber <-> mudbrick/clay substitutability:
             // 17% structural binder/framing (nominal 7% timber + 10% clay/mudbrick; arid hydraulic & off-Earth civilizations

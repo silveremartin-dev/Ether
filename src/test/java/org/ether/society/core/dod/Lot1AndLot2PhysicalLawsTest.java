@@ -60,11 +60,11 @@ class Lot1AndLot2PhysicalLawsTest {
         wb.getMetalResource()[1] = 10_000f;
         wb.getRealWageBasket()[1] = 1.2f;
 
-        // Slot 2: 1950 Dense industrial metropolis (2M inhabitants, k_pc = 5,200 kg/cap)
+        // Slot 2: 1950 Dense industrial metropolis (North, 2M inhabitants, k_pc = 12,000 kg/cap)
         wb.getElevation()[2] = 80f;
         wb.getTemperature()[2] = 12f;
         wb.getHumanPopulation()[2] = 2_000_000f;
-        wb.getResourceCapital()[2] = 2_000_000f * 5_200f;
+        wb.getResourceCapital()[2] = 2_000_000f * 12_000f;
         wb.getThetaCraft()[2] = 0.28f;
         wb.getThetaExtract()[2] = 0.06f;
         wb.getHumanCapital()[2] = 7.0f;
@@ -93,8 +93,8 @@ class Lot1AndLot2PhysicalLawsTest {
         assertTrue(paleoKpc < 25.0, "Paleolithic portable toolkit must stay bounded (< 25 kg/cap), got " + paleoKpc);
         assertTrue(medievalKpc > 100.0 && medievalKpc < 900.0,
                 "Medieval agrarian capital must remain bounded (100..900 kg/cap), got " + medievalKpc);
-        assertTrue(modernKpc > 5_200.0,
-                "1950 dense industrial metropolis must achieve positive capital deepening (> 5,200 kg/cap), got " + modernKpc);
+        assertTrue(modernKpc > 12_000.0,
+                "1950 Northern industrial metropolis must achieve positive capital deepening (> 12,000 kg/cap), got " + modernKpc);
     }
 
     @Test
@@ -136,32 +136,35 @@ class Lot1AndLot2PhysicalLawsTest {
     }
 
     @Test
-    @DisplayName("H-08: Three-regime informationSpeed spans pedestrian (<10), equestrian (30-90), and electromagnetic (>1e8)")
+    @DisplayName("H-08: Log-space informationSpeed spans pedestrian, equestrian, 1950 telecom (~5e5), and 2020 fiber (>5e7)")
     void testThreeRegimeInformationSpeed() {
         TelemetrySubscription sub = new TelemetrySubscription(Set.of("informationSpeed"), List.of(), 1);
         CompiledTelemetryPlan plan = TelemetryAstCompiler.compile(sub);
         StatisticsKernel stats = new StatisticsKernel();
 
-        double paleoSpeed = evalSpeed(plan, stats, 2.0f, 0.0f);
-        double antiquitySpeed = evalSpeed(plan, stats, 13.0f, 0.0f);
-        double modernSpeed = evalSpeed(plan, stats, 450.0f, 0.85f);
+        double paleoSpeed = evalSpeed(plan, stats, 2.0f, 1.0f);
+        double antiquitySpeed = evalSpeed(plan, stats, 13.0f, 4.5f);
+        double midCenturySpeed = evalSpeed(plan, stats, 300.0f, 7.8f);
+        double digitalSpeed = evalSpeed(plan, stats, 450.0f, 9.8f);
 
         assertTrue(paleoSpeed >= 4.0 && paleoSpeed < 10.0,
                 "Paleolithic pedestrian speed should be 4..10 km/day, got " + paleoSpeed);
         assertTrue(antiquitySpeed > 30.0 && antiquitySpeed < 95.0,
                 "Antiquity equestrian/maritime speed should be 30..95 km/day, got " + antiquitySpeed);
-        assertTrue(modernSpeed > 1.0e8,
-                "Modern electromagnetic telecom speed should exceed 1e8 km/day, got " + modernSpeed);
+        assertTrue(midCenturySpeed > 50_000.0 && midCenturySpeed < 2_000_000.0,
+                "1950 analog telecom speed should be 5e4..2e6 km/day (ref ~5e5), got " + midCenturySpeed);
+        assertTrue(digitalSpeed > 5.0e7,
+                "Modern fiber/Internet telecom speed should exceed 5e7 km/day, got " + digitalSpeed);
     }
 
-    private static double evalSpeed(CompiledTelemetryPlan plan, StatisticsKernel stats, float psiConv, float fossilShare) {
+    private static double evalSpeed(CompiledTelemetryPlan plan, StatisticsKernel stats, float psiConv, float infoBitsLog) {
         WorldBuffer wb = new WorldBuffer(1);
         wb.getElevation()[0] = 100f;
         wb.getHumanPopulation()[0] = 10_000f;
         wb.getConverterPowerDensity()[0] = psiConv;
+        wb.getInformationBitsLog()[0] = infoBitsLog;
         wb.getUsefulWorkFlux()[0] = 50_000f;
         wb.getEnergyFire()[0] = 100_000f;
-        wb.getFossilEnergyFlux()[0] = 100_000f * fossilShare;
         TelemetryEvaluationResult res = plan.execute(wb, null, List.of(), List.of(), stats, 1L, 0L, 10_000L, 280.0, 1.0, 0.0);
         return res.getMetric("informationSpeed");
     }

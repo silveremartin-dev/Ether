@@ -236,25 +236,26 @@ final class TelemetryDagNodeHelper {
                 yield totalBioTonnes > 0.0 ? Math.clamp((c.bioNatSum / totalBioTonnes) * 100.0, 0.0, 100.0) : 100.0;
             }
             case "informationSpeed" -> {
-                double fosPct = (c.totalPrimaryGJ > 1.0e-3)
-                        ? Math.clamp((c.totalFossilGJ / c.totalPrimaryGJ) * 100.0, 0.0, 95.0)
-                        : CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(c.phiExergy());
                 if (c.meanConverterPsiConv > 0.0) {
-                    // Three-regime physical carrier speed [km/day] from converter power density psi_conv [W/kg] & electrification:
-                    // pedestrian (~4-8 km/d) -> equestrian/maritime relay (~45-120 km/d) -> steam/rail (~650 km/d)
-                    // -> electromagnetic telegraph/radio/fiber network (~2.5e8 km/d).
+                    // Three-regime physical carrier speed [km/day] in log-space:
+                    // Material couriers driven by mechanical power density psi_conv [W/kg]:
+                    //   pedestrian (~4-8 km/d) -> equestrian/maritime relay (~45-120 km/d) -> steam/rail (~650 km/d)
+                    // Electromagnetic telecom/digital network driven by Shannon-Landauer informationBitsLog L_I [nats]
+                    //   once electrical generation is active (psi_conv >= 80 W/kg):
+                    //   telegraph/radio (~1e4-5e5 km/d at L_I ~ 7.0-7.8) -> fiber/Internet (~2.5e8 km/d at L_I >= 9.5).
                     double courierKmDay = 4.0
                             + 120.0 * SmoothMath.sigmoid(c.meanConverterPsiConv, 14.0, 3.0)
                             + 650.0 * SmoothMath.sigmoid(c.meanConverterPsiConv, 65.0, 10.0);
-                    double elecFactor = SmoothMath.sigmoid(c.meanConverterPsiConv, 160.0, 40.0)
-                            * SmoothMath.sigmoid(fosPct, 35.0, 12.0);
-                    // Geometric (log-space) transition between physical courier speed and electromagnetic carrier speed:
-                    // avoids linear sigmoid-tail leakage in pre-industrial eras when elecFactor ~ 1e-4.
+                    double elecFactor = SmoothMath.sigmoid(c.meanConverterPsiConv, 80.0, 20.0)
+                            * SmoothMath.sigmoid(c.meanInformationBitsLog, 8.2, 0.65);
                     double speedKmDay = Math.exp(
                             Math.log(Math.max(4.0, courierKmDay)) * (1.0 - elecFactor)
                                     + Math.log(2.5e8) * elecFactor);
                     yield Math.clamp(speedKmDay, 4.0, 2.5e8);
                 }
+                double fosPct = (c.totalPrimaryGJ > 1.0e-3)
+                        ? Math.clamp((c.totalFossilGJ / c.totalPrimaryGJ) * 100.0, 0.0, 95.0)
+                        : CliodynamicFormulasRegistry.computeFossilSharePrimaryEnergy(c.phiExergy());
                 yield CliodynamicFormulasRegistry.computeInformationTravelSpeed(c.phiExergy(), fosPct);
             }
             case "metalSmeltingPerCapita" -> {

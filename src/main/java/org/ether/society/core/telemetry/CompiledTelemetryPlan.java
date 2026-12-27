@@ -214,6 +214,7 @@ public final class CompiledTelemetryPlan {
         float[] netEroiArr = world.getNetEroi();
         float[] psiConvArr = world.getConverterPowerDensity();
         float[] edgeCondArr = world.getEdgeConductance();
+        float[] infoLogArr = world.getInformationBitsLog();
         double totalCommercialFlux = 0.0;
         double totalMetalExtractionTonnesYr = 0.0;
         double totalUsefulWorkGJ = 0.0;
@@ -223,6 +224,8 @@ public final class CompiledTelemetryPlan {
         double netEroiPopWeight = 0.0;
         double weightedPsiConv = 0.0;
         double psiConvPopWeight = 0.0;
+        double weightedInfoLog = 0.0;
+        double infoLogPopWeight = 0.0;
         double maritimeCondSum = 0.0;
         int maritimeCondCount = 0;
 
@@ -265,6 +268,10 @@ public final class CompiledTelemetryPlan {
                     if (psiConvArr != null && i < psiConvArr.length && psiConvArr[i] > 0.0f && !Float.isNaN(psiConvArr[i])) {
                         weightedPsiConv += p * psiConvArr[i];
                         psiConvPopWeight += p;
+                    }
+                    if (infoLogArr != null && i < infoLogArr.length && infoLogArr[i] > 0.0f && !Float.isNaN(infoLogArr[i])) {
+                        weightedInfoLog += p * infoLogArr[i];
+                        infoLogPopWeight += p;
                     }
                     if (edgeCondArr != null && (i * 6 + 5) < edgeCondArr.length) {
                         int eb = i * 6;
@@ -534,6 +541,8 @@ public final class CompiledTelemetryPlan {
                 ? (weightedPsiConv / psiConvPopWeight) : -1.0;
         double meanMaritimeConductance = (maritimeCondCount > 0 && totalUsefulWorkGJ > 1.0e-3)
                 ? (maritimeCondSum / maritimeCondCount) : -1.0;
+        double meanInformationBitsLog = (infoLogPopWeight > 1.0)
+                ? (weightedInfoLog / infoLogPopWeight) : 0.0;
 
         TelemetryEvaluationContext ctx = new TelemetryEvaluationContext(
                 n, popSum, totalPopLong, foodSum, foodPerCapita, waterSum,
@@ -548,7 +557,7 @@ public final class CompiledTelemetryPlan {
                 meanHumanCapitalYears, totalCommercialFlux, totalMetalExtractionTonnesYr,
                 totalUsefulWorkGJ, totalSovereignDebtGJ, meanRealWageBasket, meanNetEroi,
                 liveGlobalCo2Ppm, liveGreenhouseDeltaTC, meanLandTempAnomalyC, hasLiveTempAnomaly,
-                meanConverterPsiConv, meanMaritimeConductance);
+                meanConverterPsiConv, meanMaritimeConductance, meanInformationBitsLog);
 
         Map<String, Double> memo = new LinkedHashMap<>(topologicalOrder.size() * 2);
         for (String nodeId : topologicalOrder) {
