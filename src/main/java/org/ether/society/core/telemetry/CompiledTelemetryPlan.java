@@ -533,10 +533,11 @@ public final class CompiledTelemetryPlan {
         double meanHumanCapitalYears = (popSum > 0.0 && weightedHumanCapital > 0.0)
                 ? Math.clamp(weightedHumanCapital / popSum, 0.0, 18.0)
                 : 0.0;
-        double meanRealWageBasket = (realWagePopWeight > 1.0 && totalUsefulWorkGJ > 1.0e-3)
+        // Guard t0 cold-start (elapsedYears <= 0.05) before ActivityAllocationKernel populates realWageBasket & netEroi
+        double meanRealWageBasket = (realWagePopWeight > 1.0 && totalUsefulWorkGJ > 1.0e-3 && elapsedYears > 0.05)
                 ? weightedRealWage / realWagePopWeight
                 : -1.0;
-        double meanNetEroi = (netEroiPopWeight > 1.0 && totalUsefulWorkGJ > 1.0e-3)
+        double meanNetEroi = (netEroiPopWeight > 1.0 && totalUsefulWorkGJ > 1.0e-3 && elapsedYears > 0.05)
                 ? weightedNetEroi / netEroiPopWeight
                 : -1.0;
 

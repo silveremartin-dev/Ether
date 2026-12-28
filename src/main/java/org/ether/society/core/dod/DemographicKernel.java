@@ -338,9 +338,10 @@ public class DemographicKernel {
             double log10PiInfo = org.ether.society.model.PhysicalUnitsHelper.informationLogNatsToLog10Ratio(infoLogNats);
             double modernMedicine = SmoothMath.sigmoid(log10PiInfo, 3.35, 0.30) * SmoothMath.sigmoid(piK, 20.0, 6.0);
             // Cutler & Miller (2005) / Deaton (2013): sanitary water filtration & municipal sewerage require BOTH
-            // physical infrastructure (piK) and public-health / germ-theory engineering know-how (log10PiInfo),
-            // preventing pre-industrial masonry/palace capital from inflating e_0 to 40+ yr before 1850.
-            double sanitationKnowHow = SmoothMath.sigmoid(log10PiInfo, 2.75, 0.30);
+            // physical infrastructure (piK) and public-health / germ-theory engineering know-how (log10PiInfo ~ 2.35),
+            // preventing pre-industrial masonry/palace capital from inflating e_0 to 40+ yr before 1850 while
+            // preserving 20th-century Global South sanitation gains.
+            double sanitationKnowHow = SmoothMath.sigmoid(log10PiInfo, 2.35, 0.25);
             double fClean = Math.min(1.0, sanitationKnowHow * (piK / (piK + 35.0)) * Math.min(1.0, waterSecurity) + 0.55 * modernMedicine);
             double piKSq = piK * piK;
             double fSewer = sanitationKnowHow * (piKSq / (piKSq + (45.0 * 45.0)));
@@ -351,8 +352,9 @@ public class DemographicKernel {
             double q0 = Math.clamp((0.005 + 0.295 * unsanitaryExposure) * nutritionalStress * waterStress, 0.005, 0.55);
 
             // Unsanitized urban crowding endemic disease hazard (McNeill 1976; Woods 2003; Contract 3 exact geodesic area):
+            // Scale 250 hab/km^2 separates rural irrigated floodplains (Nile/Ganges) from dense urban graveyards.
             double popDensityKm2 = totalCellPop / Math.max(1e-3, world.getCellAreaKm2(hIdx));
-            double crowdingDiseaseHazard = (0.016 * Math.tanh(popDensityKm2 / 65.0) * (1.0 - fSewer) * (1.0 - 0.85 * modernMedicine)) / lifespanScale;
+            double crowdingDiseaseHazard = (0.016 * Math.tanh(popDensityKm2 / 250.0) * (1.0 - fSewer) * (1.0 - 0.85 * modernMedicine)) / lifespanScale;
 
             // Siler (1979) / Coale-Demeny Model West stage-specific hazards (mu0: 0-14, mu1: 15-44, mu2: 45-64, mu3: 65+)
             double acuteDeficit = Math.max(0.0, 1.0 - foodSatisfaction);

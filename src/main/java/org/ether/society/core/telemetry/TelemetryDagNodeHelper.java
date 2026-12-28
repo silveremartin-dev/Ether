@@ -133,9 +133,14 @@ final class TelemetryDagNodeHelper {
                     // minting hubs (separating Classical/Iron-Age coinage from Bronze-Age palatial redistribution),
                     // and (3) monetizable per-capita commercial exchange density (zero calendar dates).
                     double commercialPerCapGJ = (c.popSum > 1.0) ? (c.totalCommercialFlux / c.popSum) : 0.0;
+                    // At t0 (before the first NetworkFlowKernel trade pass), omit the uninitialized commFlux gate
+                    // so currencyDebasement has zero cold-start tick-0->1 cliff.
+                    double commercialGate = (c.totalCommercialFlux > 1.0e-3 || c.elapsedYears >= 0.05)
+                            ? SmoothMath.sigmoid(commercialPerCapGJ, 0.015, 0.006)
+                            : 1.0;
                     double mintingGate = SmoothMath.sigmoid(metalSmelt, 0.85, 0.18)
                             * SmoothMath.sigmoid(c.frontierInformationBitsLog, 4.35, 0.22)
-                            * SmoothMath.sigmoid(commercialPerCapGJ, 0.015, 0.006);
+                            * commercialGate;
                     double debtPct = m.getOrDefault("sovereignDebtBurden", 0.0);
                     double stress = Math.clamp((1.0 - stab / 100.0) * 0.70 + Math.min(1.0, debtPct / 150.0) * 0.30, 0.0, 1.0);
                     double bullionPurity = 96.0 * (1.0 - 0.72 * Math.pow(stress, 1.20));

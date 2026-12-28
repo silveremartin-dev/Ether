@@ -918,10 +918,13 @@ public class NetworkFlowKernel {
                 }
             }
             double tradeNetworkBoost = 1.0 + 3.0 * Math.tanh(comm[i] / (50.0 * p + 100.0));
-            // Contract 3 resolution invariance: sublinear spatial-reach compensation bounded at 4x so high-res
-            // narrow riverine valleys (e.g., Res-6/7 Nile surrounded by desert) never invent 100x phantom megacities.
+            // Contract 3 resolution invariance: exact 2D area normalization (1/s) on coarse grids (s >= 1, Res 0-4)
+            // and 1D corridor-safe sublinear scaling min(4, s^-0.5) on fine grids (s < 1, Res 5-7) so narrow
+            // riverine valleys (Nile/Tigris) never invent 100x phantom megacities while Res-3 preserves exact scaling.
             double areaScaleVsRes4 = Math.max(0.01, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
-            double resScale = Math.min(4.0, 1.0 / Math.sqrt(areaScaleVsRes4));
+            double resScale = (areaScaleVsRes4 >= 1.0)
+                    ? (1.0 / areaScaleVsRes4)
+                    : Math.min(4.0, 1.0 / Math.sqrt(areaScaleVsRes4));
             double nNet = (p + nbPopWeighted) * resScale * tradeNetworkBoost;
             double logNet = Math.log1p(nNet);
 

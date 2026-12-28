@@ -244,9 +244,9 @@ public final class DebugDiagnosticsWriter {
         sb.append("    \"law1_environment\": \"JAVA\",\n");
         sb.append("    \"law2_activity\": \"JAVA\",\n");
         sb.append("    \"law3_capital\": \"JAVA\",\n");
-        sb.append("    \"law4_demographics\": \"").append(rustActive ? "RUST_FFI" : "JAVA_FALLBACK").append("\",\n");
+        sb.append("    \"law4_demographics\": \"").append(rustActive ? "RUST_FFI" : (rustNative ? "JAVA_SELECTED" : "JAVA_FALLBACK")).append("\",\n");
         sb.append("    \"law5_transport\": \"JAVA\",\n");
-        sb.append("    \"law5_culture\": \"").append(rustActive ? "RUST_FFI" : "JAVA_FALLBACK").append("\",\n");
+        sb.append("    \"law5_culture\": \"").append(rustActive ? "RUST_FFI" : (rustNative ? "JAVA_SELECTED" : "JAVA_FALLBACK")).append("\",\n");
         sb.append("    \"law6_polity\": \"JAVA\"\n");
         sb.append("  },\n");
         sb.append("  \"registeredEngines\": {\n");

@@ -490,9 +490,9 @@ pub unsafe fn process_demographics_full(
             let m3 = (m as f64) * (f3 as f64);
 
             // Omran (1971) / Cutler & Miller (2005) / Deaton (2013): sanitary water filtration & municipal sewerage
-            // require BOTH physical capital (pi_k) and public-health engineering know-how (log10_pi_info).
+            // require BOTH physical capital (pi_k) and public-health engineering know-how (log10_pi_info ~ 2.35).
             let modern_medicine = sigmoid(log10_pi_info, 3.35, 0.30) * sigmoid(pi_k, 20.0, 6.0);
-            let sanitation_know_how = sigmoid(log10_pi_info, 2.75, 0.30);
+            let sanitation_know_how = sigmoid(log10_pi_info, 2.35, 0.25);
             let f_clean = (sanitation_know_how * (pi_k / (pi_k + 35.0)) * water_security.min(1.0) + 0.55 * modern_medicine).min(1.0);
             let pi_k_sq = pi_k * pi_k;
             let f_sewer = sanitation_know_how * (pi_k_sq / (pi_k_sq + (45.0 * 45.0)));
@@ -504,7 +504,7 @@ pub unsafe fn process_demographics_full(
 
             // Unsanitized urban crowding endemic disease hazard (McNeill 1976; Woods 2003; Contract 3 intensive density)
             let pop_density_km2 = (total_cell_pop as f64) / w_ro.resolve_cell_area_km2(h, fallback_area_km2).max(1e-3);
-            let crowding_disease_hazard = (0.016 * (pop_density_km2 / 65.0).tanh() * (1.0 - f_sewer) * (1.0 - 0.85 * modern_medicine)) / lifespan_scale;
+            let crowding_disease_hazard = (0.016 * (pop_density_km2 / 250.0).tanh() * (1.0 - f_sewer) * (1.0 - 0.85 * modern_medicine)) / lifespan_scale;
 
             let energy_mortality = if *energy_i < 40.0 { 0.45 * (1.0 - sigmoid(*energy_i as f64, 15.0, 4.0)) } else { 0.0 };
             let starvation_mortality = (deficit_mortality + energy_mortality) / lifespan_scale;
