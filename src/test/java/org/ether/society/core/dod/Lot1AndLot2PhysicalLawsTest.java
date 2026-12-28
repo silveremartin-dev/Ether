@@ -275,5 +275,117 @@ class Lot1AndLot2PhysicalLawsTest {
         nfk.tick(emptySeam, step);
         assertEquals(0.0, emptySeam.getResourceOil()[1], 1.0e-3,
                 "Uninhabited cell with 1 Gt oil seam must not export unmined fuel without extraction workforce");
+
+        // Contract 1 dt-invariance of commercialFluxVolume EMA: 12 monthly ticks vs 1 annual tick
+        // must converge to the same annualized trade flux [GJ/yr] (not 24x inflated at monthly dt).
+        WorldBuffer monthlyWb = new WorldBuffer(2);
+        WorldBuffer annualWb = new WorldBuffer(2);
+        for (WorldBuffer w : new WorldBuffer[]{monthlyWb, annualWb}) {
+            w.ensureBiClassCapitalInitialized();
+            w.getElevation()[0] = 100f;
+            w.getElevation()[1] = 100f;
+            w.getHumanPopulation()[0] = 100_000f;
+            w.getHumanPopulation()[1] = 100_000f;
+            w.getFoodResource()[0] = 500_000f;
+            w.getFoodResource()[1] = 0f;
+            w.setNeighborIndex(0, 0, 1);
+            w.setNeighborIndex(1, 0, 0);
+        }
+        NetworkFlowKernel nfkM = new NetworkFlowKernel();
+        NetworkFlowKernel nfkA = new NetworkFlowKernel();
+        SimulationTimeStep monthStep = SimulationTimeStep.ofDays(365.25 / 12.0);
+        for (int y = 0; y < 3; y++) {
+            for (int m = 0; m < 12; m++) {
+                monthlyWb.getFoodResource()[0] = 500_000f;
+                monthlyWb.getFoodResource()[1] = 0f;
+                nfkM.tick(monthlyWb, monthStep);
+            }
+            annualWb.getFoodResource()[0] = 500_000f;
+            annualWb.getFoodResource()[1] = 0f;
+            nfkA.tick(annualWb, step);
+        }
+        double cfMonthly = monthlyWb.getCommercialFluxVolume()[0] + monthlyWb.getCommercialFluxVolume()[1];
+        double cfAnnual = annualWb.getCommercialFluxVolume()[0] + annualWb.getCommercialFluxVolume()[1];
+        assertTrue(cfMonthly > 1.0 && cfAnnual > 1.0, "Commercial flux must be positive");
+        double ratio = cfMonthly / cfAnnual;
+        assertTrue(ratio > 0.5 && ratio < 2.2,
+                "Monthly vs annual commercialFluxVolume EMA must be dt-invariant (ratio near 1, not 24x), got ratio="
+                        + ratio + " (monthly=" + cfMonthly + ", annual=" + cfAnnual + ")");
+    }
+
+    @Test
+    void testHighResSparseRiverCellDoesNotRunawayInformationLog() {
+        // Regression test for Bug A1: Res-7 sparse Nile riverbank cell (area = 5.16 km2, p = 5)
+        // must NOT spike informationBitsLog to 17.7 nats or ignite Bronze-Age steam engines.
+        WorldBuffer wb = new WorldBuffer(2);
+        wb.ensureBiClassCapitalInitialized();
+        wb.getCellAreaKm2Array()[0] = 5.16f;
+        wb.getCellAreaKm2Array()[1] = 5.16f;
+        wb.getElevation()[0] = 50f;
+        wb.getElevation()[1] = 50f;
+        wb.getHumanPopulation()[0] = 5f;
+        wb.getHumanPopulation()[1] = 12_000f;
+        wb.getUsefulWorkFlux()[0] = (float) org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(50_000.0);
+        wb.getUsefulWorkFlux()[1] = (float) org.ether.society.model.PhysicalUnitsHelper.wattsToGjPerYear(12_000.0 * 35.0);
+        wb.getInformationBitsLog()[0] = 3.5f;
+        wb.getInformationBitsLog()[1] = 3.8f;
+        wb.setNeighborIndex(0, 0, 1);
+        wb.setNeighborIndex(1, 0, 0);
+
+        NetworkFlowKernel nfk = new NetworkFlowKernel();
+        SimulationTimeStep step = SimulationTimeStep.ofDays(365.25);
+        for (int y = 0; y < 50; y++) {
+            nfk.tick(wb, step);
+        }
+
+        assertTrue(wb.getInformationBitsLog()[0] < 6.0f,
+                "Sparse Res-7 river cell must not runaway in informationBitsLog, got " + wb.getInformationBitsLog()[0]);
+        assertTrue(wb.getInformationBitsLog()[1] < 5.5f,
+                "Bronze-Age Res-7 Nile village must stay below steam-engine L_I threshold (5.85), got " + wb.getInformationBitsLog()[1]);
+    }
+
+    @Test
+    void testPreIndustrialSanitationKnowHowKeepsLifeExpectancyRealistic() {
+        // Cutler & Miller (2005) / Deaton (2013): high pre-industrial masonry capital (piK = 22)
+        // without germ-theory/sanitation know-how (log10PiInfo = 1.6) must NOT inflate e_0 to 40+ yr.
+        WorldBuffer preInd = new WorldBuffer(1);
+        AgentBuffer preAgents = new AgentBuffer(1, 2);
+        preInd.ensureBiClassCapitalInitialized();
+        preInd.getElevation()[0] = 100f;
+        preInd.getWaterResource()[0] = 1000f;
+        preInd.getFoodResource()[0] = 50_000_000f;
+        preInd.getHumanPopulation()[0] = 10_000f;
+        preInd.getResourceCapital()[0] = 10_000f * 65f * 22f; // piK = 22 (Medieval masonry)
+        preInd.getInformationBitsLog()[0] = 3.7f; // log10PiInfo ~ 1.61
+        preAgents.setActiveHighWaterMark(1);
+        preAgents.getHexIds()[0] = 0;
+        preAgents.getMass()[0] = 10_000f;
+        preAgents.getEnergy()[0] = 100f;
+
+        DemographicKernel dk = new DemographicKernel();
+        dk.tick(preInd, preAgents, SimulationTimeStep.ofDays(365.25));
+        double e0Pre = preInd.getLifespan()[0];
+        assertTrue(e0Pre >= 25.0 && e0Pre <= 34.0,
+                "Pre-industrial e_0 with masonry capital but no sanitation know-how must stay in [25, 34] yr, got " + e0Pre);
+
+        // Modern sanitation + medicine (log10PiInfo = 4.0, piK = 80) must reach modern e_0 >= 65 yr
+        WorldBuffer mod = new WorldBuffer(1);
+        AgentBuffer modAgents = new AgentBuffer(1, 2);
+        mod.ensureBiClassCapitalInitialized();
+        mod.getElevation()[0] = 100f;
+        mod.getWaterResource()[0] = 1000f;
+        mod.getFoodResource()[0] = 50_000_000f;
+        mod.getHumanPopulation()[0] = 10_000f;
+        mod.getResourceCapital()[0] = 10_000f * 65f * 80f;
+        mod.getInformationBitsLog()[0] = 9.2f; // log10PiInfo ~ 4.0
+        modAgents.setActiveHighWaterMark(1);
+        modAgents.getHexIds()[0] = 0;
+        modAgents.getMass()[0] = 10_000f;
+        modAgents.getEnergy()[0] = 100f;
+
+        dk.tick(mod, modAgents, SimulationTimeStep.ofDays(365.25));
+        double e0Mod = mod.getLifespan()[0];
+        assertTrue(e0Mod >= 65.0,
+                "Modern e_0 with sanitation know-how and medicine must reach >= 65 yr, got " + e0Mod);
     }
 }

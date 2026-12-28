@@ -129,16 +129,18 @@ public class NetworkFlowKernel {
         // 2. Strictly conservative finite-volume multi-commodity trade along G_ij (zero teleportation)
         double tradeRate = 1.0 - Math.exp(-1.2 * dtYears);
         float[] commFlux = world.getCommercialFluxVolume();
+        double commRetain = Math.exp(-0.5 * dtYears);
+        double commEmaAlpha = 1.0 - commRetain;
         if (commFlux != null) {
-            float retain = (float) Math.exp(-0.5 * dtYears);
+            float retainF = (float) commRetain;
             for (int i = 0; i < cap; i++) {
-                commFlux[i] *= retain;
+                commFlux[i] *= retainF;
             }
         }
-        diffuseCommodityConservative(world, world.getFoodResource(), 1.0, tradeRate, dtYears, commFlux, null, 1.0);
-        diffuseCommodityConservative(world, world.getWoodResource(), 15.0, tradeRate * 0.45, dtYears, commFlux, null, 1.0);
+        diffuseCommodityConservative(world, world.getFoodResource(), 1.0, tradeRate, dtYears, commFlux, commEmaAlpha, null, 1.0);
+        diffuseCommodityConservative(world, world.getWoodResource(), 15.0, tradeRate * 0.45, dtYears, commFlux, commEmaAlpha, null, 1.0);
         // Never diffuse unmined crustal ore/coal/oil seams: cap tradable flow to actually extracted/produced flux per cell
-        diffuseCommodityConservative(world, world.getMetalResource(), 20.0, tradeRate * 0.55, dtYears, commFlux,
+        diffuseCommodityConservative(world, world.getMetalResource(), 20.0, tradeRate * 0.55, dtYears, commFlux, commEmaAlpha,
                 world.getMetalExtractionFlux(), 1.0);
         float[] fossilFlux = world.getFossilEnergyFlux();
         if (fossilFlux != null) {
@@ -151,10 +153,10 @@ public class NetworkFlowKernel {
             }
             if (hasActiveFossilExtraction) {
                 // Transport extractable fossil reserves (coal, oil, gas) from producer basins to industrial hubs
-                // bounded by Hubbert geological extraction capacity * edge access (not local domestic combustion!).
-                diffuseFossilConservative(world, world.getResourceCoal(), 24.0, tradeRate * 0.45, dtYears, commFlux, false);
-                diffuseFossilConservative(world, world.getResourceOil(), 42.0, tradeRate * 0.65, dtYears, commFlux, true);
-                diffuseFossilConservative(world, world.getResourceGas(), 50.0, tradeRate * 0.55, dtYears, commFlux, true);
+                // bounded by Hubbert geological extraction capacity * extraction workforce (not local domestic combustion!).
+                diffuseFossilConservative(world, world.getResourceCoal(), 24.0, tradeRate * 0.45, dtYears, commFlux, commEmaAlpha, false);
+                diffuseFossilConservative(world, world.getResourceOil(), 42.0, tradeRate * 0.65, dtYears, commFlux, commEmaAlpha, true);
+                diffuseFossilConservative(world, world.getResourceGas(), 50.0, tradeRate * 0.55, dtYears, commFlux, commEmaAlpha, true);
             }
         }
 
@@ -168,7 +170,7 @@ public class NetworkFlowKernel {
         evolveNonRivalKnowledge(world, cap, dtYears);
 
         // 5. Conservative transoceanic port-to-port contact once blue-water vessels physically bridge an ocean
-        applyTransoceanicPortContact(world, cap, dtYears, commFlux);
+        applyTransoceanicPortContact(world, cap, dtYears, commFlux, commEmaAlpha);
     }
 
     /**
@@ -334,7 +336,8 @@ public class NetworkFlowKernel {
      * non-rival knowledge diffusion between coastal landfalls and originating ports whose continuous
      * nautical reach {@code oceanNavReach} bridges a strait or ocean.
      */
-    private void applyTransoceanicPortContact(WorldBuffer world, int cap, double dtYears, float[] commFlux) {
+    private void applyTransoceanicPortContact(WorldBuffer world, int cap, double dtYears,
+                                              float[] commFlux, double commEmaAlpha) {
         int[] nbrs = world.getNeighborIndexes();
         if (nbrs == null) {
             return;
@@ -446,8 +449,8 @@ public class NetworkFlowKernel {
                     food[bestPort] = Math.max(0.0f, food[bestPort] - (float) fluxF);
                     food[i] = Math.max(0.0f, food[i] + (float) fluxF);
                     if (commFlux != null) {
-                        // Split edge flux 50/50 across endpoints so global sum equals exact total edge flux
-                        float halfCf = (float) (0.5 * Math.abs(fluxF) / Math.max(0.01, dtYears));
+                        // Exact dt-invariant L-stable EMA update: C_{k+1} = C_k * e^(-lambda*dt) + R * (1 - e^(-lambda*dt))
+                        float halfCf = (float) (0.5 * (Math.abs(fluxF) / Math.max(1.0e-4, dtYears)) * commEmaAlpha);
                         commFlux[bestPort] += halfCf;
                         commFlux[i] += halfCf;
                     }
@@ -469,7 +472,7 @@ public class NetworkFlowKernel {
                     metal[bestPort] = Math.max(0.0f, metal[bestPort] - (float) fluxM);
                     metal[i] = Math.max(0.0f, metal[i] + (float) fluxM);
                     if (commFlux != null) {
-                        float halfCf = (float) (0.5 * (Math.abs(fluxM) * 20.0) / Math.max(0.01, dtYears));
+                        float halfCf = (float) (0.5 * ((Math.abs(fluxM) * 20.0) / Math.max(1.0e-4, dtYears)) * commEmaAlpha);
                         commFlux[bestPort] += halfCf;
                         commFlux[i] += halfCf;
                     }
@@ -487,13 +490,13 @@ public class NetworkFlowKernel {
                     ThermodynamicCapitalKernel.computeFuelAccessProfile(psiEdgePort, logEdgePort, 0.0, 288.0);
             if (portAccess.deepMiningAccess() > 1.0e-3) {
                 tradeMaritimeFossil(world.getResourceCoal(), bestPort, i, pop, tExtractPort, psiEdgePort,
-                        portAccess.deepMiningAccess(), contactStrength, 24.0, dtYears, commFlux, false);
+                        portAccess.deepMiningAccess(), contactStrength, 24.0, dtYears, commFlux, commEmaAlpha, false);
             }
             if (portAccess.oilEngineAccess() > 1.0e-3) {
                 tradeMaritimeFossil(world.getResourceOil(), bestPort, i, pop, tExtractPort, psiEdgePort,
-                        portAccess.oilEngineAccess(), contactStrength, 42.0, dtYears, commFlux, true);
+                        portAccess.oilEngineAccess(), contactStrength, 42.0, dtYears, commFlux, commEmaAlpha, true);
                 tradeMaritimeFossil(world.getResourceGas(), bestPort, i, pop, tExtractPort, psiEdgePort,
-                        portAccess.oilEngineAccess(), contactStrength, 50.0, dtYears, commFlux, true);
+                        portAccess.oilEngineAccess(), contactStrength, 50.0, dtYears, commFlux, commEmaAlpha, true);
             }
         }
 
@@ -586,7 +589,7 @@ public class NetworkFlowKernel {
     }
 
     private void diffuseCommodityConservative(WorldBuffer world, float[] stock, double fluxWeight,
-                                              double rate, double dtYears, float[] commFlux,
+                                              double rate, double dtYears, float[] commFlux, double commEmaAlpha,
                                               float[] tradableAnnualFluxCap, double fluxCapScale) {
         if (stock == null || rate <= 0.0) {
             return;
@@ -646,8 +649,9 @@ public class NetworkFlowKernel {
                 deltaBuf[i] -= (float) flux;
                 deltaBuf[j] += (float) flux;
                 if (commFlux != null && Math.abs(flux) > 1.0e-5) {
-                    // Split edge flux 50/50 across endpoints so global sum equals exact total edge flux (no 2x double-counting)
-                    float halfCf = (float) (0.5 * (Math.abs(flux) * fluxWeight) / Math.max(0.01, dtYears));
+                    // Exact dt-invariant L-stable EMA update: C_{k+1} = C_k * e^(-lambda*dt) + R * (1 - e^(-lambda*dt))
+                    // Split 50/50 across endpoints so global sum equals exact total annualized edge trade flux [GJ/yr]
+                    float halfCf = (float) (0.5 * ((Math.abs(flux) * fluxWeight) / Math.max(1.0e-4, dtYears)) * commEmaAlpha);
                     commFlux[i] += halfCf;
                     commFlux[j] += halfCf;
                 }
@@ -661,7 +665,7 @@ public class NetworkFlowKernel {
     private static void tradeMaritimeFossil(float[] stock, int portA, int portB, float[] pop,
                                             float[] tExtractArr, double psiEdgePort, double fuelAccess,
                                             double contactStrength, double lhvGjPerT, double dtYears,
-                                            float[] commFlux, boolean isHydrocarbon) {
+                                            float[] commFlux, double commEmaAlpha, boolean isHydrocarbon) {
         if (stock == null || fuelAccess <= 1.0e-5 || contactStrength <= 1.0e-5) {
             return;
         }
@@ -689,7 +693,7 @@ public class NetworkFlowKernel {
             stock[portA] = (float) Math.max(0.0, sA - flux);
             stock[portB] = (float) Math.max(0.0, sB + flux);
             if (commFlux != null) {
-                float halfCf = (float) (0.5 * (Math.abs(flux) * lhvGjPerT) / Math.max(0.01, dtYears));
+                float halfCf = (float) (0.5 * ((Math.abs(flux) * lhvGjPerT) / Math.max(1.0e-4, dtYears)) * commEmaAlpha);
                 commFlux[portA] += halfCf;
                 commFlux[portB] += halfCf;
             }
@@ -697,7 +701,8 @@ public class NetworkFlowKernel {
     }
 
     private void diffuseFossilConservative(WorldBuffer world, float[] stock, double lhvGjPerT,
-                                           double rate, double dtYears, float[] commFlux, boolean isHydrocarbon) {
+                                           double rate, double dtYears, float[] commFlux, double commEmaAlpha,
+                                           boolean isHydrocarbon) {
         if (stock == null || rate <= 0.0) {
             return;
         }
@@ -773,7 +778,7 @@ public class NetworkFlowKernel {
                 deltaBuf[i] -= (float) flux;
                 deltaBuf[j] += (float) flux;
                 if (commFlux != null && Math.abs(flux) > 1.0e-4) {
-                    float halfCf = (float) (0.5 * (Math.abs(flux) * lhvGjPerT) / Math.max(0.01, dtYears));
+                    float halfCf = (float) (0.5 * ((Math.abs(flux) * lhvGjPerT) / Math.max(1.0e-4, dtYears)) * commEmaAlpha);
                     commFlux[i] += halfCf;
                     commFlux[j] += halfCf;
                 }
@@ -913,16 +918,19 @@ public class NetworkFlowKernel {
                 }
             }
             double tradeNetworkBoost = 1.0 + 3.0 * Math.tanh(comm[i] / (50.0 * p + 100.0));
-            // Contract 3 resolution invariance: normalize connected network population to canonical Res-4 cell area
+            // Contract 3 resolution invariance: sublinear spatial-reach compensation bounded at 4x so high-res
+            // narrow riverine valleys (e.g., Res-6/7 Nile surrounded by desert) never invent 100x phantom megacities.
             double areaScaleVsRes4 = Math.max(0.01, org.ether.society.model.SpatialSurfaceHelper.resolveAreaScaleVsRes4(world, i));
-            double nNet = ((p + nbPopWeighted) / areaScaleVsRes4) * tradeNetworkBoost;
+            double resScale = Math.min(4.0, 1.0 / Math.sqrt(areaScaleVsRes4));
+            double nNet = (p + nbPopWeighted) * resScale * tradeNetworkBoost;
             double logNet = Math.log1p(nNet);
 
             // Pure O(1) log-space cumulative knowledge law (Kremer 1993 + Arthur 2009 + Landauer 1961 + Tainter 1988):
             // Supports arbitrary civilizational orders of magnitude (10^3 -> 10^300 bits) without float32 saturation.
             double psiConv = (psiArr != null) ? Math.max(1.5, psiArr[i]) : 5.0;
+            // Denominator floor max(100, p) & physical cap (20 kW/cap) prevent sparse river-hydro cells from spiking L_I to >17 nats
             double usefulWPerCap = (usefulArr != null)
-                    ? (org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(usefulArr[i]) / Math.max(1.0, p))
+                    ? Math.min(20_000.0, org.ether.society.model.PhysicalUnitsHelper.gjPerYearToWatts(usefulArr[i]) / Math.max(100.0, p))
                     : 0.0;
             // Shannon-Landauer thermodynamic information capacity in nats (Shannon 1948; Landauer 1961; Chaisson 2001):
             // Strictly decoupled from circular converter power density psi_conv (preserving H-05 non-runaway):

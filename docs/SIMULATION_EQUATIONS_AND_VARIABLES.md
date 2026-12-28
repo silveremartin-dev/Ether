@@ -1843,9 +1843,9 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
 #### 18. Direct Physical Flux Aggregation in Telemetry DAG (`CompiledTelemetryPlan`, `TelemetryDagNodeHelper`)
 * **Model Classification**: Tier 1/2 Physical Diagnostic Observables (Zero 0D $\Phi_{\text{exergy}}$ Proxy Standard)
 * **Governing Equations**:
-  1. **Global Trade Volume Index (Scale-Invariant Linear Normalization)**:
-     $$T_{\text{global}} = \operatorname{clamp}\!\left(\frac{\sum_i \max(0, \Phi_{\text{comm},i}) + 0.25\,V_{\text{oceanic}}}{4.5\times 10^9} \times 100,\; 0,\; 3500\right)$$
-     where $\Phi_{\text{comm},i}$ is `WorldBuffer.commercialFluxVolume[i]` [$\text{GJ/yr}$], $V_{\text{oceanic}}$ is active maritime corridor flux from `TradeNetworkRouter`, and $4.5\times 10^9\,\text{GJ/yr} \approx 10\%$ of 1913 CE global primary energy (Smil 2017).
+  1. **Global Trade Volume Index & $\Delta t$-Invariant Commercial Flux EMA**:
+     $$C_{i,k+1} = C_{i,k} e^{-0.5\Delta t} + R_{\text{comm},i}\left(1 - e^{-0.5\Delta t}\right), \qquad T_{\text{global}} = \operatorname{clamp}\!\left(\frac{\sum_i \max(0, C_i) + 0.25\,V_{\text{oceanic}}}{4.5\times 10^9} \times 100,\; 0,\; 3500\right)$$
+     where $C_i$ is `WorldBuffer.commercialFluxVolume[i]` [$\text{GJ/yr}$] integrated via exact $L$-stable $\Delta t$-invariant EMA from conservative overland and maritime commodity fluxes (with fossil trade jointly bounded by `ThermodynamicCapitalKernel.computeExtractableFossilTonnes`: Hubbert $1.2\%/\text{yr}$ drawdown and local extraction workforce), $V_{\text{oceanic}}$ is active maritime corridor flux from `TradeNetworkRouter`, and $4.5\times 10^9\,\text{GJ/yr} \approx 10\%$ of 1913 CE global primary energy (Smil 2017).
   2. **Per-Capita Metal Smelting Output**:
      $$M_{\text{cap}} = \operatorname{clamp}\!\left(\frac{1000 \sum_i \max(0, \dot{m}_{\text{metal},i})}{N_{\text{tot}}},\; 0,\; 350\right) \quad [\text{kg/cap/yr}]$$
      where $\dot{m}_{\text{metal},i}$ is `WorldBuffer.metalExtractionFlux[i]` [$\text{t/yr}$], converted via `PhysicalUnitsHelper.metricTonnesToKg`.
@@ -1862,9 +1862,10 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
   6. **Climatic Potential Natural Vegetation Forest Cover (`deforestationRate` & `forestBiomassGt`)**:
      $$F_{\text{cover}} = \operatorname{clamp}\!\left(\frac{\sum_i B_{\text{nat},i}}{\sum_i B_{\text{PNV},i}} \times 100,\; 0,\; 100\right)\;[\%], \qquad B_{\text{forest,Gt}} = \frac{\sum_i B_{\text{nat},i}}{10^9}\;[\text{Gt}]$$
      where $B_{\text{PNV},i}$ is undisturbed climatic Potential Natural Vegetation (`EnvironmentalKernel.computePotentialNaturalBiomassTonnes`, `landClearingFactor = 1.0`).
-  7. **Three-Regime Physical Information Speed & Uncapped Harley Maritime Freight (`informationSpeed`, `shippingFreightCostIndex`)**:
-     $$v_{\text{courier}} = 4 + 120\,\sigma(\bar{\psi}_{\text{conv}}; 14, 3) + 650\,\sigma(\bar{\psi}_{\text{conv}}; 65, 10)\;[\text{km/d}], \qquad f_{\text{em}} = \sigma(\bar{\psi}_{\text{conv}}; 80, 20)\,\sigma(L_{I,\text{frontier}}; 8.6, 0.45)$$
-     $$v_{\text{info}} = \exp\!\left((1 - f_{\text{em}})\ln v_{\text{courier}} + f_{\text{em}}\ln(2.5\times 10^8)\right), \qquad C_{\text{freight}} = \max\!\left(10,\; \frac{1418}{(1 + 0.25\,\bar{G}_{\text{mar}})(1 + \bar{\psi}_{\text{conv}}/14)}\right)$$
+  7. **Three-Regime Physical Information Speed, Coinage Purity & Uncapped Harley Maritime Freight (`informationSpeed`, `currencyDebasement`, `shippingFreightCostIndex`)**:
+     $$L_{I,\text{frontier}} = \frac{\sum_i N_i e^{\min(20,\,1.5 L_{I,i})} L_{I,i}}{\sum_i N_i e^{\min(20,\,1.5 L_{I,i})}}, \qquad v_{\text{courier}} = 4 + 120\,\sigma(\bar{\psi}_{\text{conv}}; 14, 3) + 650\,\sigma(\bar{\psi}_{\text{conv}}; 65, 10)\;[\text{km/d}]$$
+     $$f_{\text{em}} = \sigma(\bar{\psi}_{\text{conv}}; 80, 20)\,\sigma(L_{I,\text{frontier}}; 8.6, 0.45), \qquad v_{\text{info}} = \exp\!\left((1 - f_{\text{em}})\ln v_{\text{courier}} + f_{\text{em}}\ln(2.5\times 10^8)\right)$$
+     $$g_{\text{mint}} = \sigma(M_{\text{cap}}; 0.85, 0.18)\,\sigma(L_{I,\text{frontier}}; 4.35, 0.22)\,\sigma\!\left(\frac{\sum_i C_i}{N_{\text{tot}}}; 0.015, 0.006\right), \qquad C_{\text{freight}} = \max\!\left(10,\; \frac{1418}{(1 + 0.25\,\bar{G}_{\text{mar}})(1 + \bar{\psi}_{\text{conv}}/14)}\right)$$
 * **Computational Complexity**: $O(N)$ fused into the existing single-pass `CompiledTelemetryPlan` loop (zero additional heap allocations).
 
 #### 19. Continuous First-Principles Transport, Information Capacity & Converter Vintage Laws (`NetworkFlowKernel`, `ThermodynamicCapitalKernel`)
@@ -1873,12 +1874,13 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
   1. **Froude–Breguet Nautical Autonomy** (`NetworkFlowKernel.propagateBlueWaterMaritimeReach`; Irwin 1992; Smil 2017):
      $$L_{\text{nav}}(L_I, \psi_{\text{conv}}) = \min\!\left(\pi R_{\text{planet}},\; 25.0 \cdot \left(\frac{\psi_{\text{conv}}}{2.0}\right)^{1/3} \cdot \exp(1.35\,L_I)\right) \quad [\text{km}]$$
   2. **Shannon–Landauer Thermodynamic Information Capacity** (`NetworkFlowKernel.evolveNonRivalKnowledge`; Shannon 1948; Landauer 1961; Chaisson 2001):
-     $$L_{I,\max} = 1.0 + 0.20\ln(1 + N_{\text{net}}) + 0.85\tanh\!\left(\frac{h}{8}\right) + 0.90\ln\!\left(1 + \frac{P_{\text{useful,cap}}}{100}\right) + 1.25\ln\!\left(1 + \frac{\psi_{\text{conv}}}{2}\right) \quad [\text{nats}]$$
+     $$L_{I,\max} = 1.0 + 0.22\ln(1 + N_{\text{net}}) + 2.40\tanh\!\left(\frac{h}{10}\right) + 2.20\ln\!\left(1 + \frac{\min(20\,000, P_{\text{useful,cap}})}{30}\right) \quad [\text{nats}]$$
+     where $N_{\text{net}} = (N_i + N_{\text{nbr},i})\min(4,\, s_{\text{area}}^{-1/2})(1 + 3\tanh(C_i / (50 N_i + 100)))$ and $P_{\text{useful,cap}} = P_{\text{useful},i} / \max(100, N_i)$ (strictly decoupled from circular $\psi_{\text{conv}}$ and free of high-resolution riverine singularities).
   3. **Wright–Smil Converter Power-to-Mass Vintage Law** (`ThermodynamicCapitalKernel`; Wright 1936; Smil 2017):
      $$\psi_{\text{raw}} = 2.0\,e^{0.42\,L_I}\,(0.25 + 0.75\,m_{\text{avail}})\,\left(1 + 1.8\,f_{\text{fuel}}\sqrt{\text{allenRatio}}\right), \qquad \psi_{\text{vintage}} = \frac{15\,000\,\psi_{\text{raw}}}{15\,000 + \psi_{\text{raw}}} \quad [\text{W/kg}]$$
      and $t_0$ bi-class initialization (`WorldBuffer.ensureBiClassCapitalInitialized`):
      $$\psi_{\text{init}}(\Pi_K) = 2.0 + 10.0\,\frac{\Pi_K}{\Pi_K + 4.0} + 14\,988\,\frac{\Pi_K^{2.2}}{\Pi_K^{2.2} + 280^{2.2}} \quad [\text{W/kg}]$$
-     while `NetworkFlowKernel` restricts coal/oil commodity advection strictly to worlds with active fossil extraction (`fossilThermalFlux > 1.0 GJ/yr`), preventing unmined underground geological seams from diffusing across borders in pre-industrial epochs.
+     while `NetworkFlowKernel` restricts overland and transoceanic coal/oil/gas transport strictly to worlds with active fossil extraction and bounds every edge by the shared `ThermodynamicCapitalKernel.computeExtractableFossilTonnes` Hubbert ($1.2\%/\text{yr}$) + extraction-workforce ceiling (zero unmined underground seam teleportation).
   4. **Continuous Froude-Power Logistical Projection & Overland/Sea Conductance** (`PolityEvolutionEngine`, `NetworkFlowKernel`):
      $$L_{\text{proj}}(\bar{\psi}) = 450 + 9050\left(1 - \exp\!\left(-\left(\frac{\bar{\psi}}{180}\right)^{0.65}\right)\right) \quad [\text{km}], \qquad B_{\text{land}}(\psi_e) = 1 + \frac{10\,\psi_e}{\psi_e + 120}$$
      replacing $C^0$ kinks and multi-tier era staircases with strictly $C^\infty$ saturation laws.

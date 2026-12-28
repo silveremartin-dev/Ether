@@ -226,8 +226,8 @@ public final class CompiledTelemetryPlan {
         double psiConvPopWeight = 0.0;
         double weightedInfoLog = 0.0;
         double infoLogPopWeight = 0.0;
-        double frontierInfoLog = 0.0;
-        double fallbackMaxInfoLog = 0.0;
+        double frontierInfoLogNum = 0.0;
+        double frontierInfoLogDen = 0.0;
         double maritimeCondSum = 0.0;
         int maritimeCondCount = 0;
 
@@ -272,14 +272,13 @@ public final class CompiledTelemetryPlan {
                         psiConvPopWeight += p;
                     }
                     if (infoLogArr != null && i < infoLogArr.length && infoLogArr[i] > 0.0f && !Float.isNaN(infoLogArr[i])) {
-                        weightedInfoLog += p * infoLogArr[i];
+                        double li = infoLogArr[i];
+                        weightedInfoLog += p * li;
                         infoLogPopWeight += p;
-                        if (infoLogArr[i] > fallbackMaxInfoLog) {
-                            fallbackMaxInfoLog = infoLogArr[i];
-                        }
-                        if (p >= 1000.0f && infoLogArr[i] > frontierInfoLog) {
-                            frontierInfoLog = infoLogArr[i];
-                        }
+                        // C^infty Boltzmann population-weighted frontier hub estimator (zero binary cliff, exact on 1-cell worlds)
+                        double boltzW = (double) p * Math.exp(Math.min(20.0, 1.5 * li));
+                        frontierInfoLogNum += boltzW * li;
+                        frontierInfoLogDen += boltzW;
                     }
                     if (edgeCondArr != null && (i * 6 + 5) < edgeCondArr.length) {
                         int eb = i * 6;
@@ -551,7 +550,9 @@ public final class CompiledTelemetryPlan {
                 ? (maritimeCondSum / maritimeCondCount) : -1.0;
         double meanInformationBitsLog = (infoLogPopWeight > 1.0)
                 ? (weightedInfoLog / infoLogPopWeight) : 0.0;
-        double resolvedFrontierInfoLog = (frontierInfoLog > 0.0) ? frontierInfoLog : fallbackMaxInfoLog;
+        double resolvedFrontierInfoLog = (frontierInfoLogDen > 1.0e-9)
+                ? (frontierInfoLogNum / frontierInfoLogDen)
+                : meanInformationBitsLog;
 
         TelemetryEvaluationContext ctx = new TelemetryEvaluationContext(
                 n, popSum, totalPopLong, foodSum, foodPerCapita, waterSum,

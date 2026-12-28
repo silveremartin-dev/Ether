@@ -489,11 +489,13 @@ pub unsafe fn process_demographics_full(
             let m2 = (m as f64) * (f2 as f64);
             let m3 = (m as f64) * (f3 as f64);
 
-            // Omran (1971) / Cutler, Deaton & Lleras-Muney (2006) Sanitary, Potable Water & Modern Medical Transition
+            // Omran (1971) / Cutler & Miller (2005) / Deaton (2013): sanitary water filtration & municipal sewerage
+            // require BOTH physical capital (pi_k) and public-health engineering know-how (log10_pi_info).
             let modern_medicine = sigmoid(log10_pi_info, 3.35, 0.30) * sigmoid(pi_k, 20.0, 6.0);
-            let f_clean = ((pi_k / (pi_k + 35.0)) * water_security.min(1.0) + 0.55 * modern_medicine).min(1.0);
+            let sanitation_know_how = sigmoid(log10_pi_info, 2.75, 0.30);
+            let f_clean = (sanitation_know_how * (pi_k / (pi_k + 35.0)) * water_security.min(1.0) + 0.55 * modern_medicine).min(1.0);
             let pi_k_sq = pi_k * pi_k;
-            let f_sewer = pi_k_sq / (pi_k_sq + (45.0 * 45.0));
+            let f_sewer = sanitation_know_how * (pi_k_sq / (pi_k_sq + (45.0 * 45.0)));
             let one_minus_clean = (1.0 - f_clean).max(0.0);
             let unsanitary_exposure = one_minus_clean * one_minus_clean.sqrt()
                 * (1.0 - 0.5 * f_sewer);

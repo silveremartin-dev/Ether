@@ -337,9 +337,13 @@ public class DemographicKernel {
                     ? world.resolveInformationLogNats(hIdx) : 0.0;
             double log10PiInfo = org.ether.society.model.PhysicalUnitsHelper.informationLogNatsToLog10Ratio(infoLogNats);
             double modernMedicine = SmoothMath.sigmoid(log10PiInfo, 3.35, 0.30) * SmoothMath.sigmoid(piK, 20.0, 6.0);
-            double fClean = Math.min(1.0, (piK / (piK + 35.0)) * Math.min(1.0, waterSecurity) + 0.55 * modernMedicine);
+            // Cutler & Miller (2005) / Deaton (2013): sanitary water filtration & municipal sewerage require BOTH
+            // physical infrastructure (piK) and public-health / germ-theory engineering know-how (log10PiInfo),
+            // preventing pre-industrial masonry/palace capital from inflating e_0 to 40+ yr before 1850.
+            double sanitationKnowHow = SmoothMath.sigmoid(log10PiInfo, 2.75, 0.30);
+            double fClean = Math.min(1.0, sanitationKnowHow * (piK / (piK + 35.0)) * Math.min(1.0, waterSecurity) + 0.55 * modernMedicine);
             double piKSq = piK * piK;
-            double fSewer = piKSq / (piKSq + (45.0 * 45.0));
+            double fSewer = sanitationKnowHow * (piKSq / (piKSq + (45.0 * 45.0)));
             double oneMinusClean = Math.max(0.0, 1.0 - fClean);
             double unsanitaryExposure = oneMinusClean * Math.sqrt(oneMinusClean) * (1.0 - 0.5 * fSewer);
             double nutritionalStress = 1.5 - 0.5 * foodSatisfaction;
