@@ -358,16 +358,16 @@ public class ThermodynamicCapitalKernel {
                 double reqThermalGJ = reqShaftThermalGJ + reqDirectHeatGJ;
                 // Hubbert geological depletion ceiling (~1.2%/yr max basin drawdown) AND extraction-workforce cap:
                 // prevents 1914 8x overshoot and 1980 premature coal/oil exhaustion while sustaining 1950->2025 growth.
-                double extractWorkers = pop * 0.55 * (tExtract + 0.03);
-                double coalLaborCapT = extractWorkers * (40.0 + 1.8 * psiConv) * dtYears;
-                double oilGasLaborCapT = extractWorkers * (25.0 + 1.5 * psiConv) * dtYears;
-                double coalUseT = Math.min(Math.min(coalT * Math.min(1.0, 0.012 * dtYears) * deepMiningAccess, coalLaborCapT),
+                double coalUseT = Math.min(
+                        computeExtractableFossilTonnes(coalT, pop, tExtract, psiConv, deepMiningAccess, dtYears, false),
                         reqThermalGJ / COAL_LHV_GJ_T);
                 double remGJ = Math.max(0.0, reqThermalGJ - coalUseT * COAL_LHV_GJ_T);
-                double oilUseT = Math.min(Math.min(oilT * Math.min(1.0, 0.012 * dtYears) * oilEngineAccess, oilGasLaborCapT),
+                double oilUseT = Math.min(
+                        computeExtractableFossilTonnes(oilT, pop, tExtract, psiConv, oilEngineAccess, dtYears, true),
                         remGJ / OIL_LHV_GJ_T);
                 remGJ = Math.max(0.0, remGJ - oilUseT * OIL_LHV_GJ_T);
-                double gasUseT = Math.min(Math.min(gasT * Math.min(1.0, 0.012 * dtYears) * oilEngineAccess, oilGasLaborCapT),
+                double gasUseT = Math.min(
+                        computeExtractableFossilTonnes(gasT, pop, tExtract, psiConv, oilEngineAccess, dtYears, true),
                         remGJ / GAS_LHV_GJ_T);
                 remGJ = Math.max(0.0, remGJ - gasUseT * GAS_LHV_GJ_T);
                 double uranUseT = Math.min(uranT * Math.min(1.0, 0.010 * dtYears) * nuclearAccess, remGJ / URANIUM_LHV_GJ_T);
@@ -570,5 +570,26 @@ public class ThermodynamicCapitalKernel {
         double etaSecondLaw = 0.12 + 0.52 * Math.tanh(l / 6.0);
         double etaThermal = Math.clamp(etaCarnot * etaSecondLaw, 0.015, 0.46);
         return new FuelAccessProfile(steamAccess, deepMining, oilAccess, nuclearAccess, tHotK, etaThermal);
+    }
+
+    /**
+     * Single-source-of-truth physical fossil extraction ceiling [metric tonnes] over {@code dtYears},
+     * jointly bounded by Hubbert geological drawdown (1.2%/yr of in-ground reserve) and local
+     * extraction workforce capacity (Hubbert 1956; Smil 2017). Shared between
+     * {@link ThermodynamicCapitalKernel} and {@link NetworkFlowKernel} so unmined underground seams
+     * can never be teleported without miners.
+     */
+    static double computeExtractableFossilTonnes(double stockT, double pop, double tExtract,
+                                                 double psiConv, double access, double dtYears,
+                                                 boolean isHydrocarbon) {
+        if (stockT <= 0.0 || pop <= 0.001 || access <= 1.0e-5 || dtYears <= 0.0) {
+            return 0.0;
+        }
+        double extractWorkers = pop * 0.55 * (Math.clamp(tExtract, 0.0, 1.0) + 0.03);
+        double p = Math.max(1.5, psiConv);
+        double laborRateTPerWorkerYr = isHydrocarbon ? (25.0 + 1.5 * p) : (40.0 + 1.8 * p);
+        double laborCapT = extractWorkers * laborRateTPerWorkerYr * dtYears;
+        double hubbertCapT = stockT * Math.min(1.0, 0.012 * dtYears) * access;
+        return Math.min(hubbertCapT, laborCapT * access);
     }
 }

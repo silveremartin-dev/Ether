@@ -251,11 +251,29 @@ class Lot1AndLot2PhysicalLawsTest {
 
         assertEquals(initOilSum, finalOilSum, 50.0, "Oil transport must strictly conserve total mass");
         assertEquals(initGasSum, finalGasSum, 50.0, "Gas transport must strictly conserve total mass");
-        assertTrue(wb.getResourceOil()[1] > 500_000.0,
-                "Dense industrial hub must import oil from lightly-populated producer basin, got " + wb.getResourceOil()[1]);
-        assertTrue(wb.getResourceGas()[1] > 300_000.0,
-                "Dense industrial hub must import gas from lightly-populated producer basin, got " + wb.getResourceGas()[1]);
+        assertTrue(wb.getResourceOil()[1] > 10_000.0 && wb.getResourceOil()[1] < 5_000_000.0,
+                "Dense industrial hub must import oil bounded by producer extraction workforce, got " + wb.getResourceOil()[1]);
+        assertTrue(wb.getResourceGas()[1] > 10_000.0 && wb.getResourceGas()[1] < 5_000_000.0,
+                "Dense industrial hub must import gas bounded by producer extraction workforce, got " + wb.getResourceGas()[1]);
         assertTrue(wb.getInformationBitsLog()[1] > initInfoLog1,
                 "1950 industrial hub informationBitsLog must grow above t0 (" + initInfoLog1 + "), got " + wb.getInformationBitsLog()[1]);
+
+        // Uninhabited geological seam (pop = 0) MUST export zero tonnes (no underground seam teleportation)
+        WorldBuffer emptySeam = new WorldBuffer(2);
+        emptySeam.ensureBiClassCapitalInitialized();
+        emptySeam.getElevation()[0] = 100f;
+        emptySeam.getElevation()[1] = 100f;
+        emptySeam.getHumanPopulation()[0] = 0f;
+        emptySeam.getHumanPopulation()[1] = 2_000_000f;
+        emptySeam.getResourceOil()[0] = 1_000_000_000f;
+        emptySeam.getResourceOil()[1] = 0f;
+        emptySeam.getFossilEnergyFlux()[1] = 1.0e8f;
+        emptySeam.getConverterPowerDensity()[1] = 400f;
+        emptySeam.getInformationBitsLog()[1] = 8.4f;
+        emptySeam.setNeighborIndex(0, 0, 1);
+        emptySeam.setNeighborIndex(1, 0, 0);
+        nfk.tick(emptySeam, step);
+        assertEquals(0.0, emptySeam.getResourceOil()[1], 1.0e-3,
+                "Uninhabited cell with 1 Gt oil seam must not export unmined fuel without extraction workforce");
     }
 }

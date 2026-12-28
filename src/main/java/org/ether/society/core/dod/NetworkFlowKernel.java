@@ -476,8 +476,9 @@ public class NetworkFlowKernel {
                 }
             }
             // 3b. Strictly conservative transoceanic fossil fuel trade (coal bulk carriers, oil tankers, LNG carriers)
-            // gated by the higher port's industrial extraction/transport technology (zero pre-industrial leakage).
+            // bounded by shared Hubbert + extraction-workforce capacity (zero unmined underground seam teleportation).
             float[] psiArrPort = world.getConverterPowerDensity();
+            float[] tExtractPort = world.getThetaExtract();
             double psiEdgePort = (psiArrPort != null)
                     ? Math.max(Math.max(1.5, psiArrPort[bestPort]), Math.max(1.5, psiArrPort[i]))
                     : 1.5;
@@ -485,14 +486,14 @@ public class NetworkFlowKernel {
             ThermodynamicCapitalKernel.FuelAccessProfile portAccess =
                     ThermodynamicCapitalKernel.computeFuelAccessProfile(psiEdgePort, logEdgePort, 0.0, 288.0);
             if (portAccess.deepMiningAccess() > 1.0e-3) {
-                tradeMaritimeFossil(world.getResourceCoal(), bestPort, i, pop, 24.0,
-                        contactStrength * portAccess.deepMiningAccess(), dtYears, commFlux);
+                tradeMaritimeFossil(world.getResourceCoal(), bestPort, i, pop, tExtractPort, psiEdgePort,
+                        portAccess.deepMiningAccess(), contactStrength, 24.0, dtYears, commFlux, false);
             }
             if (portAccess.oilEngineAccess() > 1.0e-3) {
-                tradeMaritimeFossil(world.getResourceOil(), bestPort, i, pop, 42.0,
-                        contactStrength * portAccess.oilEngineAccess(), dtYears, commFlux);
-                tradeMaritimeFossil(world.getResourceGas(), bestPort, i, pop, 50.0,
-                        contactStrength * portAccess.oilEngineAccess(), dtYears, commFlux);
+                tradeMaritimeFossil(world.getResourceOil(), bestPort, i, pop, tExtractPort, psiEdgePort,
+                        portAccess.oilEngineAccess(), contactStrength, 42.0, dtYears, commFlux, true);
+                tradeMaritimeFossil(world.getResourceGas(), bestPort, i, pop, tExtractPort, psiEdgePort,
+                        portAccess.oilEngineAccess(), contactStrength, 50.0, dtYears, commFlux, true);
             }
         }
 
@@ -658,9 +659,10 @@ public class NetworkFlowKernel {
     }
 
     private static void tradeMaritimeFossil(float[] stock, int portA, int portB, float[] pop,
-                                            double lhvGjPerT, double effectiveCoupling, double dtYears,
-                                            float[] commFlux) {
-        if (stock == null || effectiveCoupling <= 1.0e-5) {
+                                            float[] tExtractArr, double psiEdgePort, double fuelAccess,
+                                            double contactStrength, double lhvGjPerT, double dtYears,
+                                            float[] commFlux, boolean isHydrocarbon) {
+        if (stock == null || fuelAccess <= 1.0e-5 || contactStrength <= 1.0e-5) {
             return;
         }
         double sA = Math.max(0.0, stock[portA]);
@@ -668,11 +670,21 @@ public class NetworkFlowKernel {
         if (sA <= 1.0 && sB <= 1.0) {
             return;
         }
-        double hubbertCap = Math.min(0.04, 0.025 * Math.max(0.01, dtYears)) * effectiveCoupling;
-        double concA = sA / (pop[portA] + 10.0);
-        double concB = sB / (pop[portB] + 10.0);
-        double raw = (concA - concB) * Math.min(pop[portA] + 10.0, pop[portB] + 10.0) * 0.04 * effectiveCoupling;
-        double flux = Math.clamp(raw, -sB * hubbertCap, sA * hubbertCap);
+        double tExtA = (tExtractArr != null && portA < tExtractArr.length) ? tExtractArr[portA] : 0.0;
+        double tExtB = (tExtractArr != null && portB < tExtractArr.length) ? tExtractArr[portB] : 0.0;
+        double tradableA = ThermodynamicCapitalKernel.computeExtractableFossilTonnes(
+                sA, pop[portA], tExtA, psiEdgePort, fuelAccess, dtYears, isHydrocarbon);
+        double tradableB = ThermodynamicCapitalKernel.computeExtractableFossilTonnes(
+                sB, pop[portB], tExtB, psiEdgePort, fuelAccess, dtYears, isHydrocarbon);
+        if (tradableA <= 1.0e-3 && tradableB <= 1.0e-3) {
+            return;
+        }
+        double concA = tradableA / (pop[portA] + 10.0);
+        double concB = tradableB / (pop[portB] + 10.0);
+        double raw = (concA - concB) * Math.min(pop[portA] + 10.0, pop[portB] + 10.0) * 0.04 * contactStrength;
+        double maxOutA = tradableA * 0.15 * contactStrength;
+        double maxOutB = tradableB * 0.15 * contactStrength;
+        double flux = Math.clamp(raw, -maxOutB, maxOutA);
         if (Math.abs(flux) > 1.0e-3) {
             stock[portA] = (float) Math.max(0.0, sA - flux);
             stock[portB] = (float) Math.max(0.0, sB + flux);
@@ -695,11 +707,11 @@ public class NetworkFlowKernel {
         float[] pop = world.getHumanPopulation();
         float[] elev = world.getElevation();
         float[] psiArr = world.getConverterPowerDensity();
+        float[] tExtractArr = world.getThetaExtract();
         if (nbrs == null || cond == null || pop == null || elev == null || psiArr == null) {
             return;
         }
         double seaLevelM = world.getDynamicSeaLevelM();
-        double hubbertEdgeFrac = Math.min(0.14, 0.03 * Math.max(0.01, dtYears));
         java.util.Arrays.fill(deltaBuf, 0, cap, 0.0f);
 
         for (int i = 0; i < cap; i++) {
@@ -714,7 +726,7 @@ public class NetworkFlowKernel {
             double sA = Math.max(0.0, stock[i]);
             double psiA = Math.max(1.5, psiArr[i]);
             double logA = world.resolveInformationLogNats(i);
-            double concA = sA / (pA + 10.0);
+            double tExtA = (tExtractArr != null && i < tExtractArr.length) ? tExtractArr[i] : 0.0;
             for (int d = 0; d < 6; d++) {
                 int j = nbrs[base + d];
                 if (j < 0 || j >= cap || i >= j || elev[j] <= seaLevelM) {
@@ -740,14 +752,23 @@ public class NetworkFlowKernel {
                 if (edgeAccess <= 1.0e-3) {
                     continue;
                 }
-                double concB = sB / (pB + 10.0);
-                double grad = concA - concB;
-                if (Math.abs(grad) < 1.0e-4) {
+                double tExtB = (tExtractArr != null && j < tExtractArr.length) ? tExtractArr[j] : 0.0;
+                double tradableA = ThermodynamicCapitalKernel.computeExtractableFossilTonnes(
+                        sA, pA, tExtA, psiEdge, edgeAccess, dtYears, isHydrocarbon);
+                double tradableB = ThermodynamicCapitalKernel.computeExtractableFossilTonnes(
+                        sB, pB, tExtB, psiEdge, edgeAccess, dtYears, isHydrocarbon);
+                if (tradableA <= 1.0e-3 && tradableB <= 1.0e-3) {
                     continue;
                 }
-                double raw = grad * Math.min(pA + 10.0, pB + 10.0) * Math.min(0.14, 0.05 * g * rate * edgeAccess);
-                double maxOutA = sA * hubbertEdgeFrac * edgeAccess;
-                double maxOutB = sB * hubbertEdgeFrac * edgeAccess;
+                double concA = tradableA / (pA + 10.0);
+                double concB = tradableB / (pB + 10.0);
+                double grad = concA - concB;
+                if (Math.abs(grad) < 1.0e-5) {
+                    continue;
+                }
+                double raw = grad * Math.min(pA + 10.0, pB + 10.0) * Math.min(0.14, 0.05 * g * rate);
+                double maxOutA = tradableA * 0.15;
+                double maxOutB = tradableB * 0.15;
                 double flux = Math.clamp(raw, -maxOutB, maxOutA);
                 deltaBuf[i] -= (float) flux;
                 deltaBuf[j] += (float) flux;
