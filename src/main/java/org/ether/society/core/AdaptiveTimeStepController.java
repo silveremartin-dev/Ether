@@ -124,6 +124,11 @@ public final class AdaptiveTimeStepController {
         if (type.contains("ACHIEVEMENT") || type.contains("CHRONICLE") || type.contains("HISTORICAL") || type.equals("GENERIC")) {
             return ShockSeverity.NONE;
         }
+        // Multi-decade / centennial / millennial climate regime shifts (e.g., Younger Dryas, 8.2 ka, 4.2 ka BP)
+        // must never force 1-day or 1-week zoom-in (which would stall deep-time runs for 36,500+ daily ticks).
+        if (event.getDurationDays() >= 3650.0 && (type.contains("CLIMATE") || type.contains("DROUGHT") || type.contains("ARID"))) {
+            return ShockSeverity.NONE;
+        }
         if (type.contains("NUCLEAR") || type.contains("METEOR") || type.contains("ASTEROID")
                 || type.contains("SUPER_VOLCANO") || type.contains("SUPERVOLCANO")) {
             return ShockSeverity.EXTREME_CATACLYSM;

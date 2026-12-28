@@ -86,7 +86,7 @@ This registry isolates **strictly the exceptions to the original published paper
 ### Entry 11: Law 5 Anisotropic Conductance, Fossil Transport & Landauer-Tainter Knowledge Channel Ceiling (`NetworkFlowKernel`, `CultureKernel`)
 * **Literature**: Bejan (1996, 2016); Kremer (1993); Henrich (2004); Spolaore & Wacziarg (2009); Landauer (1961); Tainter (1988).
 * **Runtime Closure**: Area-normalized continuous Shannon-Landauer thermodynamic capacity ceiling (strictly decoupled from circular $\psi_{\text{conv}}$) paired with strictly conservative finite-volume overland and transoceanic advection ($\Phi_{ij} = -\Phi_{ji}$, including Hubbert-bounded coal/oil/gas pipelines and maritime tankers gated by edge fuel access):
-  $$L_{I,\max} = 1.0 + 0.22\ln\!\left(1 + (N_{\text{local}} + N_{\text{nb}})\,r_{\text{res}}(s_{\text{area}})\,b_{\text{trade}}\right) + 3.20\tanh\!\left(\frac{h_i}{9}\right) + 1.85\ln\!\left(1 + \frac{\min(20\,000, P_{\text{useful,cap}})}{80}\right) \quad [\text{nats}]$$
+  $$L_{I,\max} = 1.0 + 0.20\ln\!\left(1 + (N_{\text{local}} + N_{\text{nb}})\,r_{\text{res}}(s_{\text{area}})\,b_{\text{trade}}\right) + 4.50\,\frac{h_i^2}{h_i^2 + 49} + 1.85\ln\!\left(1 + \frac{\min(20\,000, P_{\text{useful,cap}})}{80}\right) \quad [\text{nats}]$$
 
 ### Entry 12: Law 6 Endogenous Polity Genesis & Khaldun–Turchin SDT (`PolityEvolutionEngine`)
 * **Literature**: Ibn Khaldun (1377); Taagepera (1978); Tilly (1990); Turchin (2003, 2016); Turchin & Nefedov (2009); North, Wallis & Weingast (2009).

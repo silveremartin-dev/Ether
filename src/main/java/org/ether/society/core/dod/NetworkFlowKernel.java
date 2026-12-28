@@ -937,11 +937,13 @@ public class NetworkFlowKernel {
                     : 0.0;
             // Shannon-Landauer thermodynamic information capacity in nats (Shannon 1948; Landauer 1961; Chaisson 2001):
             // Strictly decoupled from circular converter power density psi_conv (preserving H-05 non-runaway):
-            // bounded purely by connected network size N_net, formal human capital h_i, and real per-capita useful work U/N,
-            // scaling from ~3.0 nats (Paleolithic) -> ~4.9 (Medieval, <5.85 steam) -> ~7.0-8.6 (1800) -> ~9.1-11.2 (1950-2023).
+            // bounded purely by connected network size N_net, convex STEM/university human capital h_i^2/(h_i^2+64),
+            // and real per-capita useful work U/N (80 W/cap scale).
+            // Scales from ~3.0 nats (Paleolithic) -> ~4.7 (Medieval, <5.85 steam) -> ~6.8 (1800) -> ~9.5-10.8 (1950-2023).
+            double hVal = Math.max(0.0, humanCap[i]);
             double logChannelCeiling = 1.0
-                    + 0.22 * logNet
-                    + 3.20 * Math.tanh(Math.max(0.0, humanCap[i]) / 9.0)
+                    + 0.20 * logNet
+                    + 4.50 * ((hVal * hVal) / (hVal * hVal + 49.0))
                     + 1.85 * Math.log1p(Math.max(0.0, usefulWPerCap) / 80.0);
             double ceilingL = Math.max(logBasalFloor + 0.25, logChannelCeiling);
             double headroom = Math.max(0.0, 1.0 - (curL / ceilingL));
