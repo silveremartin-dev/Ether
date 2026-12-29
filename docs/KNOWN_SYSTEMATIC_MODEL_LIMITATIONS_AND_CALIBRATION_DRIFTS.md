@@ -67,11 +67,11 @@ All Lot 1 (`H-14`, `H-06`) and Lot 2 (`H-08`, `H-12`, `H-01`) physical laws are 
 ## 📈 4. Empirical Scenario Verification Scorecard
 
 > [!NOTE]
-> Anchor runs (`earth_-50000_sahul`, `earth_-3000_ancient_egypt`, `earth_+1347_black_death_1347`, `earth_+1800_industrial_1800`, `earth_+1950_great_acceleration`) were refreshed on `79bc5db9` / `8ba2f61c` with the `LIM-05` regional headline MAPE filter and symmetric $\log_{10}$ scoring; remaining historical baselines come from the `60c05ab8` / `4d729c7a` campaign.
+> Anchor runs (`earth_-50000_sahul`, `earth_+1347_black_death_1347`, `earth_+1800_industrial_1800`, `earth_+1950_great_acceleration`) were refreshed on `54beffe9` (`v1.0.0-beta.15`) and `earth_-3000_ancient_egypt` on `79bc5db9` with the `LIM-05` regional headline MAPE filter and symmetric $\log_{10}$ scoring; remaining historical baselines come from the `60c05ab8` / `4d729c7a` campaign.
 
 | Scenario Preset | Res. | Audited Window | Global MAPE | Mean $r$ | Key Tier 1 & 2D Checks (Pop / CO₂ / Forest / 2D End $r$) | Open Residual Tag(s) |
 |---|:---:|:---:|:---:|:---:|---|---|
-| `earth_-50000_sahul` | R5 | -50000–-9999 BP | **26.50%** *(reg. `LIM-05`)* | **+0.378** | Zero baselines `0.00%` 🟢, CO₂ `215→198→252 ppm`, Speed `7.2 km/d`, $e_0$ `30.5 yr`, 2D `+0.135` (Dice `81.1%`) | `LIM-05`, `H-13` |
+| `earth_-50000_sahul` | R5 | -50000–-9999 BP | **26.30%** *(reg. `LIM-05`)* | **+0.383** | Zero baselines `0.00%` 🟢, CO₂ `215→198→252 ppm` (`6.65%`, $r=+0.83$), Speed `7.2 km/d`, $e_0$ `30.5 yr`, 2D `+0.134` (Dice `80.8%`) | `LIM-05`, `H-13` |
 | `earth_-20000_lgm_solutrean` | R3 | -20000–-18000 BP | *LGM verified* | *Zero runaway* | Pop `5.75M`, CO₂ `190 ppm`, fossil `0.00%`, $e_0$ `25.7 yr` | `LIM-02`, `LIM-03` |
 | `earth_-8000_fertile_crescent` | R7 | -8000–-5000 BCE | **77.90%** | **+0.246** | `soilErosion` `15.9%`, `megafauna` `11.1%`, forest `24.1%`, Pop `34.8%` ($r=+0.98$), 2D `+0.217` (Dice `67.5%`) | `H-15`, `LIM-05` |
 | `earth_-3000_ancient_egypt` | R7 | -3000–-1000 BCE | **82.01%** *(reg. `LIM-05`)* | **+0.247** | Fossil `0.00%`, Speed `9.5→58.6 km/d`, Coinage `0→5.1%`, $e_0$ `24–28 yr`, CO₂ `3.85%`, 2D **`+0.766`** | `LIM-05`, `H-13`, `H-15` |
@@ -86,10 +86,10 @@ All Lot 1 (`H-14`, `H-06`) and Lot 2 (`H-08`, `H-12`, `H-01`) physical laws are 
 | `earth_+800_carolingian_800` | R3 | 800–886 CE | **20.98%** | **+0.719** | Pop `13.0%`, CO₂ `0.02%`, $e_0$ `2.9%`, IER `9.2%`, 2D **`+0.969`** | `LIM-02`, `LIM-03` |
 | `earth_+1000_song_dynasty` | R3 | 1000–1278 CE | **34.43%** | **-0.023** | Pop `20.2%` ($r=+0.86$), CO₂ `0.83%`, forest `1.31%`, Energy `14.4%`, 2D `+0.747` | `H-10`, `H-15` |
 | `earth_+1324_mali_empire` | R6 | 1324–1590 CE | **42.02%** *(global ref)* | **+0.254** | Pop `27.3%` ($r=+0.94$), Urb `11.0%`, CO₂ `1.24%`, 2D **`+0.926`** (SSIM `0.914`) | `H-15`, `LIM-05` |
-| `earth_+1347_black_death_1347` | R3 | 1347–1491 CE | **32.05%** | **+0.092** | Fossil `0.97→0.06%`, **Urb `6.07%`** 🟢, $e_0$ `30.4–30.9 yr`, Speed `121→44 km/d`, Metal `2.55`, 2D **`+0.919`** | `LIM-01`, `H-10` |
+| `earth_+1347_black_death_1347` | R3 | 1347–1491 CE | **31.34%** | **+0.091** | CO₂ `1.05%` 🟢, Fossil `9.4%` 🟢, **Urb `4.6%`** 🟢, $e_0$ `30.4–31.8 yr`, Trade `0.01→6.47→0.88`, 2D **`+0.919`** | `LIM-01`, `H-10` |
 | `earth_+1492_columbian_contact` | R3 | 1492–1649 CE | **32.74%** | **+0.145** | **Pop `9.99%`** 🟢, forest **`6.47%`** 🟢, Gini `9.1%`, IER `1.1%` (`ns`), 2D **`+0.898`** | `H-02`, `H-10` |
 | `earth_+1492_whatif_americas_no_contact` | R5 | 1492–1849 CE | *Counterfactual* | *What-If* | Americas Pop `54.21M vs 20.32M`, $e_0$ `39.97 yr`, 2D `+0.786` | `LIM-04`, `LIM-05` |
 | `earth_+1639_tokugawa_japan` | R6 | 1639–1852 CE | **37.06%** *(global ref)* | **+0.291** | **Pop `6.22%`** 🟢 ($r=+0.99$), forest `19.4%` ($r=+0.99$), CO₂ `0.66%`, 2D **`+0.899`** | `H-10`, `LIM-05` |
-| `earth_+1800_industrial_1800` | R3 | 1800–1899 CE | **46.42%** | **+0.477** | Speed `194→24.3k km/d` (`14.1%`), CO₂ `293.7 ppm` 🟢, Urb `12.4–14.3%`, $e_0$ `36.8→42.3 yr`, 2D **`+0.852`** | `H-13` |
+| `earth_+1800_industrial_1800` | R3 | 1800–1899 CE | **39.18%** | **+0.470** | **Trade `8.1%`** ($r=+0.95$, `ns`) 🟢, **CO₂ `0.24%`** ($r=+0.99$) 🟢, Energy `14.5%` ($r=+0.91$), Urb `10.9%` ($r=+0.92$), Speed `194→24.0k km/d`, 2D **`+0.853`** | `H-13` |
 | `earth_+1914_world_wars_totalitarian_1914` | R4 | 1914–1959 CE | **24.19%** | **+0.492** | Pop `10.9%` ($r=+0.88$), CO₂ `2.2%`, forest `1.0%` (`ns`), 2D **`+0.964`** | `LIM-01`, `LIM-02`, `LIM-03` |
-| `earth_+1950_great_acceleration` | R4 | 1950–2023 CE | **45.42%** | **-0.018** | Fossil `82.0%` 🟢, Speed `2.9k→28.1M km/d`, $e_0$ `49→58 yr`, Temp `5.5%` 🟢, 2D **`+0.926`** (Dice `92.1%`) | `H-13`, `H-03` |
+| `earth_+1950_great_acceleration` | R4 | 1950–2023 CE | **42.00%** | **-0.013** | **CO₂ `3.90%`** ($r=+0.98$, `311→366 ppm`) 🟢, **Fossil `4.6%`** (`82.1%`), Lit `19.8%` ($r=+0.94$), Speed `2.9k→28.3M km/d`, 2D **`+0.927`** (Dice `92.5%`) | `H-13`, `H-03` |
