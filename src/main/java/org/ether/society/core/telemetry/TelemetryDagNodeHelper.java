@@ -135,8 +135,10 @@ final class TelemetryDagNodeHelper {
                     double commercialPerCapGJ = (c.popSum > 1.0) ? (c.totalCommercialFlux / c.popSum) : 0.0;
                     // At t0 (before the first NetworkFlowKernel trade pass), omit the uninitialized commFlux gate
                     // so currencyDebasement has zero cold-start tick-0->1 cliff.
-                    double commercialGate = (c.totalCommercialFlux > 1.0e-3 || c.elapsedYears >= 0.05)
-                            ? SmoothMath.sigmoid(commercialPerCapGJ, 0.015, 0.006)
+                    // Threshold 0.003 GJ/cap/yr separates Bronze-Age palatial redistribution (~0.0002) from
+                    // monetized Classical/Medieval inter-regional trade (>=0.015) under the exact dt-invariant EMA.
+                    double commercialGate = (c.elapsedYears >= 0.05)
+                            ? SmoothMath.sigmoid(commercialPerCapGJ, 0.003, 0.0012)
                             : 1.0;
                     double mintingGate = SmoothMath.sigmoid(metalSmelt, 0.85, 0.18)
                             * SmoothMath.sigmoid(c.frontierInformationBitsLog, 4.35, 0.22)
@@ -176,9 +178,11 @@ final class TelemetryDagNodeHelper {
             case "globalTradeVolume" -> {
                 double activeOceanic = org.ether.society.engines.tier2.theories.TradeNetworkRouter.getLatestMaritimeOceanicVolume();
                 if (c.totalCommercialFlux > 1.0e-3 || activeOceanic > 0.0) {
-                    // Scale-invariant linear normalization relative to 1913 global reference trade throughput (100 = 1913 CE; ~4.5e9 GJ/yr ≈ 10% of 1913 primary energy, Smil 2017)
+                    // Scale-invariant linear normalization relative to 1913 CE net inter-hexagonal energy trade flux
+                    // (100 = 1913 CE; ~9.0e8 GJ/yr ≈ 2% of 1913 45 EJ/yr primary energy crossing H3 cell borders
+                    // under the exact dt-invariant commercialFluxVolume EMA, Smil 2017).
                     double combined = c.totalCommercialFlux + activeOceanic * 0.25;
-                    yield Math.clamp((combined / 4.5e9) * 100.0, 0.0, 3500.0);
+                    yield Math.clamp((combined / 9.0e8) * 100.0, 0.0, 3500.0);
                 }
                 yield CliodynamicFormulasRegistry.computeGlobalTradeVolume(c.phiExergy());
             }

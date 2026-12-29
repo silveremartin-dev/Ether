@@ -1844,8 +1844,8 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
 * **Model Classification**: Tier 1/2 Physical Diagnostic Observables (Zero 0D $\Phi_{\text{exergy}}$ Proxy Standard)
 * **Governing Equations**:
   1. **Global Trade Volume Index & $\Delta t$-Invariant Commercial Flux EMA**:
-     $$C_{i,k+1} = C_{i,k} e^{-0.5\Delta t} + R_{\text{comm},i}\left(1 - e^{-0.5\Delta t}\right), \qquad T_{\text{global}} = \operatorname{clamp}\!\left(\frac{\sum_i \max(0, C_i) + 0.25\,V_{\text{oceanic}}}{4.5\times 10^9} \times 100,\; 0,\; 3500\right)$$
-     where $C_i$ is `WorldBuffer.commercialFluxVolume[i]` [$\text{GJ/yr}$] integrated via exact $L$-stable $\Delta t$-invariant EMA from conservative overland and maritime commodity fluxes (with fossil trade jointly bounded by `ThermodynamicCapitalKernel.computeExtractableFossilTonnes`: Hubbert $1.2\%/\text{yr}$ drawdown and local extraction workforce), $V_{\text{oceanic}}$ is active maritime corridor flux from `TradeNetworkRouter`, and $4.5\times 10^9\,\text{GJ/yr} \approx 10\%$ of 1913 CE global primary energy (Smil 2017).
+     $$C_{i,k+1} = C_{i,k} e^{-0.5\Delta t} + R_{\text{comm},i}\left(1 - e^{-0.5\Delta t}\right), \qquad T_{\text{global}} = \operatorname{clamp}\!\left(\frac{\sum_i \max(0, C_i) + 0.25\,V_{\text{oceanic}}}{9.0\times 10^8} \times 100,\; 0,\; 3500\right)$$
+     where $C_i$ is `WorldBuffer.commercialFluxVolume[i]` [$\text{GJ/yr}$] integrated via exact $L$-stable $\Delta t$-invariant EMA from conservative overland and maritime commodity fluxes (with fossil trade jointly bounded by `ThermodynamicCapitalKernel.computeExtractableFossilTonnes`: Hubbert $1.2\%/\text{yr}$ drawdown and local extraction workforce), $V_{\text{oceanic}}$ is active maritime corridor flux from `TradeNetworkRouter`, and $9.0\times 10^8\,\text{GJ/yr} \approx 2\%$ of 1913 CE global primary energy crossing inter-hexagonal borders (Smil 2017).
   2. **Per-Capita Metal Smelting Output**:
      $$M_{\text{cap}} = \operatorname{clamp}\!\left(\frac{1000 \sum_i \max(0, \dot{m}_{\text{metal},i})}{N_{\text{tot}}},\; 0,\; 350\right) \quad [\text{kg/cap/yr}]$$
      where $\dot{m}_{\text{metal},i}$ is `WorldBuffer.metalExtractionFlux[i]` [$\text{t/yr}$], converted via `PhysicalUnitsHelper.metricTonnesToKg`.
@@ -1865,7 +1865,7 @@ Each demographic agent node in `AgentBuffer` represents a homogeneous Leslie-str
   7. **Three-Regime Physical Information Speed, Coinage Purity & Uncapped Harley Maritime Freight (`informationSpeed`, `currencyDebasement`, `shippingFreightCostIndex`)**:
      $$L_{I,\text{frontier}} = \frac{\sum_i N_i e^{\min(20,\,1.5 L_{I,i})} L_{I,i}}{\sum_i N_i e^{\min(20,\,1.5 L_{I,i})}}, \qquad v_{\text{courier}} = 4 + 120\,\sigma(\bar{\psi}_{\text{conv}}; 14, 3) + 650\,\sigma(\bar{\psi}_{\text{conv}}; 65, 10)\;[\text{km/d}]$$
      $$f_{\text{em}} = \sigma(\bar{\psi}_{\text{conv}}; 80, 20)\,\sigma(L_{I,\text{frontier}}; 8.6, 0.45), \qquad v_{\text{info}} = \exp\!\left((1 - f_{\text{em}})\ln v_{\text{courier}} + f_{\text{em}}\ln(2.5\times 10^8)\right)$$
-     $$g_{\text{mint}} = \sigma(M_{\text{cap}}; 0.85, 0.18)\,\sigma(L_{I,\text{frontier}}; 4.35, 0.22)\,\sigma\!\left(\frac{\sum_i C_i}{N_{\text{tot}}}; 0.015, 0.006\right), \qquad C_{\text{freight}} = \max\!\left(10,\; \frac{1418}{(1 + 0.25\,\bar{G}_{\text{mar}})(1 + \bar{\psi}_{\text{conv}}/14)}\right)$$
+     $$g_{\text{mint}} = \sigma(M_{\text{cap}}; 0.85, 0.18)\,\sigma(L_{I,\text{frontier}}; 4.35, 0.22)\,\sigma\!\left(\frac{\sum_i C_i}{N_{\text{tot}}}; 0.003, 0.0012\right), \qquad C_{\text{freight}} = \max\!\left(10,\; \frac{1418}{(1 + 0.25\,\bar{G}_{\text{mar}})(1 + \bar{\psi}_{\text{conv}}/14)}\right)$$
 * **Computational Complexity**: $O(N)$ fused into the existing single-pass `CompiledTelemetryPlan` loop (zero additional heap allocations).
 
 #### 19. Continuous First-Principles Transport, Information Capacity & Converter Vintage Laws (`NetworkFlowKernel`, `ThermodynamicCapitalKernel`)

@@ -207,6 +207,9 @@ final class H3EngineLifecycleAndTickCoordinator {
         } else {
             engine.initialCo2Baseline = 0.0;
         }
+        if (engine.worldBuffer != null && engine.initialCo2Baseline >= 50.0) {
+            engine.worldBuffer.setGlobalCo2Ppm(engine.initialCo2Baseline);
+        }
         if (!engine.getCompiledTelemetryPlan().isNoOp() && engine.worldBuffer != null) engine.evaluateTelemetryNow();
     }
 
