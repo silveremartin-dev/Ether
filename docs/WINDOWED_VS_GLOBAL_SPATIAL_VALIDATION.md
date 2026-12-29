@@ -2,7 +2,7 @@
 
 **Technical Specification, Mathematical Derivations & Epistemic Validation Protocol**  
 *Ether Computational Cliodynamics & Planetary Physics Laboratory*  
-*Date: December 2026 (`v1.0.0-beta.8`)*  
+*Date: December 2026 (`v1.0.0-beta.15`)*  
 *Status: Verified Scientific Reference & Automated Benchmark Standard*
 
 ---
@@ -115,7 +115,7 @@ $$I_{\text{refl}}(t) = \frac{\bar{\rho}(\Gamma_{\text{margin}}, t)}{\bar{\rho}(\
 
 ## 1.3 Multi-Resolution Spatial & Temporal Sweeps
 
-In Ether `1.0.0-beta.8`, low spatial resolutions (Res 1–2) are strictly excluded from scientific production due to boundary sponge layer volume artifacts (where boundary margins occupy $>40\%$ of the domain). Every cell in `WorldBuffer` and Native Rust (`WorldBufferRaw`) carries its exact spherical area `cell_area_km2` (`AGENTS.md §3 Contract 3`, `LIM-04` closed). The engine enforces a **minimum spatial resolution of Res 3**, with **Res 4 (Canonical Global)** and **Res 5–6 (Regional Windowed)** prioritized:
+In Ether `1.0.0-beta.15`, low spatial resolutions (Res 1–2) are strictly excluded from scientific production due to boundary sponge layer volume artifacts (where boundary margins occupy $>40\%$ of the domain). Every cell in `WorldBuffer` and Native Rust (`WorldBufferRaw`) carries its exact spherical area `cell_area_km2` (`AGENTS.md §3 Contract 3`, `LIM-04` closed). The engine enforces a **minimum spatial resolution of Res 3**, with **Res 4 (Canonical Global)** and **Res 5–6 (Regional Windowed)** prioritized:
 
 | Spatial Resolution (H3) | True Global H3 Cell Count | Typical Windowed ROI Cells | Mean Inter-Cell Spacing | Recommended Temporal Step | Empirical Domain Suitability |
 | :--- | :--- | :--- | :--- | :--- | :--- |

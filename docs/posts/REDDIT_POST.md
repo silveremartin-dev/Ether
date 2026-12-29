@@ -15,7 +15,7 @@
 
 Hey r/Simulations / r/cliodynamics! 👋
 
-Over the past year, I've been engineering **Ether (`v1.0.0-beta.8`)**, an open-source, agent-based and field-based **Planetary Cliodynamics Simulation Engine** in modern **Java 25 + Native Rust (Panama FFM)**.
+Over the past year, I've been engineering **Ether (`v1.0.0-beta.15`)**, an open-source, agent-based and field-based **Planetary Cliodynamics Simulation Engine** in modern **Java 25 + Native Rust (Panama FFM)**.
 
 ### 🌍 What is Ether?
 Most historical simulations fall into two traps: either they are abstract game abstractions with arbitrary rule tables, or they are pure climate models that ignore human institutional dynamics.

@@ -1,6 +1,6 @@
 # 🌋 Historical Bifurcations, Tipping Points & Empirical Calibration in Ether
 
-**Document Version:** 2.1.0 (`v1.0.0-beta.8`)  
+**Document Version:** 2.2.0 (`v1.0.0-beta.15`)  
 **Classification:** Cliodynamic Rupture Mapping, Empirical Calibration & Automated Testing Specification  
 **Standard:** Epistemic Falsification Directives (`AGENTS.md §2, §8`)  
 **Package Target:** `org.ether.society.events.*`, `org.ether.society.falsification.*`  

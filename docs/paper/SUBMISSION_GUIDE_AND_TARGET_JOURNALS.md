@@ -2,7 +2,7 @@
 
 **Paper Title**: *Thermodynamic Grounding and Empirical Falsification in Planetary Cliodynamics: The Architecture of the Ether Simulation Engine*  
 **Lead Author**: Silvere Martin-Michiellot  
-**Date**: December 2026 (`v1.0.0-beta.8`)  
+**Date**: December 2026 (`v1.0.0-beta.15`)  
 **Document**: Submission Guidelines, Journal Targets, Peer Reviewer Nominations & Editorial Cover Letter Template  
 
 ---
@@ -53,7 +53,7 @@ Deposit the manuscript on open-access pre-print servers to secure academic prece
 
 ### Step 2: Code & Data Repository Archive
 Top journals strictly mandate reproducible code and data availability:
-* Tag the exact release version of the GitHub repository (current baseline: `v1.0.0-beta.8`).
+* Tag the exact release version of the GitHub repository (current baseline: `v1.0.0-beta.15`).
 * Regenerate the complete empirical corpus & manuscript end-to-end via `./scripts/benchmark/generate-white-paper.sh --full-academic-pipeline` (executes all 8 core `-Pacademic-paper` suites including `UnifiedReportAndEngineContributionTest` Leave-One-Out attribution and `WhitePaperCompiler#compileMasterWhitePaper`, or run Section **5D** in `scripts/colab/ether_colab_runner.ipynb`).
 * Archive the source code, tests, and benchmark JSON on **Zenodo** ([https://zenodo.org](https://zenodo.org)) to obtain an immutable software DOI (e.g. `10.5281/zenodo.XXXXXXX`).
 * Ensure all benchmark datasets (`historical_cliodynamic_benchmarks.json`, Seshat data loaders, HYDE 3.4 scripts) are referenced in the *Data Availability Statement*.

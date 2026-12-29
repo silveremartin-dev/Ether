@@ -51,7 +51,7 @@ Within this hierarchy, the core simulation loop couples six conservative, bidire
 
 Ether runs out of the box **without requiring any external database configuration or internet connection**:
 * **100% Offline Operational**: All core baseline historical scenarios, planet archetypes, ecology models, and cliodynamic equations are embedded directly inside the JAR. You can run, experiment, modify parameters, and save completely offline.
-* **Ultra-Lightweight Distribution (~44 MB)**: Portable standalone distribution package (`dist/Ether-v1.0.0-beta.6-standalone.zip`).
+* **Ultra-Lightweight Distribution (~44 MB)**: Portable standalone distribution package (`dist/Ether-v1.0.0-beta.15-standalone.zip`).
 * **Non-Blocking Background Sync (Optional)**: When connected to the internet, official extra scenarios, maps (`data/ether/**`), chronicles (`data/ether/earth/events/`), and snapshots (`saves/**`) sync automatically in the background without stalling the interface.
 * **Branch & Customization Protection**: Local user edits (changed H3 resolution, cohort size, time steps, custom scenarios, user saves) are protected via SHA-256 and are **never overwritten**. Reference scenarios always remain accessible alongside user custom presets.
 
@@ -86,7 +86,7 @@ Ether features an integrated 7-panel JavaFX studio providing end-to-end control 
 | **1. 🪐 Biophysical Planet Generator (`PlanetGeneratorPanel`)** | **Procedural World Genesis & Tectonic Modeling**<br>Interactive planet sculptor allowing custom generation of planetary topographies, ocean-to-land ratios, atmospheric pressure, temperature gradients, insolation forcing, mantle heat flux, and soil N-P-K strata.<br><br>![1. Planet Generator Panel](docs/images/screenshots/planet_generator_editor.png) |
 | **2. ⛏️ Geological Tensors & Resource Distribution (`ResourceDistributionPanel`)** | **8-Layer Geological Tensor Ingestion & Distribution**<br>Ingests empirical spatial datasets (ESRI ASCII Grid `.asc`, GeoJSON, GeoTIFF, WMS) for 8 energy and mineral resource tensors (Coal, Crude Oil, Natural Gas, Uranium, Helium-3, Iron & Copper, REE/Precious Metals, Aquifers) with procedural fallback toggles.<br><br>![2. Resource Distribution Panel](docs/images/screenshots/resources_editor.png) |
 | **3. 🎛️ Scenario Setup Navigation (`ScenarioSetupPanel`)** | **12-Section Historical & Paleoclimate Setup Navigation**<br>Standardized setup hierarchy to configure temporal horizons (from -300,000 BP to future epochs), paleoclimate radiative forcing, cohort demographic matrices, initial technological diffusion, Asabiyyah social cohesion, and pre-flight JIT thermodynamic viability checks.<br><br>![3. Scenario Setup Panel](docs/images/screenshots/scenario_setup_editor.png) |
-| **4. ⚙️ Execution Context & Engine Dispatcher (`ExecutionContextPanel`)** | **Simulation Engine Dispatcher & Multi-Core Hardware Calibration**<br>Manages simulation loop execution parameters, core physical forcing laws, active Type B cliodynamic plugins, thread pool allocation, and micro/macro tick frequencies. Features direct toggling between the **Native Multi-Core Rust Engine**, **Java 21 Incubator Vector SIMD**, **OpenCL GPU Compute Shaders**, and **Deterministic CPU Safe Mode**.<br><br>![4. Execution Context Panel](docs/images/screenshots/execution_context_panel.png) |
+| **4. ⚙️ Execution Context & Engine Dispatcher (`ExecutionContextPanel`)** | **Simulation Engine Dispatcher & Multi-Core Hardware Calibration**<br>Manages simulation loop execution parameters, core physical forcing laws, active Type B cliodynamic plugins, thread pool allocation, and micro/macro tick frequencies. Features direct toggling between the **Native Multi-Core Rust Engine**, **Java 25 Incubator Vector SIMD**, **OpenCL GPU Compute Shaders**, and **Deterministic CPU Safe Mode**.<br><br>![4. Execution Context Panel](docs/images/screenshots/execution_context_panel.png) |
 | **5. 🌐 Real-Time H3 Simulation Canvas (`H3MapCanvas`)** | **Real-Time 3D/2D H3 Hexagonal Globe & Exogenous Perturbation Console**<br>Renders multi-resolution hexagonal meshes on Uber H3 grid (standard planetary runs at Resolution 3 [41,162 cells] to Resolution 4 [288,122 cells], and fine-grained regional/cradle windows at Resolution 5–6 [~3k to ~28k cells]) with live multi-layer heatmaps (Population Density, Biomes, Surface Temperature, Malthusian Pressure, Radiance, Demographics, Asabiyyah), coordinate tracking, and the **Exogenous Perturbation Console** for calibrated systemic shocks, volcanic forcing, and parameter perturbations.<br><br>*3D Spherical Globe — Active Population Density & Demographic Settlements:*<br>![5a. 3D Globe Population Density](docs/images/screenshots/h3_map_simulation_3d_density.png)<br><br>*3D Spherical Globe — Topographic Relief, Biomes & Elevation Contours:*<br>![5b. 3D Globe Biomes & Relief](docs/images/screenshots/h3_map_simulation_3d_biomes.png)<br><br>*3D Spherical Globe — Surface Temperature Gradient & Insolation Dynamics:*<br>![5c. 3D Globe Surface Temperature](docs/images/screenshots/h3_map_simulation_3d_climate.png)<br><br>*2D Cylindrical Planar Projection — Multi-Layer Population & Elevation Contours:*<br>![5d. 2D Map Canvas Projection](docs/images/screenshots/h3_map_simulation_2d.png)<br><br>*Exogenous Perturbation & Intervention Console:*<br>![5e. Perturbation Console Panel](docs/images/screenshots/god_mode_panel.png) |
 | **6. 📊 Cliodynamics Telemetry & Comparative Analytics (`ComparativeAnalyticsPanel`)** | **Planetary Cliodynamics Telemetry & Empirical Fitting**<br>Calculates real-time Root Mean Square Error (RMSE) and $R^2$ historical goodness-of-fit against empirical datasets (Seshat, Maddison, HYDE 3.4), age pyramids, Gini inequality indices, and EROEI net surplus curves.<br><br>![6. Comparative Analytics Panel](docs/images/screenshots/analytics_dashboard.png) |
 | **7. 🔧 Preferences & System Configuration (`PreferencesPanel`)** | **Theme Management, Full i18n & Data Provenance**<br>Controls UI themes (Dark/Light mode), 5-language localization (`EN`, `FR`, `DE`, `ES`, `ZH`), auto-save intervals, external spatial data paths, and SHA-256 cryptographic manifest exports (`provenance.json`).<br><br>![7. Preferences Panel](docs/images/screenshots/preferences_panel.png) |
@@ -274,7 +274,7 @@ java -jar society-simulation.jar --single-core --safe --res=2 --scenario=OUT_OF_
 | `--engine=<rust\|gpu\|simd\|cpu\|safe>` | `-e <type>` | Select compute backend (Native Rust, OpenCL GPU, Java SIMD, CPU JIT, SW Safe) |
 | `--rust` / `--native` | `-` | Force Native Rust Core (`ether_core_native.dll`/`.so`/`.dylib` with Rayon + AVX-512) |
 | `--gpu` / `--opencl` | `-` | Force OpenCL GPU Compute Shader Pipeline |
-| `--simd` / `--vector` | `-` | Force Java 21 Incubator Vector SIMD Engine |
+| `--simd` / `--vector` | `-` | Force Java 25 Incubator Vector SIMD Engine |
 | `--single-core` | `--singlecore` | Run in single-threaded / single-core mode |
 | `--multi-core` | `--multicore` | Run in parallel multi-core mode (all available CPUs) |
 | `--threads=<N>` / `--cores=<N>` | `-` | Explicitly allocate N CPU worker threads |
@@ -317,7 +317,7 @@ Following the architectural rewrite to Data-Oriented Design (DOD) with contiguou
 Ether partitions its mathematical models into **three strictly separated strata** (`EngineTier`), migrating universal physical, thermodynamic, biological, and collective-system laws into Strata 1 & 2 while retaining only culturally and institutionally specific mechanisms in Stratum 3:
 
 1. **Stratum 1 — Biophysical & Geophysical Kernels (`TIER_1_BIOPHYSICAL`)**:
-   - Universal conservation laws across all epochs and taxa, expressed in dimensionless Buckingham-$\Pi$ ratios ($\Pi_P, \Pi_K, \Pi_I$) via `OrganismBiophysicalProfile` with Java–Rust bit-exact parity (`EnvironmentalKernel`, `DemographicKernel`, `UrbanKernel`, `FluxKernel`, `CultureKernel`, `ThermodynamicPrimeMoversEngine`).
+   - Universal conservation laws across all epochs and taxa, expressed in dimensionless Buckingham-$\Pi$ ratios ($\Pi_P, \Pi_K, \Pi_I$) via `OrganismBiophysicalProfile` with Java–Rust bit-exact parity (`EnvironmentalKernel`, `ActivityAllocationKernel`, `ThermodynamicCapitalKernel`, `DemographicKernel`, `NetworkFlowKernel`, `CultureKernel`, `ThermodynamicPrimeMoversEngine`).
    - Milankovitch orbital forcing, Stefan-Boltzmann radiative balance, Hadley/Ferrel/Polar circulation, Stommel AMOC, 2D Darcy aquifer diffusion, Farquhar FvCB photosynthesis, Liebig N-P-K stoichiometry, DEB/MTE allometry, and Gompertz-Makeham demography.
 2. **Stratum 2 — Universal Collective Law Operators (`TIER_2_COLLECTIVE_LAWS`, 5 Operators)**:
    - Enabled by default across all species (toggleable for ablation studies), consolidating 47 overlapping universal & duplicate mechanisms without double-counting (with full Java–Rust parallel parity in `native/ether-core-native/src/operators.rs`):
@@ -453,6 +453,8 @@ Ether includes an empirical validation engine computing **Root Mean Square Error
 - 📐 [Differential Equations & State Variables Specification](docs/SIMULATION_EQUATIONS_AND_VARIABLES.md)
 - 📋 [Parametric Deviations & Model Calibration Registry](docs/PARAMETRIC_DEVIATIONS_AND_MODEL_CALIBRATION_REGISTRY.md)
 - ⚠️ [Known Systematic Model Limitations & Calibration Drifts](docs/KNOWN_SYSTEMATIC_MODEL_LIMITATIONS_AND_CALIBRATION_DRIFTS.md)
+- 🧭 [Scientific & Mechanistic Improvement Roadmap (`v1.0` QA & `v1.1+`)](docs/SCIENTIFIC_ROADMAP.md)
+- 📡 [Telemetry Architecture & Canonical Observables](docs/TELEMETRY_ARCHITECTURE_AND_OBSERVABLES.md)
 - 🧩 [Type B Engines Validity Conditions Catalog](docs/TYPE_B_ENGINES_VALIDITY_CONDITIONS_CATALOG.md)
 - 🏗️ [Core System Architecture & Data-Oriented Design](docs/ARCHITECTURE.md)
 - 🔬 [Scientific Model Evaluation & Falsification Suite](docs/SCIENTIFIC_MODEL_EVALUATION_AND_FALSIFICATION.md)
@@ -463,7 +465,6 @@ Ether includes an empirical validation engine computing **Root Mean Square Error
 - 🔒 [Security & System Integrity Audit](docs/SECURITY.md)
 - 📢 [Reddit Launch Post](docs/posts/REDDIT_POST.md)
 - 💼 [LinkedIn Announcement Post](docs/posts/LINKEDIN_POST.md)
-- 📦 [Version 1.0.0-beta.6 Release Notes](docs/posts/RELEASE_ANNOUNCEMENT.md)
 
 ---
 

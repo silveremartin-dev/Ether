@@ -4,7 +4,7 @@
 **Affiliation**: Ether Computational Cliodynamics & Planetary Physics Laboratory  
 **Status**: Publication-Ready Technical Monograph & Critical Simulation Validation Protocol  
 **Target Venue**: *Journal of Computational Social Science / Cliodynamics: The Journal of Quantitative History and Cultural Evolution*  
-**Date**: December 2026 (`v1.0.0-beta.8`)  
+**Date**: December 2026 (`v1.0.0-beta.15`)  
 
 ---
 
@@ -95,7 +95,7 @@ The planetary surface is discretized using the **Uber H3 Hierarchical Hexagonal 
 ### 2.2 Multi-Scale Temporal Decoupling (`SimulationTimeCoordinator` Julian Clock)
 Numerical integration is governed by a unified Julian astronomical clock ($365.25\text{ d/yr}$, $30.4375\text{ d/synodic month}$), combining $O(1)$ explicit Euler updates for smooth transport and growth with exact analytical $L$-stable exponential integrators for stiff decay across three physical time scales:
 1. **Fast Daily Scale ($\Delta t_{\text{daily}} = 1.0\text{ day} = 86\,400\text{ s}$)**:
-   - Resolves finite-volume commodity and logistics fluxes (`FluxKernel` / `flux.rs`) under the Courant-Friedrichs-Lewy (CFL) stability condition:
+   - Resolves conservative finite-volume commodity and logistics fluxes (`NetworkFlowKernel`) under the Courant-Friedrichs-Lewy (CFL) stability condition:
      $$\text{CFL} = \frac{v_{\max} \Delta t}{\Delta x} \le 0.5$$
    - Computes daily wet-bulb temperature $T_{\text{wb}}$ via Stull's psychrometric formulation.
    - Updates localized SEIR-V epidemiological transmission vectors (`SpatialMetapopulationSEIREngine`).

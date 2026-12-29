@@ -51,7 +51,7 @@ Computes physical, demographic, thermodynamic, or cliodynamic state transitions 
 | `*Engine` (Domain Module) | **Strategy / Module** | Implements `SimulationEngineModule`, `ProceduralEnginePlugin` or extends `AbstractSimulationEngine`. Exposes clear metadata (`id()`, `tier()`, `phase()`). | `DynamicEnergyBudgetEngine`, `ThermodynamicPrimeMoversEngine`, `TurchinGoldstoneSDTEngine` |
 | `*Engine` (Runtime Kernel) | **Facade / Runtime Engine** | Manages execution across cellular grids (`H3SimulationEngine`). | `H3SimulationEngine` |
 | `*Engine` (Analytical Solver) | **Analytical Solver** | Executes complex mathematical assimilation or calibration sweeps (`BayesianInverseCalibrationEngine`, `LyapunovChaosTrackerEngine`). | `LyapunovChaosTrackerEngine` |
-| `*Kernel` | **SIMD / DOD Math Kernel** | Pure vector processing and high-throughput cellular operations mirrored in Rust (`environmental.rs`, `demographic.rs`, `urban.rs`, `flux.rs`, `culture.rs`). | `EnvironmentalKernel`, `DemographicKernel`, `UrbanKernel`, `FluxKernel` |
+| `*Kernel` | **SIMD / DOD Math Kernel** | Pure vector processing and high-throughput cellular operations mirrored in Rust (`environmental.rs`, `demographic.rs`, `culture.rs`, `operators.rs`). | `EnvironmentalKernel`, `ActivityAllocationKernel`, `ThermodynamicCapitalKernel`, `DemographicKernel`, `NetworkFlowKernel` |
 
 ---
 
